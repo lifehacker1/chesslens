@@ -1,3 +1,9 @@
+import {
+  AppAppearanceSettings,
+  defaultAppearance,
+  isAppAppearance,
+} from "./AppAppearance";
+import "./app-appearance.css";
 import { PlayGame, PlayLibrary, type PlayRequest } from "./PlayGame";
 import { GameReviewProfile } from "./GameReviewProfile";
 import { rememberedUsername } from "./latestGame";
@@ -100,6 +106,12 @@ function App({
   const [playInstance, setPlayInstance] = useState(0);
   const [playLocked, setPlayLocked] = useState(false);
   const [storageError, setStorageError] = useState(storageWarning);
+  const [appAppearance, setAppAppearance] = usePreference(
+    "chesslens-app-appearance-v1",
+    defaultAppearance,
+    isAppAppearance,
+    setStorageError,
+  );
   const [backupBusy, setBackupBusy] = useState(false);
   const [latestBusy, setLatestBusy] = useState(false);
   const [gamesBusy, setGamesBusy] = useState(false);
@@ -1335,6 +1347,8 @@ function App({
       data-current-ply={ply}
       data-alternatives={betterMovesOpen}
       data-mobile-view={mobileView}
+      data-app-theme={appAppearance.theme}
+      data-solid-surfaces={appAppearance.solid}
       data-games-source={gameSource}
       data-board-theme={boardPreferences.theme}
     >
@@ -1358,6 +1372,19 @@ function App({
         </div>
       </header>
       <main id="main-content">
+        {mobileView === "play" && (
+          <AppAppearanceSettings
+            compact
+            value={appAppearance}
+            onChange={setAppAppearance}
+          />
+        )}
+        {mobileView === "settings" && (
+          <AppAppearanceSettings
+            value={appAppearance}
+            onChange={setAppAppearance}
+          />
+        )}
         {playRequest && (
           <div hidden={mobileView !== "play"}>
             <PlayGame
@@ -2000,6 +2027,7 @@ function App({
             </p>
             <button
               onClick={() => {
+                setAppAppearance(defaultAppearance);
                 updateBoardPreferences({
                   theme: "classic",
                   badges: true,

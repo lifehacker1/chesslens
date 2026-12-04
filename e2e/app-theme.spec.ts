@@ -1,0 +1,232 @@
+import { test, expect } from "@playwright/test";
+import { openMobileTab } from "./mobile-helpers";
+const shot = async (
+  page: import("@playwright/test").Page,
+  state: string,
+  project: string,
+) => {
+  await page.screenshot({
+    path: `test-results/jade-${state}-${project}.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+};
+test("invalid appearance falls back and keyboard selection persists independently of board preferences", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("theme-test-seeded")) {
+      localStorage.setItem(
+        "chesslens-app-appearance-v1",
+        '{"theme":"future","solid":true}',
+      );
+      localStorage.setItem("theme-test-seeded", "yes");
+    }
+  });
+  await page.goto("/");
+  await openMobileTab(page, "New game");
+  const selector = page.getByLabel("App appearance theme");
+  await expect(selector).toHaveValue("current");
+  const boardPrefs = await page.evaluate(() =>
+    localStorage.getItem("chesslens-board"),
+  );
+  await selector.focus();
+  await page.keyboard.press("j");
+  await page.keyboard.press("Enter");
+  await expect(selector).toHaveValue("jade");
+  await page.getByLabel("Solid surfaces", { exact: true }).check();
+  await page.reload();
+  await expect(selector).toHaveValue("jade");
+  await expect(
+    page.getByLabel("Solid surfaces", { exact: true }),
+  ).toBeChecked();
+  expect(
+    await page.evaluate(() => localStorage.getItem("chesslens-board")),
+  ).toBe(boardPrefs);
+});
+test("appearance changes preserve an in-flight engine search and the play component", async ({
+  page,
+}, info) => {
+  await page.addInitScript(() => {
+    const Native = window.Worker;
+    (window as any).__workers = 0;
+    window.Worker = class extends Native {
+      constructor(...args: ConstructorParameters<typeof Worker>) {
+        super(...args);
+        (window as any).__workers++;
+      }
+    };
+  });
+  await page.goto("/");
+  await openMobileTab(page, "New game");
+  await page.getByLabel("App appearance theme").selectOption("jade");
+  await page
+    .getByRole("button", { name: "Play against Stockfish", exact: true })
+    .click();
+  const play = page.getByRole("region", { name: "Play chess" });
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 844, height: 390 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await play
+      .getByRole("button", { name: "Start game", exact: true })
+      .click({ trial: true });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await shot(page, "setup", info.project.name);
+  await play.getByLabel("Play as").selectOption("b");
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/engine/stockfish-19-lite-single.js", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await play.getByRole("button", { name: "Start game", exact: true }).click();
+  await expect(play.getByRole("status")).toContainText("Engine thinking");
+  const workers = await page.evaluate(() => {
+    (window as any).__playRoot = document.querySelector(".play-workspace");
+    return (window as any).__workers;
+  });
+  for (const theme of ["current", "jade"])
+    await page.getByLabel("App appearance theme").selectOption(theme);
+  await page.getByLabel("Solid surfaces", { exact: true }).check();
+  expect(await page.evaluate(() => (window as any).__workers)).toBe(workers);
+  expect(
+    await page.evaluate(
+      () =>
+        (window as any).__playRoot ===
+        document.querySelector(".play-workspace"),
+    ),
+  ).toBe(true);
+  await shot(page, "thinking", info.project.name);
+  release();
+  await expect(play.getByRole("status")).toContainText("Your turn", {
+    timeout: 30000,
+  });
+  expect(
+    (await play.getByLabel("Played moves").innerText()).split(" "),
+  ).toHaveLength(1);
+  expect(await page.evaluate(() => (window as any).__workers)).toBe(workers);
+  await shot(page, "human-turn", info.project.name);
+  await play.getByText("Game actions", { exact: true }).click();
+  await play.getByRole("button", { name: "End game", exact: true }).click();
+  await play
+    .getByRole("button", { name: "Confirm end game", exact: true })
+    .click();
+  await expect(play.getByRole("status")).toContainText("Game ended");
+  await shot(page, "finished", info.project.name);
+});
+test("theme changes preserve review navigation and board identity", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Next move", exact: true }).click();
+  const ply = await page.locator(".app").getAttribute("data-current-ply");
+  await page.evaluate(
+    () =>
+      ((window as any).__reviewBoard =
+        document.querySelector(".board-section")),
+  );
+  await openMobileTab(page, "Settings");
+  await page.getByLabel("App appearance theme").selectOption("jade");
+  await openMobileTab(page, "Review");
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", ply!);
+  expect(
+    await page.evaluate(
+      () =>
+        (window as any).__reviewBoard ===
+        document.querySelector(".board-section"),
+    ),
+  ).toBe(true);
+});
+test("jade save errors remain recoverable without losing unsaved PGN", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await openMobileTab(page, "New game");
+  await page.getByLabel("App appearance theme").selectOption("jade");
+  await page
+    .getByRole("button", { name: "Play against Stockfish", exact: true })
+    .click();
+  const play = page.getByRole("region", { name: "Play chess" });
+  await play.getByRole("button", { name: "Start game", exact: true }).click();
+  await expect(play.getByRole("status")).toContainText("Saved on this device");
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const r = indexedDB.open("chesslens-play", 1);
+        r.onsuccess = () => {
+          const db = r.result,
+            tx = db.transaction("sessions", "readwrite"),
+            store = tx.objectStore("sessions"),
+            get = store.getAll();
+          get.onsuccess = () =>
+            store.put({
+              ...get.result[0],
+              revision: get.result[0].revision + 1,
+            });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+  );
+  await play.getByRole("button", { name: "e2 White p", exact: true }).click();
+  await play.getByRole("button", { name: "e4 empty", exact: true }).click();
+  await expect(play.getByRole("alert")).toContainText("changed in another tab");
+  await shot(page, "save-failed", info.project.name);
+  const download = page.waitForEvent("download");
+  await play
+    .getByRole("button", { name: "Export unsaved PGN", exact: true })
+    .click();
+  expect((await download).suggestedFilename()).toContain("unsaved");
+  await page.getByLabel("App appearance theme").selectOption("current");
+  await expect(play.getByRole("status")).toContainText("Not saved");
+});
+
+test("jade semantic text and control tokens meet contrast thresholds", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "New game");
+  await page.getByLabel("App appearance theme").selectOption("jade");
+  const ratios = await page.locator(".app").evaluate((el) => {
+    const styles = getComputedStyle(el);
+    const luminance = (hex: string) => {
+      const s = hex.trim().replace("#", "");
+      const rgb = [0, 2, 4]
+        .map((i) => parseInt(s.slice(i, i + 2), 16) / 255)
+        .map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4));
+      return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+    };
+    const ratio = (a: string, b: string) => {
+      const [lo, hi] = [
+        luminance(styles.getPropertyValue(a)),
+        luminance(styles.getPropertyValue(b)),
+      ].sort((x, y) => x - y);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    return {
+      text: ratio("--ui-text", "--ui-solid"),
+      muted: ratio("--ui-muted", "--ui-solid"),
+      accent: ratio("--ui-accent-text", "--ui-accent"),
+      danger: ratio("--ui-danger", "--ui-danger-surface"),
+      focus: ratio("--ui-focus", "--ui-canvas"),
+      border: ratio("--ui-border", "--ui-canvas"),
+    };
+  });
+  for (const key of ["text", "muted", "accent", "danger"] as const)
+    expect(ratios[key], key).toBeGreaterThanOrEqual(4.5);
+  expect(ratios.focus).toBeGreaterThanOrEqual(3);
+  expect(ratios.border).toBeGreaterThanOrEqual(3);
+});

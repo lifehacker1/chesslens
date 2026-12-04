@@ -334,3 +334,16 @@ Play from this position previews the displayed FEN, including variations, before
 Start game. Back to review restores the source review. Restart and End game require
 confirmation. Review this game explicitly imports the played game for analysis.
 Existing saved review destinations and play-session backups remain compatible.
+
+
+## Jade Glass preview
+
+Settings → App appearance offers Current theme and Jade Glass preview. The same
+selector is available in New game so it can be changed without leaving a game.
+Stage one styles only New game and its surrounding shell; other destinations keep
+their current appearance. Board palettes and pieces remain independent.
+
+Solid surfaces disables blur; unsupported backdrop filtering also uses solid
+surfaces. The choice persists on this browser and Reset settings restores Current.
+The preview preference is not yet included in JSON backups; games and existing
+backups are unaffected. Current remains the default pending Android validation.

@@ -1,0 +1,177 @@
+/* Stage one: scoped to New game. Existing board/piece tokens remain independent. */
+.app-appearance {
+  max-width: 960px;
+  margin: 0 auto 18px;
+}
+.app-appearance label {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 12px 4px 0;
+}
+.app-appearance select {
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 12px;
+  font: inherit;
+}
+.app-appearance input {
+  width: 18px;
+  height: 18px;
+}
+.app-appearance.compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+.app[data-app-theme="jade"][data-mobile-view="play"] {
+  color-scheme: light;
+  --ui-canvas: #f2f7f3;
+  --ui-surface: #ffffffd9;
+  --ui-solid: #ffffff;
+  --ui-text: #172b23;
+  --ui-muted: #456154;
+  --ui-border: #627e6b;
+  --ui-accent: #246b51;
+  --ui-accent-text: #ffffff;
+  --ui-focus: #15533c;
+  --ui-danger: #7a251c;
+  --ui-danger-surface: #fff0ec;
+  --ui-shadow: 0 8px 28px #153d2412;
+  --text: var(--ui-text);
+  --muted: var(--ui-muted);
+  color: var(--ui-text);
+  background:
+    radial-gradient(ellipse at top right, #dcecdf, transparent 70%),
+    var(--ui-canvas);
+  min-height: 100dvh;
+}
+html:has(.app[data-app-theme="jade"][data-mobile-view="play"]) {
+  background: #f2f7f3;
+}
+.app[data-app-theme="jade"][data-mobile-view="play"]
+  :is(
+    .play-workspace,
+    .play-library,
+    .play-library-row,
+    .app-appearance,
+    .mobile-app-nav,
+    header
+  ) {
+  background: var(--ui-solid);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  box-shadow: var(--ui-shadow);
+  border-radius: 18px;
+}
+.app[data-app-theme="jade"][data-mobile-view="play"] header {
+  border-radius: 0;
+  box-shadow: none;
+}
+.app[data-app-theme="jade"][data-mobile-view="play"] .app-appearance {
+  padding: 8px 12px;
+}
+.app[data-app-theme="jade"][data-mobile-view="play"]
+  :is(h1, h2, h3, strong, .brand, .play-player) {
+  color: var(--ui-text);
+}
+.app[data-app-theme="jade"][data-mobile-view="play"]
+  :is(.muted, .eyebrow, .play-player span, .play-moves, .play-setup p) {
+  color: var(--ui-muted);
+}
+.app[data-app-theme="jade"][data-mobile-view="play"]
+  :is(button:not(.study-board button), select, .play-menu summary) {
+  color: var(--ui-text);
+  background: var(--ui-solid);
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  min-height: 44px;
+}
+.app[data-app-theme="jade"][data-mobile-view="play"]
+  :is(
+    .play-setup > button,
+    .play-library > button,
+    .mobile-app-nav button[aria-current="page"]
+  ) {
+  background: var(--ui-accent);
+  color: var(--ui-accent-text);
+  border-color: var(--ui-accent);
+}
+.app[data-app-theme="jade"][data-mobile-view="play"] .nav-icon {
+  color: inherit;
+}
+.app[data-app-theme="jade"][data-mobile-view="play"]
+  .play-workspace
+  [role="status"] {
+  background: #e0eee4;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+}
+.app[data-app-theme="jade"][data-mobile-view="play"]
+  :is([role="alert"], .storage-warning, .play-confirmation) {
+  color: var(--ui-danger);
+  background: var(--ui-danger-surface);
+  border: 1px solid var(--ui-danger);
+}
+.app[data-app-theme="jade"][data-mobile-view="play"]
+  :is(button, select, input, summary):focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+@supports (backdrop-filter: blur(10px)) {
+  .app[data-app-theme="jade"][data-mobile-view="play"][data-solid-surfaces="false"]
+    :is(.app-appearance, .mobile-app-nav) {
+    background: var(--ui-surface);
+    backdrop-filter: blur(10px);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app[data-app-theme="jade"][data-mobile-view="play"]
+    :is(.app-appearance, .mobile-app-nav) {
+    background: var(--ui-solid) !important;
+    backdrop-filter: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .app[data-app-theme="jade"][data-mobile-view="play"] {
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+.app[data-app-theme="jade"][data-mobile-view="play"] .play-player {
+  padding: 10px 12px;
+  margin: 6px 0;
+  background: #eef5ef;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+}
+.app[data-app-theme="jade"][data-mobile-view="play"] .play-player::before {
+  content: "♞";
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #d6e8db;
+  color: var(--ui-accent);
+  font-size: 22px;
+}
+.app[data-app-theme="jade"][data-mobile-view="play"]
+  .play-player:last-child::before {
+  content: "●";
+  font-size: 14px;
+}
+.app[data-app-theme="jade"][data-mobile-view="play"] .play-player strong {
+  margin-right: auto;
+}
+.app[data-app-theme="jade"][data-mobile-view="play"]
+  .mobile-app-nav
+  button:not([aria-current="page"]) {
+  background: transparent;
+  border-color: transparent;
+}

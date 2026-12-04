@@ -1,6 +1,6 @@
 # ChessLens UI design handoff
 
-Status: proposed light-theme migration. This commit adds documentation and visual references only; no app styles, behavior, dependencies or CI are changed.
+Status: stage one implemented as an opt-in Jade Glass preview for New game. The current theme remains the default; Ivory/Sky and other screen migrations remain planned. See [stage one release](stage-one-release.md).
 
 ## Read in order
 
