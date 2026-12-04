@@ -18,3 +18,9 @@ All items are pending for the proposed theme migration.
 Recommended additions during implementation: axe-core accessibility checks and deterministic Playwright screenshot comparisons. Neither is installed/configured by this documentation commit. Automated accessibility checks supplement manual review.
 
 Prior New game release baseline: 122 unit tests and 38 targeted browser checks passed, with two mobile-only checks skipped on desktop. Those historical results do not certify the proposed themes.
+
+## Enforced regression gate
+
+- [ ] Run `npm run test:ui -- --workers=2` and inspect failures, including hidden/covered controls and saved-record invariants.
+- [ ] Follow [migration gates](migration-gates.md); add genuine theme-switching tests before accepting the migration.
+- [ ] Record required-check/branch-protection status separately from workflow availability.

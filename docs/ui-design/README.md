@@ -18,3 +18,9 @@ Status: proposed light-theme migration. This commit adds documentation and visua
 - [Existing New game implementation](../new-game-workspace.md)
 
 The repository documents define implementation requirements. MagicPath is a design exploration tool; its generated component code is not replacement chess logic. Keep real behavior in the existing application.
+
+## Executable migration gates
+
+See [migration gates and stop conditions](migration-gates.md). Run `npm run test:ui`
+for the focused production-browser regression set. Theme-switching-specific checks
+remain mandatory work when the real theme selector is implemented.

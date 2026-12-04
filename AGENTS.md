@@ -13,3 +13,6 @@
 - Prototype code and generated images are design references, not verified gameplay or production screenshots.
 - Do not add mockup clocks, ratings or hints as part of styling.
 - Run checks appropriate to the change; record limitations honestly. Physical Android acceptance is required before making a new theme the default.
+- Read docs/ui-design/migration-gates.md before any theme migration. Run npm run test:ui for affected UI flows and retain the full browser release gate.
+- Do not suppress failures with new skips/retries or bulk screenshot updates. Diagnose regressions; keep existing assertions meaningful.
+- CI configuration alone is not branch protection. Never claim local checks or a proposed theme test have run unless executed.

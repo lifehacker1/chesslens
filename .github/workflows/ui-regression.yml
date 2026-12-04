@@ -1,0 +1,33 @@
+name: UI regression gate
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ui-regression-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ui-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      # Playwright builds and serves the production bundle.
+      - run: npm run test:ui -- --workers=2
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ui-regression-diagnostics
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
