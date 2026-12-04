@@ -1,6 +1,6 @@
 import { PlayGame, PlayLibrary, type PlayRequest } from "./PlayGame";
-import {GameReviewProfile} from "./GameReviewProfile";
-import {rememberedUsername} from "./latestGame";
+import { GameReviewProfile } from "./GameReviewProfile";
+import { rememberedUsername } from "./latestGame";
 import { JobManager } from "./JobManager";
 import { StorageSettings } from "./StorageSettings";
 import { BackupSettings } from "./BackupSettings";
@@ -77,6 +77,7 @@ import {
 } from "./chesscom";
 import {
   MobileNavigation,
+  MoreNavigation,
   PageScrollFeedback,
   TouchSettings,
   readPreferences,
@@ -96,6 +97,8 @@ function App({
   storageWarning: string;
 }) {
   const [playRequest, setPlayRequest] = useState<PlayRequest | null>(null);
+  const [playInstance, setPlayInstance] = useState(0);
+  const [playLocked, setPlayLocked] = useState(false);
   const [storageError, setStorageError] = useState(storageWarning);
   const [backupBusy, setBackupBusy] = useState(false);
   const [latestBusy, setLatestBusy] = useState(false);
@@ -115,6 +118,18 @@ function App({
     useState<TouchPreferences>(readPreferences);
   const [notice, setNotice] = useState("");
   const selectMobileView = (view: MobileView) => {
+    if (playLocked && view !== "play") {
+      setNotice(
+        "Finish saving or export and resolve the unsaved move before leaving.",
+      );
+      return;
+    }
+    if (view === "play") {
+      controller.current?.abort();
+      generation.current++;
+      resumePending.current = false;
+      setRunning(false);
+    }
     setMobileView(view);
     setIsPlaying(false);
     setError("");
@@ -406,7 +421,7 @@ function App({
     rootPly,
   ]);
   useEffect(() => {
-    if (playRequest || !betterMovesOpen || !variationFens.length || mobileView !== "review")
+    if (!betterMovesOpen || !variationFens.length || mobileView !== "review")
       return;
     if (running) {
       setVariationStatus("Waiting for game analysis…");
@@ -453,7 +468,14 @@ function App({
       clearTimeout(timer);
       abort.abort();
     };
-  }, [betterMovesOpen, variationFens, running, analysisOptions, mobileView, playRequest]);
+  }, [
+    betterMovesOpen,
+    variationFens,
+    running,
+    analysisOptions,
+    mobileView,
+    playRequest,
+  ]);
   function selectAlternative(index: number, step: number) {
     setIsPlaying(false);
     setAlternativeIndex(index);
@@ -810,7 +832,10 @@ function App({
       try {
         const finished = {
           ...snapshot,
-          ...(latestSession.current.pgn === snapshot.pgn && sameOptions(latestSession.current.options, snapshot.options) ? latestSession.current : {}),
+          ...(latestSession.current.pgn === snapshot.pgn &&
+          sameOptions(latestSession.current.options, snapshot.options)
+            ? latestSession.current
+            : {}),
           options: snapshot.options,
           evaluations: collected,
           updatedAt: Date.now(),
@@ -818,9 +843,15 @@ function App({
         };
         await cacheGameAnalysis(finished);
         // Commit the analysed game before announcing completion or switching games.
-        if (finished.pgn.trim() !== demo.trim() && Object.keys(collected).length) {
+        if (
+          finished.pgn.trim() !== demo.trim() &&
+          Object.keys(collected).length
+        ) {
           await saveGame(finished);
-          autoSavedAnalysis.current.set(finished.pgn, JSON.stringify([finished.options, finished.evaluations]));
+          autoSavedAnalysis.current.set(
+            finished.pgn,
+            JSON.stringify([finished.options, finished.evaluations]),
+          );
         }
       } catch {
         setStorageError(
@@ -842,7 +873,7 @@ function App({
   );
   useEffect(() => {
     if (
-      playRequest || mobileView !== "review" ||
+      mobileView !== "review" ||
       (automaticJob.current?.game === game &&
         automaticJob.current.options === analysisOptions)
     )
@@ -1098,7 +1129,9 @@ function App({
     resumePending.current = false;
     setRunning(false);
     setIsPlaying(false);
+    setPlayInstance((value) => value + 1);
     setPlayRequest(request);
+    setMobileView("play");
   }
   const uci = (index: number) => {
     const m = game.moves[index];
@@ -1132,11 +1165,17 @@ function App({
     branch && branchCaptures
       ? branchCaptures
       : capturedPieces(game.moves.slice(0, ply));
-  const legalMoves = selected ? board.moves({ square: selected, verbose: true }) : [];
-  const legal = legalMoves.map(m => m.to);
+  const legalMoves = selected
+    ? board.moves({ square: selected, verbose: true })
+    : [];
+  const legal = legalMoves.map((m) => m.to);
   const clickSquare = (square: Square) => {
     if (selected && legal.includes(square)) {
-      const m = board.move({ from: selected, to: square, promotion: promotionChoice });
+      const m = board.move({
+        from: selected,
+        to: square,
+        promotion: promotionChoice,
+      });
       if (m) {
         setBetterMovesOpen(false);
         setBranch(board.fen());
@@ -1245,7 +1284,14 @@ function App({
       sounds={touchPreferences.sounds}
       haptics={touchPreferences.haptics}
       onLearn={() => selectMobileView("learn")}
-      onPractice={() => openPlay({ fen: betterMovesOpen ? variationFen || alternativeRoot : branch || game.fens[ply], source: { pgn: activePgn, ply } })}
+      onPractice={() =>
+        openPlay({
+          fen: betterMovesOpen
+            ? variationFen || alternativeRoot
+            : branch || game.fens[ply],
+          source: { pgn: activePgn, ply },
+        })
+      }
       onDetails={() => {
         setIsPlaying(false);
         setDetailsOpen(true);
@@ -1312,9 +1358,39 @@ function App({
         </div>
       </header>
       <main id="main-content">
-        {playRequest && <PlayGame request={playRequest} onClose={() => { setPlayRequest(null); setMobileView("review"); }} onReview={value => { setPlayRequest(null); importPgn(value); }} />}
-        {mobileView === "games" && <PlayLibrary onOpen={openPlay} />}
-        <LatestGameSync showControls={mobileView === "settings"} showBanner={mobileView === "games"} options={analysisOptions} blocked={!!playRequest || running || gamesBusy || backupBusy} onBusy={setLatestBusy} onOpen={openSavedReview} />
+        {playRequest && (
+          <div hidden={mobileView !== "play"}>
+            <PlayGame
+              key={playInstance}
+              onSafetyChange={setPlayLocked}
+              request={playRequest}
+              active={mobileView === "play"}
+              onClose={() => {
+                setPlayRequest(null);
+                setMobileView("play");
+              }}
+              onBack={() => selectMobileView("review")}
+              onReview={(value) => {
+                setPlayRequest(null);
+                importPgn(value);
+              }}
+            />
+          </div>
+        )}
+        {mobileView === "play" && !playRequest && (
+          <PlayLibrary onOpen={openPlay} />
+        )}
+        {mobileView === "more" && (
+          <MoreNavigation onSelect={selectMobileView} />
+        )}
+        <LatestGameSync
+          showControls={mobileView === "settings"}
+          showBanner={mobileView === "games"}
+          options={analysisOptions}
+          blocked={!!playRequest || running || gamesBusy || backupBusy}
+          onBusy={setLatestBusy}
+          onOpen={openSavedReview}
+        />
         {notice && (
           <div className="mobile-toast" role="status">
             {notice}
@@ -1378,11 +1454,14 @@ function App({
                 />
               </div>
             </div>
-            {legalMoves.some(m => m.promotion) && (
+            {legalMoves.some((m) => m.promotion) && (
               <label className="study-promotion">
                 Promote to
-                <select aria-label="Review promotion piece" value={promotionChoice}
-                  onChange={e => setPromotionChoice(e.target.value)}>
+                <select
+                  aria-label="Review promotion piece"
+                  value={promotionChoice}
+                  onChange={(e) => setPromotionChoice(e.target.value)}
+                >
                   <option value="q">Queen</option>
                   <option value="r">Rook</option>
                   <option value="b">Bishop</option>
@@ -1759,7 +1838,34 @@ function App({
                   ? `Partial · ${analysed}/${game.fens.length}`
                   : "Not analysed";
             return (
-              <div className="game-identity" aria-label="Current game details"><strong>{game.headers.White||'White'} vs {game.headers.Black||'Black'}</strong><dl>{[['Result',game.headers.Result||'*'],['Date',game.headers.Date||'Unknown'],['Event',game.headers.Event||'Imported game'],['Time control',game.headers.TimeControl||'Unknown'],['Opening',game.headers.Opening||game.headers.ECO||'Not identified'],['Source',gameSource==='chesscom'?'Chess.com':'PGN'],['Engine',resultOptions.engine.name],['Analysis',analysisStatusLabel]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div>
+              <div className="game-identity" aria-label="Current game details">
+                <strong>
+                  {game.headers.White || "White"} vs{" "}
+                  {game.headers.Black || "Black"}
+                </strong>
+                <dl>
+                  {[
+                    ["Result", game.headers.Result || "*"],
+                    ["Date", game.headers.Date || "Unknown"],
+                    ["Event", game.headers.Event || "Imported game"],
+                    ["Time control", game.headers.TimeControl || "Unknown"],
+                    [
+                      "Opening",
+                      game.headers.Opening ||
+                        game.headers.ECO ||
+                        "Not identified",
+                    ],
+                    ["Source", gameSource === "chesscom" ? "Chess.com" : "PGN"],
+                    ["Engine", resultOptions.engine.name],
+                    ["Analysis", analysisStatusLabel],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             );
           })()}
           <div className="summary">
@@ -1777,7 +1883,6 @@ function App({
                       {playerAccuracy(color) ?? "—"}
                       {playerAccuracy(color) !== null && <small>%</small>}
                     </strong>
-
                   </div>
                 );
               })}
@@ -1797,7 +1902,9 @@ function App({
               </div>
             ))}
             <p className="muted">
-              ChessLens accuracy uses a fixed-strength expected-score model. A calibrated performance rating is not available. Scores are not directly comparable with Chess.com.
+              ChessLens accuracy uses a fixed-strength expected-score model. A
+              calibrated performance rating is not available. Scores are not
+              directly comparable with Chess.com.
             </p>
           </div>
         </section>
@@ -1813,11 +1920,37 @@ function App({
         />
         {mobileView === "insights" && (
           <>
-            <GameReviewProfile key={activePgn} game={game} evaluations={evaluations} options={resultOptions} preferredPlayer={rememberedUsername()} onSelect={next=>{navigate(next);selectMobileView("review");}}/>
-            <WeaknessDashboard onOpen={openSavedReview} currentPlayers={[whiteName,blackName]} preferredPlayer={rememberedUsername()}/>
+            <GameReviewProfile
+              key={activePgn}
+              game={game}
+              evaluations={evaluations}
+              options={resultOptions}
+              preferredPlayer={rememberedUsername()}
+              onSelect={(next) => {
+                navigate(next);
+                selectMobileView("review");
+              }}
+            />
+            <WeaknessDashboard
+              onOpen={openSavedReview}
+              currentPlayers={[whiteName, blackName]}
+              preferredPlayer={rememberedUsername()}
+            />
           </>
         )}
-        {mobileView === "games" && <GamesWorkspace current={session} options={analysisOptions} running={running || latestBusy} onActivity={setGamesBusy} onOpen={openSavedReview} onImport={(value,source)=>{setGameSource(source);importPgn(value);}} />}
+        {mobileView === "games" && (
+          <GamesWorkspace
+            current={session}
+            options={analysisOptions}
+            running={running || latestBusy}
+            onActivity={setGamesBusy}
+            onOpen={openSavedReview}
+            onImport={(value, source) => {
+              setGameSource(source);
+              importPgn(value);
+            }}
+          />
+        )}
         <BoardAppearance
           value={boardPreferences}
           onChange={updateBoardPreferences}
@@ -1907,8 +2040,19 @@ function App({
             </button>
           </section>
         )}
-        {mobileView === "settings" && <><JobManager /><StorageSettings /></>}
-        {mobileView === "settings" && <BackupSettings current={session} disabled={running} onBusy={setBackupBusy} />}
+        {mobileView === "settings" && (
+          <>
+            <JobManager />
+            <StorageSettings />
+          </>
+        )}
+        {mobileView === "settings" && (
+          <BackupSettings
+            current={session}
+            disabled={running}
+            onBusy={setBackupBusy}
+          />
+        )}
         <footer>
           <span>◈ ChessLens · See your game differently.</span>
           <details>
@@ -1944,8 +2088,10 @@ function App({
               requires a verified piece sacrifice; Miss flags a dropped winning
               chance after the opponent’s error. These are conservative
               ChessLens heuristics, not Chess.com’s rating-trained model.
-              Accuracy averages 100 × exp(−6 × expected-point loss). Equal-depth alternatives from the same search are preferred when available; otherwise two position searches are compared.
-              Depth/time-limited results can change with deeper analysis.
+              Accuracy averages 100 × exp(−6 × expected-point loss). Equal-depth
+              alternatives from the same search are preferred when available;
+              otherwise two position searches are compared. Depth/time-limited
+              results can change with deeper analysis.
               <a href="https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc">
                 Read the classification reference
               </a>

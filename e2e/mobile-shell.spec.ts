@@ -1,4 +1,4 @@
-import { clickReviewTool } from "./mobile-helpers";
+import { clickReviewTool, openMobileTab } from "./mobile-helpers";
 import { test, expect } from "@playwright/test";
 test("mobile tabs organise screens, preserve the game and persist comfort preferences", async ({
   page,
@@ -41,10 +41,10 @@ test("mobile tabs organise screens, preserve the game and persist comfort prefer
   await page.getByRole("button", { name: "Next move", exact: true }).click();
   await expect(cursor).toHaveAttribute("data-current-ply", "1");
   await clickReviewTool(page, "Last position");
-  await nav.getByRole("button", { name: "Insights", exact: true }).click();
+  await openMobileTab(page, "Insights");
   await expect(page.locator(".eval-graph-card")).toBeVisible();
   await expect(page.getByRole("region", { name: "Game board" })).toBeHidden();
-  await nav.getByRole("button", { name: "Settings", exact: true }).click();
+  await openMobileTab(page, "Settings");
   await expect(
     page.getByLabel("Analysis engine", { exact: true }),
   ).toBeVisible();
@@ -67,7 +67,7 @@ test("mobile tabs organise screens, preserve the game and persist comfort prefer
     page.viewportSize()!.height + 1,
   );
   await page.reload();
-  await nav.getByRole("button", { name: "Settings", exact: true }).click();
+  await openMobileTab(page, "Settings");
   await expect(
     page.getByLabel("Reduce animations", { exact: false }),
   ).toBeChecked();

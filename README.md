@@ -282,7 +282,7 @@ Insights now includes an evidence-based game performance profile: Opening, Tacti
 
 ## Play against the engine and keep your games
 
-Choose **Games → New game**, or **Review tools → Play from this position** to
+Choose the **New game** tab → **Play against Stockfish**, or **Review tools → Play from this position** to
 start from the displayed board (including a variation). Choose White or Black;
 Stockfish Lite plays the other side. Analysis hints are hidden during play.
 Legal moves, castling, en passant, selectable promotion, checkmate and draws are
@@ -291,13 +291,13 @@ new repetition history; moves before that starting position are not part of the
 practice game.
 
 Every completed move is autosaved to IndexedDB in this browser profile and site
-origin. **Games → In progress → Resume game** restores the board and opponent
+origin. **New game → In progress → Resume game** restores the board and opponent
 settings; an interrupted engine turn is searched again. **Undo turn** takes back
 your last move and the engine reply (if present). **Restart from starting
 position** resets this session's moves. **End game** marks it abandoned; finished
-games remain under **Games → Finished games** and games with moves are also added
-to the saved review library. **Return to review** closes play without changing
-the original review; **Review this game** explicitly loads the played moves for
+games remain under **New game → Finished games** and games with moves are also added
+to the saved review library. **Back to review** preserves the original review and the current play workspace;
+**All play games** returns to the play library. **Review this game** explicitly loads the played moves for
 analysis. **Export PGN** includes FEN/SetUp headers for nonstandard starts.
 
 Use **Settings → Backup and restore → Download full backup** to download a JSON
@@ -314,3 +314,23 @@ profile/origin will not retain access to these games; keep an external backup.
 Save failures are shown explicitly and pause play, with retry and PGN export
 available. Concurrent edits from another tab are rejected rather than overwriting
 newer progress. Sessions use the versioned `chesslens-play` IndexedDB database.
+
+
+## New game workspace and More navigation
+
+Bottom navigation now offers Review, Games, New game, Learn and More. More opens
+Insights, Settings and Learn. The same destinations are available on desktop.
+Challenge is reserved for a future defined feature, so there is no empty tab.
+
+New game owns setup, in-progress sessions and finished play history. Active play
+is a page rather than a modal; navigation remains available. Returning to New game
+keeps the current setup or board in memory. Leaving during an engine turn cancels
+the search; returning resumes the pending turn. Saving or an unresolved save failure
+keeps navigation on play until the save is resolved or the explicit discard action
+is used. Unsaved moves can be exported as PGN. After reload, use Resume game in the
+New game library. Opening the tab alone never creates a session.
+
+Play from this position previews the displayed FEN, including variations, before
+Start game. Back to review restores the source review. Restart and End game require
+confirmation. Review this game explicitly imports the played game for analysis.
+Existing saved review destinations and play-session backups remain compatible.

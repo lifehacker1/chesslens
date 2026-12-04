@@ -57,9 +57,11 @@ export function PlayLibrary({
   }
   return (
     <section className="panel play-library" aria-label="Play games">
-      <h2>Play games</h2>
+      <p className="eyebrow">YOUR NEXT MOVE</p>
+      <h1>New game</h1>
+      <p className="muted">A fresh board. A local engine. Play at your pace.</p>
       <button onClick={() => onOpen({ fen: DEFAULT_POSITION })}>
-        New game
+        Play against Stockfish
       </button>
       <p>
         Autosaved on this device. Use Settings → Backup and restore to keep a
@@ -99,8 +101,14 @@ export function PlayGame({
   request,
   onClose,
   onReview,
+  onBack,
+  active,
+  onSafetyChange,
 }: {
   request: PlayRequest;
+  active: boolean;
+  onSafetyChange: (locked: boolean) => void;
+  onBack: () => void;
   onClose: () => void;
   onReview: (pgn: string) => void;
 }) {
@@ -116,13 +124,19 @@ export function PlayGame({
   const [pending, setPending] = useState<PlaySession | null>(null),
     [retry, setRetry] = useState(0);
   const controller = useRef<AbortController | null>(null),
-    busy = useRef(false),
-    dialog = useRef<HTMLDialogElement>(null);
+    busy = useRef(false);
+  const [confirmation, setConfirmation] = useState<"restart" | "end" | null>(
+    null,
+  );
   const live = useRef(true);
+  useEffect(() => {
+    onSafetyChange(saving || !!pending);
+    return () => onSafetyChange(false);
+  }, [saving, pending, onSafetyChange]);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     live.current = true;
-    dialog.current?.showModal();
+
     return () => {
       live.current = false;
       controller.current?.abort();
@@ -166,6 +180,7 @@ export function PlayGame({
   }
   useEffect(() => {
     if (
+      !active ||
       !session ||
       session.status !== "in-progress" ||
       saving ||
@@ -202,7 +217,7 @@ export function PlayGame({
       abort.abort();
       setThinking(false);
     };
-  }, [session, saving, pending, retry]);
+  }, [session, saving, pending, retry, active]);
   const shown = pending || session,
     board = shown
       ? playBoard(shown)
@@ -218,15 +233,7 @@ export function PlayGame({
     onClose();
   }
   return (
-    <dialog
-      ref={dialog}
-      className="play-dialog"
-      aria-label="Play chess"
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-    >
+    <section className="play-workspace" aria-label="Play chess">
       <div className="games-heading">
         <h2>
           {shown?.source || ("source" in request && request.source)
@@ -234,15 +241,21 @@ export function PlayGame({
             : "Play a new game"}
         </h2>
         <button disabled={saving || !!pending} onClick={close}>
-          Return to review
+          All play games
         </button>
       </div>
-      <p>
-        Games autosave in this browser. Full backups are available in Settings →
-        Backup and restore.
+      {(("source" in request && request.source) || shown?.source) && (
+        <button className="back-to-review" onClick={onBack}>
+          Back to review
+        </button>
+      )}
+      <p className="muted">
+        {shown
+          ? "Your game is saved after every move."
+          : "Choose your side, then start when you are ready."}
       </p>
       {!session && !pending && (
-        <div>
+        <div className="play-setup">
           <label>
             Play as{" "}
             <select
@@ -254,12 +267,18 @@ export function PlayGame({
               <option value="b">Black</option>
             </select>
           </label>
+          {board.isGameOver() && (
+            <p role="alert">
+              This position has already ended. Return to review to choose
+              another position.
+            </p>
+          )}
           <p>
             Opponent: Stockfish Lite. Evaluations and suggestions stay hidden
             during play.
           </p>
           <button
-            disabled={saving}
+            disabled={saving || board.isGameOver()}
             onClick={() =>
               void commit(
                 newPlaySession(
@@ -274,26 +293,36 @@ export function PlayGame({
           </button>
         </div>
       )}
-      <StudyBoard
-        key={board.fen()}
-        fen={board.fen()}
-        label="Play board"
-        flipped={(shown?.side || side) === "b"}
-        last={board.history({ verbose: true }).at(-1)}
-        onMove={
-          session &&
-          session.status === "in-progress" &&
-          board.turn() === session.side &&
-          !saving &&
-          !pending &&
-          !thinking &&
-          !error
-            ? (move) => change(advancePlay(session, move))
-            : undefined
-        }
-      />
+      <div className="play-board-panel">
+        <div className="play-player">
+          <strong>Stockfish Lite</strong>
+          <span>Local opponent</span>
+        </div>
+        <StudyBoard
+          key={board.fen()}
+          fen={board.fen()}
+          label="Play board"
+          flipped={(shown?.side || side) === "b"}
+          last={board.history({ verbose: true }).at(-1)}
+          onMove={
+            session &&
+            session.status === "in-progress" &&
+            board.turn() === session.side &&
+            !saving &&
+            !pending &&
+            !thinking &&
+            !error
+              ? (move) => change(advancePlay(session, move))
+              : undefined
+          }
+        />
+        <div className="play-player">
+          <strong>You</strong>
+          <span>{(shown?.side || side) === "w" ? "White" : "Black"}</span>
+        </div>
+      </div>
       {shown && (
-        <>
+        <div className="play-details">
           <p role="status">
             {saving
               ? "Saving game…"
@@ -312,8 +341,8 @@ export function PlayGame({
           </p>
           {shown.source && (
             <p>
-              Started from position {shown.source.ply + 1} in the original
-              review.
+              Started from a position in your review. The original game is
+              unchanged.
             </p>
           )}
           <div className="play-actions">
@@ -323,32 +352,21 @@ export function PlayGame({
             >
               Undo turn
             </button>
-            <button
-              disabled={saving || !!pending}
-              onClick={() => {
-                controller.current?.abort();
-                setThinking(false);
-                void commit({
-                  ...shown,
-                  moves: [],
-                  status: new Chess(shown.startingFen).isGameOver()
-                    ? "completed"
-                    : "in-progress",
-                  result: newPlaySession(shown.startingFen).result,
-                  updatedAt: Date.now(),
-                });
-              }}
-            >
-              Restart from starting position
-            </button>
-            <button
-              disabled={saving || !!pending || shown.status !== "in-progress"}
-              onClick={() =>
-                change({ ...shown, status: "abandoned", updatedAt: Date.now() })
-              }
-            >
-              End game
-            </button>
+            <details className="play-menu">
+              <summary>Game actions</summary>
+              <button
+                disabled={saving || !!pending}
+                onClick={() => setConfirmation("restart")}
+              >
+                Restart from starting position
+              </button>
+              <button
+                disabled={saving || !!pending || shown.status !== "in-progress"}
+                onClick={() => setConfirmation("end")}
+              >
+                End game
+              </button>
+            </details>
             <button
               onClick={() => downloadFile("chesslens-play.pgn", playPgn(shown))}
             >
@@ -364,11 +382,56 @@ export function PlayGame({
               Review this game
             </button>
           </div>
-        </>
+        </div>
+      )}
+      {confirmation && shown && (
+        <div
+          className="play-confirmation"
+          role="group"
+          aria-label="Confirm game action"
+        >
+          <p>
+            {confirmation === "restart"
+              ? "Restart this game? The current moves will be cleared."
+              : "End this game? It will be kept in finished games."}
+          </p>
+          <button
+            disabled={saving || !!pending}
+            onClick={() => {
+              setConfirmation(null);
+              if (confirmation === "restart")
+                change({
+                  ...shown,
+                  moves: [],
+                  status: new Chess(shown.startingFen).isGameOver()
+                    ? "completed"
+                    : "in-progress",
+                  result: newPlaySession(shown.startingFen).result,
+                  updatedAt: Date.now(),
+                });
+              else
+                change({
+                  ...shown,
+                  status: "abandoned",
+                  updatedAt: Date.now(),
+                });
+            }}
+          >
+            Confirm {confirmation === "restart" ? "restart" : "end game"}
+          </button>
+          <button onClick={() => setConfirmation(null)}>Keep playing</button>
+        </div>
       )}
       {error && <p role="alert">{error}</p>}
       {pending && (
         <>
+          <button
+            onClick={() =>
+              downloadFile("chesslens-unsaved-play.pgn", playPgn(pending))
+            }
+          >
+            Export unsaved PGN
+          </button>
           <button disabled={saving} onClick={() => void commit(pending)}>
             Retry save
           </button>
@@ -408,6 +471,6 @@ export function PlayGame({
           Retry engine turn
         </button>
       )}
-    </dialog>
+    </section>
   );
 }

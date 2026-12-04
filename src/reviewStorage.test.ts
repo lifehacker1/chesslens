@@ -137,3 +137,9 @@ it("validates mutable fields again when a PGN was already checked", () => {
   expect(next?.ply).toBe(2);
   expect(next?.evaluations).toEqual({});
 });
+
+it("restores new navigation destinations and preserves legacy secondary destinations", () => {
+  for (const view of ["play", "more", "learn", "settings", "insights"] as const)
+    expect(validateSession({ ...session, view })?.view).toBe(view);
+  expect(validateSession({ ...session, view: "unknown" })?.view).toBe("review");
+});

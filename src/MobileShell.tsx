@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-export type MobileView = "review" | "games" | "insights" | "learn" | "settings";
+export type MobileView =
+  "review" | "games" | "insights" | "learn" | "settings" | "play" | "more";
 const items: { id: MobileView; label: string; path: string }[] = [
   { id: "review", label: "Review", path: "M4 4h16v16H4z M4 12h16 M12 4v16" },
   {
@@ -7,21 +8,13 @@ const items: { id: MobileView; label: string; path: string }[] = [
     label: "Games",
     path: "M7 4h13v14H7z M4 7v13h13 M10 8h7 M10 12h5",
   },
-  {
-    id: "insights",
-    label: "Insights",
-    path: "M4 19h16 M6 15v-4 M12 15V5 M18 15V8",
-  },
+  { id: "play", label: "New game", path: "M12 3v18 M3 12h18" },
   {
     id: "learn",
     label: "Learn",
     path: "M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3z M12 7v14",
   },
-  {
-    id: "settings",
-    label: "Settings",
-    path: "M4 7h16 M4 17h16 M8 4v6 M16 14v6",
-  },
+  { id: "more", label: "More", path: "M5 12h.01 M12 12h.01 M19 12h.01" },
 ];
 export interface TouchPreferences {
   haptics: boolean;
@@ -65,7 +58,12 @@ export function MobileNavigation({
           type="button"
           key={item.id}
           aria-label={item.label}
-          aria-current={view === item.id ? "page" : undefined}
+          aria-current={
+            view === item.id ||
+            (item.id === "more" && ["settings", "insights"].includes(view))
+              ? "page"
+              : undefined
+          }
           onClick={() => onSelect(item.id)}
         >
           <span className="nav-icon">
@@ -90,6 +88,46 @@ export function MobileNavigation({
         </button>
       ))}
     </nav>
+  );
+}
+export function MoreNavigation({
+  onSelect,
+}: {
+  onSelect: (view: MobileView) => void;
+}) {
+  return (
+    <section className="more-page" aria-label="More destinations">
+      <p className="eyebrow">EXPLORE CHESSLENS</p>
+      <h1>More</h1>
+      <p className="muted">Your progress, lessons and preferences.</p>
+      <div className="more-destinations">
+        {(
+          [
+            {
+              id: "learn",
+              title: "Learn",
+              detail: "Practice positions and build your chess skills.",
+            },
+            {
+              id: "insights",
+              title: "Insights",
+              detail: "Understand your accuracy and turning points.",
+            },
+            {
+              id: "settings",
+              title: "Settings",
+              detail: "Engines, appearance, storage and backups.",
+            },
+          ] as const
+        ).map((item) => (
+          <button key={item.id} onClick={() => onSelect(item.id)}>
+            <strong>{item.title}</strong>
+            <span>{item.detail}</span>
+            <b aria-hidden="true">→</b>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 export function PageScrollFeedback({ view }: { view: MobileView }) {
