@@ -1,0 +1,23 @@
+{
+  "status": "design-proposal-not-runtime-config",
+  "themes": {
+    "jade": {
+      "canvas": "#F2F7F3",
+      "text": "#172B23",
+      "accent": "#246B51",
+      "suggestedBoard": "ivory/sage"
+    },
+    "ivory": {
+      "canvas": "#F8F4EC",
+      "text": "#30271F",
+      "accent": "#735437",
+      "suggestedBoard": "cream/walnut"
+    },
+    "sky": {
+      "canvas": "#F0F5FA",
+      "text": "#172B40",
+      "accent": "#285F91",
+      "suggestedBoard": "pearl/slate"
+    }
+  }
+}
