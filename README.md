@@ -279,3 +279,38 @@ See [roadmap completion release](docs/roadmap-completion-release.md) for storage
 ## Review scoring v2
 
 Insights now includes an evidence-based game performance profile: Opening, Tactics, Positional Play and Endgame move-quality scores, analysed sample counts, actual search depths and clickable move examples. Same-position, equal-depth engine alternatives are preferred for move comparisons. The former uncalibrated Elo estimate has been removed. Profiles are not rating-trained or equivalent to Chess.com Advanced Stats; calibrated ratings remain a separate stage. Player selection and the underlying analysis survive reload and JSON backups. See [review scoring v2](docs/review-scoring-v2.md) for definitions, limitations and the calibration roadmap.
+
+## Play against the engine and keep your games
+
+Choose **Games → New game**, or **Review tools → Play from this position** to
+start from the displayed board (including a variation). Choose White or Black;
+Stockfish Lite plays the other side. Analysis hints are hidden during play.
+Legal moves, castling, en passant, selectable promotion, checkmate and draws are
+handled by the chess rules. A position start preserves its full FEN but starts a
+new repetition history; moves before that starting position are not part of the
+practice game.
+
+Every completed move is autosaved to IndexedDB in this browser profile and site
+origin. **Games → In progress → Resume game** restores the board and opponent
+settings; an interrupted engine turn is searched again. **Undo turn** takes back
+your last move and the engine reply (if present). **Restart from starting
+position** resets this session's moves. **End game** marks it abandoned; finished
+games remain under **Games → Finished games** and games with moves are also added
+to the saved review library. **Return to review** closes play without changing
+the original review; **Review this game** explicitly loads the played moves for
+analysis. **Export PGN** includes FEN/SetUp headers for nonstandard starts.
+
+Use **Settings → Backup and restore → Download full backup** to download a JSON
+copy containing in-progress and finished play sessions alongside reviews,
+analysis, learning history and preferences. To restore on another device, choose
+the JSON file, download a recovery copy, then select **Merge backup into this
+device**. Existing local play sessions with the same ID are kept; restore does
+not overwrite them. Older backups without play sessions remain supported.
+PGN preserves chess moves and starting position; full JSON also preserves resume
+state, side, settings and source-review metadata.
+
+There is no automatic cloud sync. Clearing site data or using a different browser
+profile/origin will not retain access to these games; keep an external backup.
+Save failures are shown explicitly and pause play, with retry and PGN export
+available. Concurrent edits from another tab are rejected rather than overwriting
+newer progress. Sessions use the versioned `chesslens-play` IndexedDB database.

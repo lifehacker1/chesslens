@@ -1,3 +1,4 @@
+import { PlayGame, PlayLibrary, type PlayRequest } from "./PlayGame";
 import {GameReviewProfile} from "./GameReviewProfile";
 import {rememberedUsername} from "./latestGame";
 import { JobManager } from "./JobManager";
@@ -94,6 +95,7 @@ function App({
   restored: ReviewSession | null;
   storageWarning: string;
 }) {
+  const [playRequest, setPlayRequest] = useState<PlayRequest | null>(null);
   const [storageError, setStorageError] = useState(storageWarning);
   const [backupBusy, setBackupBusy] = useState(false);
   const [latestBusy, setLatestBusy] = useState(false);
@@ -404,7 +406,7 @@ function App({
     rootPly,
   ]);
   useEffect(() => {
-    if (!betterMovesOpen || !variationFens.length || mobileView !== "review")
+    if (playRequest || !betterMovesOpen || !variationFens.length || mobileView !== "review")
       return;
     if (running) {
       setVariationStatus("Waiting for game analysis…");
@@ -451,7 +453,7 @@ function App({
       clearTimeout(timer);
       abort.abort();
     };
-  }, [betterMovesOpen, variationFens, running, analysisOptions, mobileView]);
+  }, [betterMovesOpen, variationFens, running, analysisOptions, mobileView, playRequest]);
   function selectAlternative(index: number, step: number) {
     setIsPlaying(false);
     setAlternativeIndex(index);
@@ -840,7 +842,7 @@ function App({
   );
   useEffect(() => {
     if (
-      mobileView !== "review" ||
+      playRequest || mobileView !== "review" ||
       (automaticJob.current?.game === game &&
         automaticJob.current.options === analysisOptions)
     )
@@ -850,7 +852,7 @@ function App({
       void startRef.current();
     }, 0);
     return () => clearTimeout(timer);
-  }, [game, analysisOptions, mobileView]);
+  }, [game, analysisOptions, mobileView, playRequest]);
   const session: ReviewSession = {
     version: 1,
     pgn: activePgn,
@@ -1090,6 +1092,14 @@ function App({
     alternativeStep,
     touchPreferences.reducedMotion,
   ]);
+  function openPlay(request: PlayRequest) {
+    controller.current?.abort();
+    generation.current++;
+    resumePending.current = false;
+    setRunning(false);
+    setIsPlaying(false);
+    setPlayRequest(request);
+  }
   const uci = (index: number) => {
     const m = game.moves[index];
     return m.from + m.to + (m.promotion || "");
@@ -1235,6 +1245,7 @@ function App({
       sounds={touchPreferences.sounds}
       haptics={touchPreferences.haptics}
       onLearn={() => selectMobileView("learn")}
+      onPractice={() => openPlay({ fen: betterMovesOpen ? variationFen || alternativeRoot : branch || game.fens[ply], source: { pgn: activePgn, ply } })}
       onDetails={() => {
         setIsPlaying(false);
         setDetailsOpen(true);
@@ -1301,7 +1312,9 @@ function App({
         </div>
       </header>
       <main id="main-content">
-        <LatestGameSync showControls={mobileView === "settings"} showBanner={mobileView === "games"} options={analysisOptions} blocked={running || gamesBusy || backupBusy} onBusy={setLatestBusy} onOpen={openSavedReview} />
+        {playRequest && <PlayGame request={playRequest} onClose={() => { setPlayRequest(null); setMobileView("review"); }} onReview={value => { setPlayRequest(null); importPgn(value); }} />}
+        {mobileView === "games" && <PlayLibrary onOpen={openPlay} />}
+        <LatestGameSync showControls={mobileView === "settings"} showBanner={mobileView === "games"} options={analysisOptions} blocked={!!playRequest || running || gamesBusy || backupBusy} onBusy={setLatestBusy} onOpen={openSavedReview} />
         {notice && (
           <div className="mobile-toast" role="status">
             {notice}

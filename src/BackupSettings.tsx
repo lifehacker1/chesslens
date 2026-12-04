@@ -52,9 +52,9 @@ export function BackupSettings({
     <section className="panel backup-settings" aria-label="Backup and restore">
       <h2>Backup and restore</h2>
       <p>
-        Export saved games, saved analysis, your current review, practice
-        history, downloads and app preferences. Engine binaries and fetched-game
-        caches are excluded.
+        Export played games (including in-progress sessions), saved games, saved
+        analysis, your current review, practice history, downloads and app
+        preferences. Engine binaries and fetched-game caches are excluded.
       </p>
       {disabled && (
         <p>
@@ -93,6 +93,7 @@ export function BackupSettings({
           <div aria-label="Restore preview">
             <h3>Restore preview</h3>
             <p>
+              {preview.playSessions.length} played sessions,{" "}
               {preview.games.length} saved games, {preview.analyses.length}{" "}
               recent analysis records, {preview.learning.puzzles.length}{" "}
               practice positions, {preview.learning.completed.length} completed
@@ -100,7 +101,8 @@ export function BackupSettings({
               {Object.keys(preview.preferences).length} preferences.
             </p>
             <p>
-              Duplicates merge with existing games. Existing game names, engine
+              Played sessions with an existing ID keep the local copy. Other
+              duplicates merge with existing games. Existing game names, engine
               choices and practice progress are kept. The backup's current
               review is added to your library; your current board stays
               unchanged.

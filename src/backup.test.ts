@@ -202,3 +202,24 @@ it("restores profile player selection and rejects corrupt selections", () => {
       ),
     ).toThrow();
 });
+
+it("backs up play sessions while accepting older backups without them", async () => {
+  const { newPlaySession, advancePlay } = await import("./playStorage");
+  const play = advancePlay(newPlaySession(), "e2e4");
+  expect(parseBackup(JSON.stringify(data())).playSessions).toEqual([]);
+  const backup = { ...data(), playSessions: [play] };
+  expect(parseBackup(JSON.stringify(backup)).playSessions[0].moves).toEqual([
+    "e2e4",
+  ]);
+  expect(() =>
+    parseBackup(
+      JSON.stringify({
+        ...backup,
+        playSessions: [{ ...play, moves: ["e2e5"] }],
+      }),
+    ),
+  ).toThrow();
+  expect(() =>
+    parseBackup(JSON.stringify({ ...backup, playSessions: [play, play] })),
+  ).toThrow();
+});

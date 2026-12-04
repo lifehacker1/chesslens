@@ -22,6 +22,7 @@ interface Props {
   onAnalyse: () => void;
   onDetails: () => void;
   onLearn: () => void;
+  onPractice: () => void;
   betterAvailable: boolean;
   betterOpen: boolean;
   onBetter: () => void;
@@ -137,6 +138,9 @@ export function ReplayNavigation(p: Props) {
           {p.variationLabel && (
             <button onClick={() => run(p.onReturn)}>Return to game</button>
           )}
+          <button onClick={() => run(p.onPractice)}>
+            Play from this position
+          </button>
           <button onClick={() => run(p.onLearn)}>
             Learn from this position
           </button>

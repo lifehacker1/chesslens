@@ -1,3 +1,9 @@
+import {
+  listPlaySessions,
+  savePlaySession,
+  validatePlay,
+  type PlaySession,
+} from "./playStorage";
 import { isProfileSelection } from "./reviewProfile";
 import { engineUrl } from "./engine";
 import {
@@ -57,6 +63,7 @@ export interface Backup {
   version: 1;
   createdAt: string;
   games: SavedGame[];
+  playSessions: PlaySession[];
   current: ReviewSession | null;
   analyses: ReviewSession[];
   learning: LearningData;
@@ -282,6 +289,17 @@ export function parseBackup(text: string): Backup {
     raw.collections.length > 1000
   )
     return fail("invalid record lists.");
+  if (
+    raw.playSessions !== undefined &&
+    (!Array.isArray(raw.playSessions) || raw.playSessions.length > 20000)
+  )
+    return fail("invalid play sessions.");
+  const playSessions = (raw.playSessions || []).map(validatePlay);
+  if (
+    new Set(playSessions.map((s: PlaySession) => s.id)).size !==
+    playSessions.length
+  )
+    return fail("duplicate play session IDs.");
   const groups = raw.collections.map(collection);
   const games = raw.games.map((g: any): SavedGame => {
     if (!g || typeof g.name !== "string" || g.name.length > 1000)
@@ -315,6 +333,7 @@ export function parseBackup(text: string): Backup {
     version: 1,
     createdAt: typeof raw.createdAt === "string" ? raw.createdAt : "Unknown",
     games,
+    playSessions,
     current: raw.current ? session(raw.current) : null,
     analyses: raw.analyses.map(session),
     learning,
@@ -324,12 +343,15 @@ export function parseBackup(text: string): Backup {
 }
 export async function createBackup(current: ReviewSession): Promise<Backup> {
   return withBackgroundJob(new AbortController().signal, async () => {
-    const [games, analyses, learning, groups] = await Promise.all([
-      listSavedGames(),
-      listAnalysisBackups(),
-      loadLearning(),
-      collections(),
-    ]);
+    const [games, analyses, learning, groups, playSessions] = await Promise.all(
+      [
+        listSavedGames(),
+        listAnalysisBackups(),
+        loadLearning(),
+        collections(),
+        listPlaySessions(),
+      ],
+    );
     const preferences: Record<string, string> = {};
     for (const key of preferenceKeys) {
       const value = localStorage.getItem(key);
@@ -341,6 +363,7 @@ export async function createBackup(current: ReviewSession): Promise<Backup> {
         version: 1,
         createdAt: new Date().toISOString(),
         games,
+        playSessions,
         current,
         analyses,
         learning,
@@ -358,6 +381,7 @@ export async function restoreBackup(
   return withBackgroundJob(new AbortController().signal, async () => {
     // Revalidate immediately before writing. Existing records are merged, never cleared.
     const data = parseBackup(JSON.stringify(backup));
+    await listPlaySessions();
     await loadLearning(); // Preflight: reject unknown local schemas before restoring games.
     const existingGames = new Map(
       (await listSavedGames()).map((g) => [g.id, g]),
@@ -400,6 +424,7 @@ export async function restoreBackup(
       });
       progress("Restoring games " + (i + 1) + "/" + games.length);
     }
+    for (const play of data.playSessions) await savePlaySession(play, true);
     for (const review of data.analyses) await cacheGameAnalysis(review);
     for (const c of data.collections) {
       const old = existingCollections.get(c.id);

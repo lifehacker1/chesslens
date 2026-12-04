@@ -1,0 +1,36 @@
+.play-dialog {
+  width: min(620px, calc(100vw - 24px));
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 20px;
+  color: var(--text, #eee);
+  background: #141f29;
+  border: 1px solid #426258;
+  border-radius: 16px;
+}
+.play-dialog::backdrop {
+  background: #000b;
+}
+.play-dialog .study-position {
+  max-width: 460px;
+  margin: 16px auto;
+}
+.play-dialog .study-board button:disabled {
+  opacity: 1;
+}
+.play-actions,
+.play-library-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+  align-items: center;
+}
+.play-moves {
+  max-height: 100px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.play-library {
+  margin-bottom: 18px;
+}
