@@ -1,5 +1,5 @@
 # ChessLens
-
+https://lifehacker1.github.io/chesslens/
 A mobile-first React + TypeScript chess review PWA. Paste or import a PGN, replay the game, explore legal moves, and analyse privately with Stockfish WebAssembly in a Web Worker. No account, backend, API key, or game uploads.
 
 ## Run
