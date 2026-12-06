@@ -62,8 +62,12 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
+          # Each rerun creates a distinct artifact; deploy selects that exact attempt.
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: "./dist"
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
