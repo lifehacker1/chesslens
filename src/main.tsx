@@ -1,3 +1,4 @@
+import { isDarkSquare } from "./boardGeometry";
 import {
   AppAppearanceSettings,
   defaultAppearance,
@@ -1374,13 +1375,6 @@ function App({
         </div>
       </header>
       <main id="main-content">
-        {mobileView === "play" && (
-          <AppAppearanceSettings
-            compact
-            value={appAppearance}
-            onChange={setAppAppearance}
-          />
-        )}
         {mobileView === "settings" && (
           <AppAppearanceSettings
             value={appAppearance}
@@ -1408,6 +1402,13 @@ function App({
         )}
         {mobileView === "play" && !playRequest && (
           <PlayLibrary onOpen={openPlay} />
+        )}
+        {mobileView === "play" && (
+          <AppAppearanceSettings
+            compact
+            value={appAppearance}
+            onChange={setAppAppearance}
+          />
         )}
         {mobileView === "more" && (
           <MoreNavigation onSelect={selectMobileView} />
@@ -1535,7 +1536,7 @@ function App({
                       <button
                         key={square}
                         data-square={square}
-                        className={`square ${(file + rank) % 2 ? "light" : "dark"} ${displayedMove?.from === square || displayedMove?.to === square ? "last" : ""} ${selected === square ? "selected" : ""} ${displayedMove?.from === square ? "move-origin" : ""} ${displayedMove?.to === square ? "move-destination" : ""}`}
+                        className={`square ${isDarkSquare(square) ? "dark" : "light"} ${displayedMove?.from === square || displayedMove?.to === square ? "last" : ""} ${selected === square ? "selected" : ""} ${displayedMove?.from === square ? "move-origin" : ""} ${displayedMove?.to === square ? "move-destination" : ""}`}
                         onClick={() => clickSquare(square)}
                         aria-label={`${square}${piece ? ` ${piece.color === "w" ? "White" : "Black"} ${piece.type}` : ""}`}
                         aria-pressed={selected === square}

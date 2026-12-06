@@ -28,3 +28,10 @@ cover persistence, live engine play and navigation across all three themes.
 ## Android feedback
 
 See the [migration to-do and acceptance checks](migration-todo.md).
+
+## Migration audits and reusable lessons
+
+Before changing a migrated screen, use the [UI migration checklist](migration-checklist.md).
+The [6 December New Game audit](audits/new-game-2026-12-06/README.md) records issues,
+root causes, baseline attribution, screenshots and verification. Reuse its
+rendered-style, board-colour and state-preservation checks for later pages.

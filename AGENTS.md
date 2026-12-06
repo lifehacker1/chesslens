@@ -16,3 +16,4 @@
 - Read docs/ui-design/migration-gates.md before any theme migration. Run npm run test:ui for affected UI flows and retain the full browser release gate.
 - Do not suppress failures with new skips/retries or bulk screenshot updates. Diagnose regressions; keep existing assertions meaningful.
 - CI configuration alone is not branch protection. Never claim local checks or a proposed theme test have run unless executed.
+- Before revisiting a migrated page, use docs/ui-design/migration-checklist.md and the linked audit records. Capture and document the unchanged page first; verify rendered styles, board-coordinate parity, state preservation and error recovery after fixes.

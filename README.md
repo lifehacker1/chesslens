@@ -351,3 +351,9 @@ Play hides visual coordinates while keeping accessible square names. Adjacent
 moves animate unless the app or operating system requests reduced motion.
 
 See the [migration to-do and acceptance checks](docs/ui-design/migration-todo.md).
+
+For UI work, follow the [migration checklist](docs/ui-design/migration-checklist.md).
+The [New Game audit](docs/ui-design/audits/new-game-2026-12-06/README.md) includes
+before/after captures, root causes and regression coverage. App appearance controls
+follow the play workspace; active turn status and save recovery precede the board
+on mobile. Review, Play and Learn share standard square colours (a1 dark, h1 light).

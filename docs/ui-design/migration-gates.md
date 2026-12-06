@@ -79,3 +79,12 @@ zero bugs; focus coverage on observable user behavior and recovery paths.
   YAML parsing, local document links, package JSON and git diff whitespace passed.
 - No production application source or appearance was changed. Hosted workflow
   execution, actual theme switching and physical Android acceptance remain pending.
+
+## Lessons from the New Game audit
+
+Use [the migration checklist](migration-checklist.md) to record issues before
+editing and compare reproducible before/after states. `new-game-audit.spec.ts` is
+part of `test:ui` and the full gate: it tests real primary-action colours/contrast,
+all-square orientation, edge labels, secondary-preference placement and recovery
+placement. A token-only contrast test would not have detected the overridden
+primary button found in this audit.

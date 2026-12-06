@@ -1,3 +1,4 @@
+import { isDarkSquare } from "./boardGeometry";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Chess, type Square, type PieceSymbol, type Move } from "chess.js";
 import { ChessPiece, readBoardPreferences } from "./BoardAppearance";
@@ -13,21 +14,24 @@ export function StudyBoard({
 }: {
   fen: string;
   onMove?: (uci: string) => void;
-  last?: { from: string; to: string } &
-    Partial<Pick<Move, "before" | "after" | "piece">>;
+  last?: { from: string; to: string } & Partial<
+    Pick<Move, "before" | "after" | "piece">
+  >;
   label?: string;
   flipped?: boolean;
   play?: boolean;
 }) {
-  const [selection, setSelection] = useState<{ square: Square; fen: string } | null>(
-    null,
-  );
+  const [selection, setSelection] = useState<{
+    square: Square;
+    fen: string;
+  } | null>(null);
   const selected =
     selection && (!play || selection.fen === fen) ? selection.square : null;
   const boardRef = useRef<HTMLDivElement>(null);
   const previous = useRef({ fen, flipped });
   const [promotionChoice, setPromotionChoice] = useState({ piece: "q", fen });
-  const promotion = play && promotionChoice.fen !== fen ? "q" : promotionChoice.piece;
+  const promotion =
+    play && promotionChoice.fen !== fen ? "q" : promotionChoice.piece;
   const chess = new Chess(fen),
     preferences = readBoardPreferences();
   const squares = Array.from(
@@ -48,7 +52,8 @@ export function StudyBoard({
       last.after !== fen ||
       readPreferences().reducedMotion ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) return;
+    )
+      return;
     const motions = [[last.from, last.to]];
     if (
       last.piece === "k" &&
@@ -69,8 +74,9 @@ export function StudyBoard({
         `[data-square="${to}"] .play-piece-motion`,
       );
       if (!piece?.animate) continue;
-      const a = index(from), b = index(to);
-      const x = (a % 8 - b % 8) * 100;
+      const a = index(from),
+        b = index(to);
+      const x = ((a % 8) - (b % 8)) * 100;
       const y = (Math.floor(a / 8) - Math.floor(b / 8)) * 100;
       piece.animate(
         [
@@ -81,9 +87,8 @@ export function StudyBoard({
       );
     }
   }, [fen, flipped, last, play]);
-  const legal = selected && onMove
-    ? chess.moves({ square: selected, verbose: true })
-    : [];
+  const legal =
+    selected && onMove ? chess.moves({ square: selected, verbose: true }) : [];
   function select(square: Square) {
     if (!onMove) return;
     if (play && selected === square) {
@@ -108,10 +113,15 @@ export function StudyBoard({
   }
   return (
     <div className="study-position">
-      <div ref={boardRef} className="study-board" role="group" aria-label={label}>
+      <div
+        ref={boardRef}
+        className="study-board"
+        role="group"
+        aria-label={label}
+      >
         {squares.map((square) => {
           const p = chess.get(square);
-          const dark = (square.charCodeAt(0) + Number(square[1])) % 2 === 0;
+          const dark = isDarkSquare(square);
           const piece = p && (
             <ChessPiece
               type={p.type as PieceSymbol}
@@ -135,8 +145,26 @@ export function StudyBoard({
             >
               {piece && play ? (
                 <span className="play-piece-motion">{piece}</span>
-              ) : piece}
+              ) : (
+                piece
+              )}
               {!play && <small aria-hidden="true">{square}</small>}
+              {play && square[0] === (flipped ? "h" : "a") && (
+                <span
+                  className="board-coordinate rank-coordinate"
+                  aria-hidden="true"
+                >
+                  {square[1]}
+                </span>
+              )}
+              {play && square[1] === (flipped ? "8" : "1") && (
+                <span
+                  className="board-coordinate file-coordinate"
+                  aria-hidden="true"
+                >
+                  {square[0]}
+                </span>
+              )}
             </button>
           );
         })}

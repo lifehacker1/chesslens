@@ -286,16 +286,18 @@ export function PlayGame({
           </button>
         </div>
       </div>
-      {(("source" in request && request.source) || shown?.source) && (
-        <button className="back-to-review" onClick={onBack}>
-          Back to review
-        </button>
-      )}
-      <p className="muted">
-        {shown
-          ? "Your game is saved after every move."
-          : "Choose your side, then start when you are ready."}
-      </p>
+      <div className="play-context">
+        {(("source" in request && request.source) || shown?.source) && (
+          <button className="back-to-review" onClick={onBack}>
+            Back to review
+          </button>
+        )}
+        <p className="muted">
+          {shown
+            ? "Your game is saved after every move."
+            : "Choose your side, then start when you are ready."}
+        </p>
+      </div>
       {!session && !pending && (
         <div className="play-setup">
           <label>
@@ -335,6 +337,21 @@ export function PlayGame({
           </button>
         </div>
       )}
+      {shown && (
+        <p className="play-status" role="status">
+          {saving
+            ? "Saving game…"
+            : pending
+              ? "Not saved — retry before leaving"
+              : thinking
+                ? "Engine thinking…"
+                : shown.status === "completed"
+                  ? `Game over · ${board.isCheckmate() ? "Checkmate" : "Draw"} · ${shown.result}`
+                  : shown.status === "abandoned"
+                    ? "Game ended"
+                    : `${board.turn() === shown.side ? "Your turn" : "Engine turn"}${board.isCheck() ? " · Check" : ""} · Saved on this device`}
+        </p>
+      )}
       <div className="play-board-panel">
         <div className="play-player">
           <strong>Stockfish Lite</strong>
@@ -365,19 +382,6 @@ export function PlayGame({
       </div>
       {shown && (
         <div className="play-details">
-          <p role="status">
-            {saving
-              ? "Saving game…"
-              : pending
-                ? "Not saved — retry before leaving"
-                : thinking
-                  ? "Engine thinking…"
-                  : shown.status === "completed"
-                    ? `Game over · ${board.isCheckmate() ? "Checkmate" : "Draw"} · ${shown.result}`
-                    : shown.status === "abandoned"
-                      ? "Game ended"
-                      : `${board.turn() === shown.side ? "Your turn" : "Engine turn"}${board.isCheck() ? " · Check" : ""} · Saved on this device`}
-          </p>
           <p className="play-moves" aria-label="Played moves">
             {board.history().join(" ") || "No moves played"}
           </p>
@@ -428,92 +432,98 @@ export function PlayGame({
           </div>
         </div>
       )}
-      {confirmation && shown && (
-        <div
-          className="play-confirmation"
-          role="group"
-          aria-label="Confirm game action"
-        >
-          <p>
-            {confirmation === "restart"
-              ? "Restart this game? The current moves will be cleared."
-              : "End this game? It will be kept in finished games."}
-          </p>
-          <button
-            disabled={saving || !!pending}
-            onClick={() => {
-              setConfirmation(null);
-              if (confirmation === "restart")
-                change({
-                  ...shown,
-                  moves: [],
-                  status: new Chess(shown.startingFen).isGameOver()
-                    ? "completed"
-                    : "in-progress",
-                  result: newPlaySession(shown.startingFen).result,
-                  updatedAt: Date.now(),
-                });
-              else
-                change({
-                  ...shown,
-                  status: "abandoned",
-                  updatedAt: Date.now(),
-                });
-            }}
-          >
-            Confirm {confirmation === "restart" ? "restart" : "end game"}
-          </button>
-          <button onClick={() => setConfirmation(null)}>Keep playing</button>
+      {(confirmation || error || pending) && (
+        <div className="play-feedback">
+          {confirmation && shown && (
+            <div
+              className="play-confirmation"
+              role="group"
+              aria-label="Confirm game action"
+            >
+              <p>
+                {confirmation === "restart"
+                  ? "Restart this game? The current moves will be cleared."
+                  : "End this game? It will be kept in finished games."}
+              </p>
+              <button
+                disabled={saving || !!pending}
+                onClick={() => {
+                  setConfirmation(null);
+                  if (confirmation === "restart")
+                    change({
+                      ...shown,
+                      moves: [],
+                      status: new Chess(shown.startingFen).isGameOver()
+                        ? "completed"
+                        : "in-progress",
+                      result: newPlaySession(shown.startingFen).result,
+                      updatedAt: Date.now(),
+                    });
+                  else
+                    change({
+                      ...shown,
+                      status: "abandoned",
+                      updatedAt: Date.now(),
+                    });
+                }}
+              >
+                Confirm {confirmation === "restart" ? "restart" : "end game"}
+              </button>
+              <button onClick={() => setConfirmation(null)}>
+                Keep playing
+              </button>
+            </div>
+          )}
+          {error && <p role="alert">{error}</p>}
+          {pending && (
+            <>
+              <button
+                onClick={() =>
+                  downloadFile("chesslens-unsaved-play.pgn", playPgn(pending))
+                }
+              >
+                Export unsaved PGN
+              </button>
+              <button disabled={saving} onClick={() => void commit(pending)}>
+                Retry save
+              </button>
+              <button
+                disabled={saving}
+                onClick={() => {
+                  controller.current?.abort();
+                  onClose();
+                }}
+              >
+                Leave without unsaved changes
+              </button>
+            </>
+          )}
+          {error && !pending && session?.status !== "in-progress" && (
+            <button
+              onClick={() =>
+                void archive(session!)
+                  .then(() => setError(""))
+                  .catch(() =>
+                    setError(
+                      "Could not add the saved game to the review library. Retry later.",
+                    ),
+                  )
+              }
+            >
+              Retry library save
+            </button>
+          )}
+          {error && !pending && session?.status === "in-progress" && (
+            <button
+              onClick={() => {
+                setError("");
+                setRetry((n) => n + 1);
+              }}
+            >
+              Retry engine turn
+            </button>
+          )}
         </div>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {pending && (
-        <>
-          <button
-            onClick={() =>
-              downloadFile("chesslens-unsaved-play.pgn", playPgn(pending))
-            }
-          >
-            Export unsaved PGN
-          </button>
-          <button disabled={saving} onClick={() => void commit(pending)}>
-            Retry save
-          </button>
-          <button
-            disabled={saving}
-            onClick={() => {
-              controller.current?.abort();
-              onClose();
-            }}
-          >
-            Leave without unsaved changes
-          </button>
-        </>
-      )}
-      {error && !pending && session?.status !== "in-progress" && (
-        <button
-          onClick={() =>
-            void archive(session!)
-              .then(() => setError(""))
-              .catch(() =>
-                setError(
-                  "Could not add the saved game to the review library. Retry later.",
-                ),
-              )
-          }
-        >
-          Retry library save
-        </button>
-      )}
-      {error && !pending && session?.status === "in-progress" && (
-        <button
-          onClick={() => {
-            setError("");
-            setRetry((n) => n + 1);
-          }}
-        >
-          Retry engine turn
-        </button>
       )}
     </section>
   );

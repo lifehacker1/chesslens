@@ -127,7 +127,7 @@
 }
 .app[data-app-theme]:not([data-app-theme="current"])
   :is(.app-appearance, .play-workspace, .play-library)
-  :is(button:not(.study-board button), select, .play-menu summary) {
+  :is(button:not(:where(.study-board button)), select, .play-menu summary) {
   color: var(--ui-text);
   background: var(--ui-surface-raised);
   border: 1px solid var(--ui-border);
