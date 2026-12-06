@@ -18,13 +18,13 @@
   margin: 0;
 }
 .games-heading small {
-  color: #a7bcb1;
+  color: var(--ui-text, #a7bcb1);
 }
 .games-tabs {
   display: flex;
   gap: 6px;
   margin-bottom: 20px;
-  background: #16291f;
+  background: var(--ui-solid, #16291f);
   padding: 5px;
   border-radius: 12px;
   position: sticky;
@@ -39,8 +39,8 @@
   min-height: 44px;
 }
 .games-tabs button[aria-pressed="true"] {
-  background: #31533c;
-  color: #b9f5cf;
+  background: var(--ui-soft, #31533c);
+  color: var(--ui-accent, #b9f5cf);
 }
 .games-toolbar,
 .games-actions {
@@ -70,17 +70,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border: 1px solid #395c48;
+  border: 1px solid var(--ui-border-subtle, #395c48);
   padding: 14px;
   border-radius: 12px;
-  background: #14281e;
+  background: var(--ui-solid, #14281e);
 }
 .continue-card > div:first-child {
   display: grid;
   gap: 5px;
 }
 .continue-card small {
-  color: #9eb5a6;
+  color: var(--ui-muted, #9eb5a6);
 }
 .continue-card strong {
   overflow-wrap: anywhere;
@@ -98,9 +98,9 @@
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border: 1px solid #304d3e;
+  border: 1px solid var(--ui-border-subtle, #304d3e);
   border-radius: 10px;
-  background: #14241e;
+  background: var(--ui-solid, #14241e);
   margin: 0;
   min-width: 0;
 }
@@ -114,7 +114,7 @@
   overflow-wrap: anywhere;
 }
 .game-row-info small {
-  color: #a4b9ae;
+  color: var(--ui-muted, #a4b9ae);
   font-size: 12px;
 }
 .game-row .outcome-badge {
@@ -130,7 +130,7 @@
 }
 .game-menu[open] {
   align-self: flex-start;
-  background: #203b2b;
+  background: var(--ui-soft, #203b2b);
   max-width: 150px;
 }
 .game-menu button {
@@ -152,10 +152,10 @@
   width: min(560px, calc(100vw - 28px));
   max-height: 85dvh;
   overflow: auto;
-  border: 1px solid #436c53;
+  border: 1px solid var(--ui-border-subtle, #436c53);
   border-radius: 16px;
-  background: #14241e;
-  color: #e2eee7;
+  background: var(--ui-solid, #14241e);
+  color: var(--ui-text, #e2eee7);
   padding: 20px;
 }
 .games-dialog::backdrop {
@@ -175,21 +175,21 @@
 }
 .download-card {
   padding: 16px;
-  border: 1px solid #355640;
+  border: 1px solid var(--ui-border-subtle, #355640);
   border-radius: 12px;
   margin: 14px 0;
-  background: #14241e;
+  background: var(--ui-solid, #14241e);
 }
 .download-card h3 {
   margin-top: 0;
 }
 .games-workspace [role="alert"],
 .games-dialog [role="alert"] {
-  color: #ffc4a6;
+  color: var(--ui-warning, #ffc4a6);
 }
 .game-identity {
   padding: 12px 0;
-  border-bottom: 1px solid #304d3e;
+  border-bottom: 1px solid var(--ui-border-subtle, #304d3e);
   margin-bottom: 14px;
 }
 .game-identity strong {
@@ -204,7 +204,7 @@
 }
 .game-identity dt {
   font-size: 11px;
-  color: #9db4a7;
+  color: var(--ui-muted, #9db4a7);
 }
 .game-identity dd {
   margin: 2px 0;
@@ -242,9 +242,9 @@
 .games-dialog textarea,
 .weakness-controls input,
 .weakness-controls select {
-  color: #e7f4ef;
-  background: #14282d;
-  border: 1px solid #43605d;
+  color: var(--ui-text, #e7f4ef);
+  background: var(--ui-surface-raised, #14282d);
+  border: 1px solid var(--ui-border-subtle, #43605d);
   border-radius: 10px;
   padding: 10px 12px;
   min-height: 44px;
@@ -252,11 +252,11 @@
   font: inherit;
 }
 .games-workspace input::placeholder {
-  color: #a6b9b5;
+  color: var(--ui-text, #a6b9b5);
 }
 .games-workspace :focus-visible,
 .games-dialog :focus-visible {
-  outline: 2px solid #8ee3c7;
+  outline: 2px solid var(--ui-focus, #8ee3c7);
   outline-offset: 3px;
 }
 .weakness-controls {
@@ -270,9 +270,9 @@
   flex-wrap: wrap;
   margin: 12px 0;
   padding: 12px;
-  border: 1px solid #395c48;
+  border: 1px solid var(--ui-border-subtle, #395c48);
   border-radius: 12px;
-  background: #14281e;
+  background: var(--ui-solid, #14281e);
   font-size: 0.85rem;
 }
 .latest-game-sync button {
@@ -328,11 +328,11 @@
 .insight-table td {
   padding: 0.65rem;
   text-align: left;
-  border-bottom: 1px solid #35404d;
+  border-bottom: 1px solid var(--ui-border-subtle, #35404d);
 }
 .job-row {
   padding: 0.8rem 0;
-  border-bottom: 1px solid #35404d;
+  border-bottom: 1px solid var(--ui-border-subtle, #35404d);
 }
 [aria-label="Storage management"] label {
   display: block;
@@ -352,8 +352,8 @@
   min-height: 44px;
   padding: 0.4rem 0.7rem;
   color: inherit;
-  background: #22313a;
-  border: 1px solid #465862;
+  background: var(--ui-surface-raised, #22313a);
+  border: 1px solid var(--ui-border-subtle, #465862);
   border-radius: 0.5rem;
 }
 .workflow-settings button {
@@ -376,13 +376,13 @@
   font-size: 1.2rem;
 }
 .library-heading p {
-  color: #a7bcb1;
+  color: var(--ui-text, #a7bcb1);
   font-size: 0.85rem;
   margin: 0.4rem 0;
 }
 .library-total {
   white-space: nowrap;
-  color: #b9f5cf;
+  color: var(--ui-accent, #b9f5cf);
   font-variant-numeric: tabular-nums;
 }
 .library-filter-summary {
@@ -391,13 +391,13 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.6rem 0.8rem;
-  background: #20382c;
+  background: var(--ui-soft, #20382c);
   border-radius: 0.6rem;
   overflow-wrap: anywhere;
 }
 .game-players {
   font-size: 0.85rem;
-  color: #c0d1c7;
+  color: var(--ui-text, #c0d1c7);
   overflow-wrap: anywhere;
 }
 .current-game-label {
@@ -405,12 +405,12 @@
   padding: 0.2rem 0.45rem;
   border-radius: 0.35rem;
   font-size: 0.7rem;
-  background: #31533c;
-  color: #c2f5d4;
+  background: var(--ui-soft, #31533c);
+  color: var(--ui-accent, #c2f5d4);
 }
 .games-workspace button:focus-visible,
 .games-workspace summary:focus-visible {
-  outline: 2px solid #a5e5bd;
+  outline: 2px solid var(--ui-focus, #a5e5bd);
   outline-offset: 3px;
 }
 @media (max-width: 600px) {
@@ -447,7 +447,7 @@
   padding: 0.5rem 0;
 }
 .library-selection > span {
-  color: #a7bcb1;
+  color: var(--ui-text, #a7bcb1);
   font-size: 0.85rem;
 }
 .game-select {
@@ -455,7 +455,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.8rem;
-  color: #a7bcb1;
+  color: var(--ui-text, #a7bcb1);
   width: fit-content;
   min-height: 44px;
 }
@@ -479,16 +479,16 @@
   min-height: 44px;
 }
 /* Library progress remains understandable without colour. */
-.library-review-progress { padding:12px; margin:12px 0; border:1px solid #344b46; border-radius:12px; background:#152521; }
+.library-review-progress { padding:12px; margin:12px 0; border:1px solid var(--ui-border-subtle, #344b46); border-radius:12px; background:var(--ui-solid, #152521); }
 .library-review-progress > div:first-child { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:baseline; justify-content:space-between; }
-.library-review-progress > div:first-child > span { font-size:.8rem; color:#b6c8c0; }
+.library-review-progress > div:first-child > span { font-size:.8rem; color:var(--ui-text, #b6c8c0); }
 .review-segments { display:flex; height:8px; overflow:hidden; border-radius:8px; background:#53616a; margin:10px 0; }
 .review-complete { background:#70d9bd; }
 .review-partial { background:#e6ba62; }
-.review-complete-text { color:#70d9bd; }
-.review-partial-text { color:#e6ba62; }
+.review-complete-text { color:var(--ui-accent, #70d9bd); }
+.review-partial-text { color:var(--ui-muted, #e6ba62); }
 .library-card-actions { display:flex; align-items:center; gap:8px; grid-column:1 / -1; }
-.library-card-actions .saved-indicator { color:#70d9bd; margin-right:auto; }
+.library-card-actions .saved-indicator { color:var(--ui-accent, #70d9bd); margin-right:auto; }
 .library-card-actions .game-menu { margin-left:auto; }
 .library-card-actions .game-menu > summary { list-style:none; min-width:44px; text-align:center; }
 .library-card-actions .game-menu > summary::-webkit-details-marker { display:none; }

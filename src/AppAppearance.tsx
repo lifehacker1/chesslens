@@ -1,4 +1,10 @@
-export type AppAppearance = { theme: "current" | "jade"; solid: boolean };
+const themes = {
+  current: "Current theme",
+  jade: "Jade Glass preview",
+  ivory: "Frosted Ivory",
+  sky: "Sky Glass",
+} as const;
+export type AppAppearance = { theme: keyof typeof themes; solid: boolean };
 export const defaultAppearance: AppAppearance = {
   theme: "current",
   solid: false,
@@ -7,7 +13,8 @@ export function isAppAppearance(value: unknown): value is AppAppearance {
   const v = value as AppAppearance | null;
   return (
     !!v &&
-    (v.theme === "current" || v.theme === "jade") &&
+    typeof v.theme === "string" &&
+    Object.hasOwn(themes, v.theme) &&
     typeof v.solid === "boolean"
   );
 }
@@ -29,7 +36,7 @@ export function AppAppearanceSettings({
         <>
           <h2>App appearance</h2>
           <p>
-            Preview Jade Glass in New game. Your board and pieces keep their own
+            Choose an app theme. Your board palette and pieces keep their own
             preferences.
           </p>
         </>
@@ -46,8 +53,11 @@ export function AppAppearanceSettings({
             })
           }
         >
-          <option value="current">Current theme</option>
-          <option value="jade">Jade Glass preview</option>
+          {Object.entries(themes).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
         </select>
       </label>
       <label className="appearance-solid">

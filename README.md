@@ -336,14 +336,18 @@ confirmation. Review this game explicitly imports the played game for analysis.
 Existing saved review destinations and play-session backups remain compatible.
 
 
-## Jade Glass preview
+## App appearance and Focused play
 
-Settings → App appearance offers Current theme and Jade Glass preview. The same
-selector is available in New game so it can be changed without leaving a game.
-Stage one styles only New game and its surrounding shell; other destinations keep
-their current appearance. Board palettes and pieces remain independent.
+Settings → App appearance offers Current, Jade Glass, Frosted Ivory and Sky Glass
+across the app. New game has the same selector. Theme changes keep chess engines,
+saved games, board palettes and piece preferences independent. Solid surfaces
+turns off glass blur. The preference is local to this browser and excluded from
+JSON backups. Current remains the default pending physical Android validation.
 
-Solid surfaces disables blur; unsupported backdrop filtering also uses solid
-surfaces. The choice persists on this browser and Reset settings restores Current.
-The preview preference is not yet included in JSON backups; games and existing
-backups are unaffected. Current remains the default pending Android validation.
+After starting a game, choose **Focused play** to keep the full board, turn
+status and game actions on screen without app navigation. Use **Exit focused
+play** or Escape to return to the regular layout without restarting the game.
+Play hides visual coordinates while keeping accessible square names. Adjacent
+moves animate unless the app or operating system requests reduced motion.
+
+See the [migration to-do and acceptance checks](docs/ui-design/migration-todo.md).

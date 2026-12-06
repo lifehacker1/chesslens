@@ -1,4 +1,5 @@
-/* Stage one: scoped to New game. Existing board/piece tokens remain independent. */
+/* The current theme uses the fallback values in each component. App themes do
+   not change any of the board palette, piece art, or grade tokens. */
 .app-appearance {
   max-width: 960px;
   margin: 0 auto 18px;
@@ -12,6 +13,7 @@
 }
 .app-appearance select {
   min-height: 44px;
+  max-width: 100%;
   padding: 8px;
   border-radius: 12px;
   font: inherit;
@@ -28,70 +30,111 @@
   gap: 6px;
   font-size: 12px;
 }
-.app[data-app-theme="jade"][data-mobile-view="play"] {
+
+.app:is(
+  [data-app-theme="jade"],
+  [data-app-theme="ivory"],
+  [data-app-theme="sky"]
+) {
   color-scheme: light;
-  --ui-canvas: #f2f7f3;
-  --ui-surface: #ffffffd9;
+  --ui-surface: #ffffffe8;
+  --ui-shadow: 0 6px 22px #172b2318;
   --ui-solid: #ffffff;
+  --ui-accent-text: #ffffff;
+  --ui-danger: #862b21;
+  --ui-danger-surface: #fff0ec;
+  --ui-warning: #6c491a;
+  --ui-warning-surface: #fff3d9;
+  --ui-info: #285476;
+  --ui-info-surface: #ecf5fb;
+
+  --text: var(--ui-text);
+  --muted: var(--ui-muted);
+  accent-color: var(--ui-accent);
+  color: var(--ui-text);
+  background:
+    radial-gradient(ellipse at top right, var(--ui-halo), transparent 68%),
+    var(--ui-canvas);
+  min-height: 100dvh;
+}
+:is(.app[data-app-theme="jade"], :root:has(.app[data-app-theme="jade"])) {
+  --ui-canvas: #f2f7f3;
+  --ui-halo: #dcecdf;
   --ui-text: #172b23;
   --ui-muted: #456154;
   --ui-border: #627e6b;
   --ui-accent: #246b51;
-  --ui-accent-text: #ffffff;
+  --ui-border-subtle: #cbd6ce;
+  --ui-hover: #e0ebe7;
+  --ui-surface-raised: #f0f5f3;
+  --ui-soft: #d8e4e0;
   --ui-focus: #15533c;
-  --ui-danger: #7a251c;
-  --ui-danger-surface: #fff0ec;
-  --ui-shadow: 0 8px 28px #153d2412;
-  --text: var(--ui-text);
-  --muted: var(--ui-muted);
-  color: var(--ui-text);
-  background:
-    radial-gradient(ellipse at top right, #dcecdf, transparent 70%),
-    var(--ui-canvas);
-  min-height: 100dvh;
 }
-html:has(.app[data-app-theme="jade"][data-mobile-view="play"]) {
-  background: #f2f7f3;
+:is(.app[data-app-theme="ivory"], :root:has(.app[data-app-theme="ivory"])) {
+  --ui-canvas: #f8f4ec;
+  --ui-halo: #efe1c7;
+  --ui-text: #30271f;
+  --ui-muted: #655447;
+  --ui-border: #8a735b;
+  --ui-accent: #735437;
+  --ui-border-subtle: #d7cfc7;
+  --ui-hover: #ebebe2;
+  --ui-surface-raised: #f5f0e9;
+  --ui-soft: #e8e0d8;
+  --ui-focus: #563d27;
 }
-.app[data-app-theme="jade"][data-mobile-view="play"]
-  :is(
-    .play-workspace,
-    .play-library,
-    .play-library-row,
-    .app-appearance,
-    .mobile-app-nav,
-    header
-  ) {
+:is(.app[data-app-theme="sky"], :root:has(.app[data-app-theme="sky"])) {
+  --ui-canvas: #f0f5fa;
+  --ui-halo: #dcebf9;
+  --ui-text: #172b40;
+  --ui-muted: #435d75;
+  --ui-border: #627b92;
+  --ui-accent: #285f91;
+  --ui-border-subtle: #c9d2da;
+  --ui-hover: #e0e8f0;
+  --ui-surface-raised: #eff4f8;
+  --ui-soft: #d8e4ed;
+  --ui-focus: #184c78;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(.play-workspace, .play-library, .play-library-row, .app-appearance) {
   background: var(--ui-solid);
   color: var(--ui-text);
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-border-subtle);
   box-shadow: var(--ui-shadow);
   border-radius: 18px;
 }
-.app[data-app-theme="jade"][data-mobile-view="play"] header {
-  border-radius: 0;
-  box-shadow: none;
-}
-.app[data-app-theme="jade"][data-mobile-view="play"] .app-appearance {
+.app[data-app-theme]:not([data-app-theme="current"]) .app-appearance {
   padding: 8px 12px;
 }
-.app[data-app-theme="jade"][data-mobile-view="play"]
-  :is(h1, h2, h3, strong, .brand, .play-player) {
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(header, .mobile-app-nav, .games-tabs) {
+  background: var(--ui-solid);
+  border-color: var(--ui-border-subtle);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(.play-workspace, .play-library, .app-appearance)
+  :is(h1, h2, h3, strong),
+.app[data-app-theme]:not([data-app-theme="current"]) .play-player {
   color: var(--ui-text);
 }
-.app[data-app-theme="jade"][data-mobile-view="play"]
-  :is(.muted, .eyebrow, .play-player span, .play-moves, .play-setup p) {
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(.play-player span, .play-moves, .play-setup p) {
   color: var(--ui-muted);
 }
-.app[data-app-theme="jade"][data-mobile-view="play"]
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(.app-appearance, .play-workspace, .play-library)
   :is(button:not(.study-board button), select, .play-menu summary) {
   color: var(--ui-text);
-  background: var(--ui-solid);
+  background: var(--ui-surface-raised);
   border: 1px solid var(--ui-border);
   border-radius: 12px;
   min-height: 44px;
 }
-.app[data-app-theme="jade"][data-mobile-view="play"]
+.app[data-app-theme]:not([data-app-theme="current"])
   :is(
     .play-setup > button,
     .play-library > button,
@@ -101,77 +144,122 @@ html:has(.app[data-app-theme="jade"][data-mobile-view="play"]) {
   color: var(--ui-accent-text);
   border-color: var(--ui-accent);
 }
-.app[data-app-theme="jade"][data-mobile-view="play"] .nav-icon {
+.app[data-app-theme]:not([data-app-theme="current"]) .nav-icon {
   color: inherit;
 }
-.app[data-app-theme="jade"][data-mobile-view="play"]
+.app[data-app-theme]:not([data-app-theme="current"])
+  .mobile-app-nav
+  button:not([aria-current="page"]) {
+  color: var(--ui-muted);
+  background: transparent;
+  border-color: transparent;
+}
+.app[data-app-theme]:not([data-app-theme="current"])
   .play-workspace
   [role="status"] {
-  background: #e0eee4;
+  background: var(--ui-surface-raised);
   color: var(--ui-text);
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-border-subtle);
 }
-.app[data-app-theme="jade"][data-mobile-view="play"]
+.app[data-app-theme]:not([data-app-theme="current"])
   :is([role="alert"], .storage-warning, .play-confirmation) {
   color: var(--ui-danger);
   background: var(--ui-danger-surface);
   border: 1px solid var(--ui-danger);
 }
-.app[data-app-theme="jade"][data-mobile-view="play"]
-  :is(button, select, input, summary):focus-visible {
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(.play-workspace, .play-library, .app-appearance)
+  :is(select, input[type="text"], input[type="number"]) {
+  color: var(--ui-text);
+  background: var(--ui-solid);
+  border: 1px solid var(--ui-border);
+}
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(button, a, select, input, textarea, summary):focus-visible {
   outline: 3px solid var(--ui-focus);
   outline-offset: 3px;
 }
-@supports (backdrop-filter: blur(10px)) {
-  .app[data-app-theme="jade"][data-mobile-view="play"][data-solid-surfaces="false"]
-    :is(.app-appearance, .mobile-app-nav) {
-    background: var(--ui-surface);
-    backdrop-filter: blur(10px);
-  }
+.app[data-app-theme]:not([data-app-theme="current"]) .play-player {
+  padding: 8px 10px;
+  margin: 6px 0;
+  background: var(--ui-surface-raised);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 12px;
 }
-@media (prefers-reduced-transparency: reduce) {
-  .app[data-app-theme="jade"][data-mobile-view="play"]
-    :is(.app-appearance, .mobile-app-nav) {
-    background: var(--ui-solid) !important;
-    backdrop-filter: none !important;
+.app[data-app-theme]:not([data-app-theme="current"]) .play-player strong {
+  margin-right: auto;
+}
+@supports (backdrop-filter: blur(8px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .app[data-app-theme]:not(
+        [data-app-theme="current"]
+      )[data-solid-surfaces="false"]
+      :is(.app-appearance.compact, .mobile-app-nav, .games-tabs) {
+      background: var(--ui-surface);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+    }
   }
 }
 @media (forced-colors: active) {
-  .app[data-app-theme="jade"][data-mobile-view="play"] {
+  .app[data-app-theme]:not([data-app-theme="current"]) {
     background: Canvas;
     color: CanvasText;
   }
 }
-.app[data-app-theme="jade"][data-mobile-view="play"] .play-player {
-  padding: 10px 12px;
-  margin: 6px 0;
-  background: #eef5ef;
-  border: 1px solid var(--ui-border);
-  border-radius: 14px;
+
+:root:has(.app[data-app-theme]:not([data-app-theme="current"])) {
+  color-scheme: light;
+  background: var(--ui-canvas);
 }
-.app[data-app-theme="jade"][data-mobile-view="play"] .play-player::before {
-  content: "♞";
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: #d6e8db;
-  color: var(--ui-accent);
-  font-size: 22px;
+
+/* Keep essential controls distinct without turning cards into outlined buttons. */
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(
+    main select,
+    main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    main textarea
+  ) {
+  color: var(--ui-text);
+  background-color: var(--ui-solid);
+  border-color: var(--ui-border);
+  max-width: 100%;
 }
-.app[data-app-theme="jade"][data-mobile-view="play"]
-  .play-player:last-child::before {
-  content: "●";
-  font-size: 14px;
+
+/* These surfaces were gradients in Current; the light modes share quieter cards. */
+.app[data-app-theme]:not([data-app-theme="current"])
+  .tactical-breakdown[class*="grade-"] {
+  background: var(--ui-surface-raised);
 }
-.app[data-app-theme="jade"][data-mobile-view="play"] .play-player strong {
-  margin-right: auto;
+
+.app[data-solid-surfaces="true"] :is(.mobile-app-nav, .games-tabs) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-.app[data-app-theme="jade"][data-mobile-view="play"]
-  .mobile-app-nav
-  button:not([aria-current="page"]) {
-  background: transparent;
-  border-color: transparent;
+.app[data-app-theme="current"][data-solid-surfaces="true"] .mobile-app-nav {
+  background: #132127;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app[data-app-theme] :is(.mobile-app-nav, .games-tabs) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Give each workspace one clear primary action rather than a row of peers. */
+.app[data-app-theme]:not([data-app-theme="current"])
+  .play-workspace
+  .play-setup
+  > button,
+.app[data-app-theme]:not([data-app-theme="current"])
+  .replay-navigation
+  > button.replay-next:not(:disabled) {
+  color: var(--ui-accent-text);
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+@media (max-width: 800px) {
+  .app[data-app-theme]:not([data-app-theme="current"]) .mobile-app-nav {
+    box-shadow: 0 -3px 16px #10213922;
+  }
 }

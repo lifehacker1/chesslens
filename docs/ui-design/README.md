@@ -1,6 +1,6 @@
 # ChessLens UI design handoff
 
-Status: stage one implemented as an opt-in Jade Glass preview for New game. The current theme remains the default; Ivory/Sky and other screen migrations remain planned. See [stage one release](stage-one-release.md).
+Status: all three light themes cover the app as opt-in choices. Current stays the default pending physical Android acceptance. See the [migration to-do](migration-todo.md) for the current scope and [stage one release](stage-one-release.md) for the original New game preview.
 
 ## Read in order
 
@@ -23,4 +23,8 @@ The repository documents define implementation requirements. MagicPath is a desi
 
 See [migration gates and stop conditions](migration-gates.md). Run `npm run test:ui`
 for the focused production-browser regression set. Theme-switching-specific checks
-remain mandatory work when the real theme selector is implemented.
+cover persistence, live engine play and navigation across all three themes.
+
+## Android feedback
+
+See the [migration to-do and acceptance checks](migration-todo.md).

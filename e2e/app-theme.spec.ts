@@ -36,6 +36,7 @@ test("invalid appearance falls back and keyboard selection persists independentl
   await expect(selector).toHaveValue("jade");
   await page.getByLabel("Solid surfaces", { exact: true }).check();
   await page.reload();
+  await openMobileTab(page, "New game");
   await expect(selector).toHaveValue("jade");
   await expect(
     page.getByLabel("Solid surfaces", { exact: true }),
@@ -95,7 +96,7 @@ test("appearance changes preserve an in-flight engine search and the play compon
     (window as any).__playRoot = document.querySelector(".play-workspace");
     return (window as any).__workers;
   });
-  for (const theme of ["current", "jade"])
+  for (const theme of ["current", "ivory", "sky", "jade"])
     await page.getByLabel("App appearance theme").selectOption(theme);
   await page.getByLabel("Solid surfaces", { exact: true }).check();
   expect(await page.evaluate(() => (window as any).__workers)).toBe(workers);
@@ -194,39 +195,91 @@ test("jade save errors remain recoverable without losing unsaved PGN", async ({
   await expect(play.getByRole("status")).toContainText("Not saved");
 });
 
-test("jade semantic text and control tokens meet contrast thresholds", async ({
+for (const theme of ["jade", "ivory", "sky"]) {
+  test(`${theme} semantic text and control tokens meet contrast thresholds`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await openMobileTab(page, "New game");
+    await page.getByLabel("App appearance theme").selectOption(theme);
+    const ratios = await page.locator(".app").evaluate((el) => {
+      const styles = getComputedStyle(el);
+      const luminance = (hex: string) => {
+        const s = hex.trim().replace("#", "");
+        const rgb = [0, 2, 4]
+          .map((i) => parseInt(s.slice(i, i + 2), 16) / 255)
+          .map((n) =>
+            n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4,
+          );
+        return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+      };
+      const ratio = (a: string, b: string) => {
+        const [lo, hi] = [
+          luminance(styles.getPropertyValue(a)),
+          luminance(styles.getPropertyValue(b)),
+        ].sort((x, y) => x - y);
+        return (hi + 0.05) / (lo + 0.05);
+      };
+      return {
+        text: ratio("--ui-text", "--ui-solid"),
+        muted: ratio("--ui-muted", "--ui-solid"),
+        accent: ratio("--ui-accent-text", "--ui-accent"),
+        danger: ratio("--ui-danger", "--ui-danger-surface"),
+        focus: ratio("--ui-focus", "--ui-canvas"),
+        border: ratio("--ui-border", "--ui-canvas"),
+      };
+    });
+    for (const key of ["text", "muted", "accent", "danger"] as const)
+      expect(ratios[key], key).toBeGreaterThanOrEqual(4.5);
+    expect(ratios.focus).toBeGreaterThanOrEqual(3);
+    expect(ratios.border).toBeGreaterThanOrEqual(3);
+  });
+}
+test("all light themes remain consistent across destinations and opaque mode", async ({
   page,
 }) => {
   await page.goto("/");
-  await openMobileTab(page, "New game");
-  await page.getByLabel("App appearance theme").selectOption("jade");
-  const ratios = await page.locator(".app").evaluate((el) => {
-    const styles = getComputedStyle(el);
-    const luminance = (hex: string) => {
-      const s = hex.trim().replace("#", "");
-      const rgb = [0, 2, 4]
-        .map((i) => parseInt(s.slice(i, i + 2), 16) / 255)
-        .map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4));
-      return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
-    };
-    const ratio = (a: string, b: string) => {
-      const [lo, hi] = [
-        luminance(styles.getPropertyValue(a)),
-        luminance(styles.getPropertyValue(b)),
-      ].sort((x, y) => x - y);
-      return (hi + 0.05) / (lo + 0.05);
-    };
-    return {
-      text: ratio("--ui-text", "--ui-solid"),
-      muted: ratio("--ui-muted", "--ui-solid"),
-      accent: ratio("--ui-accent-text", "--ui-accent"),
-      danger: ratio("--ui-danger", "--ui-danger-surface"),
-      focus: ratio("--ui-focus", "--ui-canvas"),
-      border: ratio("--ui-border", "--ui-canvas"),
-    };
-  });
-  for (const key of ["text", "muted", "accent", "danger"] as const)
-    expect(ratios[key], key).toBeGreaterThanOrEqual(4.5);
-  expect(ratios.focus).toBeGreaterThanOrEqual(3);
-  expect(ratios.border).toBeGreaterThanOrEqual(3);
+  await openMobileTab(page, "Review");
+  const square = page.locator(".board .square").first();
+  const existingSquare = await square.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  const app = page.locator(".app");
+  const nav = page.getByRole("navigation", { name: "App navigation" });
+  const colors = new Set<string>();
+  for (const theme of ["jade", "ivory", "sky"]) {
+    await openMobileTab(page, "Settings");
+    await page.getByLabel("App appearance theme").selectOption(theme);
+    await page.getByLabel("Solid surfaces", { exact: true }).check();
+    await expect(app).toHaveAttribute("data-app-theme", theme);
+    const canvas = await app.evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    );
+    colors.add(canvas);
+    for (const tab of [
+      "Review",
+      "Games",
+      "New game",
+      "Learn",
+      "More",
+      "Insights",
+      "Settings",
+    ] as const) {
+      await openMobileTab(page, tab);
+      await expect(app).toHaveCSS("background-color", canvas);
+      await expect(nav).toHaveCSS("backdrop-filter", "none");
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        tab,
+      ).toBe(true);
+    }
+    await openMobileTab(page, "Review");
+    await expect(square).toHaveCSS("background-color", existingSquare);
+  }
+  expect(colors.size).toBe(3);
+  await page.reload();
+  await expect(app).toHaveAttribute("data-app-theme", "sky");
+  await expect(app).toHaveAttribute("data-solid-surfaces", "true");
 });

@@ -63,8 +63,8 @@ html:has(.review-layout[data-mobile-view="review"]) {
   height: 100%;
   min-height: 0;
   overflow: visible;
-  background: #14241e;
-  border: 1px solid #304d3e;
+  background: var(--ui-solid, #14241e);
+  border: 1px solid var(--ui-border-subtle, #304d3e);
   border-radius: 16px;
   padding: 0;
 }
@@ -73,7 +73,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
   top: auto;
   flex: none;
   padding: 10px 12px 6px;
-  background: #192d23;
+  background: var(--ui-soft, #192d23);
   border-radius: 16px 16px 0 0;
   z-index: 45;
   box-shadow: none;
@@ -97,13 +97,13 @@ html:has(.review-layout[data-mobile-view="review"]) {
   display: grid;
   place-items: center;
   font-size: 22px;
-  background: #233e2e;
-  color: #c0f5d7;
+  background: var(--ui-soft, #233e2e);
+  color: var(--ui-accent, #c0f5d7);
   border-radius: 10px;
 }
 .app.review-layout .replay-navigation .replay-next {
-  background: #a8eed0;
-  color: #123524;
+  background: var(--ui-accent, #a8eed0);
+  color: var(--ui-accent-text, #123524);
 }
 .app.review-layout .replay-navigation .replay-better[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2px #a8eed0;
@@ -121,13 +121,13 @@ html:has(.review-layout[data-mobile-view="review"]) {
 .return-game {
   font-size: 11px;
   padding: 5px 10px;
-  background: #32553d;
-  border: 1px solid #629475;
+  background: var(--ui-soft, #32553d);
+  border: 1px solid var(--ui-border-subtle, #629475);
   min-height: 30px;
 }
 .review-error {
   font-size: 11px;
-  color: #ffc4ae;
+  color: var(--ui-warning, #ffc4ae);
   margin: 6px 0;
 }
 .app.review-layout .review-body {
@@ -184,7 +184,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
 }
 .move-list-heading > span {
   font-size: 10px;
-  color: #88a491;
+  color: var(--ui-muted, #88a491);
 }
 .app.review-layout .move-row {
   grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr);
@@ -217,10 +217,10 @@ html:has(.review-layout[data-mobile-view="review"]) {
   min-height: 0;
   margin: 0;
   padding: 0;
-  border: 1px solid #44684f;
+  border: 1px solid var(--ui-border-subtle, #44684f);
   border-radius: 14px;
   overflow: hidden;
-  background: #1d3426;
+  background: var(--ui-soft, #1d3426);
 }
 .app.review-layout .rail-dial .dial-heading {
   position: absolute;
@@ -241,7 +241,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
 .app.review-layout .rail-dial .dial-heading strong {
   font-size: 7px;
   letter-spacing: 1px;
-  color: #a2c7ad;
+  color: var(--ui-accent, #a2c7ad);
 }
 .app.review-layout .rail-dial .dial-ruler {
   position: absolute;
@@ -271,7 +271,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
   height: 16px;
   transform: translate(-50%, -50%);
   border-radius: 5px;
-  background: #a7edc9;
+  background: var(--ui-accent, #a7edc9);
   box-shadow: 0 0 9px #a7edc940;
 }
 .app.review-layout .rail-dial input {
@@ -336,11 +336,11 @@ html:has(.review-layout[data-mobile-view="review"]) {
   width: min(620px, 100%);
   max-height: 85dvh;
   overflow: auto;
-  border: 1px solid #50705c;
+  border: 1px solid var(--ui-border-subtle, #50705c);
   border-radius: 22px 22px 0 0;
   padding: 22px;
-  background: #172a20;
-  color: #d5eddd;
+  background: var(--ui-solid, #172a20);
+  color: var(--ui-text, #d5eddd);
   box-shadow: 0 -16px 64px #0006;
 }
 .move-details-dialog::backdrop {
@@ -405,8 +405,8 @@ html:has(.review-layout[data-mobile-view="review"]) {
     inset: 12px 24px auto auto;
     width: 360px;
     height: 46px;
-    background: #16291f;
-    border: 1px solid #3d5c47;
+    background: var(--ui-solid, #16291f);
+    border: 1px solid var(--ui-border-subtle, #3d5c47);
     border-radius: 12px;
     padding: 4px;
     gap: 4px;
@@ -424,8 +424,8 @@ html:has(.review-layout[data-mobile-view="review"]) {
     background: transparent;
   }
   .app.review-layout > .mobile-app-nav button[aria-current="page"] {
-    background: #31533c;
-    color: #b9f5cf;
+    background: var(--ui-soft, #31533c);
+    color: var(--ui-accent, #b9f5cf);
   }
   .app.review-layout > .mobile-app-nav .nav-icon {
     display: flex;
@@ -491,7 +491,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
     width: 100%;
     padding: 0;
     border: 0;
-    border-top: 1px solid #335340;
+    border-top: 1px solid var(--ui-border-subtle, #335340);
     border-radius: 0;
   }
   .app.review-layout .review-toolbar {
@@ -521,7 +521,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
 
 .app.review-layout .review-empty {
   padding: 12px;
-  color: #b8c9c0;
+  color: var(--ui-text, #b8c9c0);
   font-size: 13px;
 }
 
@@ -540,7 +540,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
   inset: 44px 6px 28px;
   overflow: hidden;
   border-radius: 12px;
-  background: linear-gradient(90deg, #0c1713, #446252 45%, #14281e);
+  background: var(--ui-surface-raised, linear-gradient(90deg, #0c1713, #446252 45%, #14281e));
   box-shadow:
     inset 0 8px 14px #0009,
     inset 0 -8px 14px #0009;
@@ -561,7 +561,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
   width: 28px;
   height: 2px;
   border-radius: 2px;
-  background: #b6f3d6;
+  background: var(--ui-accent, #b6f3d6);
   box-shadow: 0 0 8px #a7edc960;
 }
 .app.review-layout .rail-dial.is-scrubbing .dial-ruler {
@@ -571,14 +571,14 @@ html:has(.review-layout[data-mobile-view="review"]) {
     0 0 0 1px #a8eed0;
 }
 .app.review-layout .rail-dial:focus-within {
-  outline: 2px solid #a8eed0;
+  outline: 2px solid var(--ui-focus, #a8eed0);
   outline-offset: -2px;
 }
 .app.review-layout .replay-navigation > button,
 .app.review-layout .replay-menu summary {
-  background: #233e2e;
-  color: #c0f5d7;
-  border: 1px solid #3c5c49;
+  background: var(--ui-soft, #233e2e);
+  color: var(--ui-accent, #c0f5d7);
+  border: 1px solid var(--ui-border-subtle, #3c5c49);
   border-radius: 10px;
   min-width: 44px;
   transition:
@@ -587,7 +587,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
 }
 .app.review-layout .replay-navigation > button:hover:not(:disabled),
 .app.review-layout .replay-menu summary:hover {
-  background: #365941;
+  background: var(--ui-soft, #365941);
 }
 .app.review-layout .replay-navigation > button:active:not(:disabled) {
   transform: scale(0.95);
@@ -597,7 +597,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
 }
 .app.review-layout .replay-navigation > button:focus-visible,
 .app.review-layout .replay-menu summary:focus-visible {
-  outline: 2px solid #b9f3d7;
+  outline: 2px solid var(--ui-focus, #b9f3d7);
   outline-offset: 2px;
 }
 .board-analysis {
@@ -614,10 +614,10 @@ html:has(.review-layout[data-mobile-view="review"]) {
 .board-analysis-status button {
   min-width: 44px;
   min-height: 44px;
-  border: 1px solid #5d826c;
+  border: 1px solid var(--ui-border-subtle, #5d826c);
   border-radius: 50%;
-  background: #142b21;
-  color: #baf2d6;
+  background: var(--ui-solid, #142b21);
+  color: var(--ui-accent, #baf2d6);
 }
 .app.review-layout .board-analysis-progress:not(.sr-only) {
   height: 2px;
@@ -626,11 +626,11 @@ html:has(.review-layout[data-mobile-view="review"]) {
   bottom: 0;
   left: 0;
   right: 0;
-  background: #294738;
+  background: var(--ui-soft, #294738);
 }
 .app.review-layout .board-analysis-progress > div {
   height: 100%;
-  background: #a8eed0;
+  background: var(--ui-accent, #a8eed0);
   transition: width 0.25s;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -641,18 +641,18 @@ html:has(.review-layout[data-mobile-view="review"]) {
   }
 }
 .app.review-layout .replay-navigation .replay-next {
-  background: #233e2e;
-  color: #c0f5d7;
+  background: var(--ui-soft, #233e2e);
+  color: var(--ui-accent, #c0f5d7);
 }
 .app.review-layout .move-list-heading {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #14241e;
+  background: var(--ui-solid, #14241e);
 }
 .variation-label {
   font-size: 11px;
-  color: #bed8c6;
+  color: var(--ui-text, #bed8c6);
   margin-right: 10px;
 }
 .app.review-layout .show-alternatives {
@@ -679,7 +679,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
 }
 .game-cache-controls small {
   flex: 1 1 260px;
-  color: #a8bdb1;
+  color: var(--ui-text, #a8bdb1);
 }
 .game-cache-controls button {
   min-height: 44px;
@@ -690,8 +690,8 @@ html:has(.review-layout[data-mobile-view="review"]) {
 }
 .saved-game-current,
 .saved-game-card {
-  border: 1px solid #304d3e;
-  background: #14241e;
+  border: 1px solid var(--ui-border-subtle, #304d3e);
+  background: var(--ui-solid, #14241e);
   border-radius: 12px;
   padding: 16px;
   margin-top: 12px;
@@ -722,7 +722,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
   max-width: 650px;
   margin: auto;
   padding: 16px;
-  background: #402a24;
+  background: var(--ui-danger-surface, #402a24);
   border: 1px solid #bc8062;
   border-radius: 12px;
 }
@@ -732,7 +732,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
 
 .analysis-live {
   padding: 6px 4px 10px;
-  color: #bdd1c5;
+  color: var(--ui-text, #bdd1c5);
   font-size: 12px;
 }
 .analysis-live > div {
@@ -742,7 +742,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
   flex-wrap: wrap;
 }
 .analysis-live strong {
-  color: #d8f4e4;
+  color: var(--ui-text, #d8f4e4);
 }
 .analysis-live small {
   display: block;
@@ -758,8 +758,8 @@ html:has(.review-layout[data-mobile-view="review"]) {
   bottom: 0;
   right: 0;
   font-size: 9px;
-  background: #244b39;
-  color: #c8f9dd;
+  background: var(--ui-soft, #244b39);
+  color: var(--ui-accent, #c8f9dd);
   border-radius: 4px;
   padding: 0 2px;
 }
@@ -773,8 +773,8 @@ html:has(.review-layout[data-mobile-view="review"]) {
   font-size: 10px;
 }
 .pv-chip.selected {
-  outline: 2px solid #90e5ba;
-  background: #305a43;
+  outline: 2px solid var(--ui-focus, #90e5ba);
+  background: var(--ui-soft, #305a43);
 }
 .variation-label {
   font-size: 12px;
@@ -782,7 +782,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
 }
 .variation-label small {
   display: block;
-  color: #aac1b4;
+  color: var(--ui-text, #aac1b4);
 }
 
 .board-section > .study-promotion {
@@ -797,9 +797,9 @@ html:has(.review-layout[data-mobile-view="review"]) {
   min-height: 44px;
   min-width: 120px;
   padding: 8px 12px;
-  border: 1px solid #43605d;
+  border: 1px solid var(--ui-border-subtle, #43605d);
   border-radius: 10px;
-  background: #14282d;
-  color: #e7f4ef;
+  background: var(--ui-surface-raised, #14282d);
+  color: var(--ui-text, #e7f4ef);
   font: inherit;
 }
