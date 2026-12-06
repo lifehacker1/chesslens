@@ -338,3 +338,127 @@ test("play workspace fits portrait and landscape widths", async ({ page }) => {
     fullPage: true,
   });
 });
+
+test("play board stays square and mounted; focused play preserves the engine turn", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const motion: { square: string; transform: string }[] = [];
+    const state = window as typeof window & {
+      playMotion: typeof motion;
+      playWorkers: number;
+      playSquare?: Element;
+    };
+    state.playMotion = motion;
+    state.playWorkers = 0;
+    const WorkerBase = window.Worker;
+    window.Worker = class extends WorkerBase {
+      constructor(...args: ConstructorParameters<typeof Worker>) {
+        super(...args);
+        state.playWorkers++;
+      }
+    };
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const square = this.closest("[data-square]")?.getAttribute("data-square");
+      if (this.classList.contains("play-piece-motion") && square && Array.isArray(frames)) {
+        motion.push({ square, transform: String(frames[0]?.transform) });
+      }
+      return animate.call(this, frames, options);
+    };
+  });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await openMobileTab(page, "New game");
+  await page.getByRole("button", { name: "Play against Stockfish", exact: true }).click();
+  const play = page.getByRole("region", { name: "Play chess" });
+  const board = play.getByRole("group", { name: "Play board" });
+  const square = (name: string) => board.locator(`[data-square="${name}"]`);
+  await expect(board.locator("small")).toHaveCount(0);
+  await expect(square("e2")).toHaveAccessibleName("e2 White p");
+  const setupWidth = (await board.boundingBox())!.width;
+
+  await play.getByRole("button", { name: "Start game", exact: true }).click();
+  await expect(square("e2")).toBeEnabled();
+  const playingWidth = (await board.boundingBox())!.width;
+  expect(playingWidth).toBeGreaterThan(300);
+  expect(playingWidth).toBeCloseTo(setupWidth, 0);
+
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/engine/stockfish-19-lite-single.js", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const state = () => page.evaluate(() => {
+    const w = window as typeof window & {
+      playMotion: { square: string; transform: string }[];
+      playWorkers: number;
+      playSquare?: Element;
+    };
+    const node = document.querySelector('.play-workspace [data-square="e4"]')!;
+    w.playSquare ??= node;
+    return { motion: w.playMotion, workers: w.playWorkers, same: w.playSquare === node };
+  });
+  await state();
+  await square("e2").click();
+  await expect(square("e2")).toHaveAttribute("aria-pressed", "true");
+  await square("e2").click();
+  await expect(square("e2")).toHaveAttribute("aria-pressed", "false");
+  await square("e2").click();
+  await square("e4").click();
+  await expect(play.getByRole("status")).toContainText("Engine thinking");
+  const thinking = await state();
+  expect(thinking.same).toBe(true);
+  expect(thinking.motion).toEqual([
+    { square: "e4", transform: "translate3d(0%, 200%, 0)" },
+  ]);
+  await play.getByRole("button", { name: "Focused play", exact: true }).click();
+  await expect(play).toHaveAttribute("data-play-focus", "true");
+  const exit = play.getByRole("button", { name: "Exit focused play", exact: true });
+  await expect(exit).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "App navigation" })).toBeHidden();
+  await expect(play.getByRole("button", { name: "Undo turn", exact: true })).toBeVisible();
+  for (const size of [{ width: 844, height: 390 }, { width: 360, height: 640 }]) {
+    await page.setViewportSize(size);
+    const box = (await square("e4").boundingBox())!;
+    expect(Math.abs(box.width - box.height)).toBeLessThan(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await exit.click({ trial: true });
+  }
+  expect((await state()).workers).toBe(thinking.workers);
+  release();
+  await expect(play.getByRole("status")).toContainText("Your turn", { timeout: 30000 });
+  await expect.poll(async () => (await state()).motion.length).toBe(2);
+  expect((await state()).same).toBe(true);
+  expect((await state()).workers).toBe(thinking.workers);
+  await page.keyboard.press("Escape");
+  await expect(exit).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "App navigation" })).toBeVisible();
+  expect((await play.getByLabel("Played moves").innerText()).split(" ")).toHaveLength(2);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await square("d2").click();
+  await square("d4").click();
+  await expect(square("d4")).toHaveAccessibleName("d4 White p");
+  await expect(play.getByRole("status")).toContainText("Your turn", { timeout: 30000 });
+  expect((await state()).motion).toHaveLength(2);
+});
+
+test("starting practice from expanded Review reveals New game and releases the scroll lock", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Next move", exact: true }).click();
+  const ply = await page.locator(".app").getAttribute("data-current-ply");
+  await clickReviewTool(page, "Expand board");
+  await expect(page.locator(".board-section.board-focused")).toBeVisible();
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
+  await clickReviewTool(page, "Play from this position");
+  const play = page.getByRole("region", { name: "Play chess" });
+  await expect(play.getByRole("button", { name: "Start game", exact: true })).toBeVisible();
+  await expect(page.locator(".board-section.board-focused")).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+  await play.getByRole("button", { name: "Back to review", exact: true }).click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", ply!);
+});

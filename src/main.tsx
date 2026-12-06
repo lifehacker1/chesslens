@@ -142,6 +142,7 @@ function App({
       resumePending.current = false;
       setRunning(false);
     }
+    if (view !== "review") setBoardFocused(false);
     setMobileView(view);
     setIsPlaying(false);
     setError("");
@@ -1136,6 +1137,7 @@ function App({
     touchPreferences.reducedMotion,
   ]);
   function openPlay(request: PlayRequest) {
+    setBoardFocused(false);
     controller.current?.abort();
     generation.current++;
     resumePending.current = false;

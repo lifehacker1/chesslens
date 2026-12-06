@@ -128,7 +128,27 @@ export function PlayGame({
   const [confirmation, setConfirmation] = useState<"restart" | "end" | null>(
     null,
   );
+  const [focused, setFocused] = useState(false);
+  const focusToggle = useRef<HTMLButtonElement>(null);
   const live = useRef(true);
+  const focusedPlay = active && focused && !!session;
+  useEffect(() => {
+    if (!active) setFocused(false);
+  }, [active]);
+  useEffect(() => {
+    if (!focusedPlay) return;
+    function exitOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (confirmation) {
+        setConfirmation(null);
+      } else {
+        setFocused(false);
+        focusToggle.current?.focus({ preventScroll: true });
+      }
+    }
+    window.addEventListener("keydown", exitOnEscape);
+    return () => window.removeEventListener("keydown", exitOnEscape);
+  }, [focusedPlay, confirmation]);
   useEffect(() => {
     onSafetyChange(saving || !!pending);
     return () => onSafetyChange(false);
@@ -233,16 +253,38 @@ export function PlayGame({
     onClose();
   }
   return (
-    <section className="play-workspace" aria-label="Play chess">
+    <section
+      className="play-workspace"
+      aria-label="Play chess"
+      data-play-focus={focusedPlay || undefined}
+    >
       <div className="games-heading">
         <h2>
-          {shown?.source || ("source" in request && request.source)
-            ? "Play from this position"
-            : "Play a new game"}
+          {focusedPlay
+            ? "Focused play"
+            : shown?.source || ("source" in request && request.source)
+              ? "Play from this position"
+              : "Play a new game"}
         </h2>
-        <button disabled={saving || !!pending} onClick={close}>
-          All play games
-        </button>
+        <div className="play-heading-actions">
+          {session && (
+            <button
+              type="button"
+              ref={focusToggle}
+              aria-keyshortcuts={focusedPlay ? "Escape" : undefined}
+              onClick={() => setFocused((value) => !value)}
+            >
+              {focusedPlay ? "Exit focused play" : "Focused play"}
+            </button>
+          )}
+          <button
+            className="play-library-link"
+            disabled={saving || !!pending}
+            onClick={close}
+          >
+            All play games
+          </button>
+        </div>
       </div>
       {(("source" in request && request.source) || shown?.source) && (
         <button className="back-to-review" onClick={onBack}>
@@ -299,7 +341,7 @@ export function PlayGame({
           <span>Local opponent</span>
         </div>
         <StudyBoard
-          key={board.fen()}
+          play
           fen={board.fen()}
           label="Play board"
           flipped={(shown?.side || side) === "b"}
@@ -340,7 +382,7 @@ export function PlayGame({
             {board.history().join(" ") || "No moves played"}
           </p>
           {shown.source && (
-            <p>
+            <p className="play-source">
               Started from a position in your review. The original game is
               unchanged.
             </p>
@@ -368,11 +410,13 @@ export function PlayGame({
               </button>
             </details>
             <button
+              className="play-secondary"
               onClick={() => downloadFile("chesslens-play.pgn", playPgn(shown))}
             >
               Export PGN
             </button>
             <button
+              className="play-secondary"
               disabled={saving || !!pending || !shown.moves.length}
               onClick={() => {
                 controller.current?.abort();

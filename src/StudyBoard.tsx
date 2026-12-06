@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Chess, type Square, type PieceSymbol } from "chess.js";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Chess, type Square, type PieceSymbol, type Move } from "chess.js";
 import { ChessPiece, readBoardPreferences } from "./BoardAppearance";
 import { readPreferences, touchTick } from "./MobileShell";
 import { playMoveSound } from "./moveSound";
@@ -9,15 +9,25 @@ export function StudyBoard({
   last,
   label = "Study position",
   flipped = false,
+  play = false,
 }: {
   fen: string;
   onMove?: (uci: string) => void;
-  last?: { from: string; to: string };
+  last?: { from: string; to: string } &
+    Partial<Pick<Move, "before" | "after" | "piece">>;
   label?: string;
   flipped?: boolean;
+  play?: boolean;
 }) {
-  const [selected, setSelected] = useState<Square | null>(null);
-  const [promotion, setPromotion] = useState("q");
+  const [selection, setSelection] = useState<{ square: Square; fen: string } | null>(
+    null,
+  );
+  const selected =
+    selection && (!play || selection.fen === fen) ? selection.square : null;
+  const boardRef = useRef<HTMLDivElement>(null);
+  const previous = useRef({ fen, flipped });
+  const [promotionChoice, setPromotionChoice] = useState({ piece: "q", fen });
+  const promotion = play && promotionChoice.fen !== fen ? "q" : promotionChoice.piece;
   const chess = new Chess(fen),
     preferences = readBoardPreferences();
   const squares = Array.from(
@@ -25,11 +35,61 @@ export function StudyBoard({
     (_, i) => `${"abcdefgh"[i % 8]}${8 - Math.floor(i / 8)}` as Square,
   );
   if (flipped) squares.reverse();
-  const legal = selected
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = { fen, flipped };
+    // Only glide a verified adjacent move, not a load, undo, restart or flip.
+    if (
+      !play ||
+      before.fen === fen ||
+      before.flipped !== flipped ||
+      !last ||
+      last.before !== before.fen ||
+      last.after !== fen ||
+      readPreferences().reducedMotion ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) return;
+    const motions = [[last.from, last.to]];
+    if (
+      last.piece === "k" &&
+      Math.abs(last.from.charCodeAt(0) - last.to.charCodeAt(0)) === 2
+    ) {
+      const kingSide = last.to[0] === "g";
+      motions.push([
+        `${kingSide ? "h" : "a"}${last.to[1]}`,
+        `${kingSide ? "f" : "d"}${last.to[1]}`,
+      ]);
+    }
+    const index = (square: string) => {
+      const normal = (8 - Number(square[1])) * 8 + square.charCodeAt(0) - 97;
+      return flipped ? 63 - normal : normal;
+    };
+    for (const [from, to] of motions) {
+      const piece = boardRef.current?.querySelector<HTMLElement>(
+        `[data-square="${to}"] .play-piece-motion`,
+      );
+      if (!piece?.animate) continue;
+      const a = index(from), b = index(to);
+      const x = (a % 8 - b % 8) * 100;
+      const y = (Math.floor(a / 8) - Math.floor(b / 8)) * 100;
+      piece.animate(
+        [
+          { transform: `translate3d(${x}%, ${y}%, 0)`, zIndex: 2 },
+          { transform: "translate3d(0, 0, 0)", zIndex: 2 },
+        ],
+        { duration: 170, easing: "cubic-bezier(0.2, 0.65, 0.35, 1)" },
+      );
+    }
+  }, [fen, flipped, last, play]);
+  const legal = selected && onMove
     ? chess.moves({ square: selected, verbose: true })
     : [];
   function select(square: Square) {
     if (!onMove) return;
+    if (play && selected === square) {
+      setSelection(null);
+      return;
+    }
     const move = legal.find(
       (m) => m.to === square && (!m.promotion || m.promotion === promotion),
     );
@@ -37,46 +97,57 @@ export function StudyBoard({
       const prefs = readPreferences();
       touchTick(prefs.haptics);
       playMoveSound(prefs.sounds);
-      setSelected(null);
+      setSelection(null);
+      if (play) setPromotionChoice({ piece: "q", fen });
       onMove(move.from + move.to + (move.promotion || ""));
-    } else
-      setSelected(chess.get(square)?.color === chess.turn() ? square : null);
+    } else {
+      setSelection(
+        chess.get(square)?.color === chess.turn() ? { square, fen } : null,
+      );
+    }
   }
   return (
     <div className="study-position">
-      <div className="study-board" role="group" aria-label={label}>
+      <div ref={boardRef} className="study-board" role="group" aria-label={label}>
         {squares.map((square) => {
           const p = chess.get(square);
           const dark = (square.charCodeAt(0) + Number(square[1])) % 2 === 0;
+          const piece = p && (
+            <ChessPiece
+              type={p.type as PieceSymbol}
+              color={p.color}
+              finish={preferences.pieceFinish}
+              design={preferences.pieceDesign}
+            />
+          );
           return (
             <button
               type="button"
               key={square}
               aria-label={`${square}${p ? ` ${p.color === "w" ? "White" : "Black"} ${p.type}` : " empty"}`}
               aria-pressed={selected === square}
-              disabled={!onMove}
+              disabled={!play && !onMove}
+              aria-disabled={(play && !onMove) || undefined}
+              tabIndex={play && !onMove ? -1 : undefined}
+              data-square={play ? square : undefined}
               className={`${dark ? "dark" : "light"} ${last?.from === square || last?.to === square ? "last" : ""} ${legal.some((m) => m.to === square) ? "legal" : ""}`}
               onClick={() => select(square)}
             >
-              {p && (
-                <ChessPiece
-                  type={p.type as PieceSymbol}
-                  color={p.color}
-                  finish={preferences.pieceFinish}
-                  design={preferences.pieceDesign}
-                />
-              )}
-              <small>{square}</small>
+              {piece && play ? (
+                <span className="play-piece-motion">{piece}</span>
+              ) : piece}
+              {!play && <small aria-hidden="true">{square}</small>}
             </button>
           );
         })}
       </div>
-      {onMove && (
+      {(onMove || play) && (
         <label className="study-promotion">
           Promote to{" "}
           <select
+            disabled={!onMove}
             value={promotion}
-            onChange={(e) => setPromotion(e.target.value)}
+            onChange={(e) => setPromotionChoice({ piece: e.target.value, fen })}
           >
             <option value="q">Queen</option>
             <option value="r">Rook</option>
