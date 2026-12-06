@@ -19,6 +19,9 @@ Android feedback, 6 December 2026, on the initial Jade Glass deployment
 - Remove visible coordinate labels in Play, while retaining screen-reader names and keyboard access.
 - Add Focused play with a sticky exit, turn status and essential actions. Play state, saves and the active engine job are not replaced by Focus.
 - Apply shared theme colors across the seven destinations and turn off navigation blur in Solid surfaces mode. The preference remains device-local; board and piece preferences stay separate.
+- Add Dark Glass app themes (`obsidian-jade`, `smoked-espresso`, `abyssal-sapphire`), independent low-glare dark board palettes (`obsidian-jade`, `smoked-walnut`, `abyssal-slate`), shared `TabStrip` / `DialogShell` / `StatusBanner` / `SurfacePanel` primitives (`src/uiPrimitives.tsx`), and `--ui-*` token coverage across `Games`, `Learn`, `Insights` (`EvalGraph`), `Settings`, and `Review` (`docs/ui-design/component-guide.md`).
+- Whitelist `chesslens-app-appearance-v1` and dark board palettes in `src/backup.ts` with validation coverage (`src/backup.test.ts`).
+- Verified locally on 6 December 2026: `npm test` (24 files / 124 tests passed), `npm run build` passed, and `npm run test:ui -- --workers=2` (84 passed, 2 existing desktop skips of mobile-only `mobile-shell.spec.ts` checks).
 
 ## Rollout
 

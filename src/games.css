@@ -26,7 +26,7 @@
   margin-bottom: 20px;
   background: var(--ui-solid, #16291f);
   padding: 5px;
-  border-radius: 12px;
+  border-radius: 14px;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -37,6 +37,7 @@
   flex: 1;
   border: 0;
   min-height: 44px;
+  border-radius: 10px;
 }
 .games-tabs button[aria-pressed="true"] {
   background: var(--ui-soft, #31533c);
@@ -60,9 +61,42 @@
 .games-toolbar details {
   position: relative;
 }
+.games-toolbar details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  min-height: 44px;
+  border: 1px solid var(--ui-border, #43605d);
+  border-radius: 12px;
+  background: var(--ui-surface-raised, #14282d);
+  color: var(--ui-text, #e7f4ef);
+}
+.games-toolbar details[open] {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 10px 12px;
+  align-items: flex-end;
+  padding: 12px;
+  background: var(--ui-surface-raised, #14282d);
+  border: 1px solid var(--ui-border-subtle, #43605d);
+  border-radius: 14px;
+}
+.games-toolbar details[open] > summary {
+  flex: 0 0 auto;
+}
+.games-toolbar details[open] label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 150px;
+  min-width: 0;
+  font-size: 13px;
+}
 .games-workspace summary {
   cursor: pointer;
-  padding: 10px;
+  padding: 10px 14px;
   min-height: 44px;
 }
 .continue-card {
@@ -71,8 +105,8 @@
   justify-content: space-between;
   gap: 12px;
   border: 1px solid var(--ui-border-subtle, #395c48);
-  padding: 14px;
-  border-radius: 12px;
+  padding: var(--ui-card-pad, 20px);
+  border-radius: var(--ui-card-radius, 18px);
   background: var(--ui-solid, #14281e);
 }
 .continue-card > div:first-child {
@@ -131,7 +165,11 @@
 .game-menu[open] {
   align-self: flex-start;
   background: var(--ui-soft, #203b2b);
-  max-width: 150px;
+  border: 1px solid var(--ui-border-subtle, #3b5e4c);
+  border-radius: 12px;
+  padding: 8px;
+  z-index: 20;
+  max-width: 170px;
 }
 .game-menu button {
   display: block;
@@ -153,13 +191,21 @@
   max-height: 85dvh;
   overflow: auto;
   border: 1px solid var(--ui-border-subtle, #436c53);
-  border-radius: 16px;
+  border-radius: var(--ui-card-radius, 18px);
   background: var(--ui-solid, #14241e);
   color: var(--ui-text, #e2eee7);
-  padding: 20px;
+  padding: var(--ui-card-pad, 20px);
+}
+.games-dialog > p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+.games-dialog .file-button {
+  margin: 0 0 14px;
+  width: fit-content;
 }
 .games-dialog::backdrop {
-  background: #050e0ac9;
+  background: rgb(5 14 10 / 72%);
 }
 .games-dialog textarea {
   width: 100%;
@@ -174,9 +220,9 @@
   min-height: 44px;
 }
 .download-card {
-  padding: 16px;
+  padding: var(--ui-card-pad, 20px);
   border: 1px solid var(--ui-border-subtle, #355640);
-  border-radius: 12px;
+  border-radius: var(--ui-card-radius, 18px);
   margin: 14px 0;
   background: var(--ui-solid, #14241e);
 }
@@ -217,9 +263,14 @@
   }
   .continue-card .games-actions {
     width: 100%;
+    flex-wrap: nowrap;
   }
-  .continue-card .games-actions button {
+  .continue-card .games-actions button:not(:has(> svg)) {
     flex: 1;
+    white-space: nowrap;
+  }
+  .continue-card .games-actions button:has(> svg) {
+    flex: 0 0 auto;
   }
   .games-workspace .game-row {
     gap: 6px;
@@ -245,7 +296,7 @@
   color: var(--ui-text, #e7f4ef);
   background: var(--ui-surface-raised, #14282d);
   border: 1px solid var(--ui-border-subtle, #43605d);
-  border-radius: 10px;
+  border-radius: var(--ui-control-radius, 12px);
   padding: 10px 12px;
   min-height: 44px;
   max-width: 100%;
@@ -306,6 +357,7 @@
   gap: 12px;
   align-items: center;
   min-height: 44px;
+  margin-bottom: 10px;
 }
 .sync-settings input[type="checkbox"] {
   min-width: 20px;
@@ -345,23 +397,40 @@
   cursor: pointer;
   padding: 0.5rem 0;
 }
-.workflow-settings {
-  padding: 1rem;
+.workflow-settings,
+.sync-settings,
+.backup-settings {
+  padding: var(--ui-card-pad, 20px);
+  max-width: 960px;
+  margin: 0 auto 16px;
+}
+.workflow-settings h2,
+.sync-settings h2,
+.backup-settings h2 {
+  margin: 0 0 12px;
+}
+.workflow-settings p,
+.sync-settings p,
+.backup-settings p {
+  margin: 0 0 12px;
+  line-height: 1.55;
 }
 .workflow-settings select {
   min-height: 44px;
-  padding: 0.4rem 0.7rem;
+  padding: 8px 12px;
   color: inherit;
   background: var(--ui-surface-raised, #22313a);
   border: 1px solid var(--ui-border-subtle, #465862);
-  border-radius: 0.5rem;
+  border-radius: 12px;
 }
-.workflow-settings button {
-  margin: 0.25rem 0.25rem 0.25rem 0;
+.workflow-settings button,
+.sync-settings button,
+.backup-settings button {
+  margin: 4px 8px 4px 0;
 }
 .workflow-settings progress {
   width: 100%;
-  accent-color: #73d6ba;
+  accent-color: var(--ui-accent, #73d6ba);
 }
 /* Games hierarchy: the current review stays separate from filtered library results. */
 .library-heading {
@@ -464,7 +533,7 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: #83d5a3;
+  accent-color: var(--ui-accent, #83d5a3);
 }
 .game-card-actions {
   display: flex;
@@ -479,12 +548,12 @@
   min-height: 44px;
 }
 /* Library progress remains understandable without colour. */
-.library-review-progress { padding:12px; margin:12px 0; border:1px solid var(--ui-border-subtle, #344b46); border-radius:12px; background:var(--ui-solid, #152521); }
+.library-review-progress { padding:var(--ui-card-pad, 16px); margin:12px 0; border:1px solid var(--ui-border-subtle, #344b46); border-radius:var(--ui-card-radius, 18px); background:var(--ui-solid, #152521); }
 .library-review-progress > div:first-child { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:baseline; justify-content:space-between; }
 .library-review-progress > div:first-child > span { font-size:.8rem; color:var(--ui-text, #b6c8c0); }
-.review-segments { display:flex; height:8px; overflow:hidden; border-radius:8px; background:#53616a; margin:10px 0; }
-.review-complete { background:#70d9bd; }
-.review-partial { background:#e6ba62; }
+.review-segments { display:flex; height:8px; overflow:hidden; border-radius:8px; background:var(--ui-border-subtle, #53616a); margin:10px 0; }
+.review-complete { background:var(--ui-accent, #70d9bd); }
+.review-partial { background:var(--ui-warning, #e6ba62); }
 .review-complete-text { color:var(--ui-accent, #70d9bd); }
 .review-partial-text { color:var(--ui-muted, #e6ba62); }
 .library-card-actions { display:flex; align-items:center; gap:8px; grid-column:1 / -1; }
@@ -493,5 +562,5 @@
 .library-card-actions .game-menu > summary { list-style:none; min-width:44px; text-align:center; }
 .library-card-actions .game-menu > summary::-webkit-details-marker { display:none; }
 .card-analysis-progress { display:flex; align-items:center; gap:8px; }
-.card-analysis-progress progress { width:90px; height:6px; accent-color:#e6ba62; }
-.card-analysis-progress progress.complete { accent-color:#70d9bd; }
+.card-analysis-progress progress { width:90px; height:6px; accent-color:var(--ui-warning, #e6ba62); }
+.card-analysis-progress progress.complete { accent-color:var(--ui-accent, #70d9bd); }

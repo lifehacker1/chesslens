@@ -3,6 +3,7 @@ import {
   AppAppearanceSettings,
   defaultAppearance,
   isAppAppearance,
+  themeMode,
 } from "./AppAppearance";
 import "./app-appearance.css";
 import { PlayGame, PlayLibrary, type PlayRequest } from "./PlayGame";
@@ -1351,6 +1352,7 @@ function App({
       data-alternatives={betterMovesOpen}
       data-mobile-view={mobileView}
       data-app-theme={appAppearance.theme}
+      data-theme-mode={themeMode(appAppearance.theme)}
       data-solid-surfaces={appAppearance.solid}
       data-games-source={gameSource}
       data-board-theme={boardPreferences.theme}

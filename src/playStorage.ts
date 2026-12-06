@@ -1,6 +1,13 @@
 import { Chess, DEFAULT_POSITION } from "chess.js";
 import { defaultOptions, engineUrl, type AnalysisOptions } from "./engine";
 import { sameOptions, validOptions } from "./reviewStorage";
+import {
+  clockRemaining,
+  fiveMinutes,
+  startPlayClock,
+  updatePlayClock,
+  type PlayClock,
+} from "./playClock";
 export interface PlaySession {
   version: 1;
   id: string;
@@ -14,6 +21,8 @@ export interface PlaySession {
   createdAt: number;
   updatedAt: number;
   source?: { pgn: string; ply: number };
+  clock?: PlayClock;
+  endedBy?: "timeout";
 }
 export function playBoard(s: Pick<PlaySession, "startingFen" | "moves">) {
   const board = new Chess(s.startingFen);
@@ -33,6 +42,7 @@ export function newPlaySession(
   fen = DEFAULT_POSITION,
   side: "w" | "b" = "w",
   source?: PlaySession["source"],
+  initialMs?: number,
 ): PlaySession {
   const board = new Chess(fen);
   return {
@@ -53,21 +63,50 @@ export function newPlaySession(
     createdAt: Date.now(),
     updatedAt: Date.now(),
     source,
+    ...(initialMs && !board.isGameOver()
+      ? { clock: startPlayClock(initialMs, Date.now()) }
+      : {}),
   };
 }
-export function advancePlay(s: PlaySession, move: string): PlaySession {
+export function settlePlayTimeout(
+  s: PlaySession,
+  now = Date.now(),
+): PlaySession {
+  if (!s.clock || s.status !== "in-progress") return s;
+  const turn = playBoard(s).turn();
+  if (clockRemaining(s.clock, turn, now)[turn] > 0) return s;
+  return {
+    ...s,
+    clock: updatePlayClock(s.clock, turn, now, false),
+    status: "completed",
+    result: turn === "w" ? "0-1" : "1-0",
+    endedBy: "timeout",
+    updatedAt: now,
+  };
+}
+
+export function advancePlay(
+  s: PlaySession,
+  move: string,
+  now = Date.now(),
+): PlaySession {
   if (s.status !== "in-progress") throw Error("This game has ended.");
+  const expired = settlePlayTimeout(s, now);
+  if (expired !== s) return expired;
   const board = playBoard(s);
+  const turn = board.turn();
   const m = board.move(move);
   return {
     ...s,
     moves: [...s.moves, m.from + m.to + (m.promotion || "")],
     status: board.isGameOver() ? "completed" : "in-progress",
     result: gameResult(board),
-    updatedAt: Date.now(),
+    updatedAt: now,
+    clock: s.clock && updatePlayClock(s.clock, turn, now, !board.isGameOver()),
   };
 }
 export function undoPlayTurn(s: PlaySession): PlaySession {
+  if (s.clock) return s;
   const moves = [...s.moves];
   if (moves.length) moves.pop();
   if (moves.length && playBoard({ ...s, moves }).turn() !== s.side) moves.pop();
@@ -92,6 +131,8 @@ export function playPgn(s: PlaySession) {
     "Result",
     s.result,
   );
+  if (s.clock) board.setHeader("TimeControl", String(s.clock.initialMs / 1000));
+  if (s.endedBy === "timeout") board.setHeader("Termination", "time forfeit");
   return board.pgn();
 }
 export function validatePlay(value: unknown): PlaySession {
@@ -126,8 +167,36 @@ export function validatePlay(value: unknown): PlaySession {
   );
   const board = playBoard(s);
   if (
-    s.result !== gameResult(board) ||
-    (s.status === "completed") !== board.isGameOver()
+    s.clock &&
+    (s.clock.initialMs !== fiveMinutes ||
+      !["w", "b"].every((side) => {
+        const ms = s.clock?.remaining?.[side as "w" | "b"];
+        return (
+          typeof ms === "number" &&
+          Number.isFinite(ms) &&
+          ms >= 0 &&
+          ms <= fiveMinutes
+        );
+      }) ||
+      (s.status === "in-progress"
+        ? !Number.isFinite(s.clock.startedAt)
+        : s.clock.startedAt !== null))
+  )
+    throw Error("Invalid play clock.");
+  const timeout = s.endedBy === "timeout";
+  if (
+    s.endedBy !== undefined &&
+    (!timeout ||
+      board.isGameOver() ||
+      s.status !== "completed" ||
+      s.clock?.remaining[board.turn()] !== 0 ||
+      s.result !== (board.turn() === "w" ? "0-1" : "1-0"))
+  )
+    throw Error("Invalid timeout result.");
+  if (
+    !timeout &&
+    (s.result !== gameResult(board) ||
+      (s.status === "completed") !== board.isGameOver())
   )
     throw Error("Invalid play result.");
   if (

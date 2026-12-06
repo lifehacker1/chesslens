@@ -155,3 +155,6 @@ playwright-report/
 
 # IDE
 .idea/
+
+# Resumable local analysis and generated reports
+benchmarks/results/

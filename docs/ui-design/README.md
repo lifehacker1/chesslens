@@ -5,13 +5,18 @@ Status: all three light themes cover the app as opt-in choices. Current stays th
 ## Read in order
 
 1. [Design system](design-system.md)
-2. [Behavior contract](behavior-contract.md)
-3. [Delivery plan](delivery-plan.md)
-4. [Release checklist](release-checklist.md)
+2. [Dark glass design system](dark-design-system.md)
+3. [Component & token guide](component-guide.md)
+4. [Behavior contract](behavior-contract.md)
+5. [Delivery plan](delivery-plan.md)
+6. [Release checklist](release-checklist.md)
 
 ## References
 
 - [Original three-theme concept sheet](references/light-theme-concepts.png)
+- [Dark glass three-theme concept sheet](references/dark-theme-concepts.jpg)
+- [Dark glass design system](dark-design-system.md)
+- [Dark theme token proposals](tokens/dark-themes.json)
 - [Reference limitations](references/README.md)
 - [Theme token proposals](tokens/themes.json)
 - [Screenshot coverage and naming](screenshots/README.md)

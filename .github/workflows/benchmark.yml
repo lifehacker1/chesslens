@@ -1,0 +1,51 @@
+name: ChessLens review benchmark
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "benchmarks/**"
+      - "src/review.ts"
+      - "src/game.ts"
+      - "src/material.ts"
+      - "package-lock.json"
+      - ".github/workflows/benchmark.yml"
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Game selection
+        type: choice
+        default: pilot
+        options: [pilot, development, holdout]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      SCOPE: ${{ inputs.scope || 'pilot' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Restore completed searches
+        uses: actions/cache@v4
+        with:
+          path: benchmarks/results/cache
+          key: chesslens-search-v1-${{ runner.os }}-${{ hashFiles('benchmarks/engine*.mjs', 'benchmarks/cache.mjs', 'benchmarks/data/games.json', 'package-lock.json') }}-${{ env.SCOPE }}
+          restore-keys: |
+            chesslens-search-v1-${{ runner.os }}-${{ hashFiles('benchmarks/engine*.mjs', 'benchmarks/cache.mjs', 'benchmarks/data/games.json', 'package-lock.json') }}-
+      - run: npm run test:benchmark
+      - run: npm run benchmark -- --scope "$SCOPE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chesslens-review-${{ env.SCOPE }}
+          path: benchmarks/results/${{ env.SCOPE }}/
+          if-no-files-found: error
+          retention-days: 14

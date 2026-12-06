@@ -41,8 +41,9 @@ const fs = require("fs");
         ...(await page.evaluate(() => {
           const rect = (s) => {
             const e = document.querySelector(s),
-              r = e.getBoundingClientRect(),
-              c = getComputedStyle(e);
+              r = e?.getBoundingClientRect();
+            if (!r) return null;
+            const c = getComputedStyle(e);
             return {
               x: r.x,
               y: r.y,
@@ -51,6 +52,14 @@ const fs = require("fs");
               color: c.color,
               background: c.backgroundColor,
               font: c.fontSize,
+              fontFamily: c.fontFamily,
+              fontWeight: c.fontWeight,
+              lineHeight: c.lineHeight,
+              padding: c.padding,
+              border: c.border,
+              radius: c.borderRadius,
+              shadow: c.boxShadow,
+              backdrop: c.backdropFilter,
             };
           };
           return {
@@ -58,6 +67,10 @@ const fs = require("fs");
             setup: rect(".play-setup"),
             board: rect(".study-board"),
             heading: rect(".games-heading"),
+            title: rect(".play-workspace h2"),
+            start: rect(".play-setup > button"),
+            dock: rect(".mobile-app-nav"),
+            activeDockButton: rect(".mobile-app-nav button[aria-current=page]"),
             a8: rect('[data-square="a8"]'),
             h1: rect('[data-square="h1"]'),
           };
@@ -88,6 +101,6 @@ const fs = require("fs");
     await page.close();
   }
   fs.writeFileSync(out + "/metrics.json", JSON.stringify(metrics, null, 2));
-  console.log(JSON.stringify(metrics));
+  console.log(`Captured ${metrics.length} setup fixtures in ${out}`);
   await browser.close();
 })();

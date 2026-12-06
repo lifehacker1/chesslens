@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SurfacePanel } from "./uiPrimitives";
 export type MobileView =
   "review" | "games" | "insights" | "learn" | "settings" | "play" | "more";
 const items: { id: MobileView; label: string; path: string }[] = [
@@ -96,7 +97,7 @@ export function MoreNavigation({
   onSelect: (view: MobileView) => void;
 }) {
   return (
-    <section className="more-page" aria-label="More destinations">
+    <SurfacePanel className="more-page" aria-label="More destinations">
       <p className="eyebrow">EXPLORE CHESSLENS</p>
       <h1>More</h1>
       <p className="muted">Your progress, lessons and preferences.</p>
@@ -127,7 +128,7 @@ export function MoreNavigation({
           </button>
         ))}
       </div>
-    </section>
+    </SurfacePanel>
   );
 }
 export function PageScrollFeedback({ view }: { view: MobileView }) {

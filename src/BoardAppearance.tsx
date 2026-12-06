@@ -14,6 +14,9 @@ export const boardThemes = {
   blue: { name: "Slate Blue", light: "#dee6ec", dark: "#6485a5" },
   midnight: { name: "Midnight", light: "#b9c7c2", dark: "#384d46" },
   contrast: { name: "High Contrast", light: "#fafaf4", dark: "#414d59" },
+  "obsidian-jade": { name: "Obsidian Jade", light: "#b4c9bf", dark: "#2f5446" },
+  "smoked-walnut": { name: "Smoked Walnut", light: "#c7b195", dark: "#674933" },
+  "abyssal-slate": { name: "Abyssal Slate", light: "#b6c7d9", dark: "#3d5a78" },
 };
 export type BoardTheme = keyof typeof boardThemes;
 export interface BoardPreferences {

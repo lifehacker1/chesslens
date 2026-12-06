@@ -36,6 +36,7 @@ import {
   type SavedGame,
 } from "./reviewStorage";
 import { StudyBoard } from "./StudyBoard";
+import { TabStrip } from "./uiPrimitives";
 import "./learning.css";
 
 function Variation({
@@ -546,28 +547,20 @@ export function LearningHub({
   const puzzle = data.puzzles.find((p) => p.id === active);
   return (
     <div className="learning-hub">
-      <div
+      <TabStrip
         className="learning-tabs"
-        role="group"
-        aria-label="Learning sections"
-      >
-        {["coach", "practice", "endgames"].map((t) => (
-          <button
-            key={t}
-            aria-pressed={tab === t}
-            onClick={() => {
-              setTab(t);
-              setNotice("");
-            }}
-          >
-            {t === "coach"
-              ? "Move coach"
-              : t === "practice"
-                ? "Practice"
-                : "Endgames"}
-          </button>
-        ))}
-      </div>
+        label="Learning sections"
+        active={tab}
+        items={[
+          { id: "coach", label: "Move coach" },
+          { id: "practice", label: "Practice" },
+          { id: "endgames", label: "Endgames" },
+        ]}
+        onSelect={(t) => {
+          setTab(t);
+          setNotice("");
+        }}
+      />
       {error && <p role="alert">{error}</p>}
       {unsaved && (
         <button disabled={busy} onClick={() => void update(unsaved)}>

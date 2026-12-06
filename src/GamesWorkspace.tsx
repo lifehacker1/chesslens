@@ -39,39 +39,9 @@ import {
 import { headers, useLibrary } from "./useLibrary";
 import { isDraft, usePreference, readLegacyUsername } from "./preferences";
 import type { AnalysisOptions } from "./engine";
+import { DialogShell, TabStrip } from "./uiPrimitives";
 import "./games.css";
-function Dialog({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    ref.current?.showModal();
-    return () => previous?.focus();
-  }, []);
-  return (
-    <dialog
-      className="games-dialog"
-      ref={ref}
-      aria-label={title}
-      onCancel={onClose}
-    >
-      <div className="games-heading">
-        <h2>{title}</h2>
-        <button aria-label={"Close " + title} onClick={onClose}>
-          ×
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
+const Dialog = DialogShell;
 const positionCounts = new Map<string, number>();
 function gameStatus(session: ReviewSession) {
   const count = Object.keys(session.evaluations).length,
@@ -573,23 +543,19 @@ export function GamesWorkspace({
           Import PGN
         </button>
       </div>
-      <div className="games-tabs" role="group" aria-label="Games sections">
-        {[
-          ["library", "Library"],
-          ["chesscom", "Chess.com"],
-        ].map(([id, label]) => (
-          <button
-            key={id}
-            aria-pressed={section === id}
-            onClick={() => {
-              setSection(id);
-              setNotice("");
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <TabStrip
+        className="games-tabs"
+        label="Games sections"
+        active={section}
+        items={[
+          { id: "library", label: "Library" },
+          { id: "chesscom", label: "Chess.com" },
+        ]}
+        onSelect={(id) => {
+          setSection(id);
+          setNotice("");
+        }}
+      />
       {(error || library.error) && (
         <p role="alert">
           {error || library.error}{" "}

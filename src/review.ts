@@ -1,6 +1,6 @@
 import { Chess, type Move } from "chess.js";
 import type { Evaluation, Grade } from "./game";
-import { pieceValues } from "./material";
+import { pieceValues } from "./material.ts";
 export interface ReviewContext {
   move: Move;
   previous?: Evaluation;

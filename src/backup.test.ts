@@ -124,10 +124,19 @@ it("accepts disabled automatic sync in preferences without coercing it", () => {
   const backup = parseBackup(
     JSON.stringify({
       ...data(),
-      preferences: { "chesslens-auto-sync-v1": "false" },
+      preferences: {
+        "chesslens-auto-sync-v1": "false",
+        "chesslens-app-appearance-v1": JSON.stringify({
+          theme: "obsidian-jade",
+          solid: false,
+        }),
+      },
     }),
   );
   expect(backup.preferences["chesslens-auto-sync-v1"]).toBe("false");
+  expect(
+    JSON.parse(backup.preferences["chesslens-app-appearance-v1"]).theme,
+  ).toBe("obsidian-jade");
 });
 
 it("preserves current practice progress when restoring an older matching puzzle", async () => {

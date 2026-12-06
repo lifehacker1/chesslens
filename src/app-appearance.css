@@ -1,44 +1,179 @@
 /* The current theme uses the fallback values in each component. App themes do
    not change any of the board palette, piece art, or grade tokens. */
+.app {
+  --ui-control-height: 44px;
+  --ui-control-pad-y: 10px;
+  --ui-control-pad-x: 14px;
+  --ui-control-radius: 12px;
+  --ui-card-radius: 18px;
+  --ui-card-pad: 20px;
+  --ui-gap-sm: 8px;
+  --ui-gap-md: 12px;
+  --ui-gap-lg: 16px;
+  --ui-dock-clearance: calc(120px + env(safe-area-inset-bottom));
+}
+@media (max-width: 800px) {
+  .app {
+    --ui-card-pad: 16px;
+  }
+}
+
+/* Shared low-specificity control rhythm across all themes and destinations. */
+.app
+  main
+  :where(
+    button:not(.board button):not(.study-board button):not(.moves button):not(
+        .replay-navigation button
+      ):not(.text-button):not(.eval-graph button),
+    select,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+        [type="file"]
+      ),
+    textarea
+  ) {
+  min-height: var(--ui-control-height);
+  border-radius: var(--ui-control-radius);
+  max-width: 100%;
+  font: inherit;
+}
+.app main :where(select) {
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border-subtle, #385149);
+  background: var(--ui-surface-raised, #1b2d28);
+  color: var(--ui-text, inherit);
+}
+.app :where(details > summary) {
+  min-height: var(--ui-control-height);
+  padding: 10px 0;
+  line-height: 24px;
+  cursor: pointer;
+}
+.ui-tab-strip {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 14px;
+}
+.ui-tab-strip button {
+  flex: 1;
+  min-height: var(--ui-control-height);
+  border-radius: 10px;
+}
+.ui-banner:not(.sr-only) {
+  padding: 10px 14px;
+  border-radius: var(--ui-control-radius);
+  background: var(--ui-surface-raised, #1b2d28);
+  border: 1px solid var(--ui-border-subtle, #344750);
+}
+.ui-banner[role="alert"]:not(.sr-only) {
+  color: var(--ui-danger, #ffc2c7);
+  background: var(--ui-danger-surface, #4c2d36);
+  border-color: var(--ui-danger, #bc8062);
+}
+
 .app-appearance {
   max-width: 960px;
-  margin: 0 auto 18px;
+  margin: 0 auto 16px;
+  padding: var(--ui-card-pad);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.app-appearance h2,
+.app-appearance p {
+  flex: 1 0 100%;
+}
+.app-appearance h2 {
+  margin: 0;
+}
+.app-appearance p {
+  margin: 0 0 4px;
+  line-height: 1.5;
 }
 .app-appearance label {
-  min-height: 44px;
-  display: inline-flex;
+  min-height: var(--ui-control-height);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 4px 12px 4px 0;
+  gap: 8px 10px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.app-appearance label:not(.appearance-solid) {
+  flex: 1 1 240px;
 }
 .app-appearance select {
-  min-height: 44px;
+  min-height: var(--ui-control-height);
+  flex: 1 1 180px;
+  min-width: 0;
+  width: 100%;
   max-width: 100%;
-  padding: 8px;
-  border-radius: 12px;
+  padding: 8px 12px;
+  border-radius: var(--ui-control-radius);
   font: inherit;
 }
 .app-appearance input {
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
 }
 .app-appearance.compact {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px;
-  font-size: 12px;
+  gap: 8px 14px;
+  padding: 12px 14px;
+  font-size: 13px;
 }
 
-.app:is(
-  [data-app-theme="jade"],
-  [data-app-theme="ivory"],
-  [data-app-theme="sky"]
-) {
+/* Uniform Settings card rhythm & bottom dock clearance across all themes */
+.app[data-mobile-view="settings"] main > section.panel,
+.app[data-mobile-view="settings"] main > details.panel {
+  max-width: 960px;
+  margin: 0 auto 16px;
+  padding: var(--ui-card-pad);
+}
+.app[data-mobile-view="settings"] main > section.panel > h2 {
+  margin: 0 0 12px;
+}
+.app[data-mobile-view="settings"] main > section.panel > p {
+  margin: 0 0 12px;
+  line-height: 1.55;
+}
+.app[data-mobile-view="settings"] main > section.panel > button {
+  margin: 4px 8px 4px 0;
+  min-height: var(--ui-control-height);
+  border-radius: var(--ui-control-radius);
+}
+.app[data-mobile-view="settings"] .intro {
+  max-width: 960px;
+  margin: 8px auto 16px;
+}
+@media (max-width: 800px) {
+  .app:not([data-mobile-view="review"]) main {
+    padding-bottom: var(--ui-dock-clearance);
+  }
+  .app[data-mobile-view="settings"] main {
+    padding-bottom: 16px;
+  }
+  .app[data-mobile-view="settings"] footer {
+    padding: 16px 14px var(--ui-dock-clearance);
+  }
+  .app[data-mobile-view="settings"] main > section.panel,
+  .app[data-mobile-view="settings"] main > details.panel,
+  .app-appearance:not(.compact) {
+    padding: var(--ui-card-pad);
+  }
+}
+
+.app[data-theme-mode="light"] {
   color-scheme: light;
   --ui-surface: #ffffffe8;
   --ui-shadow: 0 6px 22px #172b2318;
+  --ui-surface-rim: inset 0 1px #ffffff99;
   --ui-solid: #ffffff;
   --ui-accent-text: #ffffff;
   --ui-danger: #862b21;
@@ -97,47 +232,190 @@
   --ui-focus: #184c78;
 }
 
+.app[data-theme-mode="dark"] {
+  color-scheme: dark;
+  --ui-shadow: 0 16px 36px #00000060;
+  --ui-surface-rim: inset 0 1px #ffffff1f;
+  --ui-danger: #ffb4a9;
+  --ui-danger-surface: #3b1715;
+  --ui-warning: #f3c87a;
+  --ui-warning-surface: #312512;
+  --ui-info: #9fd0ff;
+  --ui-info-surface: #12263a;
+
+  --text: var(--ui-text);
+  --muted: var(--ui-muted);
+  accent-color: var(--ui-accent);
+  color: var(--ui-text);
+  background:
+    radial-gradient(900px 560px at 14% 8%, var(--ui-halo), transparent 62%),
+    radial-gradient(760px 520px at 88% 72%, var(--ui-halo-2), transparent 64%),
+    var(--ui-canvas);
+  min-height: 100dvh;
+}
+:is(
+  .app[data-app-theme="obsidian-jade"],
+  :root:has(.app[data-app-theme="obsidian-jade"])
+) {
+  --ui-canvas: #07110d;
+  --ui-halo: #123c2c;
+  --ui-halo-2: #0d2a25;
+  --ui-solid: #0d1e17;
+  --ui-surface: #0e221a9e;
+  --ui-surface-raised: #163026;
+  --ui-soft: #183428;
+  --ui-hover: #214536;
+  --ui-border-subtle: #274d3d;
+  --ui-border: #5c9178;
+  --ui-text: #e8f5ee;
+  --ui-muted: #98b8a8;
+  --ui-accent: #59d49d;
+  --ui-accent-text: #062115;
+  --ui-focus: #9cf5d4;
+}
+:is(
+  .app[data-app-theme="smoked-espresso"],
+  :root:has(.app[data-app-theme="smoked-espresso"])
+) {
+  --ui-canvas: #110c09;
+  --ui-halo: #342215;
+  --ui-halo-2: #241812;
+  --ui-solid: #1b130e;
+  --ui-surface: #221812a3;
+  --ui-surface-raised: #2d2018;
+  --ui-soft: #38281d;
+  --ui-hover: #473326;
+  --ui-border-subtle: #473327;
+  --ui-border: #96775f;
+  --ui-text: #f5ece2;
+  --ui-muted: #bcae9f;
+  --ui-accent: #d7a368;
+  --ui-accent-text: #1c1006;
+  --ui-focus: #f2c894;
+}
+:is(
+  .app[data-app-theme="abyssal-sapphire"],
+  :root:has(.app[data-app-theme="abyssal-sapphire"])
+) {
+  --ui-canvas: #080e17;
+  --ui-halo: #122947;
+  --ui-halo-2: #0d2036;
+  --ui-solid: #0e1826;
+  --ui-surface: #101c2ea3;
+  --ui-surface-raised: #17273f;
+  --ui-soft: #1b2f4a;
+  --ui-hover: #243d60;
+  --ui-border-subtle: #283f5e;
+  --ui-border: #6286ad;
+  --ui-text: #e7f0fa;
+  --ui-muted: #9bb0c9;
+  --ui-accent: #6cb4ff;
+  --ui-accent-text: #061629;
+  --ui-focus: #a8d4ff;
+}
+
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is(.play-workspace, .play-library, .play-library-row, .app-appearance) {
+  :is(
+    .play-workspace,
+    .play-library,
+    .play-library-row,
+    .app-appearance,
+    .panel,
+    .ui-panel,
+    .unified-review,
+    .learning-card,
+    .continue-card,
+    .download-card,
+    .library-review-progress,
+    .games-dialog,
+    .ui-dialog,
+    .eval-graph-card,
+    .latest-game-sync
+  ) {
   background: var(--ui-solid);
   color: var(--ui-text);
   border: 1px solid var(--ui-border-subtle);
-  box-shadow: var(--ui-shadow);
-  border-radius: 18px;
+  box-shadow: var(--ui-surface-rim), var(--ui-shadow);
+  border-radius: var(--ui-card-radius);
 }
-.app[data-app-theme]:not([data-app-theme="current"]) .app-appearance {
-  padding: 8px 12px;
+.app[data-app-theme]:not([data-app-theme="current"]) .more-destinations button {
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border-subtle);
+  box-shadow: none;
+  border-radius: 14px;
 }
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is(header, .mobile-app-nav, .games-tabs) {
+  .more-destinations
+  button:hover {
+  background: var(--ui-hover);
+  border-color: var(--ui-border);
+}
+.app[data-app-theme]:not([data-app-theme="current"]) .game-row {
+  background: var(--ui-solid);
+  color: var(--ui-text);
+  border-color: var(--ui-border-subtle);
+  border-radius: 12px;
+}
+.app[data-app-theme]:not([data-app-theme="current"]) .app-appearance.compact {
+  padding: 12px 14px;
+}
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(header, .mobile-app-nav, .games-tabs, .ui-tab-strip) {
   background: var(--ui-solid);
   border-color: var(--ui-border-subtle);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+.app[data-app-theme]:not([data-app-theme="current"]) .ui-tab-strip {
+  padding: 5px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 14px;
+}
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is(.play-workspace, .play-library, .app-appearance)
+  :is(
+    .play-workspace,
+    .play-library,
+    .app-appearance,
+    .panel,
+    .ui-panel,
+    .learning-card,
+    .games-workspace
+  )
   :is(h1, h2, h3, strong),
 .app[data-app-theme]:not([data-app-theme="current"]) .play-player {
   color: var(--ui-text);
 }
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is(.play-player span, .play-moves, .play-setup p) {
+  :is(.play-player span, .play-moves, .play-setup p, .muted) {
   color: var(--ui-muted);
 }
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is(.app-appearance, .play-workspace, .play-library)
-  :is(button:not(:where(.study-board button)), select, .play-menu summary) {
+  main
+  :where(
+    button:not(.study-board button):not(.board button):not(.moves button):not(
+        .replay-navigation button
+      ):not(.more-destinations button):not(.text-button):not(
+        .eval-graph button
+      ),
+    select,
+    .play-menu > summary,
+    .games-toolbar details > summary,
+    .game-menu > summary,
+    .file-button
+  ) {
   color: var(--ui-text);
   background: var(--ui-surface-raised);
   border: 1px solid var(--ui-border);
-  border-radius: 12px;
-  min-height: 44px;
+  border-radius: var(--ui-control-radius);
+  min-height: var(--ui-control-height);
 }
 .app[data-app-theme]:not([data-app-theme="current"])
   :is(
     .play-setup > button,
     .play-library > button,
+    main button.primary,
+    .ui-tab-strip button[aria-pressed="true"],
     .mobile-app-nav button[aria-current="page"]
   ) {
   background: var(--ui-accent);
@@ -148,28 +426,31 @@
   color: inherit;
 }
 .app[data-app-theme]:not([data-app-theme="current"])
-  .mobile-app-nav
-  button:not([aria-current="page"]) {
+  :is(.mobile-app-nav button:not([aria-current="page"]), .ui-tab-strip button:not([aria-pressed="true"])) {
   color: var(--ui-muted);
   background: transparent;
   border-color: transparent;
 }
 .app[data-app-theme]:not([data-app-theme="current"])
-  .play-workspace
-  [role="status"] {
+  :is(.play-workspace, .games-workspace, .learning-hub, .panel, .ui-panel)
+  [role="status"]:not(.sr-only) {
   background: var(--ui-surface-raised);
   color: var(--ui-text);
   border: 1px solid var(--ui-border-subtle);
+  padding: 10px 14px;
+  border-radius: var(--ui-control-radius);
 }
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is([role="alert"], .storage-warning, .play-confirmation) {
+  :is([role="alert"]:not(.sr-only), .storage-warning, .play-confirmation) {
   color: var(--ui-danger);
   background: var(--ui-danger-surface);
   border: 1px solid var(--ui-danger);
+  padding: 10px 14px;
+  border-radius: var(--ui-control-radius);
 }
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is(.play-workspace, .play-library, .app-appearance)
-  :is(select, input[type="text"], input[type="number"]) {
+  :is(.play-workspace, .play-library, .app-appearance, .games-workspace, .learning-hub)
+  :is(select, input[type="text"], input[type="number"], input[type="date"]) {
   color: var(--ui-text);
   background: var(--ui-solid);
   border: 1px solid var(--ui-border);
@@ -191,13 +472,30 @@
 }
 @supports (backdrop-filter: blur(8px)) {
   @media not (prefers-reduced-transparency: reduce) {
-    .app[data-app-theme]:not(
-        [data-app-theme="current"]
-      )[data-solid-surfaces="false"]
-      :is(.app-appearance.compact, .mobile-app-nav, .games-tabs) {
+    .app[data-theme-mode="light"][data-solid-surfaces="false"]
+      :is(.app-appearance.compact, .mobile-app-nav, .games-tabs, .ui-tab-strip) {
       background: var(--ui-surface);
       -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
+    }
+    .app[data-theme-mode="dark"][data-solid-surfaces="false"]
+      :is(
+        .app-appearance.compact,
+        .mobile-app-nav,
+        .games-tabs,
+        .ui-tab-strip,
+        .unified-review,
+        .play-workspace,
+        .play-library,
+        .continue-card,
+        .learning-card,
+        .eval-graph-card,
+        .panel,
+        .ui-panel
+      ) {
+      background: var(--ui-surface);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      backdrop-filter: blur(18px) saturate(140%);
     }
   }
 }
@@ -208,8 +506,12 @@
   }
 }
 
-:root:has(.app[data-app-theme]:not([data-app-theme="current"])) {
+:root:has(.app[data-theme-mode="light"]) {
   color-scheme: light;
+  background: var(--ui-canvas);
+}
+:root:has(.app[data-theme-mode="dark"]) {
+  color-scheme: dark;
   background: var(--ui-canvas);
 }
 
@@ -226,13 +528,26 @@
   max-width: 100%;
 }
 
-/* These surfaces were gradients in Current; the light modes share quieter cards. */
+/* These surfaces were gradients in Current; themed modes share quieter cards. */
 .app[data-app-theme]:not([data-app-theme="current"])
   .tactical-breakdown[class*="grade-"] {
   background: var(--ui-surface-raised);
 }
 
-.app[data-solid-surfaces="true"] :is(.mobile-app-nav, .games-tabs) {
+.app[data-solid-surfaces="true"]
+  :is(
+    .mobile-app-nav,
+    .games-tabs,
+    .ui-tab-strip,
+    .unified-review,
+    .play-workspace,
+    .play-library,
+    .continue-card,
+    .learning-card,
+    .eval-graph-card,
+    .panel,
+    .ui-panel
+  ) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -240,10 +555,40 @@
   background: #132127;
 }
 @media (prefers-reduced-transparency: reduce) {
-  .app[data-app-theme] :is(.mobile-app-nav, .games-tabs) {
+  .app[data-app-theme]
+    :is(
+      .mobile-app-nav,
+      .games-tabs,
+      .ui-tab-strip,
+      .unified-review,
+      .play-workspace,
+      .play-library,
+      .continue-card,
+      .learning-card,
+      .eval-graph-card,
+      .panel,
+      .ui-panel
+    ) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+.reduce-motion
+  :is(
+    .app-appearance.compact,
+    .mobile-app-nav,
+    .games-tabs,
+    .ui-tab-strip,
+    .unified-review,
+    .play-workspace,
+    .play-library,
+    .continue-card,
+    .learning-card,
+    .eval-graph-card,
+    .panel,
+    .ui-panel
+  ) {
+  transition: none;
 }
 
 /* Give each workspace one clear primary action rather than a row of peers. */
@@ -259,7 +604,10 @@
   border-color: var(--ui-accent);
 }
 @media (max-width: 800px) {
-  .app[data-app-theme]:not([data-app-theme="current"]) .mobile-app-nav {
+  .app[data-theme-mode="light"] .mobile-app-nav {
     box-shadow: 0 -3px 16px #10213922;
+  }
+  .app[data-theme-mode="dark"] .mobile-app-nav {
+    box-shadow: var(--ui-surface-rim), var(--ui-shadow);
   }
 }

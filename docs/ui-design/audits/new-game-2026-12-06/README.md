@@ -29,6 +29,14 @@ Save errors use a conflicting IndexedDB revision, never fabricated success UI.
 | NG-04 | Medium, recent play-board regression | New Game setup, choose either side. Unlike the old Current capture and Review, there are no visual coordinates. | Show unobtrusive rank/file labels at board edges, rotating with the view, with contrasting ink for each square colour. Keep spoken square labels; mark visual coordinates aria-hidden. |
 | NG-05 | Medium, inherited workspace layout weakness | During a desktop save conflict, the message and recovery buttons are below the entire board even though the right column has room. See `before/desktop-jade-save-error.png`. Optional full-width rows and loose recovery siblings depend on implicit grid placement. | Explicit named grid areas for header/context/setup-or-status/board/details/feedback. Group recovery with its error; wrap setup and heading actions with no forced nowrap. Preserve confirmation, save recovery and keyboard names. |
 
+## Follow-up confirmation check
+
+On the `6adfa89` baseline, choosing End game during a resumed Stockfish game left focus on the trigger in both Edge projects. The 390 × 844 mobile failure capture showed the board and menu but no confirmation. The focused reproduction wrote screenshots and traces to `test-results/confirmation-before/`.
+
+The mobile layout places feedback above the board and game actions below it. Opening a confirmation now scrolls the safe action into view and focuses it. Escape and Keep playing return focus to the trigger, and leaving New Game clears the confirmation. The browser regression checks that the safe action receives focus, enters the viewport and can be dismissed without ending the game.
+
+After the fix, the production preview built successfully and the focused UI suite passed 68 checks, with the two existing desktop skips. All 123 unit tests passed when run separately from the browser suite.
+
 ## Checks without a reproduced defect
 
 Standard-size captures did not show horizontal overflow or incorrect Play/Learn

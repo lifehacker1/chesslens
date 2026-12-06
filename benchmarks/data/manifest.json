@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "source": "Lichess rated standard game database, January 2013",
+  "archiveUrl": "https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst",
+  "archiveSha256": "aa40b3671fa3cf1072eb182892cd90b0e1e003a4a5943492f64b77e7f3fd1635",
+  "checksumsUrl": "https://database.lichess.org/standard/sha256sums.txt",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://database.lichess.org/",
+  "timeControl": "600+0",
+  "sample": "Historical Lichess labels this time control Classical. These games use the 10-minute rapid format.",
+  "selection": "Ascending SHA-256 of seed + '/' + Lichess game ID. Up to 20 games per player-pair mean rating band, unique players and main lines, at least 8 plies. Chess.js replays legal main lines and removes comments.",
+  "split": "Within each band the first 16 eligible games are development cases, including the first as pilot. The last four are reserved for final validation.",
+  "seed": "chesslens-rapid-100-v1",
+  "bands": [
+    "<1400",
+    "1400-1499",
+    "1500-1599",
+    "1600-1699",
+    "1700+"
+  ],
+  "games": 100,
+  "players": 200,
+  "pilot": 5,
+  "development": 80,
+  "holdout": 20,
+  "gamesSha256": "c0f57cf4fcfd47e4096c3365d1a2051e4e3a6132853ad2c23d84670c167a0265"
+}

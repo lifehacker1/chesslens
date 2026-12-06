@@ -1,14 +1,39 @@
 import { describe, expect, it } from "vitest";
 import { Chess } from "chess.js";
+import { fiveMinutes } from "./playClock";
 import {
   advancePlay,
   newPlaySession,
   playBoard,
   playPgn,
+  settlePlayTimeout,
   undoPlayTurn,
   validatePlay,
 } from "./playStorage";
 describe("played games", () => {
+  it("charges the mover's clock, expires before accepting a late reply and validates the saved result", () => {
+    const start = newPlaySession(undefined, "b", undefined, fiveMinutes);
+    const since = start.clock!.startedAt!;
+    const reply = advancePlay(start, "e2e4", since + 2500);
+    expect(reply.clock?.remaining).toEqual({
+      w: fiveMinutes - 2500,
+      b: fiveMinutes,
+    });
+    const expired = advancePlay(reply, "e7e5", since + 2500 + fiveMinutes);
+    expect(expired.moves).toEqual(["e2e4"]);
+    expect(expired).toMatchObject({
+      endedBy: "timeout",
+      result: "1-0",
+      status: "completed",
+    });
+    expect(expired.clock).toMatchObject({
+      remaining: { b: 0 },
+      startedAt: null,
+    });
+    expect(settlePlayTimeout(expired, since + 600_000)).toBe(expired);
+    expect(validatePlay(JSON.parse(JSON.stringify(expired)))).toEqual(expired);
+    expect(playPgn(expired)).toContain('[Termination "time forfeit"]');
+  });
   it("reconstructs games and undoes a full human/engine turn", () => {
     const start = newPlaySession();
     const next = advancePlay(advancePlay(start, "e2e4"), "e7e5");

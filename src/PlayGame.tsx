@@ -5,18 +5,59 @@ import { StudyBoard } from "./StudyBoard";
 import { downloadFile, newSession } from "./archiveLibrary";
 import { saveGame } from "./reviewStorage";
 import {
+  clockRemaining,
+  fiveMinutes,
+  formatPlayTime,
+  startPlayClock,
+  updatePlayClock,
+  type ClockSide,
+  type PlayClock,
+} from "./playClock";
+import {
   advancePlay,
   listPlaySessions,
   newPlaySession,
   playBoard,
   playPgn,
   savePlaySession,
+  settlePlayTimeout,
   undoPlayTurn,
   type PlaySession,
 } from "./playStorage";
 import "./play.css";
+import { ActionButton, ActionGroup, SurfacePanel } from "./uiPrimitives";
 export type PlayRequest =
   { fen: string; source?: PlaySession["source"] } | { session: PlaySession };
+
+function PlayerClock({
+  clock,
+  side,
+  turn,
+}: {
+  clock: PlayClock;
+  side: ClockSide;
+  turn: ClockSide;
+}) {
+  const [now, setNow] = useState(Date.now);
+  const running = clock.startedAt !== null && side === turn;
+  useEffect(() => {
+    if (!running) return;
+    setNow(Date.now());
+    const tick = window.setInterval(() => setNow(Date.now()), 200);
+    return () => window.clearInterval(tick);
+  }, [clock, running]);
+  const remaining = clockRemaining(clock, turn, now)[side];
+  return (
+    <span
+      className="play-clock"
+      role="timer"
+      aria-label={side === "w" ? "White clock" : "Black clock"}
+      data-running={running || undefined}
+    >
+      {formatPlayTime(remaining)}
+    </span>
+  );
+}
 export function PlayLibrary({
   onOpen,
 }: {
@@ -118,6 +159,7 @@ export function PlayGame({
   const [side, setSide] = useState<"w" | "b">(
     "fen" in request ? new Chess(request.fen).turn() : request.session.side,
   );
+  const [timed, setTimed] = useState(false);
   const [saving, setSaving] = useState(false),
     [thinking, setThinking] = useState(false),
     [error, setError] = useState("");
@@ -130,17 +172,61 @@ export function PlayGame({
   );
   const [focused, setFocused] = useState(false);
   const focusToggle = useRef<HTMLButtonElement>(null);
+  const confirmationTrigger = useRef<HTMLButtonElement>(null);
+  const keepPlayingButton = useRef<HTMLButtonElement>(null);
   const live = useRef(true);
   const focusedPlay = active && focused && !!session;
   useEffect(() => {
-    if (!active) setFocused(false);
+    if (
+      !active ||
+      !session?.clock ||
+      session.clock.startedAt === null ||
+      session.status !== "in-progress" ||
+      saving ||
+      pending
+    )
+      return;
+    const turn = playBoard(session).turn();
+    const deadline = session.clock.startedAt + session.clock.remaining[turn];
+    function checkTimeout() {
+      if (!session || busy.current) return;
+      const expired = settlePlayTimeout(session);
+      if (expired !== session) change(expired);
+    }
+    const timer = window.setTimeout(
+      checkTimeout,
+      Math.max(0, deadline - Date.now()),
+    );
+    document.addEventListener("visibilitychange", checkTimeout);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", checkTimeout);
+    };
+  }, [active, session, saving, pending]);
+  useEffect(() => {
+    if (!active) {
+      setFocused(false);
+      setConfirmation(null);
+      confirmationTrigger.current = null;
+    }
   }, [active]);
   useEffect(() => {
-    if (!focusedPlay) return;
+    if (active && confirmation) {
+      keepPlayingButton.current?.scrollIntoView({
+        block: "center",
+        inline: "nearest",
+      });
+      keepPlayingButton.current?.focus({ preventScroll: true });
+    }
+  }, [active, confirmation]);
+  useEffect(() => {
+    if (!active || (!focusedPlay && !confirmation)) return;
     function exitOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
       if (confirmation) {
         setConfirmation(null);
+        confirmationTrigger.current?.focus();
       } else {
         setFocused(false);
         focusToggle.current?.focus({ preventScroll: true });
@@ -148,7 +234,7 @@ export function PlayGame({
     }
     window.addEventListener("keydown", exitOnEscape);
     return () => window.removeEventListener("keydown", exitOnEscape);
-  }, [focusedPlay, confirmation]);
+  }, [active, focusedPlay, confirmation]);
   useEffect(() => {
     onSafetyChange(saving || !!pending);
     return () => onSafetyChange(false);
@@ -206,7 +292,8 @@ export function PlayGame({
       saving ||
       pending ||
       error ||
-      playBoard(session).turn() === session.side
+      playBoard(session).turn() === session.side ||
+      settlePlayTimeout(session) !== session
     )
       return;
     const abort = new AbortController();
@@ -242,6 +329,7 @@ export function PlayGame({
     board = shown
       ? playBoard(shown)
       : new Chess("fen" in request ? request.fen : DEFAULT_POSITION);
+  const playerSide = shown?.side || side;
   function change(next: PlaySession) {
     controller.current?.abort();
     setThinking(false);
@@ -253,7 +341,7 @@ export function PlayGame({
     onClose();
   }
   return (
-    <section
+    <SurfacePanel
       className="play-workspace"
       aria-label="Play chess"
       data-play-focus={focusedPlay || undefined}
@@ -311,6 +399,16 @@ export function PlayGame({
               <option value="b">Black</option>
             </select>
           </label>
+          <label className="play-time-control">
+            Time control
+            <select
+              value={timed ? "five" : "untimed"}
+              onChange={(event) => setTimed(event.target.value === "five")}
+            >
+              <option value="untimed">Untimed</option>
+              <option value="five">5 min per side</option>
+            </select>
+          </label>
           {board.isGameOver() && (
             <p role="alert">
               This position has already ended. Return to review to choose
@@ -321,7 +419,11 @@ export function PlayGame({
             Opponent: Stockfish Lite. Evaluations and suggestions stay hidden
             during play.
           </p>
-          <button
+          <span className="play-setup-note">
+            Start the game to move pieces.
+            {timed && " The clock keeps running when you leave."}
+          </span>
+          <ActionButton
             disabled={saving || board.isGameOver()}
             onClick={() =>
               void commit(
@@ -329,12 +431,13 @@ export function PlayGame({
                   "fen" in request ? request.fen : DEFAULT_POSITION,
                   side,
                   "source" in request ? request.source : undefined,
+                  timed ? fiveMinutes : undefined,
                 ),
               )
             }
           >
             Start game
-          </button>
+          </ActionButton>
         </div>
       )}
       {shown && (
@@ -346,7 +449,7 @@ export function PlayGame({
               : thinking
                 ? "Engine thinking…"
                 : shown.status === "completed"
-                  ? `Game over · ${board.isCheckmate() ? "Checkmate" : "Draw"} · ${shown.result}`
+                  ? `Game over · ${shown.endedBy === "timeout" ? "Time expired" : board.isCheckmate() ? "Checkmate" : "Draw"} · ${shown.result}`
                   : shown.status === "abandoned"
                     ? "Game ended"
                     : `${board.turn() === shown.side ? "Your turn" : "Engine turn"}${board.isCheck() ? " · Check" : ""} · Saved on this device`}
@@ -356,6 +459,13 @@ export function PlayGame({
         <div className="play-player">
           <strong>Stockfish Lite</strong>
           <span>Local opponent</span>
+          {shown?.clock && (
+            <PlayerClock
+              clock={shown.clock}
+              side={playerSide === "w" ? "b" : "w"}
+              turn={board.turn()}
+            />
+          )}
         </div>
         <StudyBoard
           play
@@ -370,7 +480,8 @@ export function PlayGame({
             !saving &&
             !pending &&
             !thinking &&
-            !error
+            !error &&
+            !confirmation
               ? (move) => change(advancePlay(session, move))
               : undefined
           }
@@ -378,6 +489,13 @@ export function PlayGame({
         <div className="play-player">
           <strong>You</strong>
           <span>{(shown?.side || side) === "w" ? "White" : "Black"}</span>
+          {shown?.clock && (
+            <PlayerClock
+              clock={shown.clock}
+              side={playerSide}
+              turn={board.turn()}
+            />
+          )}
         </div>
       </div>
       {shown && (
@@ -393,7 +511,12 @@ export function PlayGame({
           )}
           <div className="play-actions">
             <button
-              disabled={saving || !!pending || !shown.moves.length}
+              disabled={
+                saving || !!pending || !shown.moves.length || !!shown.clock
+              }
+              title={
+                shown.clock ? "Undo is available in untimed games" : undefined
+              }
               onClick={() => change(undoPlayTurn(shown))}
             >
               Undo turn
@@ -402,13 +525,19 @@ export function PlayGame({
               <summary>Game actions</summary>
               <button
                 disabled={saving || !!pending}
-                onClick={() => setConfirmation("restart")}
+                onClick={(event) => {
+                  confirmationTrigger.current = event.currentTarget;
+                  setConfirmation("restart");
+                }}
               >
                 Restart from starting position
               </button>
               <button
                 disabled={saving || !!pending || shown.status !== "in-progress"}
-                onClick={() => setConfirmation("end")}
+                onClick={(event) => {
+                  confirmationTrigger.current = event.currentTarget;
+                  setConfirmation("end");
+                }}
               >
                 End game
               </button>
@@ -435,9 +564,8 @@ export function PlayGame({
       {(confirmation || error || pending) && (
         <div className="play-feedback">
           {confirmation && shown && (
-            <div
+            <ActionGroup
               className="play-confirmation"
-              role="group"
               aria-label="Confirm game action"
             >
               <p>
@@ -457,22 +585,40 @@ export function PlayGame({
                         ? "completed"
                         : "in-progress",
                       result: newPlaySession(shown.startingFen).result,
+                      endedBy: undefined,
+                      clock:
+                        shown.clock &&
+                        startPlayClock(shown.clock.initialMs, Date.now()),
                       updatedAt: Date.now(),
                     });
                   else
                     change({
                       ...shown,
                       status: "abandoned",
+                      clock:
+                        shown.clock &&
+                        updatePlayClock(
+                          shown.clock,
+                          board.turn(),
+                          Date.now(),
+                          false,
+                        ),
                       updatedAt: Date.now(),
                     });
                 }}
               >
                 Confirm {confirmation === "restart" ? "restart" : "end game"}
               </button>
-              <button onClick={() => setConfirmation(null)}>
+              <button
+                ref={keepPlayingButton}
+                onClick={() => {
+                  setConfirmation(null);
+                  confirmationTrigger.current?.focus();
+                }}
+              >
                 Keep playing
               </button>
-            </div>
+            </ActionGroup>
           )}
           {error && <p role="alert">{error}</p>}
           {pending && (
@@ -525,6 +671,6 @@ export function PlayGame({
           )}
         </div>
       )}
-    </section>
+    </SurfacePanel>
   );
 }

@@ -195,7 +195,14 @@ test("jade save errors remain recoverable without losing unsaved PGN", async ({
   await expect(play.getByRole("status")).toContainText("Not saved");
 });
 
-for (const theme of ["jade", "ivory", "sky"]) {
+for (const theme of [
+  "jade",
+  "ivory",
+  "sky",
+  "obsidian-jade",
+  "smoked-espresso",
+  "abyssal-sapphire",
+]) {
   test(`${theme} semantic text and control tokens meet contrast thresholds`, async ({
     page,
   }) => {
@@ -247,7 +254,14 @@ test("all light themes remain consistent across destinations and opaque mode", a
   const app = page.locator(".app");
   const nav = page.getByRole("navigation", { name: "App navigation" });
   const colors = new Set<string>();
-  for (const theme of ["jade", "ivory", "sky"]) {
+  for (const theme of [
+    "jade",
+    "ivory",
+    "sky",
+    "obsidian-jade",
+    "smoked-espresso",
+    "abyssal-sapphire",
+  ]) {
     await openMobileTab(page, "Settings");
     await page.getByLabel("App appearance theme").selectOption(theme);
     await page.getByLabel("Solid surfaces", { exact: true }).check();
@@ -275,11 +289,28 @@ test("all light themes remain consistent across destinations and opaque mode", a
         tab,
       ).toBe(true);
     }
+    await openMobileTab(page, "Games");
+    await expect(page.locator(".games-tabs")).toHaveAttribute(
+      "role",
+      "group",
+    );
+    await expect(page.locator(".continue-card")).toHaveCSS(
+      "border-radius",
+      "18px",
+    );
+    await openMobileTab(page, "Learn");
+    await expect(
+      page.locator('.learning-tabs button[aria-pressed="true"]'),
+    ).toHaveCount(1);
+    await expect(page.locator(".learning-card").first()).toHaveCSS(
+      "border-radius",
+      "18px",
+    );
     await openMobileTab(page, "Review");
     await expect(square).toHaveCSS("background-color", existingSquare);
   }
-  expect(colors.size).toBe(3);
+  expect(colors.size).toBe(6);
   await page.reload();
-  await expect(app).toHaveAttribute("data-app-theme", "sky");
+  await expect(app).toHaveAttribute("data-app-theme", "abyssal-sapphire");
   await expect(app).toHaveAttribute("data-solid-surfaces", "true");
 });

@@ -136,8 +136,16 @@ export function EvalGraph({
         >
           <defs>
             <linearGradient id="white-adv-grad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#8ce4c2" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#8ce4c2" stopOpacity="0.05" />
+              <stop
+                offset="0%"
+                stopColor="var(--ui-accent, #8ce4c2)"
+                stopOpacity="0.45"
+              />
+              <stop
+                offset="100%"
+                stopColor="var(--ui-accent, #8ce4c2)"
+                stopOpacity="0.05"
+              />
             </linearGradient>
             <linearGradient id="black-adv-grad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#ff8c97" stopOpacity="0.05" />
@@ -151,7 +159,7 @@ export function EvalGraph({
             y1={midY}
             x2={width}
             y2={midY}
-            stroke="#2a3c46"
+            stroke="var(--ui-border-subtle, #2a3c46)"
             strokeDasharray="4,4"
             strokeWidth="1.2"
           />
@@ -164,7 +172,7 @@ export function EvalGraph({
           <polyline
             points={polylineStr}
             fill="none"
-            stroke="#8ce4c2"
+            stroke="var(--ui-accent, #8ce4c2)"
             strokeWidth="2.4"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -241,7 +249,7 @@ export function EvalGraph({
             y1="0"
             x2={activePt.x}
             y2={height}
-            stroke="#e8eeef"
+            stroke="var(--ui-text, #e8eeef)"
             strokeWidth="1.8"
             strokeDasharray="3,2"
             opacity={0.85}
@@ -250,8 +258,8 @@ export function EvalGraph({
             cx={activePt.x}
             cy={activePt.y}
             r="6"
-            fill="#ffffff"
-            stroke="#8ce4c2"
+            fill="var(--ui-solid, #ffffff)"
+            stroke="var(--ui-accent, #8ce4c2)"
             strokeWidth="2.5"
           />
         </svg>

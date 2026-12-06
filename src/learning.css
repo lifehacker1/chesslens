@@ -2,13 +2,27 @@
   max-width: 1100px;
   margin: 0 auto 90px;
 }
-.learning-tabs,
+.learning-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 16px;
+  background: var(--ui-solid, #16291f);
+  padding: 5px;
+  border-radius: 14px;
+}
 .learning-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 10px 12px;
   margin: 12px 0;
+}
+.learning-actions label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  max-width: 100%;
 }
 .learning-tabs button[aria-pressed="true"],
 .moment-list button[aria-pressed="true"] {
@@ -22,10 +36,10 @@
   min-width: 0;
 }
 .learning-card {
-  padding: 20px;
+  padding: var(--ui-card-pad, 20px);
   background: var(--ui-solid, #14241e);
   border: 1px solid var(--ui-border-subtle, #304d3e);
-  border-radius: 16px;
+  border-radius: var(--ui-card-radius, 18px);
   margin: 16px 0;
   overflow-wrap: anywhere;
 }
@@ -36,6 +50,9 @@
   line-height: 1.6;
 }
 .learning-card select {
+  min-height: var(--ui-control-height, 44px);
+  padding: 8px 12px;
+  border-radius: var(--ui-control-radius, 12px);
   max-width: 100%;
 }
 .variation-grid,
@@ -55,7 +72,7 @@
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   aspect-ratio: 1;
-  border: 2px solid #759887;
+  border: 2px solid var(--ui-border, #759887);
 }
 .study-board button {
   padding: 0;
@@ -154,9 +171,6 @@
   .variation-grid {
     grid-template-columns: 1fr;
   }
-  .learning-card {
-    padding: 14px;
-  }
   .weakness-grid {
     gap: 8px;
   }
@@ -182,7 +196,7 @@
 .weakness-grid article strong { font-size: 20px; display: block; }
 .weakness-grid article p { margin: 4px 0; font-size: 12px; color: var(--ui-muted, #9db4a7); }
 .weakness-bar { height: 4px; background: var(--ui-surface-raised, #1e3528); border-radius: 2px; margin-top: 8px; }
-.weakness-bar div { height: 100%; background: #4a9b67; border-radius: 2px; max-width: 100%; }
+.weakness-bar div { height: 100%; background: var(--ui-accent, #4a9b67); border-radius: 2px; max-width: 100%; }
 .weakness-opening-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
 .weakness-opening-list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--ui-border-subtle, #2d4a38); border-radius: 6px; background: var(--ui-solid, #14241e); }
 .weakness-opening-list li strong { min-width: 36px; color: var(--ui-accent, #b9f5cf); font-size: 13px; }
@@ -196,6 +210,20 @@
 .moment-detail { display: block; font-size: 11px; color: var(--ui-muted, #9db4a7); }
 .moment-game { display: block; font-size: 13px; }
 @media (max-width: 600px) {
+  .weakness-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+  }
+  .weakness-controls label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .weakness-controls select,
+  .weakness-controls input {
+    width: 100%;
+  }
   .weakness-grid { grid-template-columns: repeat(3, 1fr); }
   .weakness-grade-grid { grid-template-columns: repeat(3, 1fr); }
   .weakness-trend { flex-direction: column; text-align: center; }

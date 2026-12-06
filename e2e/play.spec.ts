@@ -1,6 +1,78 @@
 import { test, expect } from "@playwright/test";
 import { openMobileTab, clickReviewTool } from "./mobile-helpers";
 
+for (const [piece, symbol] of [
+  ["Queen", "q"],
+  ["Rook", "r"],
+  ["Bishop", "b"],
+  ["Knight", "n"],
+]) {
+  test(`New Game offers ${piece} only after choosing a legal promotion`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await openMobileTab(page, "Games");
+    await page.getByRole("button", { name: "Import PGN", exact: true }).click();
+    await page
+      .getByLabel("Game PGN", { exact: true })
+      .fill('[SetUp "1"]\n[FEN "7k/P7/8/8/8/8/8/4K3 w - - 0 1"]\n\n1. a8=Q+ *');
+    await page
+      .getByRole("button", { name: "Import game", exact: true })
+      .click();
+    await openMobileTab(page, "Review");
+    await clickReviewTool(page, "Play from this position");
+    const play = page.getByRole("region", { name: "Play chess" });
+    await play.getByRole("button", { name: "Start game", exact: true }).click();
+    const picker = play.getByRole("group", { name: "Choose promotion piece" });
+    await expect(picker).toHaveCount(0);
+    await expect(
+      play.getByRole("combobox", { name: "Promote to" }),
+    ).toHaveCount(0);
+    await play.getByRole("button", { name: "a7 White p", exact: true }).click();
+    await play.getByRole("button", { name: "a8 empty", exact: true }).click();
+    await expect(picker).toBeVisible();
+    await expect(
+      play.getByRole("button", { name: "a7 White p", exact: true }),
+    ).toHaveCount(1);
+    await picker.getByRole("button", { name: piece, exact: true }).click();
+    await expect(
+      play.getByRole("button", { name: `a8 White ${symbol}`, exact: true }),
+    ).toBeVisible();
+  });
+}
+
+test("timed New Game switches sides and settles an expired saved game after reload", async ({
+  page,
+}) => {
+  const start = new Date("2026-12-06T12:00:00Z");
+  await page.clock.setFixedTime(start);
+  await page.goto("/");
+  await openMobileTab(page, "New game");
+  await page
+    .getByRole("button", { name: "Play against Stockfish", exact: true })
+    .click();
+  const play = page.getByRole("region", { name: "Play chess" });
+  await expect(play.getByRole("timer")).toHaveCount(0);
+  await play.getByLabel("Time control").selectOption("five");
+  await play.getByRole("button", { name: "Start game", exact: true }).click();
+  const white = play.getByRole("timer", { name: "White clock" });
+  await expect(white).toHaveText("5:00");
+  await expect(white).toHaveAttribute("data-running", "true");
+  await page.clock.setFixedTime(new Date(start.getTime() + 10_000));
+  await play.getByRole("button", { name: "e2 White p", exact: true }).click();
+  await play.getByRole("button", { name: "e4 empty", exact: true }).click();
+  await expect(play.getByLabel("Played moves")).toHaveText(/^e4 \S+$/);
+  await expect(white).toHaveText("4:50");
+  await page.clock.setFixedTime(new Date(start.getTime() + 310_000));
+  await page.reload();
+  await openMobileTab(page, "New game");
+  await page.getByRole("button", { name: "Resume game", exact: true }).click();
+  await expect(play.getByRole("status")).toHaveText(
+    "Game over · Time expired · 0-1",
+  );
+  await expect(white).toHaveText("0:00");
+});
+
 test("plays a new game, resumes after reload, exports and ends in the library", async ({
   page,
 }) => {
@@ -61,6 +133,19 @@ test("starts at the displayed position and returns to the unchanged review", asy
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(dialog.getByRole("status")).toContainText("Your turn");
+  const blackPawn = dialog.getByRole("button", {
+    name: "e7 Black p",
+    exact: true,
+  });
+  const target = dialog.getByRole("button", { name: "e5 empty", exact: true });
+  if (test.info().project.use.hasTouch) {
+    await blackPawn.tap();
+    await target.tap();
+  } else {
+    await blackPawn.press("Enter");
+    await target.press("Enter");
+  }
+  await expect(dialog.getByLabel("Played moves")).toHaveText(/^e5(?:\s|$)/);
   await page.keyboard.press("ArrowRight");
   await dialog
     .getByRole("button", { name: "Back to review", exact: true })
@@ -297,8 +382,17 @@ test("leaving an engine turn cancels it and returning resumes only one reply", a
     (await play.getByLabel("Played moves").innerText()).split(" "),
   ).toHaveLength(1);
   await play.getByText("Game actions", { exact: true }).click();
-  await play.getByRole("button", { name: "End game", exact: true }).click();
-  await play.getByRole("button", { name: "Keep playing", exact: true }).click();
+  const endGame = play.getByRole("button", { name: "End game", exact: true });
+  const keepPlaying = play.getByRole("button", {
+    name: "Keep playing",
+    exact: true,
+  });
+  await endGame.click();
+  await expect(keepPlaying).toBeFocused();
+  await expect(keepPlaying).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(keepPlaying).toHaveCount(0);
+  await expect(endGame).toBeFocused();
   await expect(play.getByRole("status")).toContainText("Your turn");
 });
 
@@ -361,7 +455,11 @@ test("play board stays square and mounted; focused play preserves the engine tur
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
       const square = this.closest("[data-square]")?.getAttribute("data-square");
-      if (this.classList.contains("play-piece-motion") && square && Array.isArray(frames)) {
+      if (
+        this.classList.contains("play-piece-motion") &&
+        square &&
+        Array.isArray(frames)
+      ) {
         motion.push({ square, transform: String(frames[0]?.transform) });
       }
       return animate.call(this, frames, options);
@@ -370,7 +468,9 @@ test("play board stays square and mounted; focused play preserves the engine tur
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page.getByRole("button", { name: "Play against Stockfish", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Play against Stockfish", exact: true })
+    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   const board = play.getByRole("group", { name: "Play board" });
   const square = (name: string) => board.locator(`[data-square="${name}"]`);
@@ -385,21 +485,30 @@ test("play board stays square and mounted; focused play preserves the engine tur
   expect(playingWidth).toBeCloseTo(setupWidth, 0);
 
   let release = () => {};
-  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route("**/engine/stockfish-19-lite-single.js", async (route) => {
     await gate;
     await route.continue();
   });
-  const state = () => page.evaluate(() => {
-    const w = window as typeof window & {
-      playMotion: { square: string; transform: string }[];
-      playWorkers: number;
-      playSquare?: Element;
-    };
-    const node = document.querySelector('.play-workspace [data-square="e4"]')!;
-    w.playSquare ??= node;
-    return { motion: w.playMotion, workers: w.playWorkers, same: w.playSquare === node };
-  });
+  const state = () =>
+    page.evaluate(() => {
+      const w = window as typeof window & {
+        playMotion: { square: string; transform: string }[];
+        playWorkers: number;
+        playSquare?: Element;
+      };
+      const node = document.querySelector(
+        '.play-workspace [data-square="e4"]',
+      )!;
+      w.playSquare ??= node;
+      return {
+        motion: w.playMotion,
+        workers: w.playWorkers,
+        same: w.playSquare === node,
+      };
+    });
   await state();
   await square("e2").click();
   await expect(square("e2")).toHaveAttribute("aria-pressed", "true");
@@ -415,33 +524,55 @@ test("play board stays square and mounted; focused play preserves the engine tur
   ]);
   await play.getByRole("button", { name: "Focused play", exact: true }).click();
   await expect(play).toHaveAttribute("data-play-focus", "true");
-  const exit = play.getByRole("button", { name: "Exit focused play", exact: true });
+  const exit = play.getByRole("button", {
+    name: "Exit focused play",
+    exact: true,
+  });
   await expect(exit).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "App navigation" })).toBeHidden();
-  await expect(play.getByRole("button", { name: "Undo turn", exact: true })).toBeVisible();
-  for (const size of [{ width: 844, height: 390 }, { width: 360, height: 640 }]) {
+  await expect(
+    page.getByRole("navigation", { name: "App navigation" }),
+  ).toBeHidden();
+  await expect(
+    play.getByRole("button", { name: "Undo turn", exact: true }),
+  ).toBeVisible();
+  for (const size of [
+    { width: 844, height: 390 },
+    { width: 360, height: 640 },
+  ]) {
     await page.setViewportSize(size);
     const box = (await square("e4").boundingBox())!;
     expect(Math.abs(box.width - box.height)).toBeLessThan(1);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
     await exit.click({ trial: true });
   }
   expect((await state()).workers).toBe(thinking.workers);
   release();
-  await expect(play.getByRole("status")).toContainText("Your turn", { timeout: 30000 });
+  await expect(play.getByRole("status")).toContainText("Your turn", {
+    timeout: 30000,
+  });
   await expect.poll(async () => (await state()).motion.length).toBe(2);
   expect((await state()).same).toBe(true);
   expect((await state()).workers).toBe(thinking.workers);
   await page.keyboard.press("Escape");
   await expect(exit).toBeHidden();
-  await expect(page.getByRole("navigation", { name: "App navigation" })).toBeVisible();
-  expect((await play.getByLabel("Played moves").innerText()).split(" ")).toHaveLength(2);
+  await expect(
+    page.getByRole("navigation", { name: "App navigation" }),
+  ).toBeVisible();
+  expect(
+    (await play.getByLabel("Played moves").innerText()).split(" "),
+  ).toHaveLength(2);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await square("d2").click();
   await square("d4").click();
   await expect(square("d4")).toHaveAccessibleName("d4 White p");
-  await expect(play.getByRole("status")).toContainText("Your turn", { timeout: 30000 });
+  await expect(play.getByRole("status")).toContainText("Your turn", {
+    timeout: 30000,
+  });
   expect((await state()).motion).toHaveLength(2);
 });
 
@@ -453,12 +584,18 @@ test("starting practice from expanded Review reveals New game and releases the s
   const ply = await page.locator(".app").getAttribute("data-current-ply");
   await clickReviewTool(page, "Expand board");
   await expect(page.locator(".board-section.board-focused")).toBeVisible();
-  expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe(
+    "hidden",
+  );
   await clickReviewTool(page, "Play from this position");
   const play = page.getByRole("region", { name: "Play chess" });
-  await expect(play.getByRole("button", { name: "Start game", exact: true })).toBeVisible();
+  await expect(
+    play.getByRole("button", { name: "Start game", exact: true }),
+  ).toBeVisible();
   await expect(page.locator(".board-section.board-focused")).toHaveCount(0);
   expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
-  await play.getByRole("button", { name: "Back to review", exact: true }).click();
+  await play
+    .getByRole("button", { name: "Back to review", exact: true })
+    .click();
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", ply!);
 });

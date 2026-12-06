@@ -4,6 +4,7 @@ import { Chess, type Square, type PieceSymbol, type Move } from "chess.js";
 import { ChessPiece, readBoardPreferences } from "./BoardAppearance";
 import { readPreferences, touchTick } from "./MobileShell";
 import { playMoveSound } from "./moveSound";
+import { ActionButton, ActionGroup } from "./uiPrimitives";
 export function StudyBoard({
   fen,
   onMove,
@@ -30,6 +31,20 @@ export function StudyBoard({
   const boardRef = useRef<HTMLDivElement>(null);
   const previous = useRef({ fen, flipped });
   const [promotionChoice, setPromotionChoice] = useState({ piece: "q", fen });
+  const [promotionRequest, setPromotionRequest] = useState<{
+    fen: string;
+    moves: Move[];
+  } | null>(null);
+  const promotionMoves =
+    onMove && promotionRequest?.fen === fen ? promotionRequest.moves : null;
+  const promotionPicker = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (promotionMoves) {
+      promotionPicker.current?.querySelector("button")?.focus();
+    } else if (!onMove) {
+      setPromotionRequest(null);
+    }
+  }, [promotionMoves, onMove]);
   const promotion =
     play && promotionChoice.fen !== fen ? "q" : promotionChoice.piece;
   const chess = new Chess(fen),
@@ -90,26 +105,46 @@ export function StudyBoard({
   const legal =
     selected && onMove ? chess.moves({ square: selected, verbose: true }) : [];
   function select(square: Square) {
-    if (!onMove) return;
+    if (!onMove || promotionMoves) return;
     if (play && selected === square) {
       setSelection(null);
+      return;
+    }
+    const choices = play
+      ? legal.filter((move) => move.to === square && move.promotion)
+      : [];
+    if (choices.length) {
+      setPromotionRequest({ fen, moves: choices });
       return;
     }
     const move = legal.find(
       (m) => m.to === square && (!m.promotion || m.promotion === promotion),
     );
-    if (move) {
-      const prefs = readPreferences();
-      touchTick(prefs.haptics);
-      playMoveSound(prefs.sounds);
-      setSelection(null);
-      if (play) setPromotionChoice({ piece: "q", fen });
-      onMove(move.from + move.to + (move.promotion || ""));
-    } else {
+    if (move) submit(move);
+    else {
       setSelection(
         chess.get(square)?.color === chess.turn() ? { square, fen } : null,
       );
     }
+  }
+  function submit(move: Move) {
+    if (!onMove) return;
+    const prefs = readPreferences();
+    touchTick(prefs.haptics);
+    playMoveSound(prefs.sounds);
+    setSelection(null);
+    setPromotionRequest(null);
+    onMove(move.lan);
+    if (play)
+      boardRef.current
+        ?.querySelector<HTMLButtonElement>(`[data-square="${move.to}"]`)
+        ?.focus({ preventScroll: true });
+  }
+  function cancelPromotion() {
+    setPromotionRequest(null);
+    boardRef.current
+      ?.querySelector<HTMLButtonElement>(`[data-square="${selected}"]`)
+      ?.focus({ preventScroll: true });
   }
   return (
     <div className="study-position">
@@ -137,8 +172,10 @@ export function StudyBoard({
               aria-label={`${square}${p ? ` ${p.color === "w" ? "White" : "Black"} ${p.type}` : " empty"}`}
               aria-pressed={selected === square}
               disabled={!play && !onMove}
-              aria-disabled={(play && !onMove) || undefined}
-              tabIndex={play && !onMove ? -1 : undefined}
+              aria-disabled={
+                (play && (!onMove || !!promotionMoves)) || undefined
+              }
+              tabIndex={play && (!onMove || promotionMoves) ? -1 : undefined}
               data-square={play ? square : undefined}
               className={`${dark ? "dark" : "light"} ${last?.from === square || last?.to === square ? "last" : ""} ${legal.some((m) => m.to === square) ? "legal" : ""}`}
               onClick={() => select(square)}
@@ -169,7 +206,34 @@ export function StudyBoard({
           );
         })}
       </div>
-      {(onMove || play) && (
+      {promotionMoves && (
+        <div ref={promotionPicker}>
+          <ActionGroup
+            className="play-promotion-picker"
+            aria-label="Choose promotion piece"
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") return;
+              event.preventDefault();
+              cancelPromotion();
+            }}
+          >
+            <strong>Promote pawn</strong>
+            <div className="play-promotion-options">
+              {promotionMoves.map((move) => (
+                <ActionButton key={move.lan} onClick={() => submit(move)}>
+                  {
+                    { q: "Queen", r: "Rook", b: "Bishop", n: "Knight" }[
+                      move.promotion as "q" | "r" | "b" | "n"
+                    ]
+                  }
+                </ActionButton>
+              ))}
+              <ActionButton onClick={cancelPromotion}>Cancel</ActionButton>
+            </div>
+          </ActionGroup>
+        </div>
+      )}
+      {!play && onMove && (
         <label className="study-promotion">
           Promote to{" "}
           <select

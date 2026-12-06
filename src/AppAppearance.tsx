@@ -3,8 +3,17 @@ const themes = {
   jade: "Jade Glass preview",
   ivory: "Frosted Ivory",
   sky: "Sky Glass",
+  "obsidian-jade": "Obsidian Jade (Dark Glass)",
+  "smoked-espresso": "Smoked Espresso (Dark Glass)",
+  "abyssal-sapphire": "Abyssal Sapphire (Dark Glass)",
 } as const;
-export type AppAppearance = { theme: keyof typeof themes; solid: boolean };
+export type AppTheme = keyof typeof themes;
+export type AppAppearance = { theme: AppTheme; solid: boolean };
+export function themeMode(theme: AppTheme): "current" | "light" | "dark" {
+  if (theme === "current") return "current";
+  if (theme === "jade" || theme === "ivory" || theme === "sky") return "light";
+  return "dark";
+}
 export const defaultAppearance: AppAppearance = {
   theme: "current",
   solid: false,

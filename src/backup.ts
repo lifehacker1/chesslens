@@ -5,6 +5,7 @@ import {
   type PlaySession,
 } from "./playStorage";
 import { isProfileSelection } from "./reviewProfile";
+import { isAppAppearance } from "./AppAppearance";
 import { engineUrl } from "./engine";
 import {
   archiveUrl,
@@ -40,6 +41,7 @@ export const preferenceKeys = [
   "chesslens-auto-sync-v1",
   "chesslens-analysis-v1",
   "chesslens-board",
+  "chesslens-app-appearance-v1",
   "chesslens-review-profile-selection",
   "chesslens-touch",
   "chesslens-engines",
@@ -146,6 +148,7 @@ function settings(value: unknown): Record<string, string> {
       const parsed = JSON.parse(raw);
       const objects = [
         "chesslens-review-profile-selection",
+        "chesslens-app-appearance-v1",
         "chesslens-analysis-v1",
         "chesslens-board",
         "chesslens-touch",
@@ -183,6 +186,11 @@ function settings(value: unknown): Record<string, string> {
       )
         return fail("invalid profile player selection.");
       if (
+        key === "chesslens-app-appearance-v1" &&
+        !isAppAppearance(parsed)
+      )
+        return fail("invalid app appearance.");
+      if (
         key === "chesslens-board" &&
         (![
           "classic",
@@ -191,6 +199,9 @@ function settings(value: unknown): Record<string, string> {
           "blue",
           "midnight",
           "contrast",
+          "obsidian-jade",
+          "smoked-walnut",
+          "abyssal-slate",
         ].includes(parsed.theme) ||
           typeof parsed.badges !== "boolean" ||
           !["flat", "sculpted"].includes(parsed.pieceFinish) ||

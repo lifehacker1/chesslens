@@ -22,6 +22,8 @@ npm run preview
 npm run test:e2e
 ```
 
+See [npm commands reference](docs/npm-commands.md) for the complete list of `package.json` scripts, flags, and Playwright test environment variables.
+
 Browser tests use installed Microsoft Edge through Playwright. Change `channel: 'msedge'` in playwright.config.ts to your installed Chromium browser or install Playwright Chromium and remove the channel setting. The browser suite builds and serves the production app, checks desktop and 390px mobile layouts, real WASM analysis, navigation, variations, validation, cancellation, file imports, FEN starts and offline analysis. Screenshots are written to ignored test-results/. `node scripts/generate-icons.mjs` regenerates the PNG PWA icons from the SVG using Edge.
 
 ## Features and controls

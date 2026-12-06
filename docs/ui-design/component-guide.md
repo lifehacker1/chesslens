@@ -1,0 +1,24 @@
+# ChessLens UI Component & Token Guide
+
+Use these primitives and semantic CSS variables for all new UI work (New Game polish, Learn 2.0, Games, Insights, and Settings) so every feature automatically adapts across **Current**, **Light Glass** (`jade`, `ivory`, `sky`), and **Dark Glass** (`obsidian-jade`, `smoked-espresso`, `abyssal-sapphire`).
+
+## Shared Primitives (`src/uiPrimitives.tsx`)
+
+| Primitive | Purpose | Styling contract |
+| --- | --- | --- |
+| `SurfacePanel` | Top-level section card (`<section className="ui-panel ...">`) | Receives `18px` radius, `--ui-solid` / macro `--ui-surface` blur, `--ui-border-subtle`, and `--ui-surface-rim` + `--ui-shadow`. |
+| `TabStrip` | Section switchers (`games-tabs`, `learning-tabs`, etc.) | Renders `role="group"`, `aria-label`, and `aria-pressed` buttons; active tab inherits `--ui-accent` / `--ui-accent-text`. |
+| `DialogShell` | Modal dialogs (`<dialog className="ui-dialog ...">`) | Calls `showModal()`, restores focus on close, handles `Escape`, and styles close button & backdrop. |
+| `ActionButton` | Interactive `<button type="button" className="ui-action ...">` | Enforces `min-height: 44px`, `12px` radius, and `--ui-focus` ring. |
+| `ActionGroup` | Button clusters / confirmation bars (`role="group"`) | Keeps one primary accent action per group; secondary actions use `--ui-surface-raised`. |
+| `StatusBanner` | Inline status (`role="status"`) or error (`role="alert"`) | Maps to `--ui-surface-raised` (status) or `--ui-danger` / `--ui-danger-surface` (alert). |
+
+## Semantic CSS Token Rules
+
+- **Never hardcode hex colors** for UI text, card backgrounds, borders, progress bars, or SVG graph accents. Always use `var(--ui-*, <fallback>)`:
+  - Surfaces & depth: `--ui-canvas`, `--ui-solid`, `--ui-surface`, `--ui-surface-raised`, `--ui-soft`, `--ui-hover`
+  - Text & borders: `--ui-text`, `--ui-muted`, `--ui-border`, `--ui-border-subtle`, `--ui-focus`
+  - Primary CTA: `--ui-accent`, `--ui-accent-text` (at most one primary action per group)
+  - Feedback: `--ui-danger`, `--ui-danger-surface`, `--ui-warning`, `--ui-warning-surface`, `--ui-info`, `--ui-info-surface`
+- **Board & piece independence**: Keep `--board-light`, `--board-dark`, `--board-last-light`, and `--board-last-dark` in `BoardAppearance.tsx` / `style.css` independent from `[data-app-theme]`.
+- **Blur & motion guardrails**: Apply `backdrop-filter` only to macro shells in `app-appearance.css` under `[data-solid-surfaces="false"]` and `@media not (prefers-reduced-transparency: reduce)`—never on individual `.move-row` or `.game-row` items.

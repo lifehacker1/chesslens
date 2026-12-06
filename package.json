@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "benchmark": "node benchmarks/run.mjs",
+    "benchmark:export-chesscom": "node benchmarks/export-chesscom.mjs",
+    "benchmark:review-queue": "node benchmarks/chesscom-review-queue.mjs",
+    "test:benchmark": "node --test benchmarks/*.test.mjs",
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "test": "vitest run src",
