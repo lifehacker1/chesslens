@@ -55,6 +55,27 @@
   border-radius: var(--ui-control-radius, 12px);
   max-width: 100%;
 }
+.opening-field {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin: 12px 0;
+}
+.opening-field input {
+  width: min(100%, 24rem);
+  min-height: var(--ui-control-height, 44px);
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border-subtle, #304d3e);
+  border-radius: var(--ui-control-radius, 12px);
+  background: var(--ui-solid, #14241e);
+  color: var(--ui-text, inherit);
+}
+.master-openings > .ui-action:first-child {
+  margin-bottom: 12px;
+}
+.master-openings > .ui-tab-strip {
+  flex-wrap: wrap;
+}
 .variation-grid,
 .weakness-grid {
   display: grid;

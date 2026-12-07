@@ -54,3 +54,12 @@ Piece appearance: added original Tournament and Minimal SVG sets alongside Chess
 ## Review scoring v2 foundation (2026-11-22)
 
 Implemented transparent game performance profiles and removed the uncalibrated Elo formula. Equal-depth alternatives from one starting-position search now take priority in loss calculations. Added category samples, move evidence, analysis quality details and explicit historical-player scope. See [review scoring v2](review-scoring-v2.md) for the delivered boundaries and the separate calibration stages still pending.
+
+## Master Openings
+
+- [x] Add a searchable five-opening catalogue with plans for both sides and a full historical model game per opening.
+- [x] Provide annotated replay, key-position jumps, and line drills for either colour with hints and deviation recovery.
+- [x] Hand the selected position to New Game and preserve the previously autosaved game and the current lesson while moving between Learn and Play.
+- [ ] Verify on physical Android and confirm the feature on a published Pages build.
+
+See [Master Openings](master-openings.md) for game attribution, reuse scope and verification.

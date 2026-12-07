@@ -37,6 +37,8 @@ import {
 } from "./reviewStorage";
 import { StudyBoard } from "./StudyBoard";
 import { masterGames, type MasterGamePack } from "./masterGames";
+import { MasterGameReplay } from "./MasterGameReplay";
+import { MasterOpenings } from "./MasterOpenings";
 import { TabStrip } from "./uiPrimitives";
 import "./learning.css";
 
@@ -52,14 +54,17 @@ function MasterGamesSection({
   const [solved, setSolved] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [scoreCount, setScoreCount] = useState(0);
+  const [replayPly, setReplayPly] = useState<number | null>(null);
 
   const pack: MasterGamePack | undefined = masterGames.find(
     (g) => g.id === selectedId,
   );
   const point = pack?.turningPoints[pointIdx];
+  const replay = useMemo(() => (pack ? parseGame(pack.pgn) : null), [pack]);
 
   function openPack(id: string) {
     setSelectedId(id);
+    setReplayPly(null);
     setPointIdx(0);
     setHintShown(false);
     setRevealed(false);
@@ -70,7 +75,10 @@ function MasterGamesSection({
 
   function stepTo(nextIdx: number) {
     if (!pack) return;
-    const bounded = Math.max(0, Math.min(pack.turningPoints.length - 1, nextIdx));
+    const bounded = Math.max(
+      0,
+      Math.min(pack.turningPoints.length - 1, nextIdx),
+    );
     setPointIdx(bounded);
     setHintShown(false);
     setRevealed(false);
@@ -138,79 +146,96 @@ function MasterGamesSection({
           All master games
         </button>
       </div>
-      <p>{point.prompt}</p>
-      <StudyBoard
-        key={`${pack.id}:${pointIdx}:${displayFen}`}
-        fen={displayFen}
-        flipped={point.side === "b"}
-        label="Master game challenge board"
-        last={
-          solved || revealed
-            ? {
-                from: point.solutionUci.slice(0, 2),
-                to: point.solutionUci.slice(2, 4),
-              }
-            : undefined
-        }
-        onMove={
-          !solved && !revealed
-            ? (uciMove) => {
-                const accepted = [
-                  point.solutionUci,
-                  ...(point.alternateUcis || []),
-                ];
-                if (accepted.includes(uciMove)) {
-                  setSolved(true);
-                  if (!hintShown) setScoreCount((n) => n + 1);
-                  setFeedback(
-                    `Correct — ${point.moveNumber}${point.side === "w" ? "." : "…"} ${point.playedSan}! ${point.explanation}`,
-                  );
-                } else {
-                  setFeedback(
-                    "Not the master continuation. Try another candidate or use Master hint.",
-                  );
-                }
-              }
-            : undefined
-        }
-      />
-      {feedback && <p role="status">{feedback}</p>}
-      {hintShown && !solved && !revealed && <p>{point.hint}</p>}
-      <div className="learning-actions">
-        <button
-          type="button"
-          disabled={solved || revealed || hintShown}
-          onClick={() => setHintShown(true)}
-        >
-          Master hint
-        </button>
-        <button
-          type="button"
-          disabled={solved || revealed}
-          onClick={() => {
-            setRevealed(true);
-            setFeedback(
-              `Master move: ${point.moveNumber}${point.side === "w" ? "." : "…"} ${point.playedSan}. ${point.explanation}`,
-            );
-          }}
-        >
-          Reveal master move
-        </button>
-        {pointIdx + 1 < pack.turningPoints.length && (
-          <button
-            type="button"
-            className={solved || revealed ? "primary" : ""}
-            onClick={() => stepTo(pointIdx + 1)}
-          >
-            Next turning point
-          </button>
-        )}
-        {onPlayPosition && (
-          <button type="button" onClick={() => onPlayPosition(point.fen)}>
-            Play vs Stockfish
-          </button>
-        )}
-      </div>
+      <button
+        type="button"
+        onClick={() => setReplayPly(replayPly === null ? point.ply : null)}
+      >
+        {replayPly === null ? "Replay full game" : "Back to challenge"}
+      </button>
+      {replayPly !== null && replay ? (
+        <MasterGameReplay
+          {...replay}
+          ply={replayPly}
+          onPly={setReplayPly}
+          label="Master game replay board"
+        />
+      ) : (
+        <>
+          <p>{point.prompt}</p>
+          <StudyBoard
+            key={`${pack.id}:${pointIdx}:${displayFen}`}
+            fen={displayFen}
+            flipped={point.side === "b"}
+            label="Master game challenge board"
+            last={
+              solved || revealed
+                ? {
+                    from: point.solutionUci.slice(0, 2),
+                    to: point.solutionUci.slice(2, 4),
+                  }
+                : undefined
+            }
+            onMove={
+              !solved && !revealed
+                ? (uciMove) => {
+                    const accepted = [
+                      point.solutionUci,
+                      ...(point.alternateUcis || []),
+                    ];
+                    if (accepted.includes(uciMove)) {
+                      setSolved(true);
+                      if (!hintShown) setScoreCount((n) => n + 1);
+                      setFeedback(
+                        `Correct — ${point.moveNumber}${point.side === "w" ? "." : "…"} ${point.playedSan}! ${point.explanation}`,
+                      );
+                    } else {
+                      setFeedback(
+                        "Not the master continuation. Try another candidate or use Master hint.",
+                      );
+                    }
+                  }
+                : undefined
+            }
+          />
+          {feedback && <p role="status">{feedback}</p>}
+          {hintShown && !solved && !revealed && <p>{point.hint}</p>}
+          <div className="learning-actions">
+            <button
+              type="button"
+              disabled={solved || revealed || hintShown}
+              onClick={() => setHintShown(true)}
+            >
+              Master hint
+            </button>
+            <button
+              type="button"
+              disabled={solved || revealed}
+              onClick={() => {
+                setRevealed(true);
+                setFeedback(
+                  `Master move: ${point.moveNumber}${point.side === "w" ? "." : "…"} ${point.playedSan}. ${point.explanation}`,
+                );
+              }}
+            >
+              Reveal master move
+            </button>
+            {pointIdx + 1 < pack.turningPoints.length && (
+              <button
+                type="button"
+                className={solved || revealed ? "primary" : ""}
+                onClick={() => stepTo(pointIdx + 1)}
+              >
+                Next turning point
+              </button>
+            )}
+            {onPlayPosition && (
+              <button type="button" onClick={() => onPlayPosition(point.fen)}>
+                Play vs Stockfish
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -650,18 +675,25 @@ function Endgames({
     </section>
   );
 }
+export type LearnTab = "coach" | "practice" | "endgames" | "openings";
+
 export function LearningHub({
   session,
   onSelect,
   onPlayPosition,
+  tab,
+  setTab,
+  onPlayOpening,
 }: {
   session: ReviewSession;
   onSelect: (ply: number) => void;
   onPlayPosition?: (fen: string) => void;
+  tab: LearnTab;
+  setTab: (tab: LearnTab) => void;
+  onPlayOpening: (fen: string, side?: "w" | "b") => void;
 }) {
   const game = useMemo(() => parseGame(session.pgn), [session.pgn]);
-  const [tab, setTab] = useState("coach"),
-    [data, setData] = useState<LearningData>(emptyLearning),
+  const [data, setData] = useState<LearningData>(emptyLearning),
     [ready, setReady] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -800,7 +832,7 @@ export function LearningHub({
   const puzzle = data.puzzles.find((p) => p.id === active);
   return (
     <div className="learning-hub">
-      <TabStrip
+      <TabStrip<LearnTab>
         className="learning-tabs"
         label="Learning sections"
         active={tab}
@@ -808,12 +840,14 @@ export function LearningHub({
           { id: "coach", label: "Move coach" },
           { id: "practice", label: "Practice" },
           { id: "endgames", label: "Endgames" },
+          { id: "openings", label: "Openings" },
         ]}
         onSelect={(t) => {
           setTab(t);
           setNotice("");
         }}
       />
+      {tab === "openings" && <MasterOpenings onPlay={onPlayOpening} />}
       {error && <p role="alert">{error}</p>}
       {unsaved && (
         <button disabled={busy} onClick={() => void update(unsaved)}>

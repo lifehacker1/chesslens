@@ -22,6 +22,8 @@ Update this checklist as work progresses. Add reproductions, commit links, scree
 
 ## Up next
 
+Master Openings is tracked in the [delivery roadmap](../delivery-roadmap.md#master-openings). See the [feature record](../master-openings.md) for the Learn and New Game entry points and browser checks.
+
 
 
 - [ ] Reproduce the reported pawn issue on physical Android. Verify legal taps for both colours, input after the engine replies, and rotation and reload behavior.

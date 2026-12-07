@@ -41,7 +41,13 @@ import {
 import "./play.css";
 import { ActionButton, ActionGroup, SurfacePanel } from "./uiPrimitives";
 export type PlayRequest =
-  { fen: string; source?: PlaySession["source"] } | { session: PlaySession };
+  | {
+      fen: string;
+      source?: PlaySession["source"];
+      returnTo?: "openings";
+      preferredSide?: "w" | "b";
+    }
+  | { session: PlaySession };
 
 function PlayerClock({
   clock,
@@ -74,8 +80,10 @@ function PlayerClock({
 }
 export function PlayLibrary({
   onOpen,
+  onOpenings,
 }: {
   onOpen: (request: PlayRequest) => void;
+  onOpenings: () => void;
 }) {
   const [sessions, setSessions] = useState<PlaySession[]>([]),
     [filter, setFilter] = useState<"all" | "in-progress" | "finished">("all"),
@@ -116,9 +124,15 @@ export function PlayLibrary({
       <p className="eyebrow">YOUR NEXT MOVE</p>
       <h1>New game</h1>
       <p className="muted">A fresh board. A local engine. Play at your pace.</p>
-      <button onClick={() => onOpen({ fen: DEFAULT_POSITION })}>
-        Play against Stockfish
-      </button>
+      <ActionGroup aria-label="Start playing">
+        <ActionButton
+          variant="primary"
+          onClick={() => onOpen({ fen: DEFAULT_POSITION })}
+        >
+          Play against Stockfish
+        </ActionButton>
+        <ActionButton onClick={onOpenings}>Practice an opening</ActionButton>
+      </ActionGroup>
       <p>
         Autosaved on this device. Use Settings → Backup and restore to keep a
         copy or move games to another device.
@@ -203,6 +217,7 @@ export function PlayGame({
   onClose,
   onReview,
   onBack,
+  onOpenings,
   active,
   onSafetyChange,
 }: {
@@ -210,14 +225,19 @@ export function PlayGame({
   active: boolean;
   onSafetyChange: (locked: boolean) => void;
   onBack: () => void;
+  onOpenings: () => void;
   onClose: () => void;
   onReview: (pgn: string) => void;
 }) {
   const [session, setSession] = useState<PlaySession | null>(
     "session" in request ? request.session : null,
   );
+  const returnToOpenings =
+    "returnTo" in request && request.returnTo === "openings";
   const [side, setSide] = useState<"w" | "b">(
-    "fen" in request ? new Chess(request.fen).turn() : request.session.side,
+    "fen" in request
+      ? (request.preferredSide ?? new Chess(request.fen).turn())
+      : request.session.side,
   );
   const [timeControl, setTimeControl] = useState("untimed");
   const [strength, setStrength] = useState<PlayStrengthId>("master");
@@ -528,7 +548,9 @@ export function PlayGame({
         <h2>
           {focusedPlay
             ? "Focused play"
-            : shown?.source || ("source" in request && request.source)
+            : returnToOpenings ||
+                shown?.source ||
+                ("source" in request && request.source)
               ? "Play from this position"
               : shown
                 ? shown.status === "in-progress"
@@ -546,6 +568,11 @@ export function PlayGame({
             >
               {focusedPlay ? "Exit focused play" : "Focused play"}
             </button>
+          )}
+          {!focusedPlay && (
+            <ActionButton disabled={saving || !!pending} onClick={onOpenings}>
+              {returnToOpenings ? "Back to Master Openings" : "Practice an opening"}
+            </ActionButton>
           )}
           <button
             className="play-library-link"
@@ -613,8 +640,7 @@ export function PlayGame({
           </label>
           {board.isGameOver() && (
             <p role="alert">
-              This position has already ended. Return to review to choose
-              another position.
+              This position has already ended. Choose another position to play.
             </p>
           )}
           <p>

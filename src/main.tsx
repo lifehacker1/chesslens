@@ -16,7 +16,7 @@ import { BackupSettings } from "./BackupSettings";
 import { LatestGameSync } from "./LatestGameSync";
 import { GamesWorkspace } from "./GamesWorkspace";
 import { reviewAlternatives, restoredAlternative } from "./alternatives";
-import { LearningHub, WeaknessDashboard } from "./LearningHub";
+import { LearningHub, WeaknessDashboard, type LearnTab } from "./LearningHub";
 import { useSettingsPage, usePreference, isBoolean } from "./preferences";
 import { AnalysisStatus } from "./AnalysisStatus";
 import { SavedGames } from "./SavedGames";
@@ -108,6 +108,7 @@ function App({
   const [playRequest, setPlayRequest] = useState<PlayRequest | null>(null);
   const [playInstance, setPlayInstance] = useState(0);
   const [playLocked, setPlayLocked] = useState(false);
+  const [learnTab, setLearnTab] = useState<LearnTab>("coach");
   const [storageError, setStorageError] = useState(storageWarning);
   const [appAppearance, setAppAppearance] = usePreference(
     "chesslens-app-appearance-v1",
@@ -1149,6 +1150,7 @@ function App({
     touchPreferences.reducedMotion,
   ]);
   function openPlay(request: PlayRequest) {
+    if (playLocked) return;
     setBoardFocused(false);
     controller.current?.abort();
     generation.current++;
@@ -1158,6 +1160,11 @@ function App({
     setPlayInstance((value) => value + 1);
     setPlayRequest(request);
     setMobileView("play");
+  }
+  function openMasterOpenings() {
+    if (playLocked) return;
+    setLearnTab("openings");
+    selectMobileView("learn");
   }
   const uci = (index: number) => {
     const m = game.moves[index];
@@ -1418,6 +1425,7 @@ function App({
                 setMobileView("play");
               }}
               onBack={() => selectMobileView("review")}
+              onOpenings={openMasterOpenings}
               onReview={(value) => {
                 setPlayRequest(null);
                 importPgn(value);
@@ -1426,7 +1434,7 @@ function App({
           </div>
         )}
         {mobileView === "play" && !playRequest && (
-          <PlayLibrary onOpen={openPlay} />
+          <PlayLibrary onOpen={openPlay} onOpenings={openMasterOpenings} />
         )}
         {mobileView === "play" && (
           <AppAppearanceSettings
@@ -1901,15 +1909,22 @@ function App({
             </div>
           </aside>
         </div>
-        {mobileView === "learn" && (
-          <LearningHub
-            session={session}
-            onSelect={(next) => {
-              navigate(next);
-              selectMobileView("review");
-            }}
-            onPlayPosition={(fen) => openPlay({ fen })}
-          />
+        {(mobileView === "learn" || learnTab === "openings") && (
+          <div hidden={mobileView !== "learn"}>
+            <LearningHub
+              session={session}
+              tab={learnTab}
+              setTab={setLearnTab}
+              onSelect={(next) => {
+                navigate(next);
+                selectMobileView("review");
+              }}
+              onPlayPosition={(fen) => openPlay({ fen })}
+              onPlayOpening={(fen, preferredSide) =>
+                openPlay({ fen, returnTo: "openings", preferredSide })
+              }
+            />
+          </div>
         )}
         <div className="insights-heading">
           <p className="eyebrow">GAME INSIGHTS</p>

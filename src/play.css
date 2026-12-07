@@ -322,12 +322,12 @@
 .play-confirmation button {
   margin: 4px;
 }
-.play-library > button {
-  background: var(--ui-accent, #a8eed0);
-  color: var(--ui-accent-text, #10251c);
-  font-weight: 700;
-  padding: 14px 22px;
-  border-radius: 12px;
+.play-library > .ui-action-group,
+.master-openings > .ui-action-group,
+.master-games-card > .ui-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .play-library-row {
   justify-content: space-between;
