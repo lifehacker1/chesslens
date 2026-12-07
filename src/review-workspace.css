@@ -605,10 +605,13 @@ html:has(.review-layout[data-mobile-view="review"]) {
   outline: 2px solid var(--ui-focus, #b9f3d7);
   outline-offset: 2px;
 }
+.app.review-layout[data-mobile-view="review"]
+  .board-section:not(.board-focused)
+  > .player:has(+ .board-analysis .board-analysis-status button),
 .app.review-layout
-  .board-section:not(.board-focused):has(.board-analysis-status button)
-  > .player:last-of-type {
-  min-height: 48px;
+  .board-section:not(.board-focused)
+  > .player:has(+ .board-analysis .board-analysis-status button) {
+  min-height: 50px;
   padding-right: 56px;
 }
 .board-analysis {

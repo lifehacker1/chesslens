@@ -133,7 +133,7 @@
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--ui-border-subtle, #304d3e);
-  border-radius: 10px;
+  border-radius: var(--ui-control-radius, 12px);
   background: var(--ui-solid, #14241e);
   margin: 0;
   min-width: 0;
@@ -334,16 +334,21 @@
   padding: 0;
   display: grid;
   gap: 16px;
+  justify-items: start;
 }
 .backup-settings label {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  max-width: 100%;
 }
 .backup-settings input[type="file"] {
   max-width: 100%;
-  min-height: 44px;
+  min-height: var(--ui-control-height, 44px);
+  padding: 8px 10px;
+  border-radius: var(--ui-control-radius, 12px);
+  font-size: 13px;
 }
 .backup-settings input[type="checkbox"] {
   width: 20px;
@@ -387,8 +392,11 @@
   border-bottom: 1px solid var(--ui-border-subtle, #35404d);
 }
 [aria-label="Storage management"] label {
-  display: block;
-  margin: 1rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 12px 0;
 }
 [aria-label="Tactical evidence"] details {
   padding: 0.8rem 0;

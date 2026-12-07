@@ -1,21 +1,43 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SurfacePanel } from "./uiPrimitives";
+import navReviewUrl from "./assets/stitch/nav-review.svg";
+import navGamesUrl from "./assets/stitch/nav-games.svg";
+import navNewGameUrl from "./assets/stitch/nav-new-game.svg";
+import navLearnUrl from "./assets/stitch/nav-learn.svg";
+import navMoreUrl from "./assets/stitch/nav-more.svg";
 export type MobileView =
   "review" | "games" | "insights" | "learn" | "settings" | "play" | "more";
-const items: { id: MobileView; label: string; path: string }[] = [
-  { id: "review", label: "Review", path: "M4 4h16v16H4z M4 12h16 M12 4v16" },
+const items: { id: MobileView; label: string; path: string; iconUrl: string }[] = [
+  {
+    id: "review",
+    label: "Review",
+    path: "M4 4h16v16H4z M4 12h16 M12 4v16",
+    iconUrl: navReviewUrl,
+  },
   {
     id: "games",
     label: "Games",
     path: "M7 4h13v14H7z M4 7v13h13 M10 8h7 M10 12h5",
+    iconUrl: navGamesUrl,
   },
-  { id: "play", label: "New game", path: "M12 3v18 M3 12h18" },
+  {
+    id: "play",
+    label: "New game",
+    path: "M12 3v18 M3 12h18",
+    iconUrl: navNewGameUrl,
+  },
   {
     id: "learn",
     label: "Learn",
     path: "M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3z M12 7v14",
+    iconUrl: navLearnUrl,
   },
-  { id: "more", label: "More", path: "M5 12h.01 M12 12h.01 M19 12h.01" },
+  {
+    id: "more",
+    label: "More",
+    path: "M5 12h.01 M12 12h.01 M19 12h.01",
+    iconUrl: navMoreUrl,
+  },
 ];
 export interface TouchPreferences {
   haptics: boolean;
@@ -69,6 +91,7 @@ export function MobileNavigation({
         >
           <span className="nav-icon">
             <svg
+              className="nav-legacy-svg"
               viewBox="0 0 24 24"
               width="23"
               height="23"
@@ -81,6 +104,11 @@ export function MobileNavigation({
             >
               <path d={item.path} />
             </svg>
+            <span
+              className="nav-stitch-icon"
+              style={{ "--nav-icon-url": `url("${item.iconUrl}")` } as CSSProperties}
+              aria-hidden="true"
+            />
             {item.id === "review" && running && (
               <i aria-label="Analysis running" />
             )}

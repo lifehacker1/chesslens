@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import cpuChipUrl from "./assets/stitch/cpu-chip.svg";
 import { Chess, DEFAULT_POSITION } from "chess.js";
 import { analyse } from "./engine";
 import { StudyBoard } from "./StudyBoard";
@@ -457,8 +458,15 @@ export function PlayGame({
       )}
       <div className="play-board-panel">
         <div className="play-player">
-          <strong>Stockfish Lite</strong>
-          <span>Local opponent</span>
+          <span
+            className="play-player-avatar is-engine"
+            style={{ "--cpu-icon-url": `url("${cpuChipUrl}")` } as CSSProperties}
+            aria-hidden="true"
+          />
+          <div className="play-player-info">
+            <strong>Stockfish Lite</strong>
+            <span>Local opponent</span>
+          </div>
           {shown?.clock && (
             <PlayerClock
               clock={shown.clock}
@@ -487,8 +495,25 @@ export function PlayGame({
           }
         />
         <div className="play-player">
-          <strong>You</strong>
-          <span>{(shown?.side || side) === "w" ? "White" : "Black"}</span>
+          <span className="play-player-avatar is-human" aria-hidden="true">
+            <svg
+              viewBox="0 0 20 20"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="10" cy="6.5" r="3.2" />
+              <path d="M4.2 16.8c1-2.8 3.2-4.3 5.8-4.3s4.8 1.5 5.8 4.3" />
+            </svg>
+          </span>
+          <div className="play-player-info">
+            <strong>You</strong>
+            <span>{(shown?.side || side) === "w" ? "White" : "Black"}</span>
+          </div>
           {shown?.clock && (
             <PlayerClock
               clock={shown.clock}

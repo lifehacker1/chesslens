@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ChessLens · Stitch Glass V2 Screen Gallery (Obsidian Jade)</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --canvas: #07110d;
+        --halo-1: rgba(18, 60, 44, 0.72);
+        --halo-2: rgba(13, 42, 37, 0.78);
+        --glass: rgba(14, 34, 26, 0.62);
+        --glass-border: rgba(166, 242, 206, 0.16);
+        --text: #e6f4e9;
+        --muted: #9bb8a9;
+        --accent: #59d49d;
+        --accent-ink: #062115;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        padding: 36px 24px 64px;
+        font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(860px 520px at 88% 4%, var(--halo-1), transparent 62%),
+          radial-gradient(760px 520px at 8% 46%, var(--halo-2), transparent 64%),
+          var(--canvas);
+      }
+      header {
+        max-width: 1360px;
+        margin: 0 auto 28px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0 0 6px;
+      }
+      h1 {
+        font-family: "Space Grotesk", system-ui, sans-serif;
+        font-size: clamp(24px, 3vw, 34px);
+        letter-spacing: -0.02em;
+        margin: 0;
+      }
+      p.lead {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .figma-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 600;
+        font-size: 13px;
+        text-decoration: none;
+      }
+      .gallery {
+        max-width: 1360px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+        gap: 24px;
+      }
+      .screen-card {
+        padding: 16px;
+        border-radius: 22px;
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        backdrop-filter: blur(22px) saturate(145%);
+        -webkit-backdrop-filter: blur(22px) saturate(145%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.08),
+          0 16px 36px rgba(2, 8, 6, 0.48);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .screen-meta {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .screen-meta h2 {
+        font-family: "Space Grotesk", system-ui, sans-serif;
+        font-size: 16px;
+        margin: 0;
+      }
+      .screen-meta code {
+        font-size: 11px;
+        color: var(--accent);
+        background: rgba(89, 212, 157, 0.14);
+        padding: 3px 8px;
+        border-radius: 999px;
+      }
+      .screen-frame {
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(166, 242, 206, 0.14);
+        background: #050c09;
+      }
+      .screen-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <p class="eyebrow">ChessLens · Glass V2 Reference</p>
+        <h1>Stitch → Figma Screen Suite (01 · Obsidian Jade)</h1>
+        <p class="lead">
+          6 mobile reference frames imported on Figma Page 01 (nodes 11:2 – 11:1132).
+        </p>
+      </div>
+      <a
+        class="figma-pill"
+        href="https://www.figma.com/design/QOZrPnpfEMhu3puPjWniTQ/ChessLens-Glass-UI-%E2%80%94-Design-System---Screens?node-id=0-1"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Open in Figma ↗
+      </a>
+    </header>
+    <main class="gallery">
+      <article class="screen-card">
+        <div class="screen-meta">
+          <h2>01 · New Game — Play vs Stockfish</h2>
+          <code>node 11:2</code>
+        </div>
+        <div class="screen-frame">
+          <img src="./screens/01-new-game.png" alt="New Game — Play vs Stockfish" />
+        </div>
+      </article>
+      <article class="screen-card">
+        <div class="screen-meta">
+          <h2>02 · Game Review — Morphy vs Duke</h2>
+          <code>node 11:360</code>
+        </div>
+        <div class="screen-frame">
+          <img src="./screens/02-game-review.png" alt="Game Review — Morphy vs Duke" />
+        </div>
+      </article>
+      <article class="screen-card">
+        <div class="screen-meta">
+          <h2>03 · Games — Local Library</h2>
+          <code>node 11:720</code>
+        </div>
+        <div class="screen-frame">
+          <img src="./screens/03-games-library.png" alt="Games — Local Library" />
+        </div>
+      </article>
+      <article class="screen-card">
+        <div class="screen-meta">
+          <h2>04 · Learn — Drills &amp; Master Games</h2>
+          <code>node 11:873</code>
+        </div>
+        <div class="screen-frame">
+          <img src="./screens/04-learn.png" alt="Learn — Drills & Master Games" />
+        </div>
+      </article>
+      <article class="screen-card">
+        <div class="screen-meta">
+          <h2>05 · Insights — Performance &amp; Weakness</h2>
+          <code>node 11:979</code>
+        </div>
+        <div class="screen-frame">
+          <img src="./screens/05-insights.png" alt="Insights — Performance & Weakness" />
+        </div>
+      </article>
+      <article class="screen-card">
+        <div class="screen-meta">
+          <h2>06 · Settings — Appearance &amp; Engine</h2>
+          <code>node 11:1132</code>
+        </div>
+        <div class="screen-frame">
+          <img src="./screens/06-settings.png" alt="Settings — Appearance & Engine" />
+        </div>
+      </article>
+    </main>
+  </body>
+</html>

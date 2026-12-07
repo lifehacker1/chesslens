@@ -2393,10 +2393,13 @@ footer p {
   .app[data-mobile-view="settings"] .touch-settings {
     display: block;
     margin-top: 16px;
-    padding: 20px;
+    padding: var(--ui-card-pad, 16px);
   }
   .app[data-mobile-view="settings"] footer {
     display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 16px var(--ui-dock-clearance, calc(120px + env(safe-area-inset-bottom)));
   }
   .app:not([data-mobile-view="settings"]) footer {
     display: none;
@@ -3422,12 +3425,12 @@ footer p {
 }
 .piece-finish-setting select {
   max-width: 360px;
-  min-height: 44px;
+  min-height: var(--ui-control-height, 44px);
   border: 1px solid var(--ui-border-subtle, #40614f);
-  border-radius: 8px;
+  border-radius: var(--ui-control-radius, 12px);
   background: var(--ui-solid, #15291e);
   color: var(--ui-text, #e4f4e8);
-  padding: 10px;
+  padding: 10px 12px;
   font: inherit;
 }
 @media (max-width: 800px) {

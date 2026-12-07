@@ -1,3 +1,4 @@
+import brandKnightUrl from "./assets/stitch/brand-knight.svg";
 import { isDarkSquare } from "./boardGeometry";
 import {
   AppAppearanceSettings,
@@ -5,7 +6,6 @@ import {
   isAppAppearance,
   themeMode,
 } from "./AppAppearance";
-import "./app-appearance.css";
 import { PlayGame, PlayLibrary, type PlayRequest } from "./PlayGame";
 import { GameReviewProfile } from "./GameReviewProfile";
 import { rememberedUsername } from "./latestGame";
@@ -96,6 +96,7 @@ import {
 import { MoveDetails } from "./MoveDetails";
 import "./style.css";
 import "./review-workspace.css";
+import "./app-appearance.css";
 
 function App({
   restored,
@@ -1360,7 +1361,18 @@ function App({
       <PageScrollFeedback view={mobileView} />
       <header>
         <a className="brand" href="./">
-          <span className="brand-icon">◈</span> ChessLens <small>BETA</small>
+          <span
+            className="brand-icon"
+            style={
+              {
+                "--brand-icon-url": `url("${brandKnightUrl}")`,
+              } as React.CSSProperties
+            }
+          >
+            <span className="brand-glyph-legacy">◈</span>
+            <span className="brand-glyph-stitch" aria-hidden="true" />
+          </span>{" "}
+          ChessLens <small>BETA</small>
         </a>
         <div className="header-right">
           <span className="local">● Browser-local analysis</span>
@@ -1377,12 +1389,6 @@ function App({
         </div>
       </header>
       <main id="main-content">
-        {mobileView === "settings" && (
-          <AppAppearanceSettings
-            value={appAppearance}
-            onChange={setAppAppearance}
-          />
-        )}
         {playRequest && (
           <div hidden={mobileView !== "play"}>
             <PlayGame
@@ -1453,6 +1459,15 @@ function App({
                         ? "Turn your games into lessons."
                         : "Make ChessLens yours."}
               </span>
+              <span className="glass-screen-title">
+                {mobileView === "insights"
+                  ? "Insights"
+                  : mobileView === "learn"
+                    ? "Learn"
+                    : mobileView === "settings"
+                      ? "Settings"
+                      : "Game review"}
+              </span>
             </h1>
             <p className="desktop-subtitle">
               Find the turning points. Understand your next move.
@@ -1460,6 +1475,12 @@ function App({
           </div>
           <span className="tag">GAME REVIEW</span>
         </div>
+        {mobileView === "settings" && (
+          <AppAppearanceSettings
+            value={appAppearance}
+            onChange={setAppAppearance}
+          />
+        )}
         <div className="workspace">
           <section
             className={`board-section ${boardFocused ? "board-focused" : ""}`}

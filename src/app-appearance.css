@@ -1,5 +1,7 @@
-/* The current theme uses the fallback values in each component. App themes do
-   not change any of the board palette, piece art, or grade tokens. */
+/* ChessLens Glass V2 Design System & Theme Layer.
+   The "current" theme keeps legacy fallback appearance untouched.
+   App themes never alter board palettes (--board-*), piece art, or move grade colors. */
+
 .app {
   --ui-control-height: 44px;
   --ui-control-pad-y: 10px;
@@ -12,13 +14,30 @@
   --ui-gap-lg: 16px;
   --ui-dock-clearance: calc(120px + env(safe-area-inset-bottom));
 }
+
 @media (max-width: 800px) {
   .app {
     --ui-card-pad: 16px;
   }
 }
 
-/* Shared low-specificity control rhythm across all themes and destinations. */
+/* Default visibility for Stitch-only chrome so "current" stays untouched */
+.brand-glyph-stitch,
+.nav-stitch-icon,
+.glass-screen-title,
+.app[data-app-theme="current"] .play-player-avatar {
+  display: none;
+}
+
+.play-player-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+/* Shared low-specificity control rhythm across all themes and destinations */
 .app
   main
   :where(
@@ -36,77 +55,174 @@
   max-width: 100%;
   font: inherit;
 }
+
 .app main :where(select) {
   padding: 8px 12px;
   border: 1px solid var(--ui-border-subtle, #385149);
-  background: var(--ui-surface-raised, #1b2d28);
+  background-color: var(--ui-surface-raised, #1b2d28);
   color: var(--ui-text, inherit);
 }
+
 .app :where(details > summary) {
   min-height: var(--ui-control-height);
   padding: 10px 0;
   line-height: 24px;
   cursor: pointer;
 }
+
 .ui-tab-strip {
   display: flex;
   gap: 6px;
-  padding: 5px;
+  padding: 4px;
   border-radius: 14px;
 }
+
 .ui-tab-strip button {
   flex: 1;
   min-height: var(--ui-control-height);
+  height: var(--ui-control-height);
+  padding: 6px 10px;
+  font-size: 14px;
+  white-space: nowrap;
   border-radius: 10px;
 }
-.ui-banner:not(.sr-only) {
+
+@media (max-width: 380px) {
+  .ui-tab-strip button {
+    padding: 6px 6px;
+    font-size: 13px;
+  }
+}
+
+.ui-banner:not(.sr-only),
+.app
+  :is(.play-workspace, .games-workspace, .learning-hub, .panel, .ui-panel)
+  [role="status"]:not(.sr-only) {
   padding: 10px 14px;
   border-radius: var(--ui-control-radius);
   background: var(--ui-surface-raised, #1b2d28);
   border: 1px solid var(--ui-border-subtle, #344750);
 }
-.ui-banner[role="alert"]:not(.sr-only) {
+
+.ui-banner[role="alert"]:not(.sr-only),
+.app [role="alert"]:not(.sr-only) {
+  padding: 10px 14px;
+  border-radius: var(--ui-control-radius);
   color: var(--ui-danger, #ffc2c7);
   background: var(--ui-danger-surface, #4c2d36);
-  border-color: var(--ui-danger, #bc8062);
+  border: 1px solid var(--ui-danger, #bc8062);
 }
 
+/* App Appearance card & Stitch Theme Preset Grid */
 .app-appearance {
   max-width: 960px;
   margin: 0 auto 16px;
   padding: var(--ui-card-pad);
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.appearance-header {
+  display: flex;
   align-items: center;
-  gap: 10px 16px;
+  justify-content: space-between;
+  gap: 12px;
 }
-.app-appearance h2,
-.app-appearance p {
-  flex: 1 0 100%;
-}
-.app-appearance h2 {
+
+.appearance-header h2 {
   margin: 0;
+  font-size: 17px;
 }
+
+.appearance-active-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-accent, #8ce6c6);
+  background: color-mix(in srgb, var(--ui-accent, #8ce6c6) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ui-accent, #8ce6c6) 34%, transparent);
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
 .app-appearance p {
-  margin: 0 0 4px;
+  margin: 0;
   line-height: 1.5;
+  font-size: 13.5px;
 }
+
+.theme-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 620px) {
+  .theme-preset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.theme-preset-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ui-control-height);
+  padding: 8px 11px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  min-width: 0;
+}
+
+.theme-preset-chip span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theme-preset-chip[aria-pressed="true"] {
+  border-color: var(--ui-accent, #59d49d);
+  background: color-mix(
+    in srgb,
+    var(--ui-accent, #59d49d) 18%,
+    var(--ui-surface-raised, #1b2d28)
+  );
+  font-weight: 600;
+}
+
+.theme-preset-orb {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: linear-gradient(
+    135deg,
+    var(--orb-canvas) 50%,
+    var(--orb-accent) 50%
+  );
+  border: 1px solid rgb(255 255 255 / 28%);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+}
+
 .app-appearance label {
   min-height: var(--ui-control-height);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  justify-content: space-between;
+  gap: 8px 12px;
   max-width: 100%;
   min-width: 0;
   margin: 0;
 }
-.app-appearance label:not(.appearance-solid) {
-  flex: 1 1 240px;
-}
-.app-appearance select {
+
+.app-appearance .appearance-select-row select {
   min-height: var(--ui-control-height);
-  flex: 1 1 180px;
+  flex: 1 1 200px;
   min-width: 0;
   width: 100%;
   max-width: 100%;
@@ -114,19 +230,35 @@
   border-radius: var(--ui-control-radius);
   font: inherit;
 }
-.app-appearance input {
-  width: 18px;
-  height: 18px;
+
+.app-appearance .appearance-solid {
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-border-subtle, #2b3c42);
+}
+
+.app-appearance input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
 }
+
 .app-appearance.compact {
-  display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 14px;
   padding: 12px 14px;
   font-size: 13px;
+}
+
+.app-appearance.compact .appearance-select-row {
+  flex: 1 1 240px;
+}
+
+.app-appearance.compact .appearance-solid {
+  padding-top: 0;
+  border-top: 0;
 }
 
 /* Uniform Settings card rhythm & bottom dock clearance across all themes */
@@ -136,22 +268,27 @@
   margin: 0 auto 16px;
   padding: var(--ui-card-pad);
 }
+
 .app[data-mobile-view="settings"] main > section.panel > h2 {
   margin: 0 0 12px;
 }
+
 .app[data-mobile-view="settings"] main > section.panel > p {
   margin: 0 0 12px;
   line-height: 1.55;
 }
+
 .app[data-mobile-view="settings"] main > section.panel > button {
   margin: 4px 8px 4px 0;
   min-height: var(--ui-control-height);
   border-radius: var(--ui-control-radius);
 }
+
 .app[data-mobile-view="settings"] .intro {
   max-width: 960px;
   margin: 8px auto 16px;
 }
+
 @media (max-width: 800px) {
   .app:not([data-mobile-view="review"]) main {
     padding-bottom: var(--ui-dock-clearance);
@@ -169,11 +306,13 @@
   }
 }
 
+/* ==========================================================================
+   LIGHT GLASS THEMES (01 · Jade Glass, 02 · Frosted Ivory, 03 · Sky Glass)
+   ========================================================================== */
 .app[data-theme-mode="light"] {
   color-scheme: light;
-  --ui-surface: #ffffffe8;
-  --ui-shadow: 0 6px 22px #172b2318;
-  --ui-surface-rim: inset 0 1px #ffffff99;
+  --ui-shadow: 0 12px 30px rgb(20 40 32 / 9%);
+  --ui-surface-rim: inset 0 1px 0 rgb(255 255 255 / 78%);
   --ui-solid: #ffffff;
   --ui-accent-text: #ffffff;
   --ui-danger: #862b21;
@@ -182,19 +321,30 @@
   --ui-warning-surface: #fff3d9;
   --ui-info: #285476;
   --ui-info-surface: #ecf5fb;
+  --ui-chevron-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6.25L8 10.25L12 6.25' stroke='%23334e43' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
   --text: var(--ui-text);
   --muted: var(--ui-muted);
   accent-color: var(--ui-accent);
   color: var(--ui-text);
   background:
-    radial-gradient(ellipse at top right, var(--ui-halo), transparent 68%),
+    radial-gradient(840px 520px at 88% 4%, var(--ui-halo), transparent 64%),
+    radial-gradient(760px 520px at 8% 44%, var(--ui-halo-2), transparent 66%),
+    radial-gradient(640px 440px at 86% 88%, var(--ui-halo-3), transparent 64%),
     var(--ui-canvas);
   min-height: 100dvh;
 }
+
 :is(.app[data-app-theme="jade"], :root:has(.app[data-app-theme="jade"])) {
   --ui-canvas: #f2f7f3;
-  --ui-halo: #dcecdf;
+  --ui-halo: #cfe7d6;
+  --ui-halo-2: #dfeee4;
+  --ui-halo-3: #d2e8dc;
+  --ui-surface: rgba(255, 255, 255, 0.72);
+  --ui-glass-hero: rgba(232, 245, 237, 0.82);
+  --ui-glass-dock: rgba(255, 255, 255, 0.84);
+  --ui-glass-well: rgba(236, 244, 239, 0.82);
+  --ui-glass-border: rgba(36, 107, 81, 0.18);
   --ui-text: #172b23;
   --ui-muted: #456154;
   --ui-border: #627e6b;
@@ -205,9 +355,17 @@
   --ui-soft: #d8e4e0;
   --ui-focus: #15533c;
 }
+
 :is(.app[data-app-theme="ivory"], :root:has(.app[data-app-theme="ivory"])) {
   --ui-canvas: #f8f4ec;
-  --ui-halo: #efe1c7;
+  --ui-halo: #ecdbc0;
+  --ui-halo-2: #f2e6d3;
+  --ui-halo-3: #ead9be;
+  --ui-surface: rgba(255, 252, 247, 0.74);
+  --ui-glass-hero: rgba(247, 238, 224, 0.84);
+  --ui-glass-dock: rgba(255, 252, 247, 0.86);
+  --ui-glass-well: rgba(244, 237, 227, 0.84);
+  --ui-glass-border: rgba(115, 84, 55, 0.18);
   --ui-text: #30271f;
   --ui-muted: #655447;
   --ui-border: #8a735b;
@@ -218,9 +376,17 @@
   --ui-soft: #e8e0d8;
   --ui-focus: #563d27;
 }
+
 :is(.app[data-app-theme="sky"], :root:has(.app[data-app-theme="sky"])) {
   --ui-canvas: #f0f5fa;
-  --ui-halo: #dcebf9;
+  --ui-halo: #cfe3f7;
+  --ui-halo-2: #ddebf8;
+  --ui-halo-3: #d2e4f5;
+  --ui-surface: rgba(255, 255, 255, 0.74);
+  --ui-glass-hero: rgba(231, 241, 251, 0.84);
+  --ui-glass-dock: rgba(255, 255, 255, 0.86);
+  --ui-glass-well: rgba(235, 242, 249, 0.84);
+  --ui-glass-border: rgba(40, 95, 145, 0.18);
   --ui-text: #172b40;
   --ui-muted: #435d75;
   --ui-border: #627b92;
@@ -232,36 +398,47 @@
   --ui-focus: #184c78;
 }
 
+/* ==========================================================================
+   DARK GLASS THEMES (01 · Obsidian Jade, 02 · Smoked Espresso, 03 · Abyssal Sapphire)
+   ========================================================================== */
 .app[data-theme-mode="dark"] {
   color-scheme: dark;
-  --ui-shadow: 0 16px 36px #00000060;
-  --ui-surface-rim: inset 0 1px #ffffff1f;
+  --ui-shadow: 0 14px 34px rgb(2 8 6 / 48%);
+  --ui-surface-rim: inset 0 1px 0 rgb(255 255 255 / 9%);
   --ui-danger: #ffb4a9;
   --ui-danger-surface: #3b1715;
   --ui-warning: #f3c87a;
   --ui-warning-surface: #312512;
   --ui-info: #9fd0ff;
   --ui-info-surface: #12263a;
+  --ui-chevron-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6.25L8 10.25L12 6.25' stroke='%23b5cebf' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
   --text: var(--ui-text);
   --muted: var(--ui-muted);
   accent-color: var(--ui-accent);
   color: var(--ui-text);
   background:
-    radial-gradient(900px 560px at 14% 8%, var(--ui-halo), transparent 62%),
-    radial-gradient(760px 520px at 88% 72%, var(--ui-halo-2), transparent 64%),
+    radial-gradient(760px 500px at 90% 4%, var(--ui-halo), transparent 62%),
+    radial-gradient(720px 500px at 6% 45%, var(--ui-halo-2), transparent 64%),
+    radial-gradient(620px 440px at 88% 86%, var(--ui-halo-3), transparent 64%),
     var(--ui-canvas);
   min-height: 100dvh;
 }
+
 :is(
   .app[data-app-theme="obsidian-jade"],
   :root:has(.app[data-app-theme="obsidian-jade"])
 ) {
   --ui-canvas: #07110d;
-  --ui-halo: #123c2c;
-  --ui-halo-2: #0d2a25;
+  --ui-halo: rgba(18, 60, 44, 0.78);
+  --ui-halo-2: rgba(13, 42, 37, 0.82);
+  --ui-halo-3: rgba(18, 60, 44, 0.56);
   --ui-solid: #0d1e17;
-  --ui-surface: #0e221a9e;
+  --ui-surface: rgba(14, 34, 26, 0.62);
+  --ui-glass-hero: rgba(24, 71, 53, 0.48);
+  --ui-glass-dock: rgba(14, 34, 26, 0.78);
+  --ui-glass-well: rgba(7, 17, 13, 0.68);
+  --ui-glass-border: rgba(166, 242, 206, 0.16);
   --ui-surface-raised: #163026;
   --ui-soft: #183428;
   --ui-hover: #214536;
@@ -273,15 +450,21 @@
   --ui-accent-text: #062115;
   --ui-focus: #9cf5d4;
 }
+
 :is(
   .app[data-app-theme="smoked-espresso"],
   :root:has(.app[data-app-theme="smoked-espresso"])
 ) {
   --ui-canvas: #110c09;
-  --ui-halo: #342215;
-  --ui-halo-2: #241812;
+  --ui-halo: rgba(58, 38, 23, 0.78);
+  --ui-halo-2: rgba(40, 27, 19, 0.82);
+  --ui-halo-3: rgba(54, 35, 21, 0.56);
   --ui-solid: #1b130e;
-  --ui-surface: #221812a3;
+  --ui-surface: rgba(34, 24, 18, 0.64);
+  --ui-glass-hero: rgba(66, 45, 29, 0.5);
+  --ui-glass-dock: rgba(30, 21, 15, 0.8);
+  --ui-glass-well: rgba(15, 10, 7, 0.7);
+  --ui-glass-border: rgba(242, 200, 148, 0.16);
   --ui-surface-raised: #2d2018;
   --ui-soft: #38281d;
   --ui-hover: #473326;
@@ -293,15 +476,21 @@
   --ui-accent-text: #1c1006;
   --ui-focus: #f2c894;
 }
+
 :is(
   .app[data-app-theme="abyssal-sapphire"],
   :root:has(.app[data-app-theme="abyssal-sapphire"])
 ) {
   --ui-canvas: #080e17;
-  --ui-halo: #122947;
-  --ui-halo-2: #0d2036;
+  --ui-halo: rgba(18, 43, 75, 0.78);
+  --ui-halo-2: rgba(13, 33, 56, 0.82);
+  --ui-halo-3: rgba(18, 41, 71, 0.56);
   --ui-solid: #0e1826;
-  --ui-surface: #101c2ea3;
+  --ui-surface: rgba(16, 28, 46, 0.64);
+  --ui-glass-hero: rgba(26, 52, 86, 0.5);
+  --ui-glass-dock: rgba(14, 25, 41, 0.8);
+  --ui-glass-well: rgba(7, 13, 22, 0.7);
+  --ui-glass-border: rgba(168, 212, 255, 0.16);
   --ui-surface-raised: #17273f;
   --ui-soft: #1b2f4a;
   --ui-hover: #243d60;
@@ -314,6 +503,73 @@
   --ui-focus: #a8d4ff;
 }
 
+/* ==========================================================================
+   GLASS V2 SHELL, HEADER, BRAND & SCREEN TITLES
+   ========================================================================== */
+.app[data-app-theme]:not([data-app-theme="current"]) > header {
+  border-bottom: 1px solid var(--ui-glass-border);
+  background: var(--ui-solid);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .brand {
+  font-size: 19px;
+  letter-spacing: -0.025em;
+  gap: 9px;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .brand small,
+.app[data-app-theme]:not([data-app-theme="current"]) .brand-glyph-legacy {
+  display: none;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .brand-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ui-accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 30%, transparent);
+  font-size: 0;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .brand-glyph-stitch {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background-color: var(--ui-accent);
+  -webkit-mask: var(--brand-icon-url) no-repeat center / 16px 16px;
+  mask: var(--brand-icon-url) no-repeat center / 16px 16px;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .intro {
+  max-width: 1100px;
+  margin: 4px auto 14px;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="settings"]
+  .intro {
+  max-width: 960px;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  .intro
+  :is(.eyebrow, .desktop-subtitle, .tag, .desktop-title, .mobile-title) {
+  display: none;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .intro .glass-screen-title {
+  display: inline;
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(26px, 3.2vw, 32px);
+  letter-spacing: -0.02em;
+  color: var(--ui-text);
+}
+
+/* ==========================================================================
+   GLASS V2 SURFACES & CARDS
+   ========================================================================== */
 .app[data-app-theme]:not([data-app-theme="current"])
   :is(
     .play-workspace,
@@ -330,48 +586,79 @@
     .games-dialog,
     .ui-dialog,
     .eval-graph-card,
-    .latest-game-sync
+    .latest-game-sync,
+    .saved-game-current,
+    .saved-game-card
   ) {
   background: var(--ui-solid);
   color: var(--ui-text);
-  border: 1px solid var(--ui-border-subtle);
+  border: 1px solid var(--ui-glass-border);
   box-shadow: var(--ui-surface-rim), var(--ui-shadow);
   border-radius: var(--ui-card-radius);
 }
+
+.app[data-app-theme]:not([data-app-theme="current"]) .game-row {
+  background: var(--ui-solid);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-glass-border);
+  box-shadow: var(--ui-surface-rim), 0 8px 20px rgb(0 0 0 / 12%);
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+
 .app[data-app-theme]:not([data-app-theme="current"]) .more-destinations button {
   background: var(--ui-surface-raised);
   color: var(--ui-text);
-  border: 1px solid var(--ui-border-subtle);
-  box-shadow: none;
-  border-radius: 14px;
+  border: 1px solid var(--ui-glass-border);
+  box-shadow: var(--ui-surface-rim);
+  border-radius: 16px;
 }
+
 .app[data-app-theme]:not([data-app-theme="current"])
   .more-destinations
   button:hover {
   background: var(--ui-hover);
   border-color: var(--ui-border);
 }
-.app[data-app-theme]:not([data-app-theme="current"]) .game-row {
-  background: var(--ui-solid);
-  color: var(--ui-text);
-  border-color: var(--ui-border-subtle);
-  border-radius: 12px;
-}
-.app[data-app-theme]:not([data-app-theme="current"]) .app-appearance.compact {
-  padding: 12px 14px;
-}
+
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is(header, .mobile-app-nav, .games-tabs, .ui-tab-strip) {
+  :is(.mobile-app-nav, .games-tabs, .learning-tabs, .ui-tab-strip) {
   background: var(--ui-solid);
-  border-color: var(--ui-border-subtle);
+  border: 1px solid var(--ui-glass-border);
+  box-shadow: var(--ui-surface-rim), var(--ui-shadow);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.app[data-app-theme]:not([data-app-theme="current"]) .ui-tab-strip {
-  padding: 5px;
-  border: 1px solid var(--ui-border-subtle);
-  border-radius: 14px;
+
+/* Segmented Pill Tab Switchers (Games, Learn, UI TabStrip) */
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(.ui-tab-strip, .games-tabs, .learning-tabs) {
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
 }
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(.ui-tab-strip, .games-tabs, .learning-tabs)
+  button {
+  min-height: 44px;
+  height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 13px;
+  border: 1px solid transparent;
+}
+
+@media (max-width: 380px) {
+  .app[data-app-theme]:not([data-app-theme="current"])
+    :is(.ui-tab-strip, .games-tabs, .learning-tabs)
+    button {
+    padding: 6px 6px;
+    font-size: 12px;
+  }
+}
+
 .app[data-app-theme]:not([data-app-theme="current"])
   :is(
     .play-workspace,
@@ -386,10 +673,15 @@
 .app[data-app-theme]:not([data-app-theme="current"]) .play-player {
   color: var(--ui-text);
 }
+
 .app[data-app-theme]:not([data-app-theme="current"])
   :is(.play-player span, .play-moves, .play-setup p, .muted) {
   color: var(--ui-muted);
 }
+
+/* ==========================================================================
+   CONTROLS: BUTTONS, CUSTOM SELECT CHEVRONS, PILL INPUTS & TOGGLE SWITCHES
+   ========================================================================== */
 .app[data-app-theme]:not([data-app-theme="current"])
   main
   :where(
@@ -398,7 +690,6 @@
       ):not(.more-destinations button):not(.text-button):not(
         .eval-graph button
       ),
-    select,
     .play-menu > summary,
     .games-toolbar details > summary,
     .game-menu > summary,
@@ -407,39 +698,534 @@
   color: var(--ui-text);
   background: var(--ui-surface-raised);
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-control-radius);
+  border-radius: 999px;
   min-height: var(--ui-control-height);
+  font-weight: 500;
 }
+
+/* Keep theme preset chips rounded-12px cards so 2/3-col grid aligns cleanly */
+.app[data-app-theme]:not([data-app-theme="current"]) main .theme-preset-chip {
+  border-radius: 12px;
+  border-color: var(--ui-border-subtle);
+  background: var(--ui-glass-well);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  main
+  .theme-preset-chip[aria-pressed="true"] {
+  border-color: var(--ui-accent);
+  background: color-mix(in srgb, var(--ui-accent) 18%, var(--ui-surface-raised));
+}
+
+/* Custom-chevron glass <select> keeping exact 12px border-radius contract */
+.app[data-app-theme]:not([data-app-theme="current"]) main select {
+  -webkit-appearance: none;
+  appearance: none;
+  color: var(--ui-text);
+  background-color: var(--ui-solid);
+  background-image: var(--ui-chevron-svg);
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 16px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  min-height: var(--ui-control-height);
+  padding: 8px 34px 8px 12px;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(
+    main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+        [type="file"]
+      ),
+    main textarea
+  ) {
+  color: var(--ui-text);
+  background-color: var(--ui-solid);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-control-radius);
+  max-width: 100%;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  .games-toolbar
+  input:not([type="checkbox"]) {
+  border-radius: 999px;
+  padding-inline: 16px;
+}
+
+/* Stitch Pill Toggle Switches for Settings & Appearance checkboxes */
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(.preference-row, .appearance-solid)
+  input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--ui-surface-raised);
+  border: 1px solid var(--ui-border);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(.preference-row, .appearance-solid)
+  input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--ui-muted);
+  transition:
+    transform 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(.preference-row, .appearance-solid)
+  input[type="checkbox"]:checked {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(.preference-row, .appearance-solid)
+  input[type="checkbox"]:checked::after {
+  transform: translateX(20px);
+  background: var(--ui-accent-text);
+}
+
+/* Primary Accent Pills & Active Tab States */
 .app[data-app-theme]:not([data-app-theme="current"])
   :is(
     .play-setup > button,
     .play-library > button,
     main button.primary,
+    .games-heading > button,
+    .continue-card .games-actions > button:first-child,
     .ui-tab-strip button[aria-pressed="true"],
-    .mobile-app-nav button[aria-current="page"]
+    .games-tabs button[aria-pressed="true"],
+    .learning-tabs button[aria-pressed="true"],
+    .mobile-app-nav button[aria-current="page"],
+    .replay-navigation > button.replay-next:not(:disabled)
   ) {
   background: var(--ui-accent);
   color: var(--ui-accent-text);
   border-color: var(--ui-accent);
+  font-weight: 600;
 }
-.app[data-app-theme]:not([data-app-theme="current"]) .nav-icon {
-  color: inherit;
-}
+
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is(.mobile-app-nav button:not([aria-current="page"]), .ui-tab-strip button:not([aria-pressed="true"])) {
+  :is(
+    .mobile-app-nav button:not([aria-current="page"]),
+    .ui-tab-strip button:not([aria-pressed="true"]),
+    .games-tabs button:not([aria-pressed="true"]),
+    .learning-tabs button:not([aria-pressed="true"])
+  ) {
   color: var(--ui-muted);
   background: transparent;
   border-color: transparent;
 }
+
+/* Board theme pill chips in Settings */
+.app[data-app-theme]:not([data-app-theme="current"])
+  .board-theme-options
+  button[aria-pressed="true"] {
+  border-color: var(--ui-accent);
+  background: color-mix(in srgb, var(--ui-accent) 18%, var(--ui-surface-raised));
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   FLOATING 5-TAB PILL DOCK (MOBILE & DESKTOP) + STITCH ICONS
+   ========================================================================== */
+.app[data-app-theme]:not([data-app-theme="current"]) .nav-legacy-svg {
+  display: none;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .nav-icon {
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  .mobile-app-nav
+  button:not([aria-current="page"])[aria-label="New game"]
+  .nav-icon {
+  color: inherit;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .nav-stitch-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  background-color: currentColor;
+  -webkit-mask: var(--nav-icon-url) no-repeat center / 20px 20px;
+  mask: var(--nav-icon-url) no-repeat center / 20px 20px;
+}
+
+@media (max-width: 800px) {
+  .app[data-app-theme]:not([data-app-theme="current"]) > .mobile-app-nav {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    inset-inline: 10px;
+    width: auto;
+    padding: 6px;
+    gap: 4px;
+    border-radius: 24px;
+    border: 1px solid var(--ui-glass-border);
+    box-shadow: var(--ui-surface-rim), var(--ui-shadow);
+  }
+
+  .app[data-app-theme]:not([data-app-theme="current"]) > .mobile-app-nav button {
+    min-height: 48px;
+    border-radius: 16px;
+    padding: 5px 4px;
+    gap: 2px;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+}
+
+@media (max-width: 350px) {
+  .app[data-app-theme]:not([data-app-theme="current"]) > .mobile-app-nav {
+    inset-inline: 6px;
+    padding: 4px;
+    gap: 2px;
+  }
+  .app[data-app-theme]:not([data-app-theme="current"]) > .mobile-app-nav button {
+    font-size: 10px;
+    padding: 4px 2px;
+  }
+}
+
+@media (min-width: 801px) {
+  .app.review-layout[data-app-theme]:not([data-app-theme="current"])
+    > .mobile-app-nav {
+    border-radius: 999px;
+    padding: 4px;
+    gap: 4px;
+    border: 1px solid var(--ui-glass-border);
+  }
+  .app.review-layout[data-app-theme]:not([data-app-theme="current"])
+    > .mobile-app-nav
+    button {
+    border-radius: 999px;
+    padding: 6px 12px;
+  }
+}
+
+/* ==========================================================================
+   NEW GAME WORKSPACE (STITCH 01)
+   ========================================================================== */
+.app[data-app-theme]:not([data-app-theme="current"]) .play-player {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 10px 14px;
+  margin: 6px 0;
+  background: var(--ui-glass-well);
+  border: 1px solid var(--ui-glass-border);
+  border-radius: 16px;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .play-player-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ui-accent) 16%, var(--ui-surface-raised));
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 30%, transparent);
+  color: var(--ui-accent);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  .play-player-avatar.is-engine::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background-color: var(--ui-accent);
+  -webkit-mask: var(--cpu-icon-url) no-repeat center / 20px 20px;
+  mask: var(--cpu-icon-url) no-repeat center / 20px 20px;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .play-player-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  margin-right: auto;
+  min-width: 0;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .play-player strong {
+  margin-right: 0;
+  font-size: 15px;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .play-workspace .play-clock {
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-size: 14px;
+  background: var(--ui-solid);
+  border: 1px solid var(--ui-glass-border);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  .play-workspace
+  .play-clock[data-running] {
+  background: var(--ui-accent);
+  color: var(--ui-accent-text);
+  border-color: var(--ui-accent);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  .play-workspace
+  .study-position {
+  padding: 10px;
+  border-radius: 20px;
+  background: var(--ui-glass-well);
+  border: 1px solid var(--ui-glass-border);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .study-board {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--ui-glass-border);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  .play-workspace
+  .play-status[role="status"] {
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-weight: 600;
+  background: var(--ui-glass-hero);
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 32%, var(--ui-border-subtle));
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .play-moves {
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--ui-glass-well);
+  border: 1px solid var(--ui-glass-border);
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   GAME REVIEW WORKSPACE (STITCH 02)
+   ========================================================================== */
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])
+  .board-section:not(.board-focused)
+  .player {
+  background: var(--ui-solid);
+  border: 1px solid var(--ui-glass-border);
+  border-radius: 14px;
+  padding: 6px 12px;
+  margin-block: 4px;
+  box-shadow: var(--ui-surface-rim);
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])
+  .board-section
+  .player
+  .avatar {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-accent) 16%, var(--ui-surface-raised));
+  color: var(--ui-accent);
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 28%, transparent);
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])
+  .board-section:not(.board-focused)
+  .board-wrap {
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--ui-solid);
+  border: 1px solid var(--ui-glass-border);
+  box-shadow: var(--ui-surface-rim), var(--ui-shadow);
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"]) .board {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"]) .eval-bar {
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--ui-glass-border);
+  background: var(--ui-glass-well);
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])
+  .eval-bar
+  > div {
+  background: var(--ui-accent);
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])
+  .review-toolbar {
+  background: transparent;
+  border-bottom: 1px solid var(--ui-glass-border);
+  padding: 10px 12px 8px;
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])
+  .replay-navigation
+  > button,
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])
+  .replay-menu
+  summary {
+  border-radius: 999px;
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-glass-border);
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])
+  .replay-navigation
+  > button.replay-next:not(:disabled) {
+  background: var(--ui-accent);
+  color: var(--ui-accent-text);
+  border-color: var(--ui-accent);
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])
+  .move-list-heading {
+  background: transparent;
+  padding: 6px 8px 10px;
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])
+  .move-list-heading
+  > span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-accent) 15%, transparent);
+  color: var(--ui-accent);
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 30%, transparent);
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"]) .move-row {
+  gap: 6px;
+  padding: 3px 4px;
+  border-bottom: 0;
+  align-items: center;
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])
+  .move-row
+  > button {
+  border-radius: 999px;
+  padding: 6px 12px;
+  min-height: 40px;
+  background: var(--ui-glass-well);
+  border: 1px solid var(--ui-glass-border);
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])
+  .move-row
+  > button.current {
+  background: color-mix(in srgb, var(--ui-accent) 20%, var(--ui-surface-raised));
+  border-color: var(--ui-accent);
+}
+
+@media (max-width: 800px) {
+  .app.review-layout[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="review"]
+    main {
+    height: calc(100dvh - 126px - env(safe-area-inset-bottom));
+    padding: 4px 10px 0;
+  }
+
+  .app.review-layout[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="review"]
+    .workspace {
+    gap: 8px;
+  }
+
+  .app.review-layout[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="review"]
+    .board-section:not(.board-focused)
+    :is(.board-wrap, .player) {
+    width: min(100%, calc(100dvh - 446px));
+  }
+
+  .app.review-layout[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="review"]
+    .workspace
+    > .unified-review {
+    border: 1px solid var(--ui-glass-border);
+    border-radius: var(--ui-card-radius);
+  }
+}
+
+/* ==========================================================================
+   INSIGHTS & WEAKNESS DASHBOARD (STITCH 05)
+   ========================================================================== */
+.app[data-app-theme]:not([data-app-theme="current"]) .accuracy-cards > div {
+  border-radius: 16px;
+  background: var(--ui-glass-well);
+  border: 1px solid var(--ui-glass-border);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .eval-graph-svg-wrap {
+  border-radius: 14px;
+  padding: 8px;
+  background: var(--ui-glass-well);
+  border: 1px solid var(--ui-glass-border);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  :is(
+    .weakness-grid article,
+    .weakness-grade-item,
+    .weakness-opening-list li,
+    .weakness-trend
+  ) {
+  border-radius: 14px;
+  background: var(--ui-glass-well);
+  border: 1px solid var(--ui-glass-border);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .weakness-bar {
+  height: 6px;
+  border-radius: 999px;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .weakness-bar div {
+  border-radius: 999px;
+}
+
+/* ==========================================================================
+   STATUS, ALERTS & FOCUS RINGS
+   ========================================================================== */
 .app[data-app-theme]:not([data-app-theme="current"])
   :is(.play-workspace, .games-workspace, .learning-hub, .panel, .ui-panel)
-  [role="status"]:not(.sr-only) {
+  [role="status"]:not(.sr-only):not(.play-status) {
   background: var(--ui-surface-raised);
   color: var(--ui-text);
   border: 1px solid var(--ui-border-subtle);
   padding: 10px 14px;
   border-radius: var(--ui-control-radius);
 }
+
 .app[data-app-theme]:not([data-app-theme="current"])
   :is([role="alert"]:not(.sr-only), .storage-warning, .play-confirmation) {
   color: var(--ui-danger);
@@ -448,57 +1234,126 @@
   padding: 10px 14px;
   border-radius: var(--ui-control-radius);
 }
-.app[data-app-theme]:not([data-app-theme="current"])
-  :is(.play-workspace, .play-library, .app-appearance, .games-workspace, .learning-hub)
-  :is(select, input[type="text"], input[type="number"], input[type="date"]) {
-  color: var(--ui-text);
-  background: var(--ui-solid);
-  border: 1px solid var(--ui-border);
-}
+
 .app[data-app-theme]:not([data-app-theme="current"])
   :is(button, a, select, input, textarea, summary):focus-visible {
   outline: 3px solid var(--ui-focus);
   outline-offset: 3px;
 }
-.app[data-app-theme]:not([data-app-theme="current"]) .play-player {
-  padding: 8px 10px;
-  margin: 6px 0;
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  .tactical-breakdown[class*="grade-"] {
   background: var(--ui-surface-raised);
-  border: 1px solid var(--ui-border-subtle);
-  border-radius: 12px;
 }
-.app[data-app-theme]:not([data-app-theme="current"]) .play-player strong {
-  margin-right: auto;
-}
-@supports (backdrop-filter: blur(8px)) {
+
+/* ==========================================================================
+   FROSTED BACKDROP BLUR (LIGHT & DARK GLASS) + SOLID/A11Y FALLBACKS
+   ========================================================================== */
+@supports (backdrop-filter: blur(12px)) {
   @media not (prefers-reduced-transparency: reduce) {
-    .app[data-theme-mode="light"][data-solid-surfaces="false"]
-      :is(.app-appearance.compact, .mobile-app-nav, .games-tabs, .ui-tab-strip) {
+    .app:is([data-theme-mode="light"], [data-theme-mode="dark"])[data-solid-surfaces="false"]
+      > header {
       background: var(--ui-surface);
-      -webkit-backdrop-filter: blur(8px);
-      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      backdrop-filter: blur(18px) saturate(145%);
     }
-    .app[data-theme-mode="dark"][data-solid-surfaces="false"]
+
+    .app:is([data-theme-mode="light"], [data-theme-mode="dark"])[data-solid-surfaces="false"]
+      > .mobile-app-nav {
+      background: var(--ui-glass-dock);
+      -webkit-backdrop-filter: blur(24px) saturate(150%);
+      backdrop-filter: blur(24px) saturate(150%);
+    }
+
+    .app:is([data-theme-mode="light"], [data-theme-mode="dark"])[data-solid-surfaces="false"]
       :is(
-        .app-appearance.compact,
-        .mobile-app-nav,
+        .app-appearance,
         .games-tabs,
+        .learning-tabs,
         .ui-tab-strip,
         .unified-review,
         .play-workspace,
         .play-library,
-        .continue-card,
         .learning-card,
         .eval-graph-card,
+        .download-card,
+        .library-review-progress,
+        .latest-game-sync,
+        .saved-game-current,
+        .saved-game-card,
+        .game-row,
         .panel,
-        .ui-panel
+        .ui-panel,
+        .board-section:not(.board-focused) .board-wrap,
+        .board-section:not(.board-focused) .player
       ) {
       background: var(--ui-surface);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
-      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+      backdrop-filter: blur(22px) saturate(145%);
+    }
+
+    .app:is([data-theme-mode="light"], [data-theme-mode="dark"])[data-solid-surfaces="false"]
+      .continue-card {
+      background: var(--ui-glass-hero);
+      border-color: color-mix(in srgb, var(--ui-accent) 30%, var(--ui-glass-border));
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+      backdrop-filter: blur(22px) saturate(145%);
     }
   }
 }
+
+.app[data-solid-surfaces="true"]
+  :is(
+    header,
+    .mobile-app-nav,
+    .games-tabs,
+    .learning-tabs,
+    .ui-tab-strip,
+    .unified-review,
+    .play-workspace,
+    .play-library,
+    .continue-card,
+    .learning-card,
+    .eval-graph-card,
+    .game-row,
+    .panel,
+    .ui-panel,
+    .board-section .board-wrap,
+    .board-section .player
+  ) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.app[data-app-theme="current"][data-solid-surfaces="true"] .mobile-app-nav {
+  background: #132127;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .app[data-app-theme]
+    :is(
+      header,
+      .mobile-app-nav,
+      .games-tabs,
+      .learning-tabs,
+      .ui-tab-strip,
+      .unified-review,
+      .play-workspace,
+      .play-library,
+      .continue-card,
+      .learning-card,
+      .eval-graph-card,
+      .game-row,
+      .panel,
+      .ui-panel,
+      .board-section .board-wrap,
+      .board-section .player
+    ) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 @media (forced-colors: active) {
   .app[data-app-theme]:not([data-app-theme="current"]) {
     background: Canvas;
@@ -510,74 +1365,18 @@
   color-scheme: light;
   background: var(--ui-canvas);
 }
+
 :root:has(.app[data-theme-mode="dark"]) {
   color-scheme: dark;
   background: var(--ui-canvas);
 }
 
-/* Keep essential controls distinct without turning cards into outlined buttons. */
-.app[data-app-theme]:not([data-app-theme="current"])
-  :is(
-    main select,
-    main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-    main textarea
-  ) {
-  color: var(--ui-text);
-  background-color: var(--ui-solid);
-  border-color: var(--ui-border);
-  max-width: 100%;
-}
-
-/* These surfaces were gradients in Current; themed modes share quieter cards. */
-.app[data-app-theme]:not([data-app-theme="current"])
-  .tactical-breakdown[class*="grade-"] {
-  background: var(--ui-surface-raised);
-}
-
-.app[data-solid-surfaces="true"]
-  :is(
-    .mobile-app-nav,
-    .games-tabs,
-    .ui-tab-strip,
-    .unified-review,
-    .play-workspace,
-    .play-library,
-    .continue-card,
-    .learning-card,
-    .eval-graph-card,
-    .panel,
-    .ui-panel
-  ) {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-.app[data-app-theme="current"][data-solid-surfaces="true"] .mobile-app-nav {
-  background: #132127;
-}
-@media (prefers-reduced-transparency: reduce) {
-  .app[data-app-theme]
-    :is(
-      .mobile-app-nav,
-      .games-tabs,
-      .ui-tab-strip,
-      .unified-review,
-      .play-workspace,
-      .play-library,
-      .continue-card,
-      .learning-card,
-      .eval-graph-card,
-      .panel,
-      .ui-panel
-    ) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
 .reduce-motion
   :is(
-    .app-appearance.compact,
+    .app-appearance,
     .mobile-app-nav,
     .games-tabs,
+    .learning-tabs,
     .ui-tab-strip,
     .unified-review,
     .play-workspace,
@@ -586,28 +1385,9 @@
     .learning-card,
     .eval-graph-card,
     .panel,
-    .ui-panel
+    .ui-panel,
+    input[type="checkbox"],
+    input[type="checkbox"]::after
   ) {
   transition: none;
-}
-
-/* Give each workspace one clear primary action rather than a row of peers. */
-.app[data-app-theme]:not([data-app-theme="current"])
-  .play-workspace
-  .play-setup
-  > button,
-.app[data-app-theme]:not([data-app-theme="current"])
-  .replay-navigation
-  > button.replay-next:not(:disabled) {
-  color: var(--ui-accent-text);
-  background: var(--ui-accent);
-  border-color: var(--ui-accent);
-}
-@media (max-width: 800px) {
-  .app[data-theme-mode="light"] .mobile-app-nav {
-    box-shadow: 0 -3px 16px #10213922;
-  }
-  .app[data-theme-mode="dark"] .mobile-app-nav {
-    box-shadow: var(--ui-surface-rim), var(--ui-shadow);
-  }
 }

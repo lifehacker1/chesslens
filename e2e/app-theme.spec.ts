@@ -314,3 +314,47 @@ test("all light themes remain consistent across destinations and opaque mode", a
   await expect(app).toHaveAttribute("data-app-theme", "abyssal-sapphire");
   await expect(app).toHaveAttribute("data-solid-surfaces", "true");
 });
+
+test("unified control radii, card padding, and single-line tab strips stay consistent across themes", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const theme of ["current", "jade", "obsidian-jade"] as const) {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await openMobileTab(page, "Settings");
+    const themeSelect = page.getByLabel("App appearance theme");
+    await themeSelect.selectOption(theme);
+
+    for (const label of [
+      "App appearance theme",
+      "Piece design",
+      "Piece finish",
+      "Analysis engine",
+    ]) {
+      const sel = page.getByLabel(label, { exact: true });
+      await expect(sel).toBeVisible();
+      await expect(sel).toHaveCSS("border-radius", "12px");
+      const box = await sel.boundingBox();
+      expect(box!.height, `${theme} ${label} height`).toBeGreaterThanOrEqual(44);
+      expect(box!.x + box!.width, `${theme} ${label} fits 360px`).toBeLessThanOrEqual(
+        361,
+      );
+    }
+
+    await openMobileTab(page, "Learn");
+    const learnTabs = page.locator(".learning-tabs button");
+    const tabCount = await learnTabs.count();
+    expect(tabCount).toBeGreaterThanOrEqual(3);
+    for (let i = 0; i < tabCount; i++) {
+      const box = await learnTabs.nth(i).boundingBox();
+      expect(box!.height, `${theme} Learn tab ${i} single-line height`).toBeGreaterThanOrEqual(44);
+      expect(box!.height, `${theme} Learn tab ${i} single-line height`).toBeLessThanOrEqual(50);
+    }
+
+    await openMobileTab(page, "More");
+    const morePad = await page
+      .locator(".more-page")
+      .evaluate((el) => parseFloat(getComputedStyle(el).paddingTop));
+    expect(morePad, `${theme} .more-page padding`).toBeGreaterThanOrEqual(16);
+  }
+});
