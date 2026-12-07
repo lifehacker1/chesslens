@@ -1,0 +1,2205 @@
+<!-- New Game — Play vs Stockfish -->
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChessLens — New game</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#59D49D',
+        'on-primary': '#062115',
+        'primary-container': '#184735',
+        'on-primary-container': '#BEFFDB',
+        'secondary': '#A3D1B6',
+        'on-secondary': '#0A3825',
+        'secondary-container': '#244F3A',
+        'on-secondary-container': '#CCFCDF',
+        'aurora-emerald': '#123C2C',
+        'aurora-teal': '#0D2A25',
+        'board-light': '#B4C9BF',
+        'board-dark': '#2F5446',
+        'glass-border': '#A6F2CE',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'dark-background': '#07110D',
+        'dark-on-background': '#E6F4E9',
+        'dark-surface': '#07110D',
+        'dark-surface-container-lowest': '#050C09',
+        'dark-surface-container-low': '#0B1913',
+        'dark-surface-container': '#0E221A',
+        'dark-surface-container-high': '#142E24',
+        'dark-surface-container-highest': '#1C3B2F',
+        'dark-on-surface': '#E6F4E9',
+        'dark-on-surface-variant': '#9BB8A9',
+        'dark-outline': '#6D8A7B',
+        'dark-outline-variant': '#274035',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Space Grotesk"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-clock': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .glass-surface {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px rgba(2, 8, 6, 0.45);
+    }
+    .glass-pill-mint {
+      box-shadow: inset 0 1px 0 rgba(166, 242, 206, 0.16), 0 8px 24px rgba(2, 8, 6, 0.35);
+    }
+    .chess-piece {
+      width: 78%;
+      height: 78%;
+      display: block;
+      filter: drop-shadow(0 2px 2px rgba(3, 10, 7, 0.38));
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-surface font-body antialiased selection:bg-primary/30 selection:text-dark-on-surface">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-dark-background overflow-x-hidden flex flex-col justify-between px-gutter-lg pt-4 pb-6 gap-gutter-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Aurora light waves behind glass layers -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+      <div class="absolute -top-16 -right-12 w-72 h-72 rounded-full bg-aurora-emerald/75 blur-3xl"></div>
+      <div class="absolute top-1/3 -left-20 w-80 h-80 rounded-full bg-aurora-teal/80 blur-3xl"></div>
+      <div class="absolute bottom-20 right-0 w-64 h-64 rounded-full bg-aurora-emerald/55 blur-3xl"></div>
+    </div>
+
+    <!-- Main scrollable content -->
+    <main class="relative z-10 flex flex-col gap-gutter-md">
+
+      <!-- Top Bar: Brand + Screen Title + Mode Pill Dropdown -->
+      <header class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-sm bg-primary/15 border border-glass-border/20 flex items-center justify-center text-primary">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current" aria-hidden="true">
+              <path d="M19 22H5v-2h14v2M17.16 8.26A8.96 8.96 0 0 0 12 4.5V3a1 1 0 0 0-2 0v1.18C7.17 4.74 5 7.21 5 10.2c0 1.48.54 2.84 1.44 3.88L8 12l1.5 1.5-2.12 2.12c.83.4 1.75.66 2.72.73V18h7.5v-1.25c1.13-.77 1.9-2.06 1.9-3.55 0-1.92-.92-3.68-2.34-4.94ZM11 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tracking-tight">ChessLens</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">New game</h1>
+
+          <!-- Custom frosted pill dropdown -->
+          <div class="relative">
+            <button id="opponent-mode-btn" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" aria-haspopup="listbox" aria-expanded="false" class="min-h-[36px] px-3.5 py-1.5 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center gap-1.5 transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+              <span id="opponent-mode-label" data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">vs Stockfish</span>
+              <span class="material-symbols-outlined text-[16px] text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+
+            <ul id="opponent-mode-menu" role="listbox" aria-label="Game mode" class="hidden absolute right-0 mt-2 w-44 p-1.5 rounded-md bg-dark-surface-container/95 backdrop-blur-xl border border-glass-border/15 glass-surface z-30 flex flex-col gap-1">
+              <li role="option" aria-selected="true">
+                <button type="button" data-mode="vs Stockfish" class="w-full text-left px-3 py-2 rounded-sm bg-primary/15 text-primary font-label text-label-md">vs Stockfish</button>
+              </li>
+              <li role="option" aria-selected="false">
+                <button type="button" data-mode="Pass &amp; Play" class="w-full text-left px-3 py-2 rounded-sm text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-md">Pass &amp; Play</button>
+              </li>
+              <li role="option" aria-selected="false">
+                <button type="button" data-mode="Analysis Board" class="w-full text-left px-3 py-2 rounded-sm text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-md">Analysis Board</button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <!-- Opponent Glass Bar -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-3.5 py-2.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-full bg-primary-container/80 border border-glass-border/20 flex items-center justify-center shrink-0 text-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">memory</span>
+          </div>
+          <div class="min-w-0">
+            <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface leading-tight">Stockfish Lite</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant leading-tight">Club · Depth 12</p>
+          </div>
+        </div>
+        <span data-design-text-token="mono-clock" class="font-mono text-mono-clock text-dark-on-surface tabular-nums px-3 py-1.5 rounded-full bg-dark-surface-container-lowest/75 border border-glass-border/10 shrink-0">09:42</span>
+      </article>
+
+      <!-- Center: 8x8 Chessboard inside 20px Frosted Glass Bezel -->
+      <section aria-label="Chessboard" class="w-full rounded-lg bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface p-2.5">
+        <div class="grid grid-cols-[14px_1fr] gap-1 items-stretch">
+          <!-- Rank coordinates 8..1 -->
+          <div class="grid grid-rows-8 items-center justify-items-center text-dark-on-surface-variant select-none" aria-hidden="true">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">8</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">7</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">6</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">5</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">4</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">3</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">2</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">1</span>
+          </div>
+
+          <!-- 8x8 Board Grid -->
+          <div id="chessboard-grid" class="aspect-square w-full grid grid-cols-8 grid-rows-8 rounded-DEFAULT overflow-hidden border border-glass-border/15" role="grid" aria-label="8 by 8 chess board"></div>
+        </div>
+
+        <!-- File coordinates a..h -->
+        <div class="grid grid-cols-[14px_1fr] gap-1 mt-1" aria-hidden="true">
+          <div></div>
+          <div class="grid grid-cols-8 justify-items-center text-dark-on-surface-variant select-none">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">a</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">b</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">c</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">d</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">e</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">f</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">g</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">h</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Player Glass Bar -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-3.5 py-2.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-full bg-secondary-container/80 border border-glass-border/20 flex items-center justify-center shrink-0 text-on-secondary-container">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+          </div>
+          <div class="min-w-0">
+            <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface leading-tight">You</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant leading-tight">White · 5+0 Blitz</p>
+          </div>
+        </div>
+        <span data-design-text-token="mono-clock" class="font-mono text-mono-clock text-dark-on-surface tabular-nums px-3 py-1.5 rounded-full bg-dark-surface-container-lowest/75 border border-glass-border/10 shrink-0">09:56</span>
+      </article>
+
+      <!-- Full-width Tinted Glass Status Pill -->
+      <div role="status" aria-live="polite" class="w-full min-h-[40px] px-4 py-2 rounded-full bg-primary-container/50 backdrop-blur-lg border border-glass-border/20 glass-pill-mint flex items-center justify-center gap-2">
+        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-primary shrink-0" aria-hidden="true">
+          <path d="M12 3a3 3 0 0 0-3 3c0 1.11.6 2.08 1.5 2.6-.9.68-1.5 1.85-1.5 3.15 0 1.12.44 2.13 1.14 2.86L7.5 19h9l-2.64-4.39c.7-.73 1.14-1.74 1.14-2.86 0-1.3-.6-2.47-1.5-3.15.9-.52 1.5-1.49 1.5-2.6a3 3 0 0 0-3-3Zm-6 17v2h12v-2H6Z"></path>
+        </svg>
+        <span id="turn-status-text" data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Your turn</span>
+      </div>
+
+      <!-- Horizontal Row of Frosted Pill Move Chips -->
+      <div class="flex items-center justify-center gap-2 flex-wrap" aria-label="Move history">
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="h-8 px-3.5 rounded-full bg-dark-surface-container/60 backdrop-blur-md border border-glass-border/15 text-dark-on-surface font-label inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high/80">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">1. e4 e5</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="h-8 px-3.5 rounded-full bg-dark-surface-container/60 backdrop-blur-md border border-glass-border/15 text-dark-on-surface font-label inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high/80">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">2. Nf3 Nc6</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="h-8 px-3.5 rounded-full bg-dark-surface-container/60 backdrop-blur-md border border-glass-border/15 text-dark-on-surface font-label inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high/80">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">3. d4 d6</span>
+        </button>
+      </div>
+
+      <!-- Bottom Action Row: Undo (secondary), Hint (primary mint-jade), Overflow (icon) -->
+      <div class="grid grid-cols-[1fr_1.15fr_auto] items-center gap-2.5">
+        <button id="btn-undo" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-[44px] px-4 py-2.5 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center justify-center gap-2 transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high/80 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">undo</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Undo</span>
+        </button>
+
+        <button id="btn-hint" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="min-h-[44px] px-5 py-2.5 rounded-full bg-primary text-on-primary font-label inline-flex items-center justify-center gap-2 shadow-lg transition-transform duration-state-change ease-state-change hover:brightness-105 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">lightbulb</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-primary">Hint</span>
+        </button>
+
+        <button id="btn-overflow" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="More game options" class="min-h-[44px] min-w-[44px] px-3.5 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high/80 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+        </button>
+      </div>
+
+    </main>
+
+    <!-- Persistent Floating 5-Tab Bottom Glass Dock -->
+    <nav aria-label="Primary navigation" class="relative z-20 mt-1">
+      <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="w-full">
+        <div role="tablist" aria-label="Primary navigation" class="grid grid-cols-[1fr_1fr_1.2fr_1fr_1fr] items-center gap-1 p-1.5 rounded-xl bg-dark-surface-container/75 backdrop-blur-xl border border-glass-border/15 glass-surface">
+          <button role="tab" id="tab-review" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Review</span>
+          </button>
+          <button role="tab" id="tab-games" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Games</span>
+          </button>
+          <button role="tab" id="tab-new-game" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md bg-primary text-on-primary shadow-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">New game</span>
+          </button>
+          <button role="tab" id="tab-learn" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Learn</span>
+          </button>
+          <button role="tab" id="tab-more" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      // Position after 1. e4 e5 2. Nf3 Nc6 3. d4 d6
+      var board = [
+        ['r', '', 'b', 'q', 'k', 'b', 'n', 'r'],
+        ['p', 'p', 'p', '', '', 'p', 'p', 'p'],
+        ['', '', 'n', 'p', '', '', '', ''],
+        ['', '', '', '', 'p', '', '', ''],
+        ['', '', '', 'P', 'P', '', '', ''],
+        ['', '', '', '', '', 'N', '', ''],
+        ['P', 'P', 'P', '', '', 'P', 'P', 'P'],
+        ['R', 'N', 'B', 'Q', 'K', 'B', '', 'R']
+      ];
+
+      function pieceSvg(code) {
+        if (!code) return '';
+        var isWhite = code === code.toUpperCase();
+        var fill = isWhite ? '#F3F8F5' : '#18241E';
+        var stroke = isWhite ? '#14261E' : '#8EB5A1';
+        var detail = isWhite ? '#14261E' : '#A9CBB9';
+        var type = code.toLowerCase();
+
+        var shapes = {
+          p: '<path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round"/>',
+          r: '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none"/></g>',
+          n: '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><circle cx="15" cy="15.5" r="1" fill="' + detail + '" stroke="none"/></g>',
+          b: '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.5"/><path d="M17.5 26h10M15 30h15M22.5 15.5v5M20 18h5" fill="none" stroke="' + detail + '"/></g>',
+          q: '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-13.5V25L7 14l2 12z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/></g>',
+          k: '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" fill="none"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/><path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0M11.5 37c5.5-3 15.5-3 21 0" fill="none" stroke="' + detail + '"/></g>'
+        };
+        return '<svg viewBox="0 0 45 45" class="chess-piece" aria-hidden="true">' + shapes[type] + '</svg>';
+      }
+
+      var grid = document.getElementById('chessboard-grid');
+      var selected = null;
+      var hintSquares = [];
+
+      function renderBoard() {
+        grid.innerHTML = '';
+        for (var r = 0; r < 8; r++) {
+          for (var c = 0; c < 8; c++) {
+            var isLight = (r + c) % 2 === 0;
+            var sq = document.createElement('button');
+            sq.type = 'button';
+            sq.setAttribute('data-row', r);
+            sq.setAttribute('data-col', c);
+            var file = 'abcdefgh'[c];
+            var rank = 8 - r;
+            sq.setAttribute('aria-label', file + rank + (board[r][c] ? ' ' + board[r][c] : ''));
+
+            var isLastMove = (r === 1 && c === 3) || (r === 2 && c === 3);
+            var isSelected = selected && selected.r === r && selected.c === c;
+            var isHint = hintSquares.some(function (h) { return h.r === r && h.c === c; });
+
+            var bgClass = isLight ? 'bg-board-light' : 'bg-board-dark';
+            var ringClass = '';
+            if (isSelected) {
+              ringClass = ' ring-2 ring-inset ring-primary';
+            } else if (isHint) {
+              ringClass = ' ring-2 ring-inset ring-primary/80';
+            } else if (isLastMove) {
+              ringClass = ' ring-1 ring-inset ring-primary/35';
+            }
+
+            sq.className = 'w-full h-full flex items-center justify-center relative focus-visible:outline-none ' + bgClass + ringClass;
+            sq.innerHTML = pieceSvg(board[r][c]);
+
+            sq.addEventListener('click', (function (row, col) {
+              return function () {
+                hintSquares = [];
+                if (selected && (selected.r !== row || selected.c !== col)) {
+                  var piece = board[selected.r][selected.c];
+                  if (piece) {
+                    board[row][col] = piece;
+                    board[selected.r][selected.c] = '';
+                    selected = null;
+                    renderBoard();
+                    return;
+                  }
+                }
+                selected = board[row][col] ? { r: row, c: col } : null;
+                renderBoard();
+              };
+            })(r, c));
+
+            grid.appendChild(sq);
+          }
+        }
+      }
+
+      renderBoard();
+
+      // Custom dropdown interaction
+      var modeBtn = document.getElementById('opponent-mode-btn');
+      var modeMenu = document.getElementById('opponent-mode-menu');
+      var modeLabel = document.getElementById('opponent-mode-label');
+
+      modeBtn.addEventListener('click', function () {
+        var expanded = modeBtn.getAttribute('aria-expanded') === 'true';
+        modeBtn.setAttribute('aria-expanded', String(!expanded));
+        modeMenu.classList.toggle('hidden');
+      });
+
+      modeMenu.querySelectorAll('button[data-mode]').forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          modeLabel.textContent = opt.getAttribute('data-mode');
+          modeBtn.setAttribute('aria-expanded', 'false');
+          modeMenu.classList.add('hidden');
+        });
+      });
+
+      // Hint button highlights a candidate move (Bb5)
+      document.getElementById('btn-hint').addEventListener('click', function () {
+        hintSquares = [{ r: 7, c: 5 }, { r: 3, c: 1 }];
+        document.getElementById('turn-status-text').textContent = 'Suggested: Bb5';
+        renderBoard();
+      });
+
+      document.getElementById('btn-undo').addEventListener('click', function () {
+        hintSquares = [];
+        selected = null;
+        document.getElementById('turn-status-text').textContent = 'Your turn';
+        renderBoard();
+      });
+    })();
+  </script>
+
+
+</body></html>
+
+<!-- Game Review — Morphy vs Duke -->
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChessLens — Game review</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#59D49D',
+        'on-primary': '#062115',
+        'primary-container': '#184735',
+        'on-primary-container': '#BEFFDB',
+        'secondary': '#A3D1B6',
+        'on-secondary': '#0A3825',
+        'secondary-container': '#244F3A',
+        'on-secondary-container': '#CCFCDF',
+        'aurora-emerald': '#123C2C',
+        'aurora-teal': '#0D2A25',
+        'board-light': '#B4C9BF',
+        'board-dark': '#2F5446',
+        'glass-border': '#A6F2CE',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'dark-background': '#07110D',
+        'dark-on-background': '#E6F4E9',
+        'dark-surface': '#07110D',
+        'dark-surface-container-lowest': '#050C09',
+        'dark-surface-container-low': '#0B1913',
+        'dark-surface-container': '#0E221A',
+        'dark-surface-container-high': '#142E24',
+        'dark-surface-container-highest': '#1C3B2F',
+        'dark-on-surface': '#E6F4E9',
+        'dark-on-surface-variant': '#9BB8A9',
+        'dark-outline': '#6D8A7B',
+        'dark-outline-variant': '#274035',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Space Grotesk"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-clock': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .glass-surface {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px rgba(2, 8, 6, 0.45);
+    }
+    .glass-pill-mint {
+      box-shadow: inset 0 1px 0 rgba(166, 242, 206, 0.16), 0 8px 24px rgba(2, 8, 6, 0.35);
+    }
+    .chess-piece {
+      width: 78%;
+      height: 78%;
+      display: block;
+      filter: drop-shadow(0 2px 2px rgba(3, 10, 7, 0.38));
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-surface font-body antialiased selection:bg-primary/30 selection:text-dark-on-surface">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-dark-background overflow-x-hidden flex flex-col justify-between px-gutter-lg pt-4 pb-6 gap-gutter-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Aurora light waves behind glass layers -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+      <div class="absolute -top-16 -right-12 w-72 h-72 rounded-full bg-aurora-emerald/75 blur-3xl"></div>
+      <div class="absolute top-1/3 -left-20 w-80 h-80 rounded-full bg-aurora-teal/80 blur-3xl"></div>
+      <div class="absolute bottom-20 right-0 w-64 h-64 rounded-full bg-aurora-emerald/55 blur-3xl"></div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="relative z-10 flex flex-col gap-gutter-md">
+
+      <!-- Top Bar: Brand + Title + Eval Pill -->
+      <header class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-sm bg-primary/15 border border-glass-border/20 flex items-center justify-center text-primary">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current" aria-hidden="true">
+              <path d="M19 22H5v-2h14v2M17.16 8.26A8.96 8.96 0 0 0 12 4.5V3a1 1 0 0 0-2 0v1.18C7.17 4.74 5 7.21 5 10.2c0 1.48.54 2.84 1.44 3.88L8 12l1.5 1.5-2.12 2.12c.83.4 1.75.66 2.72.73V18h7.5v-1.25c1.13-.77 1.9-2.06 1.9-3.55 0-1.92-.92-3.68-2.34-4.94ZM11 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tracking-tight">ChessLens</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Game review</h1>
+
+          <span data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="min-h-8 px-3.5 py-1.5 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface inline-flex items-center gap-1.5 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">+1.4 · Depth 18</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- Center: Slim Vertical Eval Bar + Glass-Bezel 8x8 Chessboard -->
+      <section aria-label="Position evaluation and chessboard" class="grid grid-cols-[16px_1fr] gap-2.5 items-stretch">
+
+        <!-- Slim Vertical Frosted Evaluation Bar -->
+        <div aria-label="Evaluation +1.4 for White" class="relative w-4 rounded-full bg-dark-surface-container-lowest/85 backdrop-blur-xl border border-glass-border/15 overflow-hidden flex flex-col justify-end shadow-lg">
+          <div id="eval-fill" class="w-full h-[64%] bg-primary/90 rounded-b-full transition-all duration-surface-enter ease-surface-enter"></div>
+        </div>
+
+        <!-- 8x8 Chessboard in Frosted Glass Bezel -->
+        <div class="w-full rounded-lg bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface p-2">
+          <div class="grid grid-cols-[12px_1fr] gap-1 items-stretch">
+            <!-- Rank coordinates 8..1 -->
+            <div class="grid grid-rows-8 items-center justify-items-center text-dark-on-surface-variant select-none" aria-hidden="true">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">8</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">7</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">6</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">5</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">4</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">3</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">2</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">1</span>
+            </div>
+
+            <!-- 8x8 Board + Best-Move Arrow Overlay -->
+            <div class="relative aspect-square w-full rounded-DEFAULT overflow-hidden border border-glass-border/15">
+              <div id="review-board-grid" class="w-full h-full grid grid-cols-8 grid-rows-8" role="grid" aria-label="8 by 8 review chess board"></div>
+
+              <!-- Subtle Best-Move Mint-Jade Arrow (f3 -> d4) -->
+              <svg viewBox="0 0 800 800" class="pointer-events-none absolute inset-0 w-full h-full" aria-hidden="true">
+                <defs>
+                  <marker id="best-arrow-head" markerWidth="6" markerHeight="6" refX="4.2" refY="3" orient="auto">
+                    <path d="M0,0.5 L5.5,3 L0,5.5 Z" fill="#59D49D" fill-opacity="0.82"></path>
+                  </marker>
+                </defs>
+                <line x1="550" y1="550" x2="372" y2="462" stroke="#59D49D" stroke-opacity="0.72" stroke-width="18" stroke-linecap="round" marker-end="url(#best-arrow-head)"></line>
+              </svg>
+            </div>
+          </div>
+
+          <!-- File coordinates a..h -->
+          <div class="grid grid-cols-[12px_1fr] gap-1 mt-1" aria-hidden="true">
+            <div></div>
+            <div class="grid grid-cols-8 justify-items-center text-dark-on-surface-variant select-none">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">a</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">b</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">c</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">d</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">e</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">f</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">g</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">h</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tinted Glass Move-Feedback Pill -->
+      <div role="status" aria-live="polite" class="w-full min-h-[40px] px-4 py-2 rounded-full bg-primary-container/50 backdrop-blur-lg border border-glass-border/20 glass-pill-mint flex items-center justify-center gap-2">
+        <span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+        <span id="feedback-pill-text" data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">12. Nxd4 · Best move · 96% accuracy</span>
+      </div>
+
+      <!-- Pill Replay Toolbar: Prev, Play, primary Next, Lines, Overflow -->
+      <div class="flex items-center justify-between gap-1.5">
+        <button id="btn-prev" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-[44px] px-2.5 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center justify-center gap-1 transition-colors duration-state-change hover:bg-dark-surface-container-high/80">
+          <span class="material-symbols-outlined text-[17px]" aria-hidden="true">chevron_left</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Prev</span>
+        </button>
+
+        <button id="btn-play" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-[44px] px-2.5 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center justify-center gap-1 transition-colors duration-state-change hover:bg-dark-surface-container-high/80">
+          <span class="material-symbols-outlined text-[17px]" aria-hidden="true">play_arrow</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Play</span>
+        </button>
+
+        <button id="btn-next" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="min-h-[44px] px-3.5 rounded-full bg-primary text-on-primary font-label inline-flex items-center justify-center gap-1 shadow-lg transition-transform duration-state-change hover:brightness-105 active:scale-[0.98]">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-primary">Next</span>
+          <span class="material-symbols-outlined text-[17px]" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <button id="btn-lines" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-[44px] px-2.5 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center justify-center gap-1 transition-colors duration-state-change hover:bg-dark-surface-container-high/80">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">alt_route</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Lines</span>
+        </button>
+
+        <button id="btn-review-more" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="More review options" class="min-h-[44px] min-w-[44px] rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface inline-flex items-center justify-center transition-colors duration-state-change hover:bg-dark-surface-container-high/80">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">more_horiz</span>
+        </button>
+      </div>
+
+      <!-- Frosted Glass Moves Card -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface p-3.5 flex flex-col gap-2.5">
+        <header class="flex items-center justify-between gap-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Moves · Morphy vs Duke</h2>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-primary tabular-nums px-2.5 py-0.5 rounded-full bg-primary/15 border border-primary/25">1-0</span>
+        </header>
+
+        <!-- 2-Column Pill Move Rows -->
+        <div class="grid grid-cols-2 gap-1.5" id="moves-list">
+          <button type="button" data-feedback="10. Nxb5 · Best move · 98% accuracy" data-eval="60" class="move-pill h-9 px-3 rounded-full bg-dark-surface-container-low/70 border border-glass-border/10 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/70 transition-colors">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">10. Nxb5</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">98%</span>
+          </button>
+
+          <button type="button" data-feedback="10... cxb5 · Inaccuracy · 74% accuracy" data-eval="62" class="move-pill h-9 px-3 rounded-full bg-dark-surface-container-low/70 border border-glass-border/10 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/70 transition-colors">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">10... cxb5</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">74%</span>
+          </button>
+
+          <button type="button" data-feedback="11. Bxb5+ · Best move · 95% accuracy" data-eval="63" class="move-pill h-9 px-3 rounded-full bg-dark-surface-container-low/70 border border-glass-border/10 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/70 transition-colors">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">11. Bxb5+</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">95%</span>
+          </button>
+
+          <button type="button" data-feedback="11... Nbd7 · Inaccuracy · 61% accuracy" data-eval="64" class="move-pill h-9 px-3 rounded-full bg-dark-surface-container-low/70 border border-glass-border/10 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/70 transition-colors">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">11... Nbd7</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">61%</span>
+          </button>
+
+          <button type="button" data-feedback="12. Nxd4 · Best move · 96% accuracy" data-eval="64" class="move-pill h-9 px-3 rounded-full bg-primary/15 border border-primary/40 flex items-center justify-between gap-2 hover:bg-primary/20 transition-colors">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">12. Nxd4</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary tabular-nums">96%</span>
+          </button>
+
+          <button type="button" data-feedback="12... Qe6 · Blunder · 38% accuracy" data-eval="78" class="move-pill h-9 px-3 rounded-full bg-dark-surface-container-low/70 border border-glass-border/10 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/70 transition-colors">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-error shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">12... Qe6</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-error tabular-nums">38%</span>
+          </button>
+        </div>
+      </article>
+
+    </main>
+
+    <!-- Persistent Floating 5-Tab Bottom Glass Dock (Review Active) -->
+    <nav aria-label="Primary navigation" class="relative z-20 mt-1">
+      <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="w-full">
+        <div role="tablist" aria-label="Primary navigation" class="grid grid-cols-[1fr_1fr_1.2fr_1fr_1fr] items-center gap-1 p-1.5 rounded-xl bg-dark-surface-container/75 backdrop-blur-xl border border-glass-border/15 glass-surface">
+          <button role="tab" id="tab-review" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md bg-primary text-on-primary shadow-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">Review</span>
+          </button>
+          <button role="tab" id="tab-games" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Games</span>
+          </button>
+          <button role="tab" id="tab-new-game" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">New game</span>
+          </button>
+          <button role="tab" id="tab-learn" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Learn</span>
+          </button>
+          <button role="tab" id="tab-more" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      // Tactical position highlighting 12. Nxd4
+      var board = [
+        ['r', '', '', '', 'k', 'b', '', 'r'],
+        ['p', '', '', 'n', '', 'p', 'p', 'p'],
+        ['', '', '', 'q', '', '', '', ''],
+        ['', 'B', '', '', 'p', '', '', ''],
+        ['', '', '', 'N', 'P', '', '', ''],
+        ['', '', '', '', '', '', '', ''],
+        ['P', 'P', 'P', '', '', 'P', 'P', 'P'],
+        ['R', '', 'B', 'Q', 'K', '', '', 'R']
+      ];
+
+      function pieceSvg(code) {
+        if (!code) return '';
+        var isWhite = code === code.toUpperCase();
+        var fill = isWhite ? '#F3F8F5' : '#18241E';
+        var stroke = isWhite ? '#14261E' : '#8EB5A1';
+        var detail = isWhite ? '#14261E' : '#A9CBB9';
+        var type = code.toLowerCase();
+
+        var shapes = {
+          p: '<path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round"/>',
+          r: '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none"/></g>',
+          n: '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><circle cx="15" cy="15.5" r="1" fill="' + detail + '" stroke="none"/></g>',
+          b: '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.5"/><path d="M17.5 26h10M15 30h15M22.5 15.5v5M20 18h5" fill="none" stroke="' + detail + '"/></g>',
+          q: '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-13.5V25L7 14l2 12z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/></g>',
+          k: '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" fill="none"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/><path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0M11.5 37c5.5-3 15.5-3 21 0" fill="none" stroke="' + detail + '"/></g>'
+        };
+        return '<svg viewBox="0 0 45 45" class="chess-piece" aria-hidden="true">' + shapes[type] + '</svg>';
+      }
+
+      var grid = document.getElementById('review-board-grid');
+      for (var r = 0; r < 8; r++) {
+        for (var c = 0; c < 8; c++) {
+          var isLight = (r + c) % 2 === 0;
+          var sq = document.createElement('div');
+          var bgClass = isLight ? 'bg-board-light' : 'bg-board-dark';
+          var isDest = r === 4 && c === 3; // d4
+          sq.className = 'w-full h-full flex items-center justify-center relative ' + bgClass + (isDest ? ' ring-2 ring-inset ring-primary/80' : '');
+          sq.innerHTML = pieceSvg(board[r][c]);
+
+          // Destination-square accuracy badge on d4
+          if (isDest) {
+            var badge = document.createElement('span');
+            badge.className = 'absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-primary text-on-primary flex items-center justify-center shadow';
+            badge.innerHTML = '<span class="material-symbols-outlined text-[10px]" aria-hidden="true">star</span>';
+            sq.appendChild(badge);
+          }
+
+          grid.appendChild(sq);
+        }
+      }
+
+      // Interactive move pills
+      var pills = document.querySelectorAll('.move-pill');
+      var feedbackEl = document.getElementById('feedback-pill-text');
+      var evalFill = document.getElementById('eval-fill');
+
+      pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          pills.forEach(function (p) {
+            p.classList.remove('bg-primary/15', 'border-primary/40');
+            p.classList.add('bg-dark-surface-container-low/70', 'border-glass-border/10');
+          });
+          pill.classList.remove('bg-dark-surface-container-low/70', 'border-glass-border/10');
+          pill.classList.add('bg-primary/15', 'border-primary/40');
+          feedbackEl.textContent = pill.getAttribute('data-feedback');
+          evalFill.style.height = pill.getAttribute('data-eval') + '%';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
+
+<!-- Games — Local Library -->
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChessLens — Games</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#59D49D',
+        'on-primary': '#062115',
+        'primary-container': '#184735',
+        'on-primary-container': '#BEFFDB',
+        'secondary': '#A3D1B6',
+        'on-secondary': '#0A3825',
+        'secondary-container': '#244F3A',
+        'on-secondary-container': '#CCFCDF',
+        'aurora-emerald': '#123C2C',
+        'aurora-teal': '#0D2A25',
+        'board-light': '#B4C9BF',
+        'board-dark': '#2F5446',
+        'glass-border': '#A6F2CE',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'dark-background': '#07110D',
+        'dark-on-background': '#E6F4E9',
+        'dark-surface': '#07110D',
+        'dark-surface-container-lowest': '#050C09',
+        'dark-surface-container-low': '#0B1913',
+        'dark-surface-container': '#0E221A',
+        'dark-surface-container-high': '#142E24',
+        'dark-surface-container-highest': '#1C3B2F',
+        'dark-on-surface': '#E6F4E9',
+        'dark-on-surface-variant': '#9BB8A9',
+        'dark-outline': '#6D8A7B',
+        'dark-outline-variant': '#274035',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Space Grotesk"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-clock': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .glass-surface {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px rgba(2, 8, 6, 0.45);
+    }
+    .glass-pill-mint {
+      box-shadow: inset 0 1px 0 rgba(166, 242, 206, 0.16), 0 8px 24px rgba(2, 8, 6, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-surface font-body antialiased selection:bg-primary/30 selection:text-dark-on-surface">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-dark-background overflow-x-hidden flex flex-col justify-between px-gutter-lg pt-4 pb-6 gap-gutter-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Aurora light waves behind glass layers -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+      <div class="absolute -top-16 -right-12 w-72 h-72 rounded-full bg-aurora-emerald/75 blur-3xl"></div>
+      <div class="absolute top-1/3 -left-20 w-80 h-80 rounded-full bg-aurora-teal/80 blur-3xl"></div>
+      <div class="absolute bottom-20 right-0 w-64 h-64 rounded-full bg-aurora-emerald/55 blur-3xl"></div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="relative z-10 flex flex-col gap-gutter-md">
+
+      <!-- Top Bar: Brand + Games Title + Import Pill -->
+      <header class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-sm bg-primary/15 border border-glass-border/20 flex items-center justify-center text-primary">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current" aria-hidden="true">
+              <path d="M19 22H5v-2h14v2M17.16 8.26A8.96 8.96 0 0 0 12 4.5V3a1 1 0 0 0-2 0v1.18C7.17 4.74 5 7.21 5 10.2c0 1.48.54 2.84 1.44 3.88L8 12l1.5 1.5-2.12 2.12c.83.4 1.75.66 2.72.73V18h7.5v-1.25c1.13-.77 1.9-2.06 1.9-3.55 0-1.92-.92-3.68-2.34-4.94ZM11 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tracking-tight">ChessLens</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Games</h1>
+
+          <button id="btn-import" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="min-h-[44px] px-4 py-2 rounded-full bg-primary text-on-primary font-label inline-flex items-center justify-center gap-1.5 shadow-lg transition-transform duration-state-change hover:brightness-105 active:scale-[0.98]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-primary">Import</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Frosted 2-Segment Pill Tab Switcher -->
+      <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full">
+        <div role="tablist" aria-label="Game source" class="grid grid-cols-2 items-center gap-1 p-1 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface">
+          <button role="tab" id="source-tab-library" aria-selected="true" tabindex="0" class="min-h-[36px] px-4 py-1.5 rounded-full bg-primary text-on-primary font-label transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-primary">Library</span>
+          </button>
+          <button role="tab" id="source-tab-chesscom" aria-selected="false" tabindex="-1" class="min-h-[36px] px-4 py-1.5 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface font-label transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Chess.com</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact "Continue reviewing" Frosted Card -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full rounded-md bg-primary-container/45 backdrop-blur-xl border border-glass-border/20 glass-pill-mint px-3.5 py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0 flex flex-col gap-0.5">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary tracking-wider uppercase">Current review · Saved</span>
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Paul Morphy vs Duke</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">Move 12 · Analysed 100%</p>
+        </div>
+        <button id="btn-resume" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="min-h-[44px] px-4 py-2 rounded-full bg-primary text-on-primary font-label inline-flex items-center justify-center shrink-0 shadow-lg transition-transform duration-state-change hover:brightness-105 active:scale-[0.98]">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-primary">Resume</span>
+        </button>
+      </article>
+
+      <!-- Single-Row Toolbar: Pill Search Input + Frosted Filters Dropdown -->
+      <div class="grid grid-cols-[1fr_auto] items-center gap-2">
+        <label class="relative flex items-center min-w-0">
+          <span class="sr-only">Search games</span>
+          <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant absolute left-3.5 pointer-events-none" aria-hidden="true">search</span>
+          <input id="games-search" type="search" placeholder="Search games…" class="w-full min-h-[44px] pl-10 pr-3.5 py-2 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/40">
+        </label>
+
+        <div class="relative">
+          <button id="btn-filters" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" aria-haspopup="listbox" aria-expanded="false" class="min-h-[44px] px-3.5 py-2 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center gap-1 transition-colors duration-state-change hover:bg-dark-surface-container-high/80">
+            <span id="filter-label" data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Filters</span>
+            <span class="material-symbols-outlined text-[16px] text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+
+          <ul id="filter-menu" role="listbox" aria-label="Filter games" class="hidden absolute right-0 mt-2 w-40 p-1.5 rounded-md bg-dark-surface-container/95 backdrop-blur-xl border border-glass-border/15 glass-surface z-30 flex flex-col gap-1">
+            <li role="option" aria-selected="true">
+              <button type="button" data-filter="all" class="w-full text-left px-3 py-2 rounded-sm bg-primary/15 text-primary font-label text-label-md">All games</button>
+            </li>
+            <li role="option" aria-selected="false">
+              <button type="button" data-filter="analysed" class="w-full text-left px-3 py-2 rounded-sm text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-md">Analysed</button>
+            </li>
+            <li role="option" aria-selected="false">
+              <button type="button" data-filter="unanalysed" class="w-full text-left px-3 py-2 rounded-sm text-dark-on-surface hover:bg-dark-surface-container-high font-label text-label-md">Not analysed</button>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Compact 2-Line Frosted Game Rows -->
+      <section aria-label="Saved games list" id="games-list" class="flex flex-col gap-2">
+
+        <!-- Row 1 -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-status="analysed" class="game-row w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-3 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex flex-col gap-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Stockfish Lite · 1-0</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">Dec 6 · 5+0 · C44</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary bg-primary/15 px-2 py-0.5 rounded-full tabular-nums">Analysed · 91%</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="h-8 px-3 rounded-full bg-dark-surface-container-high/70 border border-glass-border/15 text-dark-on-surface font-label inline-flex items-center justify-center hover:bg-dark-surface-container-highest/80 transition-colors">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Review</span>
+            </button>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Game options for Stockfish Lite" class="h-8 w-8 rounded-full bg-dark-surface-container-high/50 border border-glass-border/10 text-dark-on-surface-variant inline-flex items-center justify-center hover:text-dark-on-surface transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Row 2 -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-status="partial" class="game-row w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-3 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex flex-col gap-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">M. Tal (Club) · 0-1</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">Dec 4 · 10+0 · B90</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary bg-secondary-container/60 px-2 py-0.5 rounded-full tabular-nums">Partial · 22/36</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="h-8 px-3 rounded-full bg-dark-surface-container-high/70 border border-glass-border/15 text-dark-on-surface font-label inline-flex items-center justify-center hover:bg-dark-surface-container-highest/80 transition-colors">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Review</span>
+            </button>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Game options for M. Tal" class="h-8 w-8 rounded-full bg-dark-surface-container-high/50 border border-glass-border/10 text-dark-on-surface-variant inline-flex items-center justify-center hover:text-dark-on-surface transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Row 3 -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-status="unanalysed" class="game-row w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-3 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex flex-col gap-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">A. Alekhine · ½-½</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">Dec 2 · 3+2 · D37</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant bg-dark-surface-container-high/80 px-2 py-0.5 rounded-full">Not analysed</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="h-8 px-3 rounded-full bg-dark-surface-container-high/70 border border-glass-border/15 text-dark-on-surface font-label inline-flex items-center justify-center hover:bg-dark-surface-container-highest/80 transition-colors">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Review</span>
+            </button>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Game options for A. Alekhine" class="h-8 w-8 rounded-full bg-dark-surface-container-high/50 border border-glass-border/10 text-dark-on-surface-variant inline-flex items-center justify-center hover:text-dark-on-surface transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Row 4 -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-status="analysed" class="game-row w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-3 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex flex-col gap-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Capablanca · 1-0</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">Nov 29 · 5+0 · C65</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary bg-primary/15 px-2 py-0.5 rounded-full tabular-nums">Analysed · 88%</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="h-8 px-3 rounded-full bg-dark-surface-container-high/70 border border-glass-border/15 text-dark-on-surface font-label inline-flex items-center justify-center hover:bg-dark-surface-container-highest/80 transition-colors">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Review</span>
+            </button>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Game options for Capablanca" class="h-8 w-8 rounded-full bg-dark-surface-container-high/50 border border-glass-border/10 text-dark-on-surface-variant inline-flex items-center justify-center hover:text-dark-on-surface transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+            </button>
+          </div>
+        </article>
+
+      </section>
+
+    </main>
+
+    <!-- Persistent Floating 5-Tab Bottom Glass Dock (Games Active) -->
+    <nav aria-label="Primary navigation" class="relative z-20 mt-1">
+      <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="w-full">
+        <div role="tablist" aria-label="Primary navigation" class="grid grid-cols-[1fr_1fr_1.2fr_1fr_1fr] items-center gap-1 p-1.5 rounded-xl bg-dark-surface-container/75 backdrop-blur-xl border border-glass-border/15 glass-surface">
+          <button role="tab" id="tab-review" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Review</span>
+          </button>
+          <button role="tab" id="tab-games" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md bg-primary text-on-primary shadow-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">Games</span>
+          </button>
+          <button role="tab" id="tab-new-game" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">New game</span>
+          </button>
+          <button role="tab" id="tab-learn" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Learn</span>
+          </button>
+          <button role="tab" id="tab-more" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      var tabLibrary = document.getElementById('source-tab-library');
+      var tabChesscom = document.getElementById('source-tab-chesscom');
+
+      function setSourceTab(activeTab, inactiveTab) {
+        activeTab.setAttribute('aria-selected', 'true');
+        activeTab.className = 'min-h-[36px] px-4 py-1.5 rounded-full bg-primary text-on-primary font-label transition-colors duration-state-change';
+        activeTab.querySelector('span').className = 'font-label text-label-md text-on-primary';
+
+        inactiveTab.setAttribute('aria-selected', 'false');
+        inactiveTab.className = 'min-h-[36px] px-4 py-1.5 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface font-label transition-colors duration-state-change';
+        inactiveTab.querySelector('span').className = 'font-label text-label-md text-dark-on-surface-variant';
+      }
+
+      tabLibrary.addEventListener('click', function () { setSourceTab(tabLibrary, tabChesscom); });
+      tabChesscom.addEventListener('click', function () { setSourceTab(tabChesscom, tabLibrary); });
+
+      // Search & Filter
+      var searchInput = document.getElementById('games-search');
+      var filterBtn = document.getElementById('btn-filters');
+      var filterMenu = document.getElementById('filter-menu');
+      var filterLabel = document.getElementById('filter-label');
+      var activeFilter = 'all';
+
+      function applyFilters() {
+        var q = searchInput.value.trim().toLowerCase();
+        document.querySelectorAll('.game-row').forEach(function (row) {
+          var matchesText = !q || row.textContent.toLowerCase().includes(q);
+          var matchesStatus = activeFilter === 'all' || row.getAttribute('data-status') === activeFilter;
+          row.classList.toggle('hidden', !(matchesText && matchesStatus));
+        });
+      }
+
+      searchInput.addEventListener('input', applyFilters);
+
+      filterBtn.addEventListener('click', function () {
+        var expanded = filterBtn.getAttribute('aria-expanded') === 'true';
+        filterBtn.setAttribute('aria-expanded', String(!expanded));
+        filterMenu.classList.toggle('hidden');
+      });
+
+      filterMenu.querySelectorAll('button[data-filter]').forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          activeFilter = opt.getAttribute('data-filter');
+          filterLabel.textContent = activeFilter === 'all' ? 'Filters' : opt.textContent;
+          filterBtn.setAttribute('aria-expanded', 'false');
+          filterMenu.classList.add('hidden');
+          applyFilters();
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
+
+<!-- Learn — Drills & Master Games -->
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChessLens — Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#59D49D',
+        'on-primary': '#062115',
+        'primary-container': '#184735',
+        'on-primary-container': '#BEFFDB',
+        'secondary': '#A3D1B6',
+        'on-secondary': '#0A3825',
+        'secondary-container': '#244F3A',
+        'on-secondary-container': '#CCFCDF',
+        'aurora-emerald': '#123C2C',
+        'aurora-teal': '#0D2A25',
+        'board-light': '#B4C9BF',
+        'board-dark': '#2F5446',
+        'glass-border': '#A6F2CE',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'dark-background': '#07110D',
+        'dark-on-background': '#E6F4E9',
+        'dark-surface': '#07110D',
+        'dark-surface-container-lowest': '#050C09',
+        'dark-surface-container-low': '#0B1913',
+        'dark-surface-container': '#0E221A',
+        'dark-surface-container-high': '#142E24',
+        'dark-surface-container-highest': '#1C3B2F',
+        'dark-on-surface': '#E6F4E9',
+        'dark-on-surface-variant': '#9BB8A9',
+        'dark-outline': '#6D8A7B',
+        'dark-outline-variant': '#274035',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Space Grotesk"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-clock': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .glass-surface {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px rgba(2, 8, 6, 0.45);
+    }
+    .glass-pill-mint {
+      box-shadow: inset 0 1px 0 rgba(166, 242, 206, 0.16), 0 8px 24px rgba(2, 8, 6, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-surface font-body antialiased selection:bg-primary/30 selection:text-dark-on-surface">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-dark-background overflow-x-hidden flex flex-col justify-between px-gutter-lg pt-4 pb-6 gap-gutter-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Aurora light waves behind glass layers -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+      <div class="absolute -top-16 -right-12 w-72 h-72 rounded-full bg-aurora-emerald/75 blur-3xl"></div>
+      <div class="absolute top-1/3 -left-20 w-80 h-80 rounded-full bg-aurora-teal/80 blur-3xl"></div>
+      <div class="absolute bottom-20 right-0 w-64 h-64 rounded-full bg-aurora-emerald/55 blur-3xl"></div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="relative z-10 flex flex-col gap-gutter-md">
+
+      <!-- Top Bar: Brand + Learn Title -->
+      <header class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-sm bg-primary/15 border border-glass-border/20 flex items-center justify-center text-primary">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current" aria-hidden="true">
+              <path d="M19 22H5v-2h14v2M17.16 8.26A8.96 8.96 0 0 0 12 4.5V3a1 1 0 0 0-2 0v1.18C7.17 4.74 5 7.21 5 10.2c0 1.48.54 2.84 1.44 3.88L8 12l1.5 1.5-2.12 2.12c.83.4 1.75.66 2.72.73V18h7.5v-1.25c1.13-.77 1.9-2.06 1.9-3.55 0-1.92-.92-3.68-2.34-4.94ZM11 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tracking-tight">ChessLens</span>
+        </div>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Learn</h1>
+      </header>
+
+      <!-- Frosted Segmented Pill Tabs: Mistake Drills / Master Games / Endgames -->
+      <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full">
+        <div role="tablist" aria-label="Training categories" class="grid grid-cols-[1.2fr_1.2fr_1fr] items-center gap-1 p-1 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface">
+          <button role="tab" id="learn-tab-drills" aria-selected="true" tabindex="0" class="learn-seg-tab min-h-[36px] px-2.5 py-1.5 rounded-full bg-primary text-on-primary font-label transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-primary">Mistake Drills</span>
+          </button>
+          <button role="tab" id="learn-tab-master" aria-selected="false" tabindex="-1" class="learn-seg-tab min-h-[36px] px-2.5 py-1.5 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface font-label transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Master Games</span>
+          </button>
+          <button role="tab" id="learn-tab-endgames" aria-selected="false" tabindex="-1" class="learn-seg-tab min-h-[36px] px-2.5 py-1.5 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface font-label transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Endgames</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hero Frosted Glass Card -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full rounded-md bg-primary-container/45 backdrop-blur-xl border border-glass-border/20 glass-pill-mint p-4 flex flex-col gap-3">
+        <header class="flex flex-col gap-1">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary tracking-wider uppercase tabular-nums">From your blunders · 5 due</span>
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">Fix 5 past mistakes</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant text-pretty">Auto-curated from your recent Sicilian &amp; Endgame losses</p>
+        </header>
+
+        <button id="btn-warmup" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full min-h-[44px] px-5 py-2.5 rounded-full bg-primary text-on-primary font-label inline-flex items-center justify-center gap-2 shadow-lg transition-transform duration-state-change hover:brightness-105 active:scale-[0.98]">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bolt</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-primary">Start 3-min warmup</span>
+        </button>
+      </article>
+
+      <!-- Second Frosted Card: FAMOUS GAMES · GUESS THE MOVE -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface p-3.5 flex flex-col gap-2.5">
+        <header class="flex items-center justify-between gap-2">
+          <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tracking-wider uppercase">Famous games · Guess the move</h2>
+        </header>
+
+        <div class="flex flex-col gap-2">
+          <!-- Sub-row 1 -->
+          <button data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" type="button" class="w-full text-left rounded-DEFAULT bg-dark-surface-container-low/75 border border-glass-border/10 px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/75 transition-colors duration-state-change">
+            <div class="min-w-0 flex flex-col gap-0.5">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Paul Morphy · Opera Game (1858)</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">6 turning points</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <!-- Sub-row 2 -->
+          <button data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" type="button" class="w-full text-left rounded-DEFAULT bg-dark-surface-container-low/75 border border-glass-border/10 px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/75 transition-colors duration-state-change">
+            <div class="min-w-0 flex flex-col gap-0.5">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Mikhail Tal · Riga Attack (1959)</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">8 turning points</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <!-- Sub-row 3 -->
+          <button data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" type="button" class="w-full text-left rounded-DEFAULT bg-dark-surface-container-low/75 border border-glass-border/10 px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/75 transition-colors duration-state-change">
+            <div class="min-w-0 flex flex-col gap-0.5">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">José Capablanca · Endgame Clinic</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">5 turning points</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Compact Bottom Glass Card: Weakness Trend -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-3.5 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-primary/15 border border-primary/25 flex items-center justify-center text-primary shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">trending_down</span>
+          </div>
+          <div class="min-w-0">
+            <p data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">Improving · 6.4% → 4.1% critical moves</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Last 10 analysed games</p>
+          </div>
+        </div>
+      </article>
+
+    </main>
+
+    <!-- Persistent Floating 5-Tab Bottom Glass Dock (Learn Active) -->
+    <nav aria-label="Primary navigation" class="relative z-20 mt-1">
+      <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="w-full">
+        <div role="tablist" aria-label="Primary navigation" class="grid grid-cols-[1fr_1fr_1.2fr_1fr_1fr] items-center gap-1 p-1.5 rounded-xl bg-dark-surface-container/75 backdrop-blur-xl border border-glass-border/15 glass-surface">
+          <button role="tab" id="tab-review" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Review</span>
+          </button>
+          <button role="tab" id="tab-games" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Games</span>
+          </button>
+          <button role="tab" id="tab-new-game" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">New game</span>
+          </button>
+          <button role="tab" id="tab-learn" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md bg-primary text-on-primary shadow-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">Learn</span>
+          </button>
+          <button role="tab" id="tab-more" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      var segTabs = document.querySelectorAll('.learn-seg-tab');
+      segTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          segTabs.forEach(function (t) {
+            t.setAttribute('aria-selected', 'false');
+            t.className = 'learn-seg-tab min-h-[36px] px-2.5 py-1.5 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface font-label transition-colors duration-state-change';
+            t.querySelector('span').className = 'font-label text-label-md text-dark-on-surface-variant';
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.className = 'learn-seg-tab min-h-[36px] px-2.5 py-1.5 rounded-full bg-primary text-on-primary font-label transition-colors duration-state-change';
+          tab.querySelector('span').className = 'font-label text-label-md text-on-primary';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
+
+<!-- Insights — Performance & Weakness -->
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChessLens — Insights</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#59D49D',
+        'on-primary': '#062115',
+        'primary-container': '#184735',
+        'on-primary-container': '#BEFFDB',
+        'secondary': '#A3D1B6',
+        'on-secondary': '#0A3825',
+        'secondary-container': '#244F3A',
+        'on-secondary-container': '#CCFCDF',
+        'aurora-emerald': '#123C2C',
+        'aurora-teal': '#0D2A25',
+        'board-light': '#B4C9BF',
+        'board-dark': '#2F5446',
+        'glass-border': '#A6F2CE',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'dark-background': '#07110D',
+        'dark-on-background': '#E6F4E9',
+        'dark-surface': '#07110D',
+        'dark-surface-container-lowest': '#050C09',
+        'dark-surface-container-low': '#0B1913',
+        'dark-surface-container': '#0E221A',
+        'dark-surface-container-high': '#142E24',
+        'dark-surface-container-highest': '#1C3B2F',
+        'dark-on-surface': '#E6F4E9',
+        'dark-on-surface-variant': '#9BB8A9',
+        'dark-outline': '#6D8A7B',
+        'dark-outline-variant': '#274035',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Space Grotesk"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-clock': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .glass-surface {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px rgba(2, 8, 6, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-surface font-body antialiased selection:bg-primary/30 selection:text-dark-on-surface">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-dark-background overflow-x-hidden flex flex-col justify-between px-gutter-lg pt-4 pb-6 gap-gutter-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Aurora light waves behind glass layers -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+      <div class="absolute -top-16 -right-12 w-72 h-72 rounded-full bg-aurora-emerald/75 blur-3xl"></div>
+      <div class="absolute top-1/3 -left-20 w-80 h-80 rounded-full bg-aurora-teal/80 blur-3xl"></div>
+      <div class="absolute bottom-20 right-0 w-64 h-64 rounded-full bg-aurora-emerald/55 blur-3xl"></div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="relative z-10 flex flex-col gap-gutter-md">
+
+      <!-- Top Bar: Brand + Insights Title + Back to review Pill -->
+      <header class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-sm bg-primary/15 border border-glass-border/20 flex items-center justify-center text-primary">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current" aria-hidden="true">
+              <path d="M19 22H5v-2h14v2M17.16 8.26A8.96 8.96 0 0 0 12 4.5V3a1 1 0 0 0-2 0v1.18C7.17 4.74 5 7.21 5 10.2c0 1.48.54 2.84 1.44 3.88L8 12l1.5 1.5-2.12 2.12c.83.4 1.75.66 2.72.73V18h7.5v-1.25c1.13-.77 1.9-2.06 1.9-3.55 0-1.92-.92-3.68-2.34-4.94ZM11 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tracking-tight">ChessLens</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Insights</h1>
+
+          <a href="../game-review/GameReview.html" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="min-h-8 px-3 py-1.5 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center gap-1 transition-colors duration-state-change hover:bg-dark-surface-container-high/80">
+            <span class="material-symbols-outlined text-[15px] text-dark-on-surface-variant" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Back to review</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Current Game Summary Glass Card -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface p-3.5 flex flex-col gap-3">
+        <header class="flex items-center justify-between gap-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Morphy vs Duke · 1-0</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Current game</span>
+        </header>
+
+        <!-- Two Side-by-Side Accuracy Pills -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="h-9 px-3 rounded-full bg-dark-surface-container-low/80 border border-glass-border/15 flex items-center justify-between gap-2">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">White</span>
+            </span>
+            <span data-design-text-token="mono-clock" class="font-mono text-mono-clock text-primary tabular-nums">96%</span>
+          </div>
+
+          <div class="h-9 px-3 rounded-full bg-dark-surface-container-low/80 border border-glass-border/15 flex items-center justify-between gap-2">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Black</span>
+            </span>
+            <span data-design-text-token="mono-clock" class="font-mono text-mono-clock text-dark-on-surface tabular-nums">74%</span>
+          </div>
+        </div>
+
+        <!-- Advantage Timeline Area Chart -->
+        <div class="rounded-DEFAULT bg-dark-surface-container-lowest/75 border border-glass-border/10 p-2.5 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Advantage timeline</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary tabular-nums">+1.4 avg</span>
+          </div>
+          <svg viewBox="0 0 320 84" class="w-full h-20 block" role="img" aria-label="Advantage timeline area chart showing White advantage">
+            <defs>
+              <linearGradient id="jade-area" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#59D49D" stop-opacity="0.45"></stop>
+                <stop offset="100%" stop-color="#59D49D" stop-opacity="0.02"></stop>
+              </linearGradient>
+              <linearGradient id="coral-area" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFB4AB" stop-opacity="0.05"></stop>
+                <stop offset="100%" stop-color="#FFB4AB" stop-opacity="0.38"></stop>
+              </linearGradient>
+            </defs>
+            <!-- Zero line -->
+            <line x1="0" y1="50" x2="320" y2="50" stroke="#A6F2CE" stroke-opacity="0.18" stroke-dasharray="3 3"></line>
+            <!-- Soft coral dip below zero (moves 4-6) -->
+            <path d="M 68 50 L 90 62 L 112 58 L 128 50 Z" fill="url(#coral-area)"></path>
+            <polyline points="68,50 90,62 112,58 128,50" fill="none" stroke="#FFB4AB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <!-- Mint-jade advantage above zero -->
+            <path d="M 0 50 L 24 44 L 48 42 L 68 50 L 128 50 L 154 38 L 182 32 L 210 26 L 240 20 L 272 14 L 300 10 L 320 8 L 320 50 Z" fill="url(#jade-area)"></path>
+            <polyline points="0,50 24,44 48,42 68,50" fill="none" stroke="#59D49D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <polyline points="128,50 154,38 182,32 210,26 240,20 272,14 300,10 320,8" fill="none" stroke="#59D49D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+          </svg>
+        </div>
+      </article>
+
+      <!-- Personal Weakness Dashboard Glass Card -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface p-3.5 flex flex-col gap-3">
+        <header class="flex items-center justify-between gap-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Personal weakness</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">24 games</span>
+        </header>
+
+        <!-- Compact Filter Pills -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="min-h-8 px-3 py-1.5 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center gap-1 transition-colors duration-state-change hover:bg-dark-surface-container-high/80">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Player</span>
+            <span class="material-symbols-outlined text-[14px] text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+
+          <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="min-h-8 px-3 py-1.5 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center gap-1 transition-colors duration-state-change hover:bg-dark-surface-container-high/80">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Blitz</span>
+            <span class="material-symbols-outlined text-[14px] text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+
+          <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="min-h-8 px-3 py-1.5 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center gap-1 transition-colors duration-state-change hover:bg-dark-surface-container-high/80">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">All phases</span>
+            <span class="material-symbols-outlined text-[14px] text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+
+        <!-- 3-Column Phase Breakdown Grid -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="rounded-DEFAULT bg-dark-surface-container-low/75 border border-glass-border/10 p-2.5 flex flex-col gap-1.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Opening</span>
+            <span data-design-text-token="mono-clock" class="font-mono text-mono-clock text-dark-on-surface tabular-nums">89%</span>
+            <div class="w-full h-1.5 rounded-full bg-dark-surface-container-highest overflow-hidden">
+              <div class="h-full w-[89%] rounded-full bg-primary"></div>
+            </div>
+          </div>
+
+          <div class="rounded-DEFAULT bg-dark-surface-container-low/75 border border-glass-border/10 p-2.5 flex flex-col gap-1.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Middlegame</span>
+            <span data-design-text-token="mono-clock" class="font-mono text-mono-clock text-dark-on-surface tabular-nums">76%</span>
+            <div class="w-full h-1.5 rounded-full bg-dark-surface-container-highest overflow-hidden">
+              <div class="h-full w-[76%] rounded-full bg-primary"></div>
+            </div>
+          </div>
+
+          <div class="rounded-DEFAULT bg-dark-surface-container-low/75 border border-glass-border/10 p-2.5 flex flex-col gap-1.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Endgame</span>
+            <span data-design-text-token="mono-clock" class="font-mono text-mono-clock text-dark-on-surface tabular-nums">68%</span>
+            <div class="w-full h-1.5 rounded-full bg-dark-surface-container-highest overflow-hidden">
+              <div class="h-full w-[68%] rounded-full bg-primary"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mistake Breakdown Compact Pill Counts -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <div class="h-8 px-3 rounded-full bg-error/15 border border-error/25 flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-error">Blunder</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-error tabular-nums">4</span>
+          </div>
+          <div class="h-8 px-3 rounded-full bg-secondary-container/60 border border-glass-border/15 flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary">Mistake</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-secondary tabular-nums">11</span>
+          </div>
+          <div class="h-8 px-3 rounded-full bg-dark-surface-container-high/75 border border-glass-border/10 flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Inaccuracy</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">19</span>
+          </div>
+          <div class="h-8 px-3 rounded-full bg-dark-surface-container-high/75 border border-glass-border/10 flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Miss</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface tabular-nums">3</span>
+          </div>
+        </div>
+
+        <!-- Secondary Export Report Pill Button -->
+        <button id="btn-export-report" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-dark-surface-container-high/75 border border-glass-border/15 text-dark-on-surface font-label inline-flex items-center justify-center gap-2 transition-colors duration-state-change hover:bg-dark-surface-container-highest/80">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+          <span id="export-label" data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Export report (.md)</span>
+        </button>
+      </article>
+
+    </main>
+
+    <!-- Persistent Floating 5-Tab Bottom Glass Dock (More Active) -->
+    <nav aria-label="Primary navigation" class="relative z-20 mt-1">
+      <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="w-full">
+        <div role="tablist" aria-label="Primary navigation" class="grid grid-cols-[1fr_1fr_1.2fr_1fr_1fr] items-center gap-1 p-1.5 rounded-xl bg-dark-surface-container/75 backdrop-blur-xl border border-glass-border/15 glass-surface">
+          <button role="tab" id="tab-review" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Review</span>
+          </button>
+          <button role="tab" id="tab-games" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Games</span>
+          </button>
+          <button role="tab" id="tab-new-game" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">New game</span>
+          </button>
+          <button role="tab" id="tab-learn" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Learn</span>
+          </button>
+          <button role="tab" id="tab-more" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md bg-primary text-on-primary shadow-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">More</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      var exportBtn = document.getElementById('btn-export-report');
+      var exportLabel = document.getElementById('export-label');
+      exportBtn.addEventListener('click', function () {
+        exportLabel.textContent = 'Markdown report ready';
+        setTimeout(function () {
+          exportLabel.textContent = 'Export report (.md)';
+        }, 2000);
+      });
+    })();
+  </script>
+
+
+</body></html>
+
+<!-- Settings — Appearance & Engine -->
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChessLens — Settings</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#59D49D',
+        'on-primary': '#062115',
+        'primary-container': '#184735',
+        'on-primary-container': '#BEFFDB',
+        'secondary': '#A3D1B6',
+        'on-secondary': '#0A3825',
+        'secondary-container': '#244F3A',
+        'on-secondary-container': '#CCFCDF',
+        'aurora-emerald': '#123C2C',
+        'aurora-teal': '#0D2A25',
+        'board-light': '#B4C9BF',
+        'board-dark': '#2F5446',
+        'glass-border': '#A6F2CE',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'dark-background': '#07110D',
+        'dark-on-background': '#E6F4E9',
+        'dark-surface': '#07110D',
+        'dark-surface-container-lowest': '#050C09',
+        'dark-surface-container-low': '#0B1913',
+        'dark-surface-container': '#0E221A',
+        'dark-surface-container-high': '#142E24',
+        'dark-surface-container-highest': '#1C3B2F',
+        'dark-on-surface': '#E6F4E9',
+        'dark-on-surface-variant': '#9BB8A9',
+        'dark-outline': '#6D8A7B',
+        'dark-outline-variant': '#274035',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Space Grotesk"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-clock': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .glass-surface {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px rgba(2, 8, 6, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-surface font-body antialiased selection:bg-primary/30 selection:text-dark-on-surface">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-dark-background overflow-x-hidden flex flex-col justify-between px-gutter-lg pt-4 pb-6 gap-gutter-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Aurora light waves behind glass layers -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+      <div class="absolute -top-16 -right-12 w-72 h-72 rounded-full bg-aurora-emerald/75 blur-3xl"></div>
+      <div class="absolute top-1/3 -left-20 w-80 h-80 rounded-full bg-aurora-teal/80 blur-3xl"></div>
+      <div class="absolute bottom-20 right-0 w-64 h-64 rounded-full bg-aurora-emerald/55 blur-3xl"></div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="relative z-10 flex flex-col gap-gutter-md">
+
+      <!-- Top Bar: Brand + Settings Title -->
+      <header class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-sm bg-primary/15 border border-glass-border/20 flex items-center justify-center text-primary">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current" aria-hidden="true">
+              <path d="M19 22H5v-2h14v2M17.16 8.26A8.96 8.96 0 0 0 12 4.5V3a1 1 0 0 0-2 0v1.18C7.17 4.74 5 7.21 5 10.2c0 1.48.54 2.84 1.44 3.88L8 12l1.5 1.5-2.12 2.12c.83.4 1.75.66 2.72.73V18h7.5v-1.25c1.13-.77 1.9-2.06 1.9-3.55 0-1.92-.92-3.68-2.34-4.94ZM11 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tracking-tight">ChessLens</span>
+        </div>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Settings</h1>
+      </header>
+
+      <!-- App Appearance Glass Card -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface p-3.5 flex flex-col gap-3">
+        <header class="flex items-center justify-between gap-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">App appearance</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Obsidian Jade</span>
+        </header>
+
+        <!-- 2x3 Visual Theme Swatch Pill Grid -->
+        <div class="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="App theme">
+          <button type="button" role="radio" aria-checked="true" class="theme-pill min-h-9 px-2 py-1.5 rounded-DEFAULT bg-primary/15 border border-primary/50 flex items-center gap-1.5 text-left">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-glass-border/30" style="background: linear-gradient(135deg, #07110D 50%, #59D49D 50%);" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface truncate">Obsidian Jade</span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="false" class="theme-pill min-h-9 px-2 py-1.5 rounded-DEFAULT bg-dark-surface-container-low/75 border border-glass-border/10 flex items-center gap-1.5 text-left hover:bg-dark-surface-container-high/75 transition-colors">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-glass-border/20" style="background: linear-gradient(135deg, #17100B 50%, #D9A773 50%);" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface truncate">Smoked Espresso</span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="false" class="theme-pill min-h-9 px-2 py-1.5 rounded-DEFAULT bg-dark-surface-container-low/75 border border-glass-border/10 flex items-center gap-1.5 text-left hover:bg-dark-surface-container-high/75 transition-colors">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-glass-border/20" style="background: linear-gradient(135deg, #08121E 50%, #73B2F2 50%);" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface truncate">Abyssal Sapphire</span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="false" class="theme-pill min-h-9 px-2 py-1.5 rounded-DEFAULT bg-dark-surface-container-low/75 border border-glass-border/10 flex items-center gap-1.5 text-left hover:bg-dark-surface-container-high/75 transition-colors">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-glass-border/20" style="background: linear-gradient(135deg, #E7F2EC 50%, #2E6B52 50%);" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface truncate">Jade Glass</span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="false" class="theme-pill min-h-9 px-2 py-1.5 rounded-DEFAULT bg-dark-surface-container-low/75 border border-glass-border/10 flex items-center gap-1.5 text-left hover:bg-dark-surface-container-high/75 transition-colors">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-glass-border/20" style="background: linear-gradient(135deg, #F4ECE1 50%, #785537 50%);" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface truncate">Frosted Ivory</span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="false" class="theme-pill min-h-9 px-2 py-1.5 rounded-DEFAULT bg-dark-surface-container-low/75 border border-glass-border/10 flex items-center gap-1.5 text-left hover:bg-dark-surface-container-high/75 transition-colors">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-glass-border/20" style="background: linear-gradient(135deg, #E8F0F8 50%, #2C679D 50%);" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface truncate">Sky Glass</span>
+          </button>
+        </div>
+
+        <!-- Toggle Switch Row -->
+        <div class="flex items-center justify-between gap-3 pt-1 border-t border-glass-border/10">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Solid surfaces (disable blur)</span>
+          <button id="toggle-solid-surfaces" type="button" role="switch" aria-checked="false" aria-label="Solid surfaces (disable blur)" class="relative w-11 h-6 rounded-full bg-dark-surface-container-highest border border-glass-border/20 transition-colors duration-state-change shrink-0">
+            <span id="toggle-knob" class="block w-4 h-4 rounded-full bg-dark-on-surface-variant translate-x-1 transition-transform duration-state-change"></span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Board & Pieces Glass Card -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface p-3.5 flex flex-col gap-2.5">
+        <header class="flex items-center justify-between gap-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Board &amp; pieces</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Independent</span>
+        </header>
+
+        <!-- Horizontal Board Palette Swatch Chips -->
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" class="h-9 px-2 rounded-full bg-primary/15 border border-primary/50 flex items-center justify-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-sm overflow-hidden grid grid-cols-2 shrink-0" aria-hidden="true">
+              <span style="background:#B4C9BF"></span>
+              <span style="background:#2F5446"></span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Sage</span>
+          </button>
+
+          <button type="button" class="h-9 px-2 rounded-full bg-dark-surface-container-low/75 border border-glass-border/10 flex items-center justify-center gap-1.5 hover:bg-dark-surface-container-high/75 transition-colors">
+            <span class="w-3.5 h-3.5 rounded-sm overflow-hidden grid grid-cols-2 shrink-0" aria-hidden="true">
+              <span style="background:#D9C6AF"></span>
+              <span style="background:#7A5A3E"></span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Walnut</span>
+          </button>
+
+          <button type="button" class="h-9 px-2 rounded-full bg-dark-surface-container-low/75 border border-glass-border/10 flex items-center justify-center gap-1.5 hover:bg-dark-surface-container-high/75 transition-colors">
+            <span class="w-3.5 h-3.5 rounded-sm overflow-hidden grid grid-cols-2 shrink-0" aria-hidden="true">
+              <span style="background:#C2D0DE"></span>
+              <span style="background:#466380"></span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Slate</span>
+          </button>
+
+          <button type="button" class="h-9 px-2 rounded-full bg-dark-surface-container-low/75 border border-glass-border/10 flex items-center justify-center gap-1.5 hover:bg-dark-surface-container-high/75 transition-colors">
+            <span class="w-3.5 h-3.5 rounded-sm overflow-hidden grid grid-cols-2 shrink-0" aria-hidden="true">
+              <span style="background:#E6EFEA"></span>
+              <span style="background:#567D6B"></span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Mint</span>
+          </button>
+        </div>
+
+        <!-- Piece Finish Segmented Pill -->
+        <div class="grid grid-cols-2 items-center gap-1 p-1 rounded-full bg-dark-surface-container-low/80 border border-glass-border/10">
+          <button type="button" class="piece-finish-btn min-h-8 px-3 rounded-full bg-primary text-on-primary font-label text-label-md">Sculpted</button>
+          <button type="button" class="piece-finish-btn min-h-8 px-3 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md">Flat</button>
+        </div>
+      </article>
+
+      <!-- Local Engine Glass Card -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface p-3.5 flex flex-col gap-2.5">
+        <header class="flex items-center justify-between gap-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Local engine</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Stockfish 19 · Lite</span>
+        </header>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="min-h-9 px-3 py-1.5 rounded-full bg-dark-surface-container-low/80 border border-glass-border/15 text-dark-on-surface font-label inline-flex items-center justify-between gap-1 hover:bg-dark-surface-container-high/80 transition-colors">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface tabular-nums">Balanced · Depth 12</span>
+            <span class="material-symbols-outlined text-[15px] text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+
+          <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="min-h-9 px-3 py-1.5 rounded-full bg-dark-surface-container-low/80 border border-glass-border/15 text-dark-on-surface font-label inline-flex items-center justify-between gap-1 hover:bg-dark-surface-container-high/80 transition-colors">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">CPU: Single worker</span>
+            <span class="material-symbols-outlined text-[15px] text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Storage & Backup Glass Card -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface p-3.5 flex flex-col gap-2.5">
+        <header class="flex items-center justify-between gap-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Storage &amp; backup</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">5.4 MB used</span>
+        </header>
+
+        <div class="w-full h-1.5 rounded-full bg-dark-surface-container-highest overflow-hidden">
+          <div class="h-full w-[22%] rounded-full bg-primary"></div>
+        </div>
+
+        <footer class="grid grid-cols-2 gap-2">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-[44px] px-3 py-2 rounded-full bg-dark-surface-container-high/75 border border-glass-border/15 text-dark-on-surface font-label inline-flex items-center justify-center gap-1.5 hover:bg-dark-surface-container-highest/80 transition-colors">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Download backup</span>
+          </button>
+
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-[44px] px-3 py-2 rounded-full bg-dark-surface-container-high/75 border border-glass-border/15 text-dark-on-surface font-label inline-flex items-center justify-center gap-1.5 hover:bg-dark-surface-container-highest/80 transition-colors">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Restore JSON</span>
+          </button>
+        </footer>
+      </article>
+
+    </main>
+
+    <!-- Persistent Floating 5-Tab Bottom Glass Dock (More Active) -->
+    <nav aria-label="Primary navigation" class="relative z-20 mt-1">
+      <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="w-full">
+        <div role="tablist" aria-label="Primary navigation" class="grid grid-cols-[1fr_1fr_1.2fr_1fr_1fr] items-center gap-1 p-1.5 rounded-xl bg-dark-surface-container/75 backdrop-blur-xl border border-glass-border/15 glass-surface">
+          <button role="tab" id="tab-review" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Review</span>
+          </button>
+          <button role="tab" id="tab-games" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Games</span>
+          </button>
+          <button role="tab" id="tab-new-game" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">New game</span>
+          </button>
+          <button role="tab" id="tab-learn" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Learn</span>
+          </button>
+          <button role="tab" id="tab-more" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md bg-primary text-on-primary shadow-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">More</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('toggle-solid-surfaces');
+      var knob = document.getElementById('toggle-knob');
+      toggle.addEventListener('click', function () {
+        var on = toggle.getAttribute('aria-checked') === 'true';
+        toggle.setAttribute('aria-checked', String(!on));
+        toggle.classList.toggle('bg-primary', !on);
+        toggle.classList.toggle('bg-dark-surface-container-highest', on);
+        knob.classList.toggle('translate-x-5', !on);
+        knob.classList.toggle('translate-x-1', on);
+        knob.classList.toggle('bg-on-primary', !on);
+        knob.classList.toggle('bg-dark-on-surface-variant', on);
+      });
+
+      var pieceBtns = document.querySelectorAll('.piece-finish-btn');
+      pieceBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          pieceBtns.forEach(function (b) {
+            b.className = 'piece-finish-btn min-h-8 px-3 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md';
+          });
+          btn.className = 'piece-finish-btn min-h-8 px-3 rounded-full bg-primary text-on-primary font-label text-label-md';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

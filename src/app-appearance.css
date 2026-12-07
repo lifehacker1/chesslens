@@ -168,11 +168,11 @@
 .theme-preset-chip {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-height: var(--ui-control-height);
-  padding: 8px 11px;
+  padding: 8px 9px;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   text-align: left;
   min-width: 0;
@@ -195,8 +195,8 @@
 }
 
 .theme-preset-orb {
-  width: 15px;
-  height: 15px;
+  width: 13px;
+  height: 13px;
   border-radius: 999px;
   flex-shrink: 0;
   background: linear-gradient(
@@ -706,6 +706,9 @@
 /* Keep theme preset chips rounded-12px cards so 2/3-col grid aligns cleanly */
 .app[data-app-theme]:not([data-app-theme="current"]) main .theme-preset-chip {
   border-radius: 12px;
+  padding: 8px 9px;
+  gap: 6px;
+  font-size: 12px;
   border-color: var(--ui-border-subtle);
   background: var(--ui-glass-well);
 }
@@ -758,7 +761,11 @@
 
 /* Stitch Pill Toggle Switches for Settings & Appearance checkboxes */
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is(.preference-row, .appearance-solid)
+  :is(
+    .preference-row,
+    .appearance-solid,
+    [aria-label="Latest game sync settings"] label
+  )
   input[type="checkbox"] {
   -webkit-appearance: none;
   appearance: none;
@@ -777,7 +784,11 @@
 }
 
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is(.preference-row, .appearance-solid)
+  :is(
+    .preference-row,
+    .appearance-solid,
+    [aria-label="Latest game sync settings"] label
+  )
   input[type="checkbox"]::after {
   content: "";
   position: absolute;
@@ -793,14 +804,22 @@
 }
 
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is(.preference-row, .appearance-solid)
+  :is(
+    .preference-row,
+    .appearance-solid,
+    [aria-label="Latest game sync settings"] label
+  )
   input[type="checkbox"]:checked {
   background: var(--ui-accent);
   border-color: var(--ui-accent);
 }
 
 .app[data-app-theme]:not([data-app-theme="current"])
-  :is(.preference-row, .appearance-solid)
+  :is(
+    .preference-row,
+    .appearance-solid,
+    [aria-label="Latest game sync settings"] label
+  )
   input[type="checkbox"]:checked::after {
   transform: translateX(20px);
   background: var(--ui-accent-text);
@@ -1179,6 +1198,30 @@
 /* ==========================================================================
    INSIGHTS & WEAKNESS DASHBOARD (STITCH 05)
    ========================================================================== */
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="insights"]
+  .insights-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  max-width: 1100px;
+  margin: 0 auto 16px;
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="insights"]
+  .insights-heading
+  .eyebrow {
+  display: none;
+}
+
+.app.review-layout[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="insights"]
+  .insights-heading
+  .muted {
+  margin: 0;
+  flex: 1 1 220px;
+}
+
 .app[data-app-theme]:not([data-app-theme="current"]) .accuracy-cards > div {
   border-radius: 16px;
   background: var(--ui-glass-well);

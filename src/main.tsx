@@ -1421,14 +1421,6 @@ function App({
         {mobileView === "more" && (
           <MoreNavigation onSelect={selectMobileView} />
         )}
-        <LatestGameSync
-          showControls={mobileView === "settings"}
-          showBanner={mobileView === "games"}
-          options={analysisOptions}
-          blocked={!!playRequest || running || gamesBusy || backupBusy}
-          onBusy={setLatestBusy}
-          onOpen={openSavedReview}
-        />
         {notice && (
           <div className="mobile-toast" role="status">
             {notice}
@@ -1991,6 +1983,14 @@ function App({
             />
           </>
         )}
+        <LatestGameSync
+          showControls={mobileView === "settings"}
+          showBanner={mobileView === "games"}
+          options={analysisOptions}
+          blocked={!!playRequest || running || gamesBusy || backupBusy}
+          onBusy={setLatestBusy}
+          onOpen={openSavedReview}
+        />
         {mobileView === "games" && (
           <GamesWorkspace
             current={session}
