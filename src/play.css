@@ -49,6 +49,22 @@
   padding: 8px;
   color: var(--ui-muted, #bbcec3);
 }
+.play-move-pair {
+  display: inline-block;
+  margin: 2px 5px 2px 0;
+  padding: 3px 8px;
+  border: 1px solid var(--ui-border-subtle, #355348);
+  border-radius: 999px;
+  background: var(--ui-surface-raised, #203b2c);
+  color: var(--ui-text, #e5f4eb);
+  white-space: nowrap;
+}
+.play-move-number::before {
+  content: attr(data-number);
+  margin-inline-end: 4px;
+  color: var(--ui-muted, #bbcec3);
+  font-variant-numeric: tabular-nums;
+}
 .app[data-mobile-view="play"] .intro,
 .app[data-mobile-view="more"] .intro {
   display: none;
@@ -203,6 +219,8 @@
   margin-block: 8px;
 }
 .play-workspace .play-clock {
+  min-inline-size: 4.25em;
+  text-align: center;
   margin-inline-start: auto;
   padding: 4px 9px;
   border: 1px solid var(--ui-border-subtle, #496957);
@@ -267,6 +285,12 @@
   position: relative;
   min-width: 0;
 }
+.play-workspace .play-icon-action {
+  min-width: var(--ui-control-size);
+  padding-inline: 0;
+  display: grid;
+  place-items: center;
+}
 .play-menu[open] {
   padding: 8px;
   border: 1px solid var(--ui-border-subtle, #446453);
@@ -329,6 +353,27 @@
   color: var(--ui-muted, #9fbdac);
   font-size: 12px;
 }
+.play-workspace .play-player[data-turn] {
+  border-color: color-mix(
+    in srgb,
+    var(--ui-accent, #a8eed0) 44%,
+    var(--ui-border-subtle, #355348)
+  );
+  box-shadow: inset 3px 0 var(--ui-accent, #a8eed0);
+}
+.play-player[data-turn] strong::after {
+  content: "";
+  display: inline-block;
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-start: 7px;
+  vertical-align: 0.16em;
+  border-radius: 50%;
+  background: var(--ui-accent, #a8eed0);
+}
+.play-workspace .study-position {
+  box-shadow: var(--ui-surface-rim);
+}
 .more-destinations {
   display: grid;
   gap: 12px;
@@ -389,6 +434,30 @@
   outline: 3px solid var(--ui-focus, #103f27);
   outline-offset: -4px;
   z-index: 1;
+}
+.play-workspace .study-board button[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 3px #082238,
+    inset 0 0 0 6px #8edbff;
+}
+.play-workspace .study-board button.study-legal-target::after {
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 85%);
+  background: #183f2e;
+}
+.play-workspace
+  .study-board
+  button.study-legal-target:has(.play-piece-motion)::after {
+  inset: 3px;
+  width: auto;
+  height: auto;
+  background: transparent;
+  border: 3px solid rgb(255 255 255 / 85%);
+  box-shadow: none;
+}
+.play-workspace
+  .study-board
+  button[data-play-last="source"]:not([aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 2px var(--board-last-light, #efbf4f);
 }
 .play-workspace .play-piece-motion {
   position: absolute;

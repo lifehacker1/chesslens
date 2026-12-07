@@ -118,6 +118,10 @@ html:has(.review-layout[data-mobile-view="review"]) {
 .app.review-layout .replay-menu-content {
   z-index: 80;
 }
+.app.review-layout .unified-review:has(.replay-menu[open]) {
+  position: relative;
+  z-index: 61;
+}
 .return-game {
   font-size: 11px;
   padding: 5px 10px;

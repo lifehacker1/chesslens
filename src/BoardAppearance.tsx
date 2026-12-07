@@ -6,7 +6,8 @@ import {
   type PieceFinish,
 } from "./pieces";
 import type { Color, PieceSymbol } from "chess.js";
-import { gradeIcons, type Grade } from "./game";
+import type { Grade } from "./game";
+import { MoveGradeIcon } from "./MoveGradeIcon";
 export const boardThemes = {
   classic: { name: "Classic Green", light: "#eeeed2", dark: "#769656" },
   jade: { name: "ChessLens Jade", light: "#c9ddd3", dark: "#4d8271" },
@@ -186,7 +187,9 @@ export function BoardMoveBadge({
       aria-label={`${grade}${accuracy !== null ? `, ${accuracy}% accuracy` : ""}`}
       title={`${grade}${accuracy !== null ? ` · ${accuracy}% accuracy` : ""}`}
     >
-      <b>{gradeIcons[grade]}</b>
+      <b>
+        <MoveGradeIcon grade={grade} />
+      </b>
       {accuracy !== null && <em>{accuracy}%</em>}
     </span>
   );

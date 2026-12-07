@@ -93,7 +93,6 @@ const { chromium } = require("playwright");
     });
     release();
     await p.getByRole("status").filter({ hasText: "Your turn" }).waitFor();
-    await p.getByText("Game actions", { exact: true }).click();
     await p.getByRole("button", { name: "End game", exact: true }).click();
     await p
       .getByRole("button", { name: "Confirm end game", exact: true })

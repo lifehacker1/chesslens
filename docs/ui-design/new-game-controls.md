@@ -1,6 +1,6 @@
 # New Game controls and clock
 
-Untimed is the default. The timed preset is five minutes per side with no increment. White's clock starts when Start game is pressed, including when the engine plays White. From a custom position, the side to move starts. A legal move switches the clock when submitted, including after a promotion choice. Engine search uses its existing budget and consumes engine clock time.
+Untimed is the default. Timed presets are 1+0, 3+0, 3+2, 5+0, 10+0, 15+10, and 30+0. White's clock starts when Start game is pressed, including when the engine plays White. From a custom position, the side to move starts. A submitted legal move adds any preset increment and switches the clock, including after a promotion choice. Engine search uses its existing budget and consumes engine clock time.
 
 The saved clock uses the turn start timestamp and remaining time for both sides. Time continues during reload, tab switches and when the app is closed. An expired game is settled when the workspace next opens. In this local practice preset, running out of time loses the game. Undo is available in untimed play. Restart resets both clocks. Ending or completing the game freezes them.
 

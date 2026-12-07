@@ -22,17 +22,6 @@ export const labels = [
   "Blunder",
   "Miss",
 ] as const;
-export const gradeIcons: Record<Grade, string> = {
-  Brilliant: "!!",
-  Great: "!",
-  Best: "★",
-  Excellent: "✓",
-  Good: "●",
-  Inaccuracy: "?!",
-  Mistake: "?",
-  Blunder: "??",
-  Miss: "×",
-};
 export function isCriticalGrade(grade: Grade | null) {
   return (
     grade === "Inaccuracy" ||

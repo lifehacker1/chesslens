@@ -11,6 +11,13 @@ import {
   validatePlay,
 } from "./playStorage";
 describe("played games", () => {
+  it("adds the preset increment to the mover and preserves it through a saved game", () => {
+    const start = newPlaySession(undefined, "w", undefined, 180_000, 2_000);
+    const after = advancePlay(start, "e2e4", start.clock!.startedAt! + 1000);
+    expect(after.clock?.remaining).toEqual({ w: 181_000, b: 180_000 });
+    expect(validatePlay(JSON.parse(JSON.stringify(after)))).toEqual(after);
+    expect(playPgn(after)).toContain('[TimeControl "180+2"]');
+  });
   it("charges the mover's clock, expires before accepting a late reply and validates the saved result", () => {
     const start = newPlaySession(undefined, "b", undefined, fiveMinutes);
     const since = start.clock!.startedAt!;

@@ -83,8 +83,19 @@ test("plays a new game, resumes after reload, exports and ends in the library", 
     .click();
   const dialog = page.getByRole("region", { name: "Play chess" });
   await dialog.getByRole("button", { name: "Start game", exact: true }).click();
-  await dialog.getByRole("button", { name: "e2 White p", exact: true }).click();
-  await dialog.getByRole("button", { name: "e4 empty", exact: true }).click();
+  const pawn = dialog.getByRole("button", { name: "e2 White p", exact: true });
+  const destination = dialog.getByRole("button", {
+    name: "e4 empty",
+    exact: true,
+  });
+  const before = await destination.boundingBox();
+  if (test.info().project.use.hasTouch) await pawn.tap();
+  else await pawn.click();
+  await expect(pawn).toHaveAttribute("aria-pressed", "true");
+  expect(await destination.boundingBox()).toEqual(before);
+  if (test.info().project.use.hasTouch)
+    await destination.tap({ position: { x: 5, y: 5 } });
+  else await destination.click({ position: { x: 5, y: 5 } });
   await expect(dialog.getByRole("status")).toContainText("Your turn", {
     timeout: 30000,
   });
@@ -104,7 +115,6 @@ test("plays a new game, resumes after reload, exports and ends in the library", 
   await expect(dialog.getByRole("status")).toContainText("Your turn", {
     timeout: 30000,
   });
-  await dialog.getByText("Game actions", { exact: true }).click();
   await dialog.getByRole("button", { name: "End game", exact: true }).click();
   await dialog
     .getByRole("button", { name: "Confirm end game", exact: true })
@@ -248,7 +258,6 @@ test("resumes an interrupted engine turn and cancels it when restarting", async 
   expect(
     (await dialog.getByLabel("Played moves").innerText()).split(" "),
   ).toHaveLength(1);
-  await dialog.getByText("Game actions", { exact: true }).click();
   await dialog
     .getByRole("button", {
       name: "Restart from starting position",
@@ -381,7 +390,6 @@ test("leaving an engine turn cancels it and returning resumes only one reply", a
   expect(
     (await play.getByLabel("Played moves").innerText()).split(" "),
   ).toHaveLength(1);
-  await play.getByText("Game actions", { exact: true }).click();
   const endGame = play.getByRole("button", { name: "End game", exact: true });
   const keepPlaying = play.getByRole("button", {
     name: "Keep playing",

@@ -8,6 +8,7 @@ import {
 } from "./AppAppearance";
 import { PlayGame, PlayLibrary, type PlayRequest } from "./PlayGame";
 import { GameReviewProfile } from "./GameReviewProfile";
+import { MoveGradeIcon } from "./MoveGradeIcon";
 import { rememberedUsername } from "./latestGame";
 import { JobManager } from "./JobManager";
 import { StorageSettings } from "./StorageSettings";
@@ -41,7 +42,6 @@ import { Chess, type Square } from "chess.js";
 import {
   accuracy,
   expectedPointLoss,
-  gradeIcons,
   isCriticalGrade,
   moveAccuracy,
   reviewLoss,
@@ -132,6 +132,11 @@ function App({
   const [touchPreferences, setTouchPreferences] =
     useState<TouchPreferences>(readPreferences);
   const [notice, setNotice] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<{
+    pgn: string;
+    grade: Grade;
+    color: "w" | "b";
+  } | null>(null);
   const selectMobileView = (view: MobileView) => {
     if (playLocked && view !== "play") {
       setNotice(
@@ -145,7 +150,10 @@ function App({
       resumePending.current = false;
       setRunning(false);
     }
-    if (view !== "review") setBoardFocused(false);
+    if (view !== "review") {
+      setBoardFocused(false);
+      setCategoryFilter(null);
+    }
     setMobileView(view);
     setIsPlaying(false);
     setError("");
@@ -1116,6 +1124,7 @@ function App({
     ply,
     betterMovesOpen,
     criticalOnly,
+    categoryFilter,
     mobileView,
     touchPreferences.reducedMotion,
   ]);
@@ -1267,6 +1276,14 @@ function App({
   }, [evaluations, game]);
 
   const currentGrade = ply > 0 ? grade(ply - 1) : null;
+  const activeCategory =
+    categoryFilter?.pgn === activePgn ? categoryFilter : null;
+  const matchesCategory = (index: number) =>
+    !activeCategory ||
+    (game.moves[index]?.color === activeCategory.color &&
+      allGrades[index] === activeCategory.grade);
+  const categoryName = (color: "w" | "b", label: Grade) =>
+    `${color === "w" ? "White" : "Black"} · ${label}`;
   const tacticalDesc = describeEvaluation(
     previous,
     current,
@@ -1749,17 +1766,49 @@ function App({
                         <h2>Moves</h2>
                         <button
                           type="button"
-                          className={`filter-critical-toggle ${criticalOnly ? "active" : ""}`}
-                          onClick={() => setCriticalOnly(!criticalOnly)}
-                          aria-pressed={criticalOnly}
+                          className={`filter-critical-toggle ${criticalOnly && !activeCategory ? "active" : ""}`}
+                          onClick={() => {
+                            setCriticalOnly(
+                              activeCategory ? true : !criticalOnly,
+                            );
+                            setCategoryFilter(null);
+                          }}
+                          aria-pressed={criticalOnly && !activeCategory}
                         >
                           Critical only
                         </button>
                         <span>{game.headers.Result || "*"}</span>
                       </div>
+                      {activeCategory && (
+                        <div className="review-category-filter">
+                          <span>
+                            Showing{" "}
+                            {categoryName(
+                              activeCategory.color,
+                              activeCategory.grade,
+                            )}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCategoryFilter(null);
+                              setCriticalOnly(false);
+                            }}
+                          >
+                            Show all moves
+                          </button>
+                        </div>
+                      )}
 
                       <>
-                        {criticalOnly &&
+                        {activeCategory &&
+                          !game.moves.some((_, i) => matchesCategory(i)) && (
+                            <p className="review-empty">
+                              No matching moves in the current analysis.
+                            </p>
+                          )}
+                        {!activeCategory &&
+                          criticalOnly &&
                           !game.moves.some((_, i) =>
                             isCriticalGrade(grade(i)),
                           ) && (
@@ -1779,14 +1828,13 @@ function App({
                             (_, row) => {
                               const wIdx = row * 2 - initialBlack;
                               const bIdx = row * 2 + 1 - initialBlack;
-                              const g0 = wIdx >= 0 ? grade(wIdx) : null;
-                              const g1 = bIdx >= 0 ? grade(bIdx) : null;
-                              const isCritical = (g: Grade | null) =>
-                                isCriticalGrade(g);
                               if (
-                                criticalOnly &&
-                                !isCritical(g0) &&
-                                !isCritical(g1)
+                                activeCategory
+                                  ? !matchesCategory(wIdx) &&
+                                    !matchesCategory(bIdx)
+                                  : criticalOnly &&
+                                    !isCriticalGrade(allGrades[wIdx] ?? null) &&
+                                    !isCriticalGrade(allGrades[bIdx] ?? null)
                               ) {
                                 return null;
                               }
@@ -1799,9 +1847,9 @@ function App({
                                     const index =
                                       row * 2 + offset - initialBlack;
                                     const m = game.moves[index];
-                                    if (!m)
+                                    if (!m || !matchesCategory(index))
                                       return <span key={`empty-${offset}`} />;
-                                    const g = grade(index);
+                                    const g = allGrades[index];
                                     const pct = moveAccuracy(
                                       evaluations[index],
                                       evaluations[index + 1],
@@ -1832,8 +1880,9 @@ function App({
                                           <span
                                             className={`move-dot ${g.toLowerCase()}`}
                                             title={g}
+                                            aria-hidden="true"
                                           >
-                                            {gradeIcons[g]}
+                                            <MoveGradeIcon grade={g} />
                                           </span>
                                         )}
                                       </button>
@@ -1932,18 +1981,47 @@ function App({
                 );
               })}
             </div>
+            <div
+              className="summary-row summary-column-labels"
+              aria-hidden="true"
+            >
+              <span>Move category</span>
+              <span>White</span>
+              <span>Black</span>
+            </div>
             {labels.map((label) => (
               <div className="summary-row" key={label}>
-                <span className={`badge ${label.toLowerCase()}`}>{label}</span>
-                {["w", "b"].map((color) => (
-                  <strong key={color}>
-                    {
-                      game.moves.filter(
-                        (m, i) => m.color === color && grade(i) === label,
-                      ).length
-                    }
-                  </strong>
-                ))}
+                <span className={`badge ${label.toLowerCase()}`}>
+                  <MoveGradeIcon grade={label} />
+                  {label}
+                </span>
+                {(["w", "b"] as const).map((color) => {
+                  const matches = game.moves.flatMap((m, i) =>
+                    m.color === color && allGrades[i] === label ? [i + 1] : [],
+                  );
+                  return matches.length ? (
+                    <button
+                      type="button"
+                      className="summary-count"
+                      key={color}
+                      aria-label={`Show ${categoryName(color, label)} moves (${matches.length})`}
+                      onClick={() => {
+                        if (playLocked) return;
+                        setCategoryFilter({
+                          pgn: activePgn,
+                          grade: label,
+                          color,
+                        });
+                        selectMobileView("review");
+                        navigate(matches[0]);
+                      }}
+                    >
+                      {matches.length}
+                    </button>
+                  ) : (
+                    <strong key={color}>0</strong>
+                  );
+                })}
               </div>
             ))}
             <p className="muted">

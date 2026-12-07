@@ -28,8 +28,9 @@ const fs = require("fs");
     await page
       .getByRole("button", { name: "Play against Stockfish", exact: true })
       .click();
-    for (const theme of ["current", "jade", "ivory", "sky"]) {
+    for (const theme of ["current", "jade", "ivory", "obsidian-jade", "sky"]) {
       await page.getByLabel("App appearance theme").selectOption(theme);
+      await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() => scrollTo(0, 0));
       await page.screenshot({
         path: `${out}/${name}-${theme}-setup.png`,
@@ -63,6 +64,7 @@ const fs = require("fs");
             };
           };
           return {
+            fonts: Array.from(document.fonts, ({ family, status }) => ({ family, status })),
             overflow: document.documentElement.scrollWidth > innerWidth,
             setup: rect(".play-setup"),
             board: rect(".study-board"),

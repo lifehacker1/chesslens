@@ -3,7 +3,7 @@ import { defaultOptions, engineUrl, type AnalysisOptions } from "./engine";
 import { sameOptions, validOptions } from "./reviewStorage";
 import {
   clockRemaining,
-  fiveMinutes,
+  playTimeControls,
   startPlayClock,
   updatePlayClock,
   type PlayClock,
@@ -43,6 +43,7 @@ export function newPlaySession(
   side: "w" | "b" = "w",
   source?: PlaySession["source"],
   initialMs?: number,
+  incrementMs?: number,
 ): PlaySession {
   const board = new Chess(fen);
   return {
@@ -64,7 +65,7 @@ export function newPlaySession(
     updatedAt: Date.now(),
     source,
     ...(initialMs && !board.isGameOver()
-      ? { clock: startPlayClock(initialMs, Date.now()) }
+      ? { clock: startPlayClock(initialMs, Date.now(), incrementMs) }
       : {}),
   };
 }
@@ -96,13 +97,16 @@ export function advancePlay(
   const board = playBoard(s);
   const turn = board.turn();
   const m = board.move(move);
+  const clock =
+    s.clock && updatePlayClock(s.clock, turn, now, !board.isGameOver());
+  if (clock) clock.remaining[turn] += clock.incrementMs ?? 0;
   return {
     ...s,
     moves: [...s.moves, m.from + m.to + (m.promotion || "")],
     status: board.isGameOver() ? "completed" : "in-progress",
     result: gameResult(board),
     updatedAt: now,
-    clock: s.clock && updatePlayClock(s.clock, turn, now, !board.isGameOver()),
+    clock,
   };
 }
 export function undoPlayTurn(s: PlaySession): PlaySession {
@@ -131,7 +135,15 @@ export function playPgn(s: PlaySession) {
     "Result",
     s.result,
   );
-  if (s.clock) board.setHeader("TimeControl", String(s.clock.initialMs / 1000));
+  if (s.clock) {
+    const base = s.clock.initialMs / 1000;
+    board.setHeader(
+      "TimeControl",
+      s.clock.incrementMs
+        ? `${base}+${s.clock.incrementMs / 1000}`
+        : String(base),
+    );
+  }
   if (s.endedBy === "timeout") board.setHeader("Termination", "time forfeit");
   return board.pgn();
 }
@@ -168,14 +180,20 @@ export function validatePlay(value: unknown): PlaySession {
   const board = playBoard(s);
   if (
     s.clock &&
-    (s.clock.initialMs !== fiveMinutes ||
+    (!playTimeControls.some(
+      ({ initialMs, incrementMs }) =>
+        initialMs === s.clock?.initialMs &&
+        incrementMs === (s.clock.incrementMs ?? 0),
+    ) ||
       !["w", "b"].every((side) => {
         const ms = s.clock?.remaining?.[side as "w" | "b"];
         return (
           typeof ms === "number" &&
           Number.isFinite(ms) &&
           ms >= 0 &&
-          ms <= fiveMinutes
+          ms <=
+            s.clock!.initialMs +
+              Math.ceil(s.moves.length / 2) * (s.clock!.incrementMs ?? 0)
         );
       }) ||
       (s.status === "in-progress"

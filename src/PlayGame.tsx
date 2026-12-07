@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import cpuChipUrl from "./assets/stitch/cpu-chip.svg";
+import { GameIcon } from "./GameIcon";
 import { Chess, DEFAULT_POSITION } from "chess.js";
 import { analyse } from "./engine";
 import { StudyBoard } from "./StudyBoard";
@@ -7,7 +14,7 @@ import { downloadFile, newSession } from "./archiveLibrary";
 import { saveGame } from "./reviewStorage";
 import {
   clockRemaining,
-  fiveMinutes,
+  playTimeControls,
   formatPlayTime,
   startPlayClock,
   updatePlayClock,
@@ -160,7 +167,8 @@ export function PlayGame({
   const [side, setSide] = useState<"w" | "b">(
     "fen" in request ? new Chess(request.fen).turn() : request.session.side,
   );
-  const [timed, setTimed] = useState(false);
+  const [timeControl, setTimeControl] = useState("untimed");
+  const preset = playTimeControls.find(({ id }) => id === timeControl);
   const [saving, setSaving] = useState(false),
     [thinking, setThinking] = useState(false),
     [error, setError] = useState("");
@@ -331,6 +339,22 @@ export function PlayGame({
       ? playBoard(shown)
       : new Chess("fen" in request ? request.fen : DEFAULT_POSITION);
   const playerSide = shown?.side || side;
+  const playedMoves = board.history({ verbose: true });
+  const movePairs: { label: string; moves: string[] }[] = [];
+  for (const move of playedMoves) {
+    if (move.color === "w" || !movePairs.length) {
+      const number = move.before.split(" ")[5];
+      movePairs.push({
+        label: move.color === "w" ? number + "." : number + "…",
+        moves: [],
+      });
+    }
+    movePairs.at(-1)?.moves.push(move.san);
+  }
+  const liveTurn =
+    shown?.status === "in-progress" && !pending && !error
+      ? board.turn()
+      : undefined;
   function change(next: PlaySession) {
     controller.current?.abort();
     setThinking(false);
@@ -353,7 +377,11 @@ export function PlayGame({
             ? "Focused play"
             : shown?.source || ("source" in request && request.source)
               ? "Play from this position"
-              : "Play a new game"}
+              : shown
+                ? shown.status === "in-progress"
+                  ? "In play"
+                  : "Game finished"
+                : "Play a new game"}
         </h2>
         <div className="play-heading-actions">
           {session && (
@@ -403,11 +431,15 @@ export function PlayGame({
           <label className="play-time-control">
             Time control
             <select
-              value={timed ? "five" : "untimed"}
-              onChange={(event) => setTimed(event.target.value === "five")}
+              value={timeControl}
+              onChange={(event) => setTimeControl(event.target.value)}
             >
               <option value="untimed">Untimed</option>
-              <option value="five">5 min per side</option>
+              {playTimeControls.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
             </select>
           </label>
           {board.isGameOver() && (
@@ -422,7 +454,7 @@ export function PlayGame({
           </p>
           <span className="play-setup-note">
             Start the game to move pieces.
-            {timed && " The clock keeps running when you leave."}
+            {preset && " The clock keeps running when you leave."}
           </span>
           <ActionButton
             disabled={saving || board.isGameOver()}
@@ -432,7 +464,8 @@ export function PlayGame({
                   "fen" in request ? request.fen : DEFAULT_POSITION,
                   side,
                   "source" in request ? request.source : undefined,
-                  timed ? fiveMinutes : undefined,
+                  preset?.initialMs,
+                  preset?.incrementMs,
                 ),
               )
             }
@@ -457,10 +490,15 @@ export function PlayGame({
         </p>
       )}
       <div className="play-board-panel">
-        <div className="play-player">
+        <div
+          className="play-player"
+          data-turn={(!!liveTurn && liveTurn !== playerSide) || undefined}
+        >
           <span
             className="play-player-avatar is-engine"
-            style={{ "--cpu-icon-url": `url("${cpuChipUrl}")` } as CSSProperties}
+            style={
+              { "--cpu-icon-url": `url("${cpuChipUrl}")` } as CSSProperties
+            }
             aria-hidden="true"
           />
           <div className="play-player-info">
@@ -480,7 +518,7 @@ export function PlayGame({
           fen={board.fen()}
           label="Play board"
           flipped={(shown?.side || side) === "b"}
-          last={board.history({ verbose: true }).at(-1)}
+          last={playedMoves.at(-1)}
           onMove={
             session &&
             session.status === "in-progress" &&
@@ -494,7 +532,10 @@ export function PlayGame({
               : undefined
           }
         />
-        <div className="play-player">
+        <div
+          className="play-player"
+          data-turn={liveTurn === playerSide || undefined}
+        >
           <span className="play-player-avatar is-human" aria-hidden="true">
             <svg
               viewBox="0 0 20 20"
@@ -526,7 +567,21 @@ export function PlayGame({
       {shown && (
         <div className="play-details">
           <p className="play-moves" aria-label="Played moves">
-            {board.history().join(" ") || "No moves played"}
+            {movePairs.length
+              ? movePairs.map(({ label, moves }, index) => (
+                  <Fragment key={label}>
+                    <span className="play-move-pair">
+                      <span
+                        className="play-move-number"
+                        aria-hidden="true"
+                        data-number={label}
+                      />
+                      {moves.join(" ")}
+                    </span>
+                    {index < movePairs.length - 1 ? " " : ""}
+                  </Fragment>
+                ))
+              : "No moves played"}
           </p>
           {shown.source && (
             <p className="play-source">
@@ -536,37 +591,42 @@ export function PlayGame({
           )}
           <div className="play-actions">
             <button
+              className="play-icon-action"
+              aria-label="Undo turn"
               disabled={
                 saving || !!pending || !shown.moves.length || !!shown.clock
               }
               title={
-                shown.clock ? "Undo is available in untimed games" : undefined
+                shown.clock ? "Undo is available in untimed games" : "Undo turn"
               }
               onClick={() => change(undoPlayTurn(shown))}
             >
-              Undo turn
+              <GameIcon name="undo" />
             </button>
-            <details className="play-menu">
-              <summary>Game actions</summary>
-              <button
-                disabled={saving || !!pending}
-                onClick={(event) => {
-                  confirmationTrigger.current = event.currentTarget;
-                  setConfirmation("restart");
-                }}
-              >
-                Restart from starting position
-              </button>
-              <button
-                disabled={saving || !!pending || shown.status !== "in-progress"}
-                onClick={(event) => {
-                  confirmationTrigger.current = event.currentTarget;
-                  setConfirmation("end");
-                }}
-              >
-                End game
-              </button>
-            </details>
+            <button
+              className="play-icon-action"
+              aria-label="Restart from starting position"
+              title="Restart from starting position"
+              disabled={saving || !!pending}
+              onClick={(event) => {
+                confirmationTrigger.current = event.currentTarget;
+                setConfirmation("restart");
+              }}
+            >
+              <GameIcon name="refresh" />
+            </button>
+            <button
+              className="play-icon-action"
+              aria-label="End game"
+              title="End game"
+              disabled={saving || !!pending || shown.status !== "in-progress"}
+              onClick={(event) => {
+                confirmationTrigger.current = event.currentTarget;
+                setConfirmation("end");
+              }}
+            >
+              <GameIcon name="end" />
+            </button>
             <button
               className="play-secondary"
               onClick={() => downloadFile("chesslens-play.pgn", playPgn(shown))}
@@ -613,7 +673,11 @@ export function PlayGame({
                       endedBy: undefined,
                       clock:
                         shown.clock &&
-                        startPlayClock(shown.clock.initialMs, Date.now()),
+                        startPlayClock(
+                          shown.clock.initialMs,
+                          Date.now(),
+                          shown.clock.incrementMs,
+                        ),
                       updatedAt: Date.now(),
                     });
                   else

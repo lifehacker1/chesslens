@@ -928,29 +928,30 @@ export function GamesWorkspace({
                   >
                     <GameIcon name="export" />
                   </button>
-                  <details className="game-menu">
-                    <summary aria-label={"Actions for " + g.name}>⋯</summary>
-                    <div>
-                      <button
-                        onClick={() => {
-                          setRename(g);
-                          setName(g.name);
-                        }}
-                      >
-                        Rename
-                      </button>
-                      <button
-                        onClick={() =>
-                          void action(async () => {
-                            await deleteSavedGame(g.id);
-                            setUndo(g);
-                          }, "Game removed. Undo is available.")
-                        }
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </details>
+                  <button
+                    aria-label="Rename"
+                    title="Rename game"
+                    disabled={busy}
+                    onClick={() => {
+                      setRename(g);
+                      setName(g.name);
+                    }}
+                  >
+                    <GameIcon name="edit" />
+                  </button>
+                  <button
+                    aria-label="Delete"
+                    title="Delete game"
+                    disabled={busy}
+                    onClick={() =>
+                      void action(async () => {
+                        await deleteSavedGame(g.id);
+                        setUndo(g);
+                      }, "Game removed. Undo is available.")
+                    }
+                  >
+                    <GameIcon name="delete" />
+                  </button>
                 </div>
               </article>
             ))}

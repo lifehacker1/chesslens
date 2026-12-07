@@ -17,7 +17,7 @@ The checked-in `public/stockfish-source.tar.gz` contains the original upstream v
 
 Redistribute the **entire** production output, including the engine license and corresponding source download. Keep the source available from the same location while distributing the engine. For modified engines, supply the modified corresponding source and build instructions, preserve notices and mark modifications under GPLv3. Do not substitute a binary without updating its matching source, network, notices and checksums. No warranty is provided by the engine authors.
 
-React, React DOM (Meta), chess.js (Jeff Hlywa and contributors), Vite and the other package dependencies retain their own licenses in their packages. The UI uses system fonts and locally authored SVG/PNG branding; there are no externally loaded fonts, chess piece assets or analytics.
+React, React DOM (Meta), chess.js (Jeff Hlywa and contributors), Vite and the other package dependencies retain their own licenses in their packages. The UI bundles the Latin variable fonts DM Sans and Space Grotesk from the pinned Fontsource packages. Their SIL Open Font License notices are served under `licenses/`. System fonts cover missing glyphs. The UI uses locally authored SVG/PNG branding and makes no external font requests.
 
 ## Lozza 12.1 distribution
 

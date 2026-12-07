@@ -1,6 +1,6 @@
 # ChessLens UI design handoff
 
-Status: all three light themes cover the app as opt-in choices. Current stays the default pending physical Android acceptance. See the [migration to-do](migration-todo.md) for the current scope and [stage one release](stage-one-release.md) for the original New game preview.
+Status: three light and three dark themes are opt-in. Current stays the default pending physical Android acceptance. See the [progress log](progress.md) for the latest verified checkpoint and next steps, and the [stage one release](stage-one-release.md) for the original New Game preview.
 
 ## Read in order
 
@@ -33,6 +33,8 @@ cover persistence, live engine play and navigation across all three themes.
 ## Android feedback
 
 See the [migration to-do and acceptance checks](migration-todo.md).
+
+Use the [migration to-do](migration-todo.md) as the running checklist and the [progress log](progress.md) for evidence and verification.
 
 ## Migration audits and reusable lessons
 

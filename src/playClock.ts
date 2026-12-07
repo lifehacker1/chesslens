@@ -1,14 +1,44 @@
 export const fiveMinutes = 5 * 60_000;
+export const playTimeControls = [
+  { id: "one", label: "1 min", initialMs: 60_000, incrementMs: 0 },
+  { id: "three", label: "3 min", initialMs: 180_000, incrementMs: 0 },
+  {
+    id: "three-two",
+    label: "3 min + 2 sec",
+    initialMs: 180_000,
+    incrementMs: 2_000,
+  },
+  {
+    id: "five",
+    label: "5 min per side",
+    initialMs: fiveMinutes,
+    incrementMs: 0,
+  },
+  { id: "ten", label: "10 min", initialMs: 600_000, incrementMs: 0 },
+  {
+    id: "fifteen-ten",
+    label: "15 min + 10 sec",
+    initialMs: 900_000,
+    incrementMs: 10_000,
+  },
+  { id: "thirty", label: "30 min", initialMs: 1_800_000, incrementMs: 0 },
+] as const;
 export type ClockSide = "w" | "b";
 export type PlayClock = {
   initialMs: number;
+  incrementMs?: number;
   remaining: Record<ClockSide, number>;
   startedAt: number | null;
 };
 
-export function startPlayClock(initialMs: number, now: number): PlayClock {
+export function startPlayClock(
+  initialMs: number,
+  now: number,
+  incrementMs = 0,
+): PlayClock {
   return {
     initialMs,
+    ...(incrementMs ? { incrementMs } : {}),
     remaining: { w: initialMs, b: initialMs },
     startedAt: now,
   };

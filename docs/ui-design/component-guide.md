@@ -15,6 +15,9 @@ Use these primitives and semantic CSS variables for all new UI work (New Game po
 
 ## Semantic CSS Token Rules
 
+- Use recognizable icons for frequent compact actions such as Undo, Restart, End, Rename and Delete. Give each icon-only action an accessible name and a 44 × 44 CSS pixel target, with a tooltip or title when useful. Use visible labels for ambiguous actions and in confirmation prompts.
+- Use `MoveGradeIcon` for move classifications. The same symbol identifies a grade in Review and Insights. Keep the grade name visible in summaries and available through the accessible label on icon-only badges.
+
 - **Never hardcode hex colors** for UI text, card backgrounds, borders, progress bars, or SVG graph accents. Always use `var(--ui-*, <fallback>)`:
   - Surfaces & depth: `--ui-canvas`, `--ui-solid`, `--ui-surface`, `--ui-surface-raised`, `--ui-soft`, `--ui-hover`
   - Text & borders: `--ui-text`, `--ui-muted`, `--ui-border`, `--ui-border-subtle`, `--ui-focus`

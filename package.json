@@ -19,6 +19,8 @@
     "test:ui": "playwright test e2e/new-game-audit.spec.ts e2e/ui-migration.spec.ts e2e/play.spec.ts e2e/mobile-shell.spec.ts e2e/persistence.spec.ts e2e/settings-persistence.spec.ts e2e/replay-scroll.spec.ts e2e/variation-navigation.spec.ts e2e/app-theme.spec.ts"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/space-grotesk": "5.3.1",
     "chess.js": "1.4.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",

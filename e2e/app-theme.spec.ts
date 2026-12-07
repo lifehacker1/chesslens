@@ -117,7 +117,6 @@ test("appearance changes preserve an in-flight engine search and the play compon
   ).toHaveLength(1);
   expect(await page.evaluate(() => (window as any).__workers)).toBe(workers);
   await shot(page, "human-turn", info.project.name);
-  await play.getByText("Game actions", { exact: true }).click();
   await play.getByRole("button", { name: "End game", exact: true }).click();
   await play
     .getByRole("button", { name: "Confirm end game", exact: true })

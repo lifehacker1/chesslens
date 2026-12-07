@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import type { Evaluation, Grade } from "./game";
+import { MoveGradeIcon } from "./MoveGradeIcon";
 
 interface EvalGraphProps {
   evaluations: Record<number, Evaluation>;
@@ -103,6 +104,7 @@ export function EvalGraph({
                 · <strong>{evalText}</strong>
                 {activePt.grade && (
                   <span className={`badge ${activePt.grade.toLowerCase()}`}>
+                    <MoveGradeIcon grade={activePt.grade} />
                     {activePt.grade}
                   </span>
                 )}

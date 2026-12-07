@@ -1,7 +1,17 @@
 export function GameIcon({
   name,
 }: {
-  name: "refresh" | "search" | "save" | "export" | "analyse" | "play" | "edit";
+  name:
+    | "refresh"
+    | "search"
+    | "save"
+    | "export"
+    | "analyse"
+    | "play"
+    | "edit"
+    | "delete"
+    | "undo"
+    | "end";
 }) {
   const paths = {
     refresh:
@@ -12,6 +22,9 @@ export function GameIcon({
     analyse: "M4 20V12 M10 20V4 M16 20V8 M22 20V2",
     play: "m8 4 12 8-12 8Z",
     edit: "m4 16 12-12 4 4-12 12H4Z",
+    delete: "M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7",
+    undo: "M9 5 4 10l5 5 M4 10h10a5 5 0 0 1 0 10h-2",
+    end: "M5 21V4 M5 5h13l-3 4 3 4H5",
   };
   return (
     <svg

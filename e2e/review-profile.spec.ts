@@ -13,6 +13,53 @@ async function importReview(page: Page, white: string, black: string) {
     page.getByText("Analysis complete", { exact: true }),
   ).toBeVisible({ timeout: 30000 });
 }
+
+test("Game Summary opens the matching colour and move category in Review", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await importReview(page, "Alice", "Bob");
+  await openMobileTab(page, "Insights");
+  const summary = page.getByRole("region", {
+    name: "Game summary",
+    exact: true,
+  });
+  const summaryIcons = summary.locator(".summary-row .move-grade-icon");
+  await expect(summaryIcons).toHaveCount(9);
+  const paths = await summaryIcons
+    .locator("path")
+    .evaluateAll((icons) => icons.map((icon) => icon.getAttribute("d")));
+  expect(new Set(paths).size).toBe(9);
+  const preferred = summary.getByRole("button", {
+    name: /^Show .* · (Blunder|Mistake) moves/,
+  });
+  const countButton = (await preferred.count())
+    ? preferred.first()
+    : summary.getByRole("button", { name: /^Show .* moves/ }).first();
+  const name = await countButton.getAttribute("aria-label");
+  const [, color, grade, count] =
+    /^Show (White|Black) · (.+) moves \((\d+)\)$/.exec(name!)!;
+  await countButton.click();
+  await expect(
+    page.getByText(`Showing ${color} · ${grade}`, { exact: true }),
+  ).toBeVisible();
+  const moves = page.locator(".review .moves");
+  await expect(moves.getByRole("button")).toHaveCount(Number(count));
+  await expect(
+    moves.getByRole("button", { name: new RegExp(`^${color} .+, ${grade}$`) }),
+  ).toHaveCount(Number(count));
+  await expect(moves.locator("button.current")).toHaveCount(1);
+  await expect(page.locator(".board-move-badge")).toHaveAttribute(
+    "aria-label",
+    new RegExp(`^${grade}, \\d+% accuracy$`),
+  );
+  const badge = await moves.locator(".move-dot").first().boundingBox();
+  expect(badge?.width).toBeGreaterThanOrEqual(26);
+  await page
+    .getByRole("button", { name: "Show all moves", exact: true })
+    .click();
+  await expect(moves.getByRole("button")).toHaveCount(7);
+});
 test("transparent category evidence replaces Elo and survives reload", async ({
   page,
 }) => {

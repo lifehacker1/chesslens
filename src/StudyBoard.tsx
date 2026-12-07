@@ -177,7 +177,16 @@ export function StudyBoard({
               }
               tabIndex={play && (!onMove || promotionMoves) ? -1 : undefined}
               data-square={play ? square : undefined}
-              className={`${dark ? "dark" : "light"} ${last?.from === square || last?.to === square ? "last" : ""} ${legal.some((m) => m.to === square) ? "legal" : ""}`}
+              data-play-last={
+                play
+                  ? last?.from === square
+                    ? "source"
+                    : last?.to === square
+                      ? "destination"
+                      : undefined
+                  : undefined
+              }
+              className={`${dark ? "dark" : "light"} ${last?.from === square || last?.to === square ? "last" : ""} ${legal.some((m) => m.to === square) ? "study-legal-target" : ""}`}
               onClick={() => select(square)}
             >
               {piece && play ? (

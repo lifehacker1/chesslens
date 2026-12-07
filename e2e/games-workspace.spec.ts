@@ -32,7 +32,6 @@ test("current game remains manageable and filters match visible results", async 
   await expect(row).toHaveCount(1);
   await expect(row).toHaveClass(/is-current/);
   await expect(row).toHaveAttribute("aria-current", "true");
-  await row.getByLabel(/Actions for/).click();
   await row.getByRole("button", { name: "Rename", exact: true }).click();
   await page.getByLabel("Game name", { exact: true }).fill("My study");
   await page.getByRole("button", { name: "Save name", exact: true }).click();
