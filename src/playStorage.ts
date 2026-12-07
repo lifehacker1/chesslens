@@ -8,6 +8,26 @@ import {
   updatePlayClock,
   type PlayClock,
 } from "./playClock";
+
+export const playStrengthPresets = [
+  { id: "casual", label: "Casual · Depth 4", depth: 4, movetime: 250 },
+  { id: "club", label: "Club · Depth 8", depth: 8, movetime: 600 },
+  {
+    id: "master",
+    label: "Master · Depth 12",
+    depth: defaultOptions.depth,
+    movetime: defaultOptions.movetime,
+  },
+  { id: "max", label: "Max · Depth 16", depth: 16, movetime: 2200 },
+] as const;
+
+export type PlayStrengthId = (typeof playStrengthPresets)[number]["id"];
+
+export function describePlayStrength(options: Pick<AnalysisOptions, "depth">) {
+  const match = playStrengthPresets.find((p) => p.depth === options.depth);
+  return match ? match.label : `Custom · Depth ${options.depth}`;
+}
+
 export interface PlaySession {
   version: 1;
   id: string;
@@ -22,13 +42,15 @@ export interface PlaySession {
   updatedAt: number;
   source?: { pgn: string; ply: number };
   clock?: PlayClock;
-  endedBy?: "timeout";
+  endedBy?: "timeout" | "resign" | "draw";
 }
+
 export function playBoard(s: Pick<PlaySession, "startingFen" | "moves">) {
   const board = new Chess(s.startingFen);
   for (const move of s.moves) board.move(move);
   return board;
 }
+
 export function gameResult(board: Chess) {
   return board.isCheckmate()
     ? board.turn() === "w"
@@ -38,14 +60,19 @@ export function gameResult(board: Chess) {
       ? "1/2-1/2"
       : "*";
 }
+
 export function newPlaySession(
   fen = DEFAULT_POSITION,
   side: "w" | "b" = "w",
   source?: PlaySession["source"],
   initialMs?: number,
   incrementMs?: number,
+  strength: PlayStrengthId = "master",
 ): PlaySession {
   const board = new Chess(fen);
+  const preset =
+    playStrengthPresets.find((p) => p.id === strength) ??
+    playStrengthPresets[2];
   return {
     version: 1,
     id: crypto.randomUUID(),
@@ -55,6 +82,8 @@ export function newPlaySession(
     side,
     options: {
       ...defaultOptions,
+      depth: preset.depth,
+      movetime: preset.movetime,
       multiPV: 1,
       cpuMode: "single",
       useCache: false,
@@ -69,6 +98,7 @@ export function newPlaySession(
       : {}),
   };
 }
+
 export function settlePlayTimeout(
   s: PlaySession,
   now = Date.now(),
@@ -82,6 +112,32 @@ export function settlePlayTimeout(
     status: "completed",
     result: turn === "w" ? "0-1" : "1-0",
     endedBy: "timeout",
+    updatedAt: now,
+  };
+}
+
+export function resignPlay(s: PlaySession, now = Date.now()): PlaySession {
+  if (s.status !== "in-progress") return s;
+  const turn = playBoard(s).turn();
+  return {
+    ...s,
+    clock: s.clock && updatePlayClock(s.clock, turn, now, false),
+    status: "completed",
+    result: s.side === "w" ? "0-1" : "1-0",
+    endedBy: "resign",
+    updatedAt: now,
+  };
+}
+
+export function drawPlay(s: PlaySession, now = Date.now()): PlaySession {
+  if (s.status !== "in-progress") return s;
+  const turn = playBoard(s).turn();
+  return {
+    ...s,
+    clock: s.clock && updatePlayClock(s.clock, turn, now, false),
+    status: "completed",
+    result: "1/2-1/2",
+    endedBy: "draw",
     updatedAt: now,
   };
 }
@@ -109,6 +165,7 @@ export function advancePlay(
     clock,
   };
 }
+
 export function undoPlayTurn(s: PlaySession): PlaySession {
   if (s.clock) return s;
   const moves = [...s.moves];
@@ -118,11 +175,13 @@ export function undoPlayTurn(s: PlaySession): PlaySession {
   return {
     ...s,
     moves,
+    endedBy: undefined,
     status: board.isGameOver() ? "completed" : "in-progress",
     result: gameResult(board),
     updatedAt: Date.now(),
   };
 }
+
 export function playPgn(s: PlaySession) {
   const board = playBoard(s);
   board.header(
@@ -145,8 +204,11 @@ export function playPgn(s: PlaySession) {
     );
   }
   if (s.endedBy === "timeout") board.setHeader("Termination", "time forfeit");
+  else if (s.endedBy === "resign") board.setHeader("Termination", "normal");
+  else if (s.endedBy === "draw") board.setHeader("Termination", "agreement");
   return board.pgn();
 }
+
 export function validatePlay(value: unknown): PlaySession {
   const s = value as PlaySession;
   if (
@@ -201,22 +263,30 @@ export function validatePlay(value: unknown): PlaySession {
         : s.clock.startedAt !== null))
   )
     throw Error("Invalid play clock.");
-  const timeout = s.endedBy === "timeout";
-  if (
-    s.endedBy !== undefined &&
-    (!timeout ||
-      board.isGameOver() ||
-      s.status !== "completed" ||
-      s.clock?.remaining[board.turn()] !== 0 ||
-      s.result !== (board.turn() === "w" ? "0-1" : "1-0"))
-  )
-    throw Error("Invalid timeout result.");
-  if (
-    !timeout &&
-    (s.result !== gameResult(board) ||
-      (s.status === "completed") !== board.isGameOver())
-  )
+  if (s.endedBy !== undefined) {
+    if (!["timeout", "resign", "draw"].includes(s.endedBy))
+      throw Error("Invalid endedBy reason.");
+    if (board.isGameOver() || s.status !== "completed")
+      throw Error("Invalid special termination state.");
+    if (
+      s.endedBy === "timeout" &&
+      (s.clock?.remaining[board.turn()] !== 0 ||
+        s.result !== (board.turn() === "w" ? "0-1" : "1-0"))
+    )
+      throw Error("Invalid timeout result.");
+    if (
+      s.endedBy === "resign" &&
+      s.result !== (s.side === "w" ? "0-1" : "1-0")
+    )
+      throw Error("Invalid resign result.");
+    if (s.endedBy === "draw" && s.result !== "1/2-1/2")
+      throw Error("Invalid draw result.");
+  } else if (
+    s.result !== gameResult(board) ||
+    (s.status === "completed") !== board.isGameOver()
+  ) {
     throw Error("Invalid play result.");
+  }
   if (
     s.source &&
     (typeof s.source.pgn !== "string" ||
@@ -235,6 +305,7 @@ export function validatePlay(value: unknown): PlaySession {
     },
   };
 }
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("chesslens-play", 1);
@@ -246,6 +317,7 @@ function openDb(): Promise<IDBDatabase> {
     request.onsuccess = () => resolve(request.result);
   });
 }
+
 export async function listPlaySessions(): Promise<PlaySession[]> {
   const db = await openDb();
   try {
@@ -268,6 +340,25 @@ export async function listPlaySessions(): Promise<PlaySession[]> {
     db.close();
   }
 }
+
+export async function deletePlaySession(id: string): Promise<void> {
+  const db = await openDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("sessions", "readwrite");
+      tx.objectStore("sessions").delete(id);
+      tx.oncomplete = () => {
+        window.dispatchEvent(new Event("chesslens-play-updated"));
+        resolve();
+      };
+      tx.onabort = tx.onerror = () =>
+        reject(Error("Could not delete saved game."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export async function savePlaySession(
   session: PlaySession,
   restore = false,

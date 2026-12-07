@@ -1434,3 +1434,59 @@
   ) {
   transition: none;
 }
+
+/* Stitch Status Pill Badges in Games Library & Hero Warmup Polish */
+.app[data-app-theme]:not([data-app-theme="current"]) .analysis-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  .analysis-status-pill.review-complete-text {
+  color: var(--ui-accent);
+  background: color-mix(in srgb, var(--ui-accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 34%, transparent);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  .analysis-status-pill.review-partial-text {
+  color: var(--ui-warning);
+  background: color-mix(in srgb, var(--ui-warning) 14%, var(--ui-warning-surface));
+  border: 1px solid color-mix(in srgb, var(--ui-warning) 34%, transparent);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"])
+  .analysis-status-pill.review-pending-text {
+  color: var(--ui-muted);
+  background: var(--ui-glass-well);
+  border: 1px solid var(--ui-glass-border);
+}
+
+.app[data-app-theme]:not([data-app-theme="current"]) .warmup-hero-card {
+  background: var(--ui-glass-hero);
+  border-color: color-mix(in srgb, var(--ui-accent) 30%, var(--ui-glass-border));
+}
+
+.app[data-app-theme="obsidian-jade"][data-solid-surfaces="true"]
+  .warmup-hero-card,
+.app[data-solid-surfaces="true"] .warmup-hero-card {
+  background: var(--ui-solid);
+}
+
+@media (max-width: 600px) {
+  .app[data-app-theme]:not([data-app-theme="current"]) .play-workspace {
+    padding-inline: 10px;
+  }
+
+  .app[data-app-theme]:not([data-app-theme="current"])
+    .play-workspace
+    .study-position {
+    padding: 5px;
+    border-radius: 14px;
+  }
+}

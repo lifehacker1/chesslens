@@ -26,7 +26,7 @@ test("invalid appearance falls back and keyboard selection persists independentl
   await page.goto("/");
   await openMobileTab(page, "New game");
   const selector = page.getByLabel("App appearance theme");
-  await expect(selector).toHaveValue("current");
+  await expect(selector).toHaveValue("obsidian-jade");
   const boardPrefs = await page.evaluate(() =>
     localStorage.getItem("chesslens-board"),
   );

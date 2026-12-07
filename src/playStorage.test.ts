@@ -3,9 +3,12 @@ import { Chess } from "chess.js";
 import { fiveMinutes } from "./playClock";
 import {
   advancePlay,
+  describePlayStrength,
+  drawPlay,
   newPlaySession,
   playBoard,
   playPgn,
+  resignPlay,
   settlePlayTimeout,
   undoPlayTurn,
   validatePlay,
@@ -115,5 +118,36 @@ describe("played games", () => {
         },
       }),
     ).toThrow();
+  });
+  it("supports opponent strength presets and validates resign and agreed draw endings", () => {
+    const club = newPlaySession(
+      undefined,
+      "w",
+      undefined,
+      undefined,
+      undefined,
+      "club",
+    );
+    expect(club.options.depth).toBe(8);
+    expect(describePlayStrength(club.options)).toBe("Club · Depth 8");
+    const played = advancePlay(advancePlay(club, "e2e4"), "e7e5");
+    const resigned = resignPlay(played);
+    expect(resigned).toMatchObject({
+      status: "completed",
+      endedBy: "resign",
+      result: "0-1",
+    });
+    expect(validatePlay(JSON.parse(JSON.stringify(resigned)))).toEqual(resigned);
+    expect(playPgn(resigned)).toContain('[Termination "normal"]');
+
+    const drawn = drawPlay(played);
+    expect(drawn).toMatchObject({
+      status: "completed",
+      endedBy: "draw",
+      result: "1/2-1/2",
+    });
+    expect(validatePlay(JSON.parse(JSON.stringify(drawn)))).toEqual(drawn);
+    expect(playPgn(drawn)).toContain('[Termination "agreement"]');
+    expect(() => validatePlay({ ...drawn, result: "1-0" })).toThrow();
   });
 });

@@ -74,7 +74,7 @@ export function themeMode(theme: AppTheme): "current" | "light" | "dark" {
 }
 
 export const defaultAppearance: AppAppearance = {
-  theme: "current",
+  theme: "obsidian-jade",
   solid: false,
 };
 

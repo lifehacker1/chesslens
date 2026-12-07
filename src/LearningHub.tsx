@@ -36,8 +36,184 @@ import {
   type SavedGame,
 } from "./reviewStorage";
 import { StudyBoard } from "./StudyBoard";
+import { masterGames, type MasterGamePack } from "./masterGames";
 import { TabStrip } from "./uiPrimitives";
 import "./learning.css";
+
+function MasterGamesSection({
+  onPlayPosition,
+}: {
+  onPlayPosition?: (fen: string) => void;
+}) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pointIdx, setPointIdx] = useState(0);
+  const [hintShown, setHintShown] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [solved, setSolved] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [scoreCount, setScoreCount] = useState(0);
+
+  const pack: MasterGamePack | undefined = masterGames.find(
+    (g) => g.id === selectedId,
+  );
+  const point = pack?.turningPoints[pointIdx];
+
+  function openPack(id: string) {
+    setSelectedId(id);
+    setPointIdx(0);
+    setHintShown(false);
+    setRevealed(false);
+    setSolved(false);
+    setFeedback("");
+    setScoreCount(0);
+  }
+
+  function stepTo(nextIdx: number) {
+    if (!pack) return;
+    const bounded = Math.max(0, Math.min(pack.turningPoints.length - 1, nextIdx));
+    setPointIdx(bounded);
+    setHintShown(false);
+    setRevealed(false);
+    setSolved(false);
+    setFeedback("");
+  }
+
+  if (!pack || !point) {
+    return (
+      <section className="learning-card master-games-card">
+        <p className="eyebrow">FAMOUS GAMES · GUESS THE MOVE</p>
+        <h2>Master game turning points</h2>
+        <p className="muted">
+          Step into historical masterpieces and find the decisive tactical or
+          endgame move before seeing the grandmaster continuation.
+        </p>
+        <div className="master-games-list">
+          {masterGames.map((g) => (
+            <button
+              type="button"
+              key={g.id}
+              className="master-game-row"
+              onClick={() => openPack(g.id)}
+            >
+              <span className="master-game-row-text">
+                <strong>{g.title}</strong>
+                <small>
+                  {g.turningPoints.length} turning points · {g.subtitle}
+                </small>
+              </span>
+              <span className="master-game-chevron" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  const displayFen =
+    solved || revealed
+      ? (() => {
+          const b = new Chess(point.fen);
+          b.move({
+            from: point.solutionUci.slice(0, 2),
+            to: point.solutionUci.slice(2, 4),
+            promotion: point.solutionUci[4],
+          });
+          return b.fen();
+        })()
+      : point.fen;
+
+  return (
+    <section className="learning-card master-games-card">
+      <div className="master-trainer-header">
+        <div>
+          <p className="eyebrow">
+            GUESS THE MOVE · {pointIdx + 1} OF {pack.turningPoints.length} ·
+            SCORE {scoreCount}/{pack.turningPoints.length}
+          </p>
+          <h2>{pack.title}</h2>
+        </div>
+        <button type="button" onClick={() => setSelectedId(null)}>
+          All master games
+        </button>
+      </div>
+      <p>{point.prompt}</p>
+      <StudyBoard
+        key={`${pack.id}:${pointIdx}:${displayFen}`}
+        fen={displayFen}
+        flipped={point.side === "b"}
+        label="Master game challenge board"
+        last={
+          solved || revealed
+            ? {
+                from: point.solutionUci.slice(0, 2),
+                to: point.solutionUci.slice(2, 4),
+              }
+            : undefined
+        }
+        onMove={
+          !solved && !revealed
+            ? (uciMove) => {
+                const accepted = [
+                  point.solutionUci,
+                  ...(point.alternateUcis || []),
+                ];
+                if (accepted.includes(uciMove)) {
+                  setSolved(true);
+                  if (!hintShown) setScoreCount((n) => n + 1);
+                  setFeedback(
+                    `Correct — ${point.moveNumber}${point.side === "w" ? "." : "…"} ${point.playedSan}! ${point.explanation}`,
+                  );
+                } else {
+                  setFeedback(
+                    "Not the master continuation. Try another candidate or use Master hint.",
+                  );
+                }
+              }
+            : undefined
+        }
+      />
+      {feedback && <p role="status">{feedback}</p>}
+      {hintShown && !solved && !revealed && <p>{point.hint}</p>}
+      <div className="learning-actions">
+        <button
+          type="button"
+          disabled={solved || revealed || hintShown}
+          onClick={() => setHintShown(true)}
+        >
+          Master hint
+        </button>
+        <button
+          type="button"
+          disabled={solved || revealed}
+          onClick={() => {
+            setRevealed(true);
+            setFeedback(
+              `Master move: ${point.moveNumber}${point.side === "w" ? "." : "…"} ${point.playedSan}. ${point.explanation}`,
+            );
+          }}
+        >
+          Reveal master move
+        </button>
+        {pointIdx + 1 < pack.turningPoints.length && (
+          <button
+            type="button"
+            className={solved || revealed ? "primary" : ""}
+            onClick={() => stepTo(pointIdx + 1)}
+          >
+            Next turning point
+          </button>
+        )}
+        {onPlayPosition && (
+          <button type="button" onClick={() => onPlayPosition(point.fen)}>
+            Play vs Stockfish
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
 
 function Variation({
   title,
@@ -392,9 +568,11 @@ function Exercise({
 function Endgames({
   data,
   update,
+  onPlayPosition,
 }: {
   data: LearningData;
   update: (data: LearningData) => void;
+  onPlayPosition?: (fen: string) => void;
 }) {
   const [id, setId] = useState(lessons[0].id),
     [hint, setHint] = useState(false),
@@ -458,6 +636,11 @@ function Endgames({
         >
           Restart lesson
         </button>
+        {onPlayPosition && (
+          <button type="button" onClick={() => onPlayPosition(fen)}>
+            Play vs Stockfish
+          </button>
+        )}
       </div>
       {hint && <p>{lesson.hint}</p>}
       <p>
@@ -470,9 +653,11 @@ function Endgames({
 export function LearningHub({
   session,
   onSelect,
+  onPlayPosition,
 }: {
   session: ReviewSession;
   onSelect: (ply: number) => void;
+  onPlayPosition?: (fen: string) => void;
 }) {
   const game = useMemo(() => parseGame(session.pgn), [session.pgn]);
   const [tab, setTab] = useState("coach"),
@@ -483,6 +668,18 @@ export function LearningHub({
     [notice, setNotice] = useState(""),
     [active, setActive] = useState<string | null>(null),
     [dueOnly, setDueOnly] = useState(false);
+  const [warmupEndAt, setWarmupEndAt] = useState<number | null>(null);
+  const [warmupStats, setWarmupStats] = useState({ solved: 0, attempted: 0 });
+  const [warmupNow, setWarmupNow] = useState(Date.now);
+  useEffect(() => {
+    if (!warmupEndAt) return;
+    const tick = window.setInterval(() => {
+      const now = Date.now();
+      setWarmupNow(now);
+      if (now >= warmupEndAt) setWarmupEndAt(null);
+    }, 500);
+    return () => window.clearInterval(tick);
+  }, [warmupEndAt]);
   const [unsaved, setUnsaved] = useState<LearningData | null>(null);
   const [selected, setSelected] = useState(Math.max(1, session.ply));
   useEffect(() => {
@@ -544,6 +741,62 @@ export function LearningHub({
       setTab("practice");
     }
   }
+  async function syncMistakesFromLibrary() {
+    if (!ready || busy) return;
+    try {
+      const savedGames = await listSavedGames();
+      const existingIds = new Set(data.puzzles.map((p) => p.id));
+      const harvested: Puzzle[] = [];
+      for (const item of savedGames) {
+        const parsed = parseGame(item.session.pgn);
+        const crits = criticalMoments(parsed, item.session.evaluations);
+        for (const cm of crits) {
+          const ev = item.session.evaluations[cm.ply - 1];
+          const mv = parsed.moves[cm.ply - 1];
+          if (
+            !ev ||
+            !mv ||
+            existingIds.has(mv.before) ||
+            !legalLine(mv.before, engineLine(ev)).length
+          )
+            continue;
+          existingIds.add(mv.before);
+          harvested.push({
+            id: mv.before,
+            fen: mv.before,
+            pgn: item.session.pgn,
+            ply: cm.ply,
+            title: `${item.name} · move ${Math.ceil(cm.ply / 2)}`,
+            before: ev,
+            attempts: 0,
+            streak: 0,
+            due: Date.now(),
+          });
+          if (harvested.length >= 12) break;
+        }
+        if (harvested.length >= 12) break;
+      }
+      if (!harvested.length) {
+        setNotice(
+          "No new analysed mistakes found in your saved library yet. Analyse games first or save a move from Move coach.",
+        );
+        return;
+      }
+      if (
+        await update({
+          ...data,
+          puzzles: [...harvested, ...data.puzzles],
+        })
+      ) {
+        setNotice(
+          `Added ${harvested.length} mistake drill${harvested.length === 1 ? "" : "s"} from your saved games.`,
+        );
+      }
+    } catch {
+      setError("Could not scan saved games for mistakes.");
+    }
+  }
+  const duePuzzles = data.puzzles.filter((p) => p.due <= Date.now());
   const puzzle = data.puzzles.find((p) => p.id === active);
   return (
     <div className="learning-hub">
@@ -662,6 +915,89 @@ export function LearningHub({
         )}
         {tab === "practice" && (
           <>
+            {puzzle && (
+              <Exercise
+                key={puzzle.id}
+                puzzle={puzzle}
+                options={session.options}
+                analysisRunning={session.running}
+                onRecord={(assisted) => {
+                  void update({
+                    ...data,
+                    puzzles: data.puzzles.map((p) =>
+                      p.id === puzzle.id
+                        ? {
+                            ...p,
+                            attempts: p.attempts + 1,
+                            history: [
+                              ...(p.history || []),
+                              {
+                                at: Date.now(),
+                                assisted,
+                                id: crypto.randomUUID(),
+                              },
+                            ].slice(-500),
+                            ...nextPractice(p.streak, assisted),
+                          }
+                        : p,
+                    ),
+                  });
+                  if (warmupEndAt) {
+                    setWarmupStats((s) => ({
+                      solved: s.solved + (assisted ? 0 : 1),
+                      attempted: s.attempted + 1,
+                    }));
+                    const remaining = data.puzzles.filter(
+                      (p) => p.id !== puzzle.id,
+                    );
+                    if (remaining.length) setActive(remaining[0].id);
+                  }
+                }}
+              />
+            )}
+            <section className="learning-card warmup-hero-card">
+              <p className="eyebrow">
+                FROM YOUR BLUNDERS · {duePuzzles.length} DUE
+              </p>
+              <h2>
+                {duePuzzles.length
+                  ? `Fix ${duePuzzles.length} past mistake${duePuzzles.length === 1 ? "" : "s"}`
+                  : "Mistake warmup drills"}
+              </h2>
+              <p className="muted">
+                {warmupEndAt
+                  ? `Warmup active · ${Math.max(0, Math.ceil((warmupEndAt - warmupNow) / 1000))}s left · Score ${warmupStats.solved}/${warmupStats.attempted}`
+                  : "Auto-curate critical turns from your analysed games or run a focused 3-minute tactical warmup."}
+              </p>
+              <div className="learning-actions">
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={!data.puzzles.length}
+                  onClick={() => {
+                    if (warmupEndAt) {
+                      setWarmupEndAt(null);
+                      return;
+                    }
+                    const first = duePuzzles[0] || data.puzzles[0];
+                    if (!first) return;
+                    setWarmupStats({ solved: 0, attempted: 0 });
+                    setWarmupEndAt(Date.now() + 180_000);
+                    setWarmupNow(Date.now());
+                    setActive(first.id);
+                  }}
+                >
+                  {warmupEndAt ? "End warmup" : "Start 3-min warmup"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void syncMistakesFromLibrary()}
+                >
+                  Build drills from library
+                </button>
+              </div>
+            </section>
+            <MasterGamesSection onPlayPosition={onPlayPosition} />
             <section className="learning-card">
               <h2>Practice from your games</h2>
               <PracticeProgress data={data} />
@@ -708,40 +1044,14 @@ export function LearningHub({
                   ))}
               </div>
             </section>
-            {puzzle && (
-              <Exercise
-                key={puzzle.id}
-                puzzle={puzzle}
-                options={session.options}
-                analysisRunning={session.running}
-                onRecord={(assisted) =>
-                  void update({
-                    ...data,
-                    puzzles: data.puzzles.map((p) =>
-                      p.id === puzzle.id
-                        ? {
-                            ...p,
-                            attempts: p.attempts + 1,
-                            history: [
-                              ...(p.history || []),
-                              {
-                                at: Date.now(),
-                                assisted,
-                                id: crypto.randomUUID(),
-                              },
-                            ].slice(-500),
-                            ...nextPractice(p.streak, assisted),
-                          }
-                        : p,
-                    ),
-                  })
-                }
-              />
-            )}
           </>
         )}
         {tab === "endgames" && (
-          <Endgames data={data} update={(next) => void update(next)} />
+          <Endgames
+            data={data}
+            update={(next) => void update(next)}
+            onPlayPosition={onPlayPosition}
+          />
         )}
       </fieldset>
     </div>

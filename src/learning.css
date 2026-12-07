@@ -229,3 +229,54 @@
   .weakness-grade-grid { grid-template-columns: repeat(3, 1fr); }
   .weakness-trend { flex-direction: column; text-align: center; }
 }
+
+.warmup-hero-card .eyebrow,
+.master-games-card .eyebrow {
+  margin: 0 0 6px;
+}
+.master-games-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.master-game-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--ui-glass-well, var(--ui-surface-raised, #182b22));
+  border: 1px solid var(--ui-glass-border, var(--ui-border-subtle, #304d3e));
+}
+.master-game-row-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.master-game-row-text strong {
+  font-size: 15px;
+}
+.master-game-row-text small {
+  color: var(--ui-muted, #9bb8a9);
+  font-size: 12px;
+}
+.master-game-chevron {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ui-accent, #59d49d);
+  flex-shrink: 0;
+}
+.master-trainer-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 12px;
+  margin-bottom: 8px;
+}
+.master-trainer-header h2 {
+  margin: 0;
+}

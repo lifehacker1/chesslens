@@ -887,10 +887,10 @@ export function GamesWorkspace({
                     <span
                       className={
                         status === "Analysed"
-                          ? "review-complete-text"
+                          ? "review-complete-text analysis-status-pill"
                           : Object.keys(g.session.evaluations).length
-                            ? "review-partial-text"
-                            : ""
+                            ? "review-partial-text analysis-status-pill"
+                            : "review-pending-text analysis-status-pill"
                       }
                     >
                       {status}

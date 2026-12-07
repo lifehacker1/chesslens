@@ -245,3 +245,35 @@ test("practice verifies an unlisted legal alternative with the real engine", asy
     page.getByText(/Engine verified:|The new engine check prefers/),
   ).toBeVisible({ timeout: 30000 });
 });
+
+test("learn 2.0 master games guess-the-move and play-vs-stockfish bridge work end-to-end", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Start 3-min warmup", exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByRole("button", { name: /Paul Morphy · Opera Game \(1858\)/ })
+    .click();
+  const board = page.getByRole("group", {
+    name: "Master game challenge board",
+    exact: true,
+  });
+  await board.getByRole("button", { name: "c3 White n", exact: true }).click();
+  await board.getByRole("button", { name: "b5 Black p", exact: true }).click();
+  await expect(page.getByText(/Correct — 10\. Nxb5!/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Next turning point", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Play vs Stockfish", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("region", { name: "Play chess" })
+      .getByRole("button", { name: "Start game", exact: true }),
+  ).toBeVisible();
+});

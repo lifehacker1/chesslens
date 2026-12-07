@@ -607,3 +607,52 @@ test("starting practice from expanded Review reveals New game and releases the s
     .click();
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", ply!);
 });
+
+test("supports strength presets, pointer drag-and-drop, untimed hint, resign, and library delete", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "New game");
+  await page
+    .getByRole("button", { name: "Play against Stockfish", exact: true })
+    .click();
+  const play = page.getByRole("region", { name: "Play chess" });
+  await play.getByLabel("Opponent strength").selectOption("casual");
+  await play.getByRole("button", { name: "Start game", exact: true }).click();
+  await expect(play).toContainText("Casual · Depth 4");
+
+  const board = play.getByRole("group", { name: "Play board" });
+  const e2 = await board.locator('[data-square="e2"]').boundingBox();
+  const e4 = await board.locator('[data-square="e4"]').boundingBox();
+  await page.mouse.move(e2!.x + e2!.width / 2, e2!.y + e2!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(e4!.x + e4!.width / 2, e4!.y + e4!.height / 2, {
+    steps: 6,
+  });
+  await page.mouse.up();
+  await expect(board.locator('[data-square="e4"]')).toHaveAccessibleName(
+    "e4 White p",
+  );
+  await expect(play.getByRole("status")).toContainText("Your turn", {
+    timeout: 30000,
+  });
+
+  await play.getByRole("button", { name: "Hint", exact: true }).click();
+  await expect(play.locator(".play-hint-banner")).toContainText("Hint: try", {
+    timeout: 30000,
+  });
+
+  await play.getByRole("button", { name: "Resign", exact: true }).click();
+  await play
+    .getByRole("button", { name: "Confirm resign", exact: true })
+    .click();
+  await expect(play.getByRole("status")).toContainText("Resigned · 0-1");
+
+  await play
+    .getByRole("button", { name: "All play games", exact: true })
+    .click();
+  const lib = page.getByRole("region", { name: "Play games" });
+  await expect(lib.locator(".play-library-row")).toHaveCount(1);
+  await lib.getByRole("button", { name: /Delete/ }).click();
+  await expect(lib.locator(".play-library-row")).toHaveCount(0);
+});

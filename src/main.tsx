@@ -1908,6 +1908,7 @@ function App({
               navigate(next);
               selectMobileView("review");
             }}
+            onPlayPosition={(fen) => openPlay({ fen })}
           />
         )}
         <div className="insights-heading">

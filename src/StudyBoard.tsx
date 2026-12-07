@@ -30,6 +30,15 @@ export function StudyBoard({
     selection && (!play || selection.fen === fen) ? selection.square : null;
   const boardRef = useRef<HTMLDivElement>(null);
   const previous = useRef({ fen, flipped });
+  const dragRef = useRef<{
+    from: Square;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+  const [dragHover, setDragHover] = useState<Square | null>(null);
   const [promotionChoice, setPromotionChoice] = useState({ piece: "q", fen });
   const [promotionRequest, setPromotionRequest] = useState<{
     fen: string;
@@ -105,6 +114,10 @@ export function StudyBoard({
   const legal =
     selected && onMove ? chess.moves({ square: selected, verbose: true }) : [];
   function select(square: Square) {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
     if (!onMove || promotionMoves) return;
     if (play && selected === square) {
       setSelection(null);
@@ -146,6 +159,13 @@ export function StudyBoard({
       ?.querySelector<HTMLButtonElement>(`[data-square="${selected}"]`)
       ?.focus({ preventScroll: true });
   }
+  function squareFromPoint(clientX: number, clientY: number): Square | null {
+    const el = document
+      .elementFromPoint(clientX, clientY)
+      ?.closest<HTMLElement>("[data-square]");
+    if (!el || !boardRef.current?.contains(el)) return null;
+    return (el.getAttribute("data-square") as Square | null) || null;
+  }
   return (
     <div className="study-position">
       <div
@@ -153,6 +173,46 @@ export function StudyBoard({
         className="study-board"
         role="group"
         aria-label={label}
+        onPointerMove={(event) => {
+          const drag = dragRef.current;
+          if (!drag || event.pointerId !== drag.pointerId) return;
+          if (
+            !drag.moved &&
+            Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >
+              8
+          ) {
+            drag.moved = true;
+            setSelection({ square: drag.from, fen });
+          }
+          if (drag.moved) setDragHover(squareFromPoint(event.clientX, event.clientY));
+        }}
+        onPointerUp={(event) => {
+          const drag = dragRef.current;
+          if (!drag || event.pointerId !== drag.pointerId) return;
+          dragRef.current = null;
+          setDragHover(null);
+          if (!drag.moved || !onMove || promotionMoves) return;
+          const target = squareFromPoint(event.clientX, event.clientY);
+          if (!target || target === drag.from) return;
+          suppressClickRef.current = true;
+          const fromMoves = chess.moves({ square: drag.from, verbose: true });
+          const promoChoices = play
+            ? fromMoves.filter((m) => m.to === target && m.promotion)
+            : [];
+          if (promoChoices.length) {
+            setSelection({ square: drag.from, fen });
+            setPromotionRequest({ fen, moves: promoChoices });
+            return;
+          }
+          const matched = fromMoves.find(
+            (m) => m.to === target && (!m.promotion || m.promotion === promotion),
+          );
+          if (matched) submit(matched);
+        }}
+        onPointerCancel={() => {
+          dragRef.current = null;
+          setDragHover(null);
+        }}
       >
         {squares.map((square) => {
           const p = chess.get(square);
@@ -186,7 +246,24 @@ export function StudyBoard({
                       : undefined
                   : undefined
               }
-              className={`${dark ? "dark" : "light"} ${last?.from === square || last?.to === square ? "last" : ""} ${legal.some((m) => m.to === square) ? "study-legal-target" : ""}`}
+              className={`${dark ? "dark" : "light"} ${last?.from === square || last?.to === square ? "last" : ""} ${legal.some((m) => m.to === square) ? "study-legal-target" : ""} ${dragHover === square && legal.some((m) => m.to === square) ? "study-drag-over" : ""}`}
+              onPointerDown={(event) => {
+                if (
+                  !play ||
+                  !onMove ||
+                  promotionMoves ||
+                  event.button !== 0 ||
+                  chess.get(square)?.color !== chess.turn()
+                )
+                  return;
+                dragRef.current = {
+                  from: square,
+                  pointerId: event.pointerId,
+                  startX: event.clientX,
+                  startY: event.clientY,
+                  moved: false,
+                };
+              }}
               onClick={() => select(square)}
             >
               {piece && play ? (

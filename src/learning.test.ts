@@ -10,6 +10,7 @@ import {
   explainMove,
 } from "./learning";
 import openings from "./openings.json";
+import { masterGames } from "./masterGames";
 const e = (cp: number, best: string): Evaluation => ({ cp, best, depth: 12 });
 describe("learning chess rules", () => {
   it("retains only the legal prefix of an engine variation", () => {
@@ -50,6 +51,22 @@ describe("learning chess rules", () => {
       expect(solvesLesson(l, answers[i]), l.name).toBe(true);
       expect(solvesLesson(l, "a1a8")).toBe(false);
     });
+  });
+  it("validates every curated master game turning point with legal chess moves", () => {
+    expect(masterGames.length).toBeGreaterThanOrEqual(4);
+    for (const pack of masterGames) {
+      expect(pack.turningPoints.length).toBeGreaterThanOrEqual(4);
+      for (const tp of pack.turningPoints) {
+        const board = new Chess(tp.fen);
+        expect(board.turn(), `${pack.id} ply ${tp.ply}`).toBe(tp.side);
+        const move = board.move({
+          from: tp.solutionUci.slice(0, 2),
+          to: tp.solutionUci.slice(2, 4),
+          promotion: tp.solutionUci[4],
+        });
+        expect(move.san, `${pack.id} ply ${tp.ply}`).toBe(tp.playedSan);
+      }
+    }
   });
   it("schedules assisted practice sooner and increases successful intervals", () => {
     expect(nextPractice(0, false, 0)).toEqual({ streak: 1, due: 86400000 });

@@ -23,14 +23,20 @@ import {
 } from "./playClock";
 import {
   advancePlay,
+  deletePlaySession,
+  describePlayStrength,
+  drawPlay,
   listPlaySessions,
   newPlaySession,
   playBoard,
   playPgn,
+  playStrengthPresets,
+  resignPlay,
   savePlaySession,
   settlePlayTimeout,
   undoPlayTurn,
   type PlaySession,
+  type PlayStrengthId,
 } from "./playStorage";
 import "./play.css";
 import { ActionButton, ActionGroup, SurfacePanel } from "./uiPrimitives";
@@ -72,6 +78,7 @@ export function PlayLibrary({
   onOpen: (request: PlayRequest) => void;
 }) {
   const [sessions, setSessions] = useState<PlaySession[]>([]),
+    [filter, setFilter] = useState<"all" | "in-progress" | "finished">("all"),
     [error, setError] = useState("");
   useEffect(() => {
     let live = true;
@@ -117,32 +124,77 @@ export function PlayLibrary({
         copy or move games to another device.
       </p>
       {error && <p role="alert">{error}</p>}
-      {(["in-progress", "finished"] as const).map((group) => (
-        <div key={group}>
-          <h3>{group === "in-progress" ? "In progress" : "Finished games"}</h3>
-          {!sessions.some(
-            (s) => (s.status === "in-progress") === (group === "in-progress"),
-          ) && <p>No games yet.</p>}
-          {sessions
-            .filter(
-              (s) => (s.status === "in-progress") === (group === "in-progress"),
-            )
-            .map((s) => (
-              <div className="play-library-row" key={s.id}>
-                <span>
-                  {s.source ? "Position practice" : "New game"} ·{" "}
-                  {s.moves.length} moves played · {s.status} ·{" "}
-                  {new Date(s.updatedAt).toLocaleString()}
-                </span>
-                <button onClick={() => void resume(s.id)}>
-                  {s.status === "in-progress"
-                    ? "Resume game"
-                    : "Open played game"}
-                </button>
-              </div>
-            ))}
+      {sessions.length > 0 && (
+        <div
+          className="play-library-filters"
+          role="group"
+          aria-label="Filter played games"
+        >
+          {(
+            [
+              ["all", "All"],
+              ["in-progress", "In progress"],
+              ["finished", "Finished"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              type="button"
+              key={id}
+              aria-pressed={filter === id}
+              onClick={() => setFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-      ))}
+      )}
+      {(["in-progress", "finished"] as const)
+        .filter((group) => filter === "all" || filter === group)
+        .map((group) => (
+          <div key={group}>
+            <h3>{group === "in-progress" ? "In progress" : "Finished games"}</h3>
+            {!sessions.some(
+              (s) => (s.status === "in-progress") === (group === "in-progress"),
+            ) && <p>No games yet.</p>}
+            {sessions
+              .filter(
+                (s) =>
+                  (s.status === "in-progress") === (group === "in-progress"),
+              )
+              .map((s) => (
+                <div className="play-library-row" key={s.id}>
+                  <span>
+                    {s.source ? "Position practice" : "New game"} ·{" "}
+                    {describePlayStrength(s.options)} · {s.moves.length} moves
+                    played · {s.status} ·{" "}
+                    {new Date(s.updatedAt).toLocaleString()}
+                  </span>
+                  <div className="play-library-row-actions">
+                    <button onClick={() => void resume(s.id)}>
+                      {s.status === "in-progress"
+                        ? "Resume game"
+                        : "Open played game"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${s.source ? "Position practice" : "New game"}`}
+                      onClick={() =>
+                        void deletePlaySession(s.id).catch((e) =>
+                          setError(
+                            e instanceof Error
+                              ? e.message
+                              : "Could not delete game.",
+                          ),
+                        )
+                      }
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+          </div>
+        ))}
     </section>
   );
 }
@@ -168,17 +220,22 @@ export function PlayGame({
     "fen" in request ? new Chess(request.fen).turn() : request.session.side,
   );
   const [timeControl, setTimeControl] = useState("untimed");
+  const [strength, setStrength] = useState<PlayStrengthId>("master");
   const preset = playTimeControls.find(({ id }) => id === timeControl);
   const [saving, setSaving] = useState(false),
     [thinking, setThinking] = useState(false),
+    [hinting, setHinting] = useState(false),
+    [hintText, setHintText] = useState(""),
+    [drawNotice, setDrawNotice] = useState(""),
     [error, setError] = useState("");
   const [pending, setPending] = useState<PlaySession | null>(null),
     [retry, setRetry] = useState(0);
   const controller = useRef<AbortController | null>(null),
+    hintController = useRef<AbortController | null>(null),
     busy = useRef(false);
-  const [confirmation, setConfirmation] = useState<"restart" | "end" | null>(
-    null,
-  );
+  const [confirmation, setConfirmation] = useState<
+    "restart" | "end" | "resign" | null
+  >(null);
   const [focused, setFocused] = useState(false);
   const focusToggle = useRef<HTMLButtonElement>(null);
   const confirmationTrigger = useRef<HTMLButtonElement>(null);
@@ -255,6 +312,7 @@ export function PlayGame({
     return () => {
       live.current = false;
       controller.current?.abort();
+      hintController.current?.abort();
       previous?.focus();
     };
   }, []);
@@ -357,8 +415,103 @@ export function PlayGame({
       : undefined;
   function change(next: PlaySession) {
     controller.current?.abort();
+    hintController.current?.abort();
     setThinking(false);
+    setHinting(false);
+    setHintText("");
+    setDrawNotice("");
     void commit(next);
+  }
+  function requestHint(currentSession: PlaySession) {
+    if (hinting || thinking || saving || pending || currentSession.clock) return;
+    const currentBoard = playBoard(currentSession);
+    if (currentBoard.turn() !== currentSession.side || currentBoard.isGameOver())
+      return;
+    hintController.current?.abort();
+    const abort = new AbortController();
+    hintController.current = abort;
+    setHinting(true);
+    setHintText("");
+    let best = "";
+    void analyse(
+      [currentBoard.fen()],
+      (_, evaluation) => {
+        best = evaluation.best;
+      },
+      abort.signal,
+      { ...currentSession.options, depth: Math.max(10, currentSession.options.depth) },
+    )
+      .then(() => {
+        if (abort.signal.aborted || !live.current) return;
+        if (!best || best === "(none)") {
+          setHintText("No hint available in this position.");
+          return;
+        }
+        const probe = new Chess(currentBoard.fen());
+        const move = probe.move({
+          from: best.slice(0, 2),
+          to: best.slice(2, 4),
+          promotion: best[4],
+        });
+        setHintText(`Hint: try ${move?.san || best}`);
+      })
+      .catch(() => {
+        if (!abort.signal.aborted && live.current)
+          setHintText("Hint unavailable right now.");
+      })
+      .finally(() => {
+        if (!abort.signal.aborted && live.current) setHinting(false);
+      });
+  }
+  function offerDraw(currentSession: PlaySession) {
+    if (hinting || thinking || saving || pending) return;
+    const currentBoard = playBoard(currentSession);
+    if (currentBoard.isGameOver()) return;
+    if (currentSession.moves.length < 4) {
+      setDrawNotice("Play at least two full moves before offering a draw.");
+      return;
+    }
+    hintController.current?.abort();
+    const abort = new AbortController();
+    hintController.current = abort;
+    setHinting(true);
+    setDrawNotice("Evaluating draw offer…");
+    let cp = 0;
+    let mate: number | undefined;
+    void analyse(
+      [currentBoard.fen()],
+      (_, evaluation) => {
+        cp = evaluation.cp;
+        mate = evaluation.mate;
+      },
+      abort.signal,
+      currentSession.options,
+    )
+      .then(() => {
+        if (abort.signal.aborted || !live.current) return;
+        const engineIsWhite = currentSession.side === "b";
+        const engineLead =
+          mate !== undefined
+            ? (engineIsWhite ? mate > 0 : mate < 0)
+              ? 9999
+              : -9999
+            : engineIsWhite
+              ? cp
+              : -cp;
+        if (engineLead <= 45) {
+          setDrawNotice("");
+          change(drawPlay(currentSession));
+        } else {
+          setDrawNotice("Stockfish declines the draw and plays on.");
+        }
+      })
+      .catch(() => {
+        if (!abort.signal.aborted && live.current)
+          setDrawNotice("Could not evaluate draw offer.");
+      })
+      .finally(() => {
+        if (!abort.signal.aborted && live.current) setHinting(false);
+      });
   }
   function close() {
     if (saving || pending) return;
@@ -442,6 +595,22 @@ export function PlayGame({
               ))}
             </select>
           </label>
+          <label className="play-strength-control">
+            Strength
+            <select
+              aria-label="Opponent strength"
+              value={strength}
+              onChange={(event) =>
+                setStrength(event.target.value as PlayStrengthId)
+              }
+            >
+              {playStrengthPresets.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
           {board.isGameOver() && (
             <p role="alert">
               This position has already ended. Return to review to choose
@@ -466,6 +635,7 @@ export function PlayGame({
                   "source" in request ? request.source : undefined,
                   preset?.initialMs,
                   preset?.incrementMs,
+                  strength,
                 ),
               )
             }
@@ -483,7 +653,7 @@ export function PlayGame({
               : thinking
                 ? "Engine thinking…"
                 : shown.status === "completed"
-                  ? `Game over · ${shown.endedBy === "timeout" ? "Time expired" : board.isCheckmate() ? "Checkmate" : "Draw"} · ${shown.result}`
+                  ? `Game over · ${shown.endedBy === "timeout" ? "Time expired" : shown.endedBy === "resign" ? "Resigned" : shown.endedBy === "draw" ? "Draw agreed" : board.isCheckmate() ? "Checkmate" : "Draw"} · ${shown.result}`
                   : shown.status === "abandoned"
                     ? "Game ended"
                     : `${board.turn() === shown.side ? "Your turn" : "Engine turn"}${board.isCheck() ? " · Check" : ""} · Saved on this device`}
@@ -503,7 +673,12 @@ export function PlayGame({
           />
           <div className="play-player-info">
             <strong>Stockfish Lite</strong>
-            <span>Local opponent</span>
+            <span>
+              {shown
+                ? describePlayStrength(shown.options)
+                : (playStrengthPresets.find((p) => p.id === strength)?.label ??
+                  "Local opponent")}
+            </span>
           </div>
           {shown?.clock && (
             <PlayerClock
@@ -589,6 +764,9 @@ export function PlayGame({
               unchanged.
             </p>
           )}
+          {(hintText || drawNotice) && (
+            <p className="play-hint-banner">{hintText || drawNotice}</p>
+          )}
           <div className="play-actions">
             <button
               className="play-icon-action"
@@ -603,6 +781,22 @@ export function PlayGame({
             >
               <GameIcon name="undo" />
             </button>
+            {!shown.clock && shown.status === "in-progress" && (
+              <button
+                type="button"
+                className="primary play-hint-action"
+                disabled={
+                  saving ||
+                  !!pending ||
+                  thinking ||
+                  hinting ||
+                  board.turn() !== shown.side
+                }
+                onClick={() => requestHint(shown)}
+              >
+                {hinting ? "Thinking…" : "Hint"}
+              </button>
+            )}
             <button
               className="play-icon-action"
               aria-label="Restart from starting position"
@@ -627,6 +821,29 @@ export function PlayGame({
             >
               <GameIcon name="end" />
             </button>
+            {shown.status === "in-progress" && (
+              <>
+                <button
+                  type="button"
+                  className="play-secondary"
+                  disabled={saving || !!pending}
+                  onClick={(event) => {
+                    confirmationTrigger.current = event.currentTarget;
+                    setConfirmation("resign");
+                  }}
+                >
+                  Resign
+                </button>
+                <button
+                  type="button"
+                  className="play-secondary"
+                  disabled={saving || !!pending || thinking || hinting}
+                  onClick={() => offerDraw(shown)}
+                >
+                  Offer draw
+                </button>
+              </>
+            )}
             <button
               className="play-secondary"
               onClick={() => downloadFile("chesslens-play.pgn", playPgn(shown))}
@@ -656,7 +873,9 @@ export function PlayGame({
               <p>
                 {confirmation === "restart"
                   ? "Restart this game? The current moves will be cleared."
-                  : "End this game? It will be kept in finished games."}
+                  : confirmation === "resign"
+                    ? "Resign this game? Stockfish will be awarded the win."
+                    : "End this game? It will be kept in finished games."}
               </p>
               <button
                 disabled={saving || !!pending}
@@ -680,6 +899,8 @@ export function PlayGame({
                         ),
                       updatedAt: Date.now(),
                     });
+                  else if (confirmation === "resign")
+                    change(resignPlay(shown));
                   else
                     change({
                       ...shown,
@@ -696,7 +917,12 @@ export function PlayGame({
                     });
                 }}
               >
-                Confirm {confirmation === "restart" ? "restart" : "end game"}
+                Confirm{" "}
+                {confirmation === "restart"
+                  ? "restart"
+                  : confirmation === "resign"
+                    ? "resign"
+                    : "end game"}
               </button>
               <button
                 ref={keepPlayingButton}
