@@ -2,11 +2,11 @@
 
 ## Reference decisions
 
-Use the [Learn Home and Master Openings mockup](references/learn-home-and-master-openings.png) as the primary reference for the launcher and opening activities. The shortcut strip and summary rows both appear on Home: the former opens a module quickly, while each row also shows its current context. Use the Obsidian Glass exports and the Coach and Practice companion board for the remaining activities.
+Use the [Learn Home and Master Openings mockup](references/learn-home-and-master-openings.png) as the primary reference for the launcher and opening activities. Learn Home uses one vertical list of icon-first activity rows with current context. Keep Continue above the list when there is an active opening lesson. Use the Obsidian Glass exports and the Coach and Practice companion board for the remaining activities.
 
 | Stitch reference | Use in ChessLens |
 | --- | --- |
-| [Learn Home · Obsidian Glass](stitch/learn_home_obsidian_glass.html) | Use the four icon-first shortcuts with short visible labels. Keep a single Continue card when an actual activity can be resumed. |
+| [Learn Home · Obsidian Glass](stitch/learn_home_obsidian_glass.html) | Use the icon-first treatment on the activity rows. Keep a single Continue card when an actual activity can be resumed. |
 | [Learn Home · Quiet](stitch/learn_quiet_home.html) | Use the calmer spacing and lightweight secondary rows. Show the coach move, due count, opening count, and endgame progress in those rows. Master Games has its own entry. |
 | [Master Openings catalogue](stitch/master_openings_catalogue.html) | Use the simple search and compact rows. Each shows name, ECO, and a short move order. Put both sides’ plans in the lesson. |
 | [Italian Game · Quiet](stitch/opening_lesson_italian_game.html) | Keep the single board large. Put replay arrows and the move label immediately beneath it. |
@@ -21,7 +21,7 @@ Companion references cover the [Learn and opening flow](references/learn-home-an
 | Pass | Deliverable | Acceptance |
 | --- | --- | --- |
 | 0 · Baseline | Record the current build and capture Learn entry, Coach, Practice, catalogue, and opening lesson in the same theme and viewports used for the after captures. | Identify controls, state transitions, and screens missing from the references before editing. |
-| 1 · Learn Home | Add a landing view with icon-first Coach, Practice, Openings, and Endgames shortcuts. Keep one conditional Continue action and a short due-drills entry when relevant. | Shortcuts and back routes work with touch and keyboard. New Game’s **Practice an opening** opens Openings directly, preserving an active lesson when there is one. Continue uses only a resumable activity from the current page session. |
+| 1 · Learn Home | Show one icon-first list for Coach, Practice, Openings, Endgames, and Master Games. Include the due count in the Practice row and show Continue when applicable. | Activity rows and back routes work with touch and keyboard. New Game’s **Practice an opening** opens Openings directly, preserving an active lesson when there is one. Continue uses only a resumable activity from the current page session. |
 | 2 · Master Openings | Migrate search and catalogue, then Study line, Model game, and Drill. Keep replay controls and feedback beside the board. | Both replay cursors survive switching modes. Both colours can drill, legal deviations can be retried or continued, and Stockfish gets the exact position. Back restores the lesson during the current page session. |
 | 3 · Coach and comparison | Compact the coach overview. On phones show one board with Your move / Engine line at a shared replay step. On desktop keep both boards visible when there is space. | Both lines begin at the same FEN. Switching line or layout preserves the replay step, active move, and saved evaluations. Critical moments and Review links still open the exact move. |
 | 4 · Practice and Endgames | Build the due-first Practice overview and board-first puzzle view. Apply the same patterns to Master Games and Endgames. | Due and empty states use real data. Hints and reveal behave as before. Warmup, saved sets, engine verification, master replay, and lesson completion remain reachable and preserve their state. |

@@ -1,20 +1,22 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { openMobileTab } from "./mobile-helpers";
 
-test("Learn Home offers four icon shortcuts and resumes the current opening checkpoint", async ({
+test("Learn Home lists each activity once and resumes the current opening checkpoint", async ({
   page,
 }) => {
   await page.goto("/");
   await openMobileTab(page, "Learn");
-  const shortcuts = page.getByRole("navigation", {
+  const activities = page.getByRole("navigation", {
     name: "Learning activities",
   });
-  await expect(shortcuts.getByRole("button")).toHaveCount(4);
-  await expect(shortcuts.locator('svg[aria-hidden="true"]')).toHaveCount(4);
+  await expect(activities.getByRole("button")).toHaveCount(5);
+  for (const name of ["Move coach", "Practice", "Openings", "Endgames", "Master Games"]) {
+    await expect(page.locator(".learn-home").getByRole("button", { name, exact: true })).toHaveCount(1);
+  }
   await expect(
     page.getByRole("button", { name: "Continue", exact: true }),
   ).toHaveCount(0);
-  await shortcuts
+  await activities
     .getByRole("button", { name: "Openings", exact: true })
     .press("Enter");
   await page.getByRole("button", { name: /Italian Game/ }).click();

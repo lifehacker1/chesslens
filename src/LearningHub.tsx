@@ -709,10 +709,10 @@ function Endgames({
 export type LearnTab = "home" | "coach" | "practice" | "endgames" | "openings";
 
 const learnActivities = [
-  { id: "coach", label: "Coach", activityLabel: "Move coach" },
-  { id: "practice", label: "Practice", activityLabel: "Practice" },
-  { id: "openings", label: "Openings", activityLabel: "Openings" },
-  { id: "endgames", label: "Endgames", activityLabel: "Endgames" },
+  { id: "coach", label: "Move coach" },
+  { id: "practice", label: "Practice" },
+  { id: "openings", label: "Openings" },
+  { id: "endgames", label: "Endgames" },
 ] as const;
 
 export function LearningHub({
@@ -900,6 +900,12 @@ export function LearningHub({
     }
   }
   const duePuzzles = data.puzzles.filter((p) => p.due <= Date.now());
+  const activityDetails = {
+    coach: move?.san,
+    practice: `${duePuzzles.length} due`,
+    openings: `${masterOpenings.length} openings`,
+    endgames: `${data.completed.length} of ${lessons.length}`,
+  };
   const puzzle = data.puzzles.find((p) => p.id === active);
   const opening = masterOpenings.find(({ id }) => id === selectedOpening);
   const screen =
@@ -961,18 +967,6 @@ export function LearningHub({
       {tab === "home" ? (
         <div className="learn-home">
           <h1 tabIndex={-1}>Learn</h1>
-          <nav className="learn-shortcuts" aria-label="Learning activities">
-            {learnActivities.map(({ id, label, activityLabel }) => (
-              <ActionButton
-                key={id}
-                aria-label={activityLabel}
-                onClick={() => openActivity(id)}
-              >
-                <GameIcon name={id} />
-                <span>{label}</span>
-              </ActionButton>
-            ))}
-          </nav>
           {opening && (
             <SurfacePanel
               className="learning-card learn-continue"
@@ -1006,31 +1000,18 @@ export function LearningHub({
               </div>
             </SurfacePanel>
           )}
-          <div className="learn-home-list">
-            {(
-              [
-                ["coach", "Move Coach", move ? `${move.san}` : ""],
-                ["practice", "Practice drills", `${duePuzzles.length} due`],
-                [
-                  "openings",
-                  "Master Openings",
-                  `${masterOpenings.length} openings`,
-                ],
-                [
-                  "endgames",
-                  "Endgame Classroom",
-                  `${data.completed.length} of ${lessons.length}`,
-                ],
-              ] as const
-            ).map(([id, label, detail]) => (
+          <nav className="learn-home-list" aria-label="Learning activities">
+            {learnActivities.map(({ id, label }) => (
               <ActionButton
                 key={id}
                 className="learn-home-row"
+                aria-labelledby={`learn-label-${id}`}
+                aria-describedby={`learn-detail-${id}`}
                 onClick={() => openActivity(id)}
               >
                 <GameIcon name={id} />
-                <strong>{label}</strong>
-                <small>{detail}</small>
+                <strong id={`learn-label-${id}`}>{label}</strong>
+                <small id={`learn-detail-${id}`}>{activityDetails[id]}</small>
                 <GameIcon name="next" />
               </ActionButton>
             ))}
@@ -1046,7 +1027,7 @@ export function LearningHub({
               <small />
               <GameIcon name="next" />
             </ActionButton>
-          </div>
+          </nav>
         </div>
       ) : null}
       {(tab === "openings" || opening) && (
@@ -1396,10 +1377,7 @@ export function LearningHub({
           className="learning-tabs"
           label="Learning sections"
           active={tab}
-          items={learnActivities.map(({ id, activityLabel }) => ({
-            id,
-            label: activityLabel,
-          }))}
+          items={learnActivities}
           onSelect={openActivity}
         />
       )}

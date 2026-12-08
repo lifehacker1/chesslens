@@ -346,13 +346,12 @@ test("unified control radii, card padding, and single-line tab strips stay consi
     if (!(await home.isVisible())) {
       await page.getByRole("button", { name: "Back to Learn" }).click();
     }
-    const learnTabs = home.getByRole("button");
-    const tabCount = await learnTabs.count();
-    expect(tabCount).toBeGreaterThanOrEqual(3);
-    for (let i = 0; i < tabCount; i++) {
-      const box = await learnTabs.nth(i).boundingBox();
-      expect(box!.height, `${theme} Learn tab ${i} single-line height`).toBeGreaterThanOrEqual(44);
-      expect(box!.x + box!.width, `${theme} Learn shortcut ${i} fits 360px`).toBeLessThanOrEqual(361);
+    const activities = home.getByRole("button");
+    await expect(activities).toHaveCount(5);
+    for (const activity of await activities.all()) {
+      const box = await activity.boundingBox();
+      expect(box!.height, `${theme} Learn row touch target`).toBeGreaterThanOrEqual(44);
+      expect(box!.x + box!.width, `${theme} Learn row fits 360px`).toBeLessThanOrEqual(361);
     }
 
     await openMobileTab(page, "More");

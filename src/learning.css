@@ -26,36 +26,8 @@
 .learn-home {
   max-width: 660px;
 }
-.learn-shortcuts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin: 12px 0 20px;
-}
-.learn-shortcuts .ui-action {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 72px;
-  min-width: 0;
-  padding: 8px 2px;
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-.app[data-app-theme] main .learn-shortcuts > .ui-action {
-  border: 0;
-  border-radius: var(--ui-control-radius, 12px);
-  background: transparent;
-  box-shadow: none;
-}
-.app[data-app-theme] main .learn-shortcuts > .ui-action:hover {
-  background: var(--ui-surface-raised, #182b22);
-}
-.learn-shortcuts svg {
-  flex: none;
-  color: var(--ui-accent, #7adcb1);
+.learn-home-list {
+  margin-top: 12px;
 }
 .learn-home .learn-continue {
   display: grid;
