@@ -343,8 +343,10 @@ test("blocks terminal practice positions and falls back gracefully when a saved 
     timeout: 30000,
   });
 
-  // Delete the puzzle in Practice while the play session remains saved.
-  await openMobileTab(page, "Learn");
+  // Return to the active drill via Back to lesson, then return to list and delete it.
+  await play
+    .getByRole("button", { name: "Back to lesson", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Back to practice list", exact: true })
     .click();
