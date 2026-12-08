@@ -39,6 +39,7 @@ test("full backup restores games, analysis, preferences and learning without dup
   await page
     .getByRole("button", { name: "Reveal solution", exact: true })
     .click();
+  await page.getByRole("button", { name: "Back to practice list" }).click();
   await page.getByRole("button", { name: "Endgames", exact: true }).click();
   const study = page.getByRole("group", {
     name: "Study position",

@@ -2,6 +2,27 @@
   max-width: 1100px;
   margin: 0 auto 90px;
 }
+.learning-hub [hidden] {
+  display: none;
+}
+.learning-hub h1 {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  line-height: 1.15;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.learning-hub h1:focus {
+  outline: none;
+}
+.learn-home > h1 {
+  padding-top: 12px;
+}
+@media (orientation: portrait) and (max-height: 680px) {
+  .learning-hub .opening-lesson > .study-position {
+    max-width: min(100%, max(240px, calc(100svh - 355px)));
+    margin-block: 8px;
+  }
+}
 .learn-home {
   max-width: 660px;
 }
@@ -32,9 +53,7 @@
 .app[data-app-theme] main .learn-shortcuts > .ui-action:hover {
   background: var(--ui-surface-raised, #182b22);
 }
-.learn-shortcuts svg,
-.learn-continue > svg,
-.learn-due > svg {
+.learn-shortcuts svg {
   flex: none;
   color: var(--ui-accent, #7adcb1);
 }
@@ -98,9 +117,14 @@
   align-items: center;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 10px;
+  min-height: 52px;
 }
-.learn-detail-heading h2 {
-  margin: 0;
+.learn-detail-heading > button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
 }
 .opening-search-label, .coach-grade {
   display: inline-flex;
@@ -146,9 +170,6 @@
   min-height: 44px;
   align-content: center;
 }
-.learn-compare-anchor {
-  scroll-margin-top: 16px;
-}
 .compare-line-picker {
   display: none;
 }
@@ -167,12 +188,6 @@
   .variation-grid[data-compare-line="engine"] > article:first-child {
     display: none;
   }
-}
-.learn-due,
-.learn-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 .learning-tabs {
   display: flex;
@@ -461,15 +476,4 @@
   line-height: 1;
   color: var(--ui-accent, #59d49d);
   flex-shrink: 0;
-}
-.master-trainer-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px 12px;
-  margin-bottom: 8px;
-}
-.master-trainer-header h2 {
-  margin: 0;
 }

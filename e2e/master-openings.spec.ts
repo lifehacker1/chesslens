@@ -18,7 +18,14 @@ test("Learn Home offers four icon shortcuts and resumes the current opening chec
     .getByRole("button", { name: "Openings", exact: true })
     .press("Enter");
   await page.getByRole("button", { name: /Italian Game/ }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Italian Game" }),
+  ).toBeFocused();
   await page.getByLabel("Jump to key position").selectOption("5");
+  await expect(page.getByRole("button", { name: "Back to Learn" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "All openings" }).click();
   await page
     .getByRole("button", { name: "Back to Learn", exact: true })
     .click();

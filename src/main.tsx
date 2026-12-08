@@ -109,6 +109,7 @@ function App({
   const [playInstance, setPlayInstance] = useState(0);
   const [playLocked, setPlayLocked] = useState(false);
   const [learnTab, setLearnTab] = useState<LearnTab>("home");
+  const [learnFromReview, setLearnFromReview] = useState(false);
   const [selectedOpening, setSelectedOpening] = useState<string>();
   const [storageError, setStorageError] = useState(storageWarning);
   const [appAppearance, setAppAppearance] = usePreference(
@@ -1326,6 +1327,7 @@ function App({
       sounds={touchPreferences.sounds}
       haptics={touchPreferences.haptics}
       onLearn={() => {
+        setLearnFromReview(true);
         setLearnTab("coach");
         selectMobileView("learn");
       }}
@@ -1455,7 +1457,7 @@ function App({
             {notice}
           </div>
         )}
-        {running && mobileView !== "review" && (
+        {running && mobileView !== "review" && mobileView !== "learn" && (
           <button
             className="mobile-analysis-status"
             onClick={() => selectMobileView("review")}
@@ -1464,7 +1466,7 @@ function App({
             {game.fens.length} positions <span>Open review →</span>
           </button>
         )}
-        <div className="intro">
+        {mobileView !== "learn" && <div className="intro">
           <div>
             <p className="eyebrow">YOUR GAME. A CLEARER PICTURE.</p>
             <h1>
@@ -1476,16 +1478,12 @@ function App({
                     ? "Your games, all in one place."
                     : mobileView === "insights"
                       ? "See the bigger picture."
-                      : mobileView === "learn"
-                        ? "Turn your games into lessons."
-                        : "Make ChessLens yours."}
+                      : "Make ChessLens yours."}
               </span>
               <span className="glass-screen-title">
                 {mobileView === "insights"
                   ? "Insights"
-                  : mobileView === "learn"
-                    ? "Learn"
-                    : mobileView === "settings"
+                  : mobileView === "settings"
                       ? "Settings"
                       : "Game review"}
               </span>
@@ -1495,7 +1493,7 @@ function App({
             </p>
           </div>
           <span className="tag">GAME REVIEW</span>
-        </div>
+        </div>}
         {mobileView === "settings" && (
           <AppAppearanceSettings
             value={appAppearance}
@@ -1918,7 +1916,12 @@ function App({
             <LearningHub
               session={session}
               tab={learnTab}
-              setTab={setLearnTab}
+              setTab={(tab) => {
+                setLearnFromReview(false);
+                setLearnTab(tab);
+              }}
+              visible={mobileView === "learn"}
+              onBackFromCoach={learnFromReview ? () => selectMobileView("review") : undefined}
               selectedOpening={selectedOpening}
               onSelectOpening={setSelectedOpening}
               onSelect={(next) => {

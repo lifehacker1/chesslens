@@ -1,5 +1,26 @@
 import { test, expect } from "@playwright/test";
-import { openMobileTab } from "./mobile-helpers";
+import { clickReviewTool, openMobileTab } from "./mobile-helpers";
+
+test("Learn from Review preserves the move through comparison and returns to Review", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const next = page.getByRole("button", { name: "Next move", exact: true });
+  await next.click();
+  await next.click();
+  await clickReviewTool(page, "Learn from this position");
+  await expect(page.getByLabel("Study move")).toHaveValue("2");
+  await page.getByRole("button", { name: "Compare moves" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Compare variations" }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Back to Coach" }).click();
+  await expect(page.getByLabel("Study move")).toHaveValue("2");
+  await page
+    .getByRole("button", { name: "Back to Review", exact: true })
+    .click();
+  await expect(next).toBeVisible();
+});
 test("learn: compare roots, retry hidden solution, persist practice and lessons", async ({
   page,
 }, testInfo) => {
@@ -22,6 +43,7 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
   await expect(
     page.getByRole("heading", { name: "Explain this move", exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Compare moves" }).click();
   const own = page.getByRole("group", {
       name: "Your move position",
       exact: true,
@@ -35,8 +57,11 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
     .evaluateAll((es) => es.map((e) => e.getAttribute("aria-label")));
   const picker = page.getByRole("group", { name: "Comparison line" });
   const compact = await picker.isVisible();
-  if (compact)
+  const ownWidth = (await own.boundingBox())?.width;
+  if (compact) {
     await picker.getByRole("button", { name: "Engine line" }).click();
+    expect((await best.boundingBox())?.width).toBe(ownWidth);
+  }
   expect(ownStart).toEqual(
     await best
       .getByRole("button")
@@ -58,6 +83,7 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await page.getByRole("button", { name: "Back to Coach" }).click();
   await page
     .getByRole("button", { name: "Retry this position", exact: true })
     .click();
@@ -70,7 +96,25 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
   await page
     .getByRole("button", { name: "Reveal solution", exact: true })
     .click();
-  await expect(page.getByText(/1 attempts/)).toBeVisible();
+  await expect(
+    page.locator(".learn-board-panel").getByText(/1 attempts/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to practice list" }).click();
+  await page.getByLabel("Due now only").check();
+  const start = page.getByRole("button", {
+    name: "Start practice",
+    exact: true,
+  });
+  await start.click();
+  await expect(
+    page.getByRole("heading", { name: "Find a better move" }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Back to practice list" }).click();
+  await expect(page.getByLabel("Due now only")).toBeChecked();
+  await expect(start).toBeFocused();
+  await page.getByRole("button", { name: "Start 3-min warmup" }).click();
+  await expect(page.getByRole("button", { name: "End warmup" })).toBeVisible();
+  await page.getByRole("button", { name: "End warmup" }).click();
   await page.reload();
   await openMobileTab(page, "Learn");
   await page.getByRole("button", { name: "Practice", exact: true }).click();
@@ -262,6 +306,7 @@ test("learn 2.0 master games guess-the-move and play-vs-stockfish bridge work en
   await expect(
     page.getByRole("button", { name: "Start 3-min warmup", exact: true }),
   ).toBeDisabled();
+  await page.getByRole("button", { name: "Master Games", exact: true }).click();
   await page
     .getByRole("button", { name: /Paul Morphy · Opera Game \(1858\)/ })
     .click();

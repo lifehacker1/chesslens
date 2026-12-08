@@ -111,6 +111,7 @@ test("opening outcomes, tactical evidence, practice sets and deeper analysis wor
   await page
     .getByRole("button", { name: "Reveal solution", exact: true })
     .click();
+  await page.getByRole("button", { name: "Back to practice list" }).click();
   await expect(
     page.getByRole("region", { name: "Practice progress" }),
   ).toContainText("1 recorded reviews");

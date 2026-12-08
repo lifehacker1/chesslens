@@ -4,6 +4,7 @@ import { masterOpenings } from "./openingCatalogue";
 import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
 import { StudyBoard } from "./StudyBoard";
 import { GameIcon } from "./GameIcon";
+import { LearnHeading } from "./LearnHeading";
 import {
   ActionButton,
   ActionGroup,
@@ -95,13 +96,12 @@ function OpeningLesson({
       className="learning-card master-openings opening-lesson"
       aria-label={opening.name}
     >
-      <div className="learn-detail-heading">
-        <ActionButton aria-label="All openings" onClick={onBack}>
-          <GameIcon name="previous" />
-        </ActionButton>
-        <h2>{opening.name}</h2>
-        <span>{opening.eco}</span>
-      </div>
+      <LearnHeading
+        title={opening.name}
+        detail={opening.eco}
+        back="All openings"
+        onBack={onBack}
+      />
       <TabStrip<Mode>
         label="Opening activities"
         items={[
@@ -234,11 +234,17 @@ export function MasterOpenings({
   selected,
   onSelect,
   onPreview,
+  catalogue,
+  onCatalogue,
+  onHome,
 }: {
   onPlay: (fen: string, side?: Color) => void;
   selected: string | undefined;
   onSelect: (id: string | undefined) => void;
   onPreview: (preview: OpeningPreview) => void;
+  catalogue: boolean;
+  onCatalogue: (visible: boolean) => void;
+  onHome: () => void;
 }) {
   const [query, setQuery] = useState("");
   const opening = masterOpenings.find(({ id }) => id === selected);
@@ -247,60 +253,73 @@ export function MasterOpenings({
     searchable(`${name} ${variation} ${eco}`).includes(search),
   );
 
-  if (opening) {
-    return (
-      <OpeningLesson
-        opening={opening}
-        onPlay={onPlay}
-        onPreview={onPreview}
-        onBack={() => onSelect(undefined)}
-      />
-    );
-  }
-
   return (
-    <section
-      className="learning-card master-openings opening-catalogue"
-      aria-label="Master Openings"
-    >
-      <h2>Master Openings</h2>
-      <label className="opening-field">
-        <span className="opening-search-label">
-          <GameIcon name="search" /> Search openings
-        </span>
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Name or ECO code"
-        />
-      </label>
-      <div className="master-games-list">
-        {matches.map(({ id, name, eco, line }) => (
-          <ActionButton
-            key={id}
-            className="master-game-row"
-            onClick={() => onSelect(id)}
-          >
-            <span className="master-game-row-text">
-              <strong>{name}</strong>
-              <small>
-                {line
-                  .slice(0, 5)
-                  .map((move) =>
-                    move.color === "w" ? moveLabel(move) : move.san,
-                  )
-                  .join(" ")}
-              </small>
+    <>
+      {opening && (
+        <div hidden={catalogue}>
+          <OpeningLesson
+            key={opening.id}
+            opening={opening}
+            onPlay={onPlay}
+            onPreview={onPreview}
+            onBack={() => onCatalogue(true)}
+          />
+        </div>
+      )}
+      {(!opening || catalogue) && (
+        <section
+          className="learning-card master-openings opening-catalogue"
+          aria-label="Master Openings"
+        >
+          <LearnHeading
+            title="Master Openings"
+            back="Back to Learn"
+            onBack={onHome}
+          />
+          <label className="opening-field">
+            <span className="opening-search-label">
+              <GameIcon name="search" /> Search openings
             </span>
-            <span className="opening-eco">{eco}</span>
-            <span className="master-game-chevron" aria-hidden="true">
-              ›
-            </span>
-          </ActionButton>
-        ))}
-        {!matches.length && <p role="status">No openings match your search.</p>}
-      </div>
-    </section>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Name or ECO code"
+            />
+          </label>
+          <div className="master-games-list">
+            {matches.map(({ id, name, eco, line }) => (
+              <ActionButton
+                key={id}
+                className="master-game-row"
+                onClick={() => {
+                  onSelect(id);
+                  onCatalogue(false);
+                }}
+              >
+                <span className="master-game-row-text">
+                  <strong>{name}</strong>
+                  <small>
+                    {line
+                      .slice(0, 5)
+                      .map((move) =>
+                        move.color === "w" ? moveLabel(move) : move.san,
+                      )
+                      .join(" ")}
+                  </small>
+                </span>
+                <span className="opening-eco">{eco}</span>
+                <span className="master-game-chevron" aria-hidden="true">
+                  ›
+                </span>
+              </ActionButton>
+            ))}
+            {!matches.length && (
+              <p role="status">No openings match your search.</p>
+            )}
+          </div>
+        </section>
+      )}
+    </>
   );
 }
