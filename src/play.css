@@ -654,11 +654,28 @@
   background: var(--ui-surface-raised, #1b3127);
   border: 1px solid var(--ui-border-subtle, #355847);
 }
+.play-source-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-text, #e5f4eb);
+  background: var(--ui-surface-raised, #203b2c);
+  border: 1px solid var(--ui-border-subtle, #355348);
+}
+.play-library-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 14px 0 4px;
+}
 .play-library-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 14px 0 4px;
+  margin: 0;
 }
 .play-library-filters button[aria-pressed="true"] {
   background: var(--ui-accent, #59d49d);

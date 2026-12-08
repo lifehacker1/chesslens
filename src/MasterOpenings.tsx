@@ -5,6 +5,8 @@ import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
 import { StudyBoard } from "./StudyBoard";
 import { GameIcon } from "./GameIcon";
 import { LearnHeading } from "./LearnHeading";
+import type { PlayPracticeSource } from "./playStorage";
+import type { PlayHandoff } from "./PlayGame";
 import {
   ActionButton,
   ActionGroup,
@@ -29,16 +31,23 @@ export type OpeningPreview = {
   caption: string;
 };
 
+export type OpeningRestoreRequest = {
+  nonce: number;
+  source: Extract<PlayPracticeSource, { kind: "opening" }>;
+};
+
 function OpeningLesson({
   opening,
   onBack,
   onPlay,
   onPreview,
+  restore,
 }: {
   opening: Opening;
   onBack: () => void;
-  onPlay: (fen: string, side?: Color) => void;
+  onPlay: (handoff: PlayHandoff) => void;
   onPreview: (preview: OpeningPreview) => void;
+  restore?: OpeningRestoreRequest;
 }) {
   const [mode, setMode] = useState<Mode>("study");
   const [studyPly, setStudyPly] = useState(0);
@@ -48,6 +57,34 @@ function OpeningLesson({
   const [candidate, setCandidate] = useState<Move>();
   const [hint, setHint] = useState(false);
   const { line, fens, replay, checkpoints } = opening;
+  useEffect(() => {
+    if (!restore || restore.source.openingId !== opening.id) return;
+    const src = restore.source;
+    setMode(src.mode);
+    if (src.mode === "study") {
+      setStudyPly(Math.max(0, Math.min(fens.length - 1, src.ply)));
+      return;
+    }
+    if (src.mode === "model") {
+      setModelPly(Math.max(0, Math.min(replay.fens.length - 1, src.ply)));
+      return;
+    }
+    const nextSide: Color = src.side ?? "w";
+    const clampedPly = Math.max(0, Math.min(line.length, src.ply));
+    setSide(nextSide);
+    setDrillPly(clampedPly);
+    setHint(!!src.hint);
+    if (src.deviationUci && clampedPly < line.length) {
+      try {
+        const board = new Chess(fens[clampedPly]);
+        setCandidate(board.move(src.deviationUci));
+      } catch {
+        setCandidate(undefined);
+      }
+    } else {
+      setCandidate(undefined);
+    }
+  }, [restore?.nonce, opening.id, fens, replay.fens.length, line.length]);
   const completed = drillPly === line.length;
   const isModel = mode === "model";
   const ply = isModel ? modelPly : studyPly;
@@ -153,12 +190,54 @@ function OpeningLesson({
                 <ActionButton onClick={() => setHint(true)} disabled={hint}>
                   Show hint
                 </ActionButton>
-                <ActionButton onClick={() => onPlay(candidate.after, side)}>
+                <ActionButton
+                  onClick={() =>
+                    onPlay({
+                      fen: candidate.after,
+                      preferredSide: side,
+                      sessionType: "position-practice",
+                      returnTo: "openings",
+                      priorMoves: [
+                        ...line.slice(0, drillPly).map((m) => m.lan),
+                        candidate.lan,
+                      ],
+                      practiceSource: {
+                        kind: "opening",
+                        label: `${opening.name} · drill after ${moveLabel(candidate)}`,
+                        openingId: opening.id,
+                        mode: "drill",
+                        ply: drillPly,
+                        side,
+                        deviationUci: candidate.lan,
+                        hint,
+                      },
+                    })
+                  }
+                >
                   Continue freely against Stockfish
                 </ActionButton>
               </>
             ) : completed ? (
-              <ActionButton onClick={() => onPlay(drillFen, side)}>
+              <ActionButton
+                onClick={() =>
+                  onPlay({
+                    fen: drillFen,
+                    preferredSide: side,
+                    sessionType: "position-practice",
+                    returnTo: "openings",
+                    priorMoves: line.slice(0, drillPly).map((m) => m.lan),
+                    practiceSource: {
+                      kind: "opening",
+                      label: `${opening.name} · after ${moveLabel(line[drillPly - 1])}`,
+                      openingId: opening.id,
+                      mode: "drill",
+                      ply: drillPly,
+                      side,
+                      hint,
+                    },
+                  })
+                }
+              >
                 Play the position against Stockfish
               </ActionButton>
             ) : (
@@ -210,7 +289,31 @@ function OpeningLesson({
           <ActionButton
             variant="primary"
             disabled={new Chess(fen).isGameOver()}
-            onClick={() => onPlay(fen)}
+            onClick={() => {
+              const activeMoves = isModel ? replay.moves : line;
+              const lastMove = ply > 0 ? activeMoves[ply - 1] : undefined;
+              const stepDesc = lastMove
+                ? `after ${moveLabel(lastMove)}`
+                : "Starting position";
+              onPlay({
+                fen,
+                sessionType: "position-practice",
+                returnTo: "openings",
+                priorMoves:
+                  ply > 0
+                    ? activeMoves.slice(0, ply).map((m) => m.lan)
+                    : undefined,
+                practiceSource: {
+                  kind: "opening",
+                  label: isModel
+                    ? `${opening.name} · model ${stepDesc}`
+                    : `${opening.name} · ${stepDesc}`,
+                  openingId: opening.id,
+                  mode: isModel ? "model" : "study",
+                  ply,
+                },
+              });
+            }}
           >
             Play the position against Stockfish
           </ActionButton>
@@ -237,14 +340,16 @@ export function MasterOpenings({
   catalogue,
   onCatalogue,
   onHome,
+  restore,
 }: {
-  onPlay: (fen: string, side?: Color) => void;
+  onPlay: (handoff: PlayHandoff) => void;
   selected: string | undefined;
   onSelect: (id: string | undefined) => void;
   onPreview: (preview: OpeningPreview) => void;
   catalogue: boolean;
   onCatalogue: (visible: boolean) => void;
   onHome: () => void;
+  restore?: OpeningRestoreRequest;
 }) {
   const [query, setQuery] = useState("");
   const opening = masterOpenings.find(({ id }) => id === selected);
@@ -262,6 +367,7 @@ export function MasterOpenings({
             opening={opening}
             onPlay={onPlay}
             onPreview={onPreview}
+            restore={restore}
             onBack={() => onCatalogue(true)}
           />
         </div>

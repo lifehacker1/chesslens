@@ -2,6 +2,7 @@ import { REVIEW_MODEL } from "./review";
 import { DeepReview } from "./DeepReview";
 import { PracticeProgress } from "./PracticeProgress";
 import { LibraryInsights } from "./LibraryInsights";
+import { isPositionPracticeGame } from "./insightAnalysis";
 import type { PatternGame } from "./patterns.worker";
 import { usePreference, isDraft } from "./preferences";
 import { playedDate, recurringPositions } from "./weaknessPatterns";
@@ -37,21 +38,39 @@ import {
 } from "./reviewStorage";
 import { StudyBoard } from "./StudyBoard";
 import { masterGames, type MasterGamePack } from "./masterGames";
-import { MasterGameReplay } from "./MasterGameReplay";
-import { MasterOpenings, type OpeningPreview } from "./MasterOpenings";
+import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
+import {
+  MasterOpenings,
+  type OpeningPreview,
+  type OpeningRestoreRequest,
+} from "./MasterOpenings";
 import { masterOpenings } from "./openingCatalogue";
+import type { PlayHandoff } from "./PlayGame";
+import type { PlayPracticeSource } from "./playStorage";
 import { GameIcon } from "./GameIcon";
 import { LearnHeading } from "./LearnHeading";
 import { MoveGradeIcon } from "./MoveGradeIcon";
 import { ActionButton, SurfacePanel, TabStrip } from "./uiPrimitives";
 import "./learning.css";
 
+export type LearnRestoreRequest = {
+  nonce: number;
+  source: PlayPracticeSource;
+};
+
 function MasterGamesSection({
-  onPlayPosition,
+  onPlay,
+  origin,
+  restore,
   back,
   onBack,
 }: {
-  onPlayPosition?: (fen: string) => void;
+  onPlay?: (handoff: PlayHandoff) => void;
+  origin: "home" | "practice";
+  restore?: {
+    nonce: number;
+    source: Extract<PlayPracticeSource, { kind: "master-game" }>;
+  };
   back: string;
   onBack: () => void;
 }) {
@@ -65,6 +84,26 @@ function MasterGamesSection({
   const [replayPly, setReplayPly] = useState<number | null>(null);
   const trainerRef = useRef<HTMLElement>(null);
   const showingReplay = replayPly !== null;
+  useEffect(() => {
+    if (!restore) return;
+    const src = restore.source;
+    const found = masterGames.find((g) => g.id === src.gameId);
+    if (!found) {
+      setSelectedId(null);
+      return;
+    }
+    const clampedIdx = Math.max(
+      0,
+      Math.min(found.turningPoints.length - 1, src.pointIdx),
+    );
+    setSelectedId(found.id);
+    setPointIdx(clampedIdx);
+    setReplayPly(src.replayPly ?? null);
+    setSolved(!!src.solved);
+    setRevealed(!!src.revealed);
+    setHintShown(!!src.hintShown);
+    setFeedback("");
+  }, [restore?.nonce]);
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
     trainerRef.current?.querySelector("h1")?.focus({ preventScroll: true });
@@ -160,12 +199,45 @@ function MasterGamesSection({
         </ActionButton>
       )}
       {replayPly !== null && replay ? (
-        <MasterGameReplay
-          {...replay}
-          ply={replayPly}
-          onPly={setReplayPly}
-          label="Master game replay board"
-        />
+        <>
+          <MasterGameReplay
+            {...replay}
+            ply={replayPly}
+            onPly={setReplayPly}
+            label="Master game replay board"
+          />
+          {onPlay && (
+            <ActionButton
+              disabled={new Chess(replay.fens[replayPly]).isGameOver()}
+              onClick={() =>
+                onPlay({
+                  fen: replay.fens[replayPly],
+                  preferredSide: pack.side,
+                  sessionType: "position-practice",
+                  priorFen: replay.fens[0],
+                  priorMoves:
+                    replayPly > 0
+                      ? replay.moves.slice(0, replayPly).map(uci)
+                      : undefined,
+                  practiceSource: {
+                    kind: "master-game",
+                    label: `${pack.title} · ${
+                      replayPly > 0
+                        ? `after ${moveLabel(replay.moves[replayPly - 1])}`
+                        : "Starting position"
+                    }`,
+                    gameId: pack.id,
+                    pointIdx,
+                    replayPly,
+                    origin,
+                  },
+                })
+              }
+            >
+              Play the position against Stockfish
+            </ActionButton>
+          )}
+        </>
       ) : (
         <>
           <p>{point.prompt}</p>
@@ -235,8 +307,41 @@ function MasterGamesSection({
                 Next turning point
               </button>
             )}
-            {onPlayPosition && (
-              <button type="button" onClick={() => onPlayPosition(point.fen)}>
+            {onPlay && (
+              <button
+                type="button"
+                disabled={new Chess(displayFen).isGameOver()}
+                onClick={() =>
+                  onPlay({
+                    fen: displayFen,
+                    preferredSide: point.side,
+                    sessionType: "position-practice",
+                    priorFen: replay?.fens[0],
+                    priorMoves:
+                      replay && (point.ply > 0 || solved || revealed)
+                        ? replay.moves
+                            .slice(
+                              0,
+                              solved || revealed ? point.ply + 1 : point.ply,
+                            )
+                            .map(uci)
+                        : undefined,
+                    practiceSource: {
+                      kind: "master-game",
+                      label: `${pack.title} · move ${point.moveNumber}${point.side === "w" ? "." : "…"}${
+                        solved || revealed ? ` after ${point.playedSan}` : ""
+                      }`,
+                      gameId: pack.id,
+                      pointIdx,
+                      replayPly: null,
+                      origin,
+                      solved,
+                      revealed,
+                      hintShown,
+                    },
+                  })
+                }
+              >
                 Play vs Stockfish
               </button>
             )}
@@ -435,12 +540,14 @@ function Exercise({
   analysisRunning,
   onRecord,
   onBack,
+  onPlay,
 }: {
   puzzle: Puzzle;
   options: AnalysisOptions;
   analysisRunning: boolean;
   onRecord: (assisted: boolean) => void;
   onBack: () => void;
+  onPlay?: (handoff: PlayHandoff) => void;
 }) {
   const [hint, setHint] = useState(0),
     [message, setMessage] = useState(""),
@@ -596,6 +703,27 @@ function Exercise({
         >
           Reveal solution
         </button>
+        {onPlay && (
+          <button
+            type="button"
+            disabled={verifying || new Chess(fen).isGameOver()}
+            onClick={() =>
+              onPlay({
+                fen,
+                preferredSide: new Chess(puzzle.fen).turn(),
+                sessionType: "position-practice",
+                practiceSource: {
+                  kind: "puzzle",
+                  label: `Practice · ${puzzle.title}`,
+                  puzzleId: puzzle.id,
+                  fen,
+                },
+              })
+            }
+          >
+            Play vs Stockfish
+          </button>
+        )}
       </div>
       {done && (
         <button
@@ -622,17 +750,35 @@ function Exercise({
 function Endgames({
   data,
   update,
-  onPlayPosition,
+  onPlay,
+  restore,
 }: {
   data: LearningData;
   update: (data: LearningData) => void;
-  onPlayPosition?: (fen: string) => void;
+  onPlay?: (handoff: PlayHandoff) => void;
+  restore?: {
+    nonce: number;
+    source: Extract<PlayPracticeSource, { kind: "endgame" }>;
+  };
 }) {
   const [id, setId] = useState(lessons[0].id),
     [hint, setHint] = useState(false),
     [message, setMessage] = useState(""),
     [fen, setFen] = useState(lessons[0].fen);
   const lesson = lessons.find((l) => l.id === id)!;
+  useEffect(() => {
+    if (!restore) return;
+    const found = lessons.find((l) => l.id === restore.source.lessonId);
+    if (!found) return;
+    setId(found.id);
+    try {
+      setFen(new Chess(restore.source.fen).fen());
+    } catch {
+      setFen(found.fen);
+    }
+    setMessage("");
+    setHint(false);
+  }, [restore?.nonce]);
   return (
     <section className="learning-card learn-board-panel">
       <label className="opening-field">
@@ -692,8 +838,24 @@ function Endgames({
         >
           Restart lesson
         </button>
-        {onPlayPosition && (
-          <button type="button" onClick={() => onPlayPosition(fen)}>
+        {onPlay && (
+          <button
+            type="button"
+            disabled={new Chess(fen).isGameOver()}
+            onClick={() =>
+              onPlay({
+                fen,
+                preferredSide: new Chess(lesson.fen).turn(),
+                sessionType: "position-practice",
+                practiceSource: {
+                  kind: "endgame",
+                  label: `Endgames · ${lesson.name}`,
+                  lessonId: lesson.id,
+                  fen,
+                },
+              })
+            }
+          >
             Play vs Stockfish
           </button>
         )}
@@ -718,25 +880,27 @@ const learnActivities = [
 export function LearningHub({
   session,
   onSelect,
-  onPlayPosition,
+  onPlay,
   tab,
   setTab,
-  onPlayOpening,
   selectedOpening,
   onSelectOpening,
   visible,
   onBackFromCoach,
+  restorePractice,
+  onMissingSource,
 }: {
   session: ReviewSession;
   onSelect: (ply: number) => void;
-  onPlayPosition?: (fen: string) => void;
+  onPlay: (handoff: PlayHandoff) => void;
   tab: LearnTab;
   setTab: (tab: LearnTab) => void;
-  onPlayOpening: (fen: string, side?: "w" | "b") => void;
   selectedOpening: string | undefined;
   onSelectOpening: (id: string | undefined) => void;
   visible: boolean;
   onBackFromCoach?: () => void;
+  restorePractice?: LearnRestoreRequest | null;
+  onMissingSource?: (message: string) => void;
 }) {
   const game = useMemo(() => parseGame(session.pgn), [session.pgn]);
   const [data, setData] = useState<LearningData>(emptyLearning),
@@ -753,6 +917,16 @@ export function LearningHub({
   const [masterOrigin, setMasterOrigin] = useState<"home" | "practice">();
   const [comparing, setComparing] = useState(false);
   const [catalogue, setCatalogue] = useState(false);
+  const [openingRestore, setOpeningRestore] = useState<OpeningRestoreRequest>();
+  const [masterRestore, setMasterRestore] = useState<{
+    nonce: number;
+    source: Extract<PlayPracticeSource, { kind: "master-game" }>;
+  }>();
+  const [endgameRestore, setEndgameRestore] = useState<{
+    nonce: number;
+    source: Extract<PlayPracticeSource, { kind: "endgame" }>;
+  }>();
+  const handledRestore = useRef(0);
   const hubRef = useRef<HTMLDivElement>(null);
   const practicePosition = useRef<{
     scroll: number;
@@ -789,6 +963,80 @@ export function LearningHub({
     () => setSelected(Math.max(1, session.ply)),
     [session.ply, session.pgn],
   );
+  useEffect(() => {
+    if (!restorePractice || handledRestore.current === restorePractice.nonce)
+      return;
+    const src = restorePractice.source;
+    if (src.kind === "puzzle" && !ready) return;
+    handledRestore.current = restorePractice.nonce;
+    if (src.kind === "opening") {
+      const found = masterOpenings.find((o) => o.id === src.openingId);
+      setMasterOrigin(undefined);
+      setComparing(false);
+      if (!found) {
+        onSelectOpening(undefined);
+        setCatalogue(true);
+        const msg =
+          "The original opening lesson is no longer available. Opened Master Openings.";
+        setNotice(msg);
+        onMissingSource?.(msg);
+        return;
+      }
+      onSelectOpening(found.id);
+      setCatalogue(false);
+      setOpeningRestore({ nonce: restorePractice.nonce, source: src });
+      return;
+    }
+    if (src.kind === "master-game") {
+      const found = masterGames.find((g) => g.id === src.gameId);
+      setActive(null);
+      setComparing(false);
+      setMasterOrigin(src.origin ?? "practice");
+      if (!found) {
+        const msg =
+          "The original master game is no longer available. Opened Master Games.";
+        setNotice(msg);
+        onMissingSource?.(msg);
+        return;
+      }
+      setMasterRestore({ nonce: restorePractice.nonce, source: src });
+      return;
+    }
+    if (src.kind === "endgame") {
+      const found = lessons.find((l) => l.id === src.lessonId);
+      setMasterOrigin(undefined);
+      setComparing(false);
+      if (!found) {
+        const msg =
+          "The original endgame lesson is no longer available. Opened Endgame classroom.";
+        setNotice(msg);
+        onMissingSource?.(msg);
+        return;
+      }
+      setEndgameRestore({ nonce: restorePractice.nonce, source: src });
+      return;
+    }
+    if (src.kind === "puzzle") {
+      setMasterOrigin(undefined);
+      setComparing(false);
+      const found = data.puzzles.find((p) => p.id === src.puzzleId);
+      if (!found) {
+        setActive(null);
+        const msg =
+          "That saved practice drill is no longer on this device. Opened Practice.";
+        setNotice(msg);
+        onMissingSource?.(msg);
+        return;
+      }
+      setActive(found.id);
+      return;
+    }
+    if (src.kind === "coach") {
+      setMasterOrigin(undefined);
+      setSelected(Math.max(1, src.ply));
+      setComparing(!!src.comparing);
+    }
+  }, [restorePractice, ready, data.puzzles]);
   async function update(next: LearningData) {
     if (!ready || busy) return false;
     setBusy(true);
@@ -1033,12 +1281,13 @@ export function LearningHub({
       {(tab === "openings" || opening) && (
         <div hidden={tab !== "openings"}>
           <MasterOpenings
-            onPlay={onPlayOpening}
+            onPlay={onPlay}
             selected={selectedOpening}
             onSelect={onSelectOpening}
             onPreview={setOpeningPreview}
             catalogue={catalogue}
             onCatalogue={setCatalogue}
+            restore={openingRestore}
             onHome={() => openActivity("home")}
           />
         </div>
@@ -1176,7 +1425,9 @@ export function LearningHub({
         )}
         {tab === "practice" && masterOrigin && (
           <MasterGamesSection
-            onPlayPosition={onPlayPosition}
+            onPlay={onPlay}
+            origin={masterOrigin}
+            restore={masterRestore}
             back={
               masterOrigin === "home" ? "Back to Learn" : "Back to Practice"
             }
@@ -1195,6 +1446,7 @@ export function LearningHub({
                 puzzle={puzzle}
                 options={session.options}
                 analysisRunning={session.running}
+                onPlay={onPlay}
                 onBack={() => {
                   returningToPractice.current = true;
                   setActive(null);
@@ -1367,7 +1619,8 @@ export function LearningHub({
             <Endgames
               data={data}
               update={(next) => void update(next)}
-              onPlayPosition={onPlayPosition}
+              onPlay={onPlay}
+              restore={endgameRestore}
             />
           </>
         )}
@@ -1473,6 +1726,7 @@ export function WeaknessDashboard({
     isDraft,
     (message) => setError(message),
   );
+  const [includePractice, setIncludePractice] = useState(false);
   const engineNames = [
     ...new Map(
       saved.map((s) => [
@@ -1481,21 +1735,29 @@ export function WeaknessDashboard({
       ]),
     ).entries(),
   ];
-  // Apply time class filter
+  const excludedPracticeCount = games.filter(
+    (entry) =>
+      isPositionPracticeGame(entry) &&
+      [entry.game.headers.White, entry.game.headers.Black].some(
+        (n) => n?.toLowerCase() === selected.toLowerCase(),
+      ),
+  ).length;
+  // Apply time class and position-practice exclusion filters
   const filteredGames = games.filter(
-    ({ saved: s, game }) =>
-      [game.headers.White, game.headers.Black].some(
+    (entry) =>
+      (includePractice || !isPositionPracticeGame(entry)) &&
+      [entry.game.headers.White, entry.game.headers.Black].some(
         (n) => n?.toLowerCase() === selected.toLowerCase(),
       ) &&
-      (timeClass === "all" || s.timeClass === timeClass) &&
+      (timeClass === "all" || entry.saved.timeClass === timeClass) &&
       (engineFilter === "all" ||
-        s.session.options.engine.id === engineFilter) &&
+        entry.saved.session.options.engine.id === engineFilter) &&
       (colour === "all" ||
-        game.headers[colour === "w" ? "White" : "Black"]?.toLowerCase() ===
+        entry.game.headers[colour === "w" ? "White" : "Black"]?.toLowerCase() ===
           selected.toLowerCase()) &&
       (!since ||
-        (playedDate(s, game.headers) !== null &&
-          playedDate(s, game.headers)! >= Date.parse(since))),
+        (playedDate(entry.saved, entry.game.headers) !== null &&
+          playedDate(entry.saved, entry.game.headers)! >= Date.parse(since))),
   );
 
   const analysed = filteredGames.flatMap(({ saved: s, game, phases }) =>
@@ -1797,7 +2059,22 @@ export function WeaknessDashboard({
                 <option value="Endgame">Endgame</option>
               </select>
             </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={includePractice}
+                onChange={(e) => setIncludePractice(e.target.checked)}
+              />{" "}
+              Include position practice
+            </label>
           </div>
+          {excludedPracticeCount > 0 && !includePractice && (
+            <p className="muted">
+              {excludedPracticeCount} position-practice{" "}
+              {excludedPracticeCount === 1 ? "game" : "games"} excluded from
+              opening results and full-game trends by default.
+            </p>
+          )}
           <p>
             {analysed.length} analysed moves across{" "}
             {new Set(analysed.map((a) => a.saved.id)).size} games
@@ -1823,6 +2100,7 @@ export function WeaknessDashboard({
           <LibraryInsights
             games={filteredGames}
             player={selected}
+            includePractice={includePractice}
             onOpen={onOpen}
           />
           {/* Mistake type breakdown */}

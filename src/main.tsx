@@ -7,6 +7,8 @@ import {
   themeMode,
 } from "./AppAppearance";
 import { PlayGame, PlayLibrary, type PlayRequest } from "./PlayGame";
+import { masterOpenings } from "./openingCatalogue";
+import type { PlayPracticeSource, PlaySessionType } from "./playStorage";
 import { GameReviewProfile } from "./GameReviewProfile";
 import { MoveGradeIcon } from "./MoveGradeIcon";
 import { rememberedUsername } from "./latestGame";
@@ -16,12 +18,19 @@ import { BackupSettings } from "./BackupSettings";
 import { LatestGameSync } from "./LatestGameSync";
 import { GamesWorkspace } from "./GamesWorkspace";
 import { reviewAlternatives, restoredAlternative } from "./alternatives";
-import { LearningHub, WeaknessDashboard, type LearnTab } from "./LearningHub";
+import {
+  LearningHub,
+  WeaknessDashboard,
+  type LearnRestoreRequest,
+  type LearnTab,
+} from "./LearningHub";
 import { useSettingsPage, usePreference, isBoolean } from "./preferences";
 import { AnalysisStatus } from "./AnalysisStatus";
 import { SavedGames } from "./SavedGames";
 import {
   cacheGameAnalysis,
+  canonicalPgn,
+  getSavedGame,
   loadGameAnalysis,
   clearSavedGames,
   loadReview,
@@ -111,6 +120,16 @@ function App({
   const [learnTab, setLearnTab] = useState<LearnTab>("home");
   const [learnFromReview, setLearnFromReview] = useState(false);
   const [selectedOpening, setSelectedOpening] = useState<string>();
+  const [learnRestore, setLearnRestore] = useState<LearnRestoreRequest | null>(
+    null,
+  );
+  const [sessionProvenance, setSessionProvenance] = useState<{
+    sessionType?: PlaySessionType;
+    practiceSourceLabel?: string;
+  }>(() => ({
+    sessionType: restored?.sessionType,
+    practiceSourceLabel: restored?.practiceSourceLabel,
+  }));
   const [storageError, setStorageError] = useState(storageWarning);
   const [appAppearance, setAppAppearance] = usePreference(
     "chesslens-app-appearance-v1",
@@ -628,7 +647,13 @@ function App({
     alternativeIndex,
     activeAlternative,
   ]);
-  const importPgn = (value: string) => {
+  const importPgn = (
+    value: string,
+    provenance?: {
+      sessionType?: PlaySessionType;
+      practiceSourceLabel?: string;
+    },
+  ) => {
     try {
       const parsed = parseGame(value);
       generation.current++;
@@ -636,6 +661,7 @@ function App({
       setRunning(false);
       setGame(parsed);
       resumePending.current = true;
+      setSessionProvenance(provenance ?? {});
       setActivePgn(value);
       setPgn(value);
       setEvaluations({});
@@ -927,6 +953,12 @@ function App({
     branchMove,
     branchCaptures,
     betterMovesOpen,
+    ...(sessionProvenance.sessionType
+      ? { sessionType: sessionProvenance.sessionType }
+      : {}),
+    ...(sessionProvenance.practiceSourceLabel
+      ? { practiceSourceLabel: sessionProvenance.practiceSourceLabel }
+      : {}),
     alternativeCursor:
       betterMovesOpen && activeAlternative
         ? { best: activeAlternative.best, step: alternativeStep }
@@ -1008,6 +1040,10 @@ function App({
         ? { game: parsed, options: analysisOptions }
         : null;
     setGame(parsed);
+    setSessionProvenance({
+      sessionType: saved.sessionType,
+      practiceSourceLabel: saved.practiceSourceLabel,
+    });
     setActivePgn(saved.pgn);
     setGameSource(saved.source);
     setPgn(saved.pgn);
@@ -1166,6 +1202,109 @@ function App({
   function openMasterOpenings() {
     if (playLocked) return;
     setLearnTab("openings");
+    selectMobileView("learn");
+  }
+  async function returnToPracticeSource(source?: PlayPracticeSource) {
+    if (playLocked) return;
+    if (!source) {
+      openMasterOpenings();
+      return;
+    }
+    if (source.kind === "review") {
+      if (activePgn === source.pgn) {
+        const targetPly = Math.max(0, Math.min(game.moves.length, source.ply));
+        const targetBranch = source.branch ?? null;
+        const targetBetter = !!source.betterMovesOpen;
+        if (
+          ply !== targetPly ||
+          branch !== targetBranch ||
+          betterMovesOpen !== targetBetter
+        ) {
+          setPly(targetPly);
+          const restoredLine = restoredAlternative(
+            game.fens[Math.max(0, targetPly - 1)],
+            evaluations[Math.max(0, targetPly - 1)],
+            targetBranch,
+            source.alternativeCursor,
+          );
+          setAlternativeIndex(restoredLine.index);
+          setAlternativeStep(restoredLine.step);
+          setBranch(targetBranch);
+          setBranchMove(null);
+          setBranchCaptures(null);
+          setBetterMovesOpen(targetBetter);
+        }
+        selectMobileView("review");
+        return;
+      }
+      let parsed: ReturnType<typeof parseGame> | null = null;
+      try {
+        parsed = parseGame(source.pgn);
+      } catch {
+        parsed = null;
+      }
+      if (!parsed) {
+        selectMobileView("review");
+        setNotice("The source review position could not be read. Opened Review.");
+        return;
+      }
+      const saved = await getSavedGame(canonicalPgn(source.pgn)).catch(
+        () => null,
+      );
+      if (saved) {
+        const clampedPly = Math.max(
+          0,
+          Math.min(parsed.moves.length, source.ply),
+        );
+        openSavedReview({
+          ...saved.session,
+          ply: clampedPly,
+          branch: source.branch ?? null,
+          branchMove: null,
+          branchCaptures: null,
+          betterMovesOpen: !!source.betterMovesOpen,
+          alternativeCursor: source.alternativeCursor,
+        });
+        return;
+      }
+      if (source.pgn.trim() === demo.trim()) {
+        const clampedPly = Math.max(
+          0,
+          Math.min(parsed.moves.length, source.ply),
+        );
+        openSavedReview({
+          ...latestSession.current,
+          pgn: source.pgn,
+          source: "pgn",
+          evaluations: {},
+          ply: clampedPly,
+          branch: source.branch ?? null,
+          branchMove: null,
+          branchCaptures: null,
+          betterMovesOpen: !!source.betterMovesOpen,
+          alternativeCursor: source.alternativeCursor,
+          sessionType: undefined,
+          practiceSourceLabel: undefined,
+        });
+        return;
+      }
+      selectMobileView("review");
+      setNotice("The source game is no longer in your library. Opened Review.");
+      return;
+    }
+    if (source.kind === "opening") {
+      const exists = masterOpenings.some((o) => o.id === source.openingId);
+      setSelectedOpening(exists ? source.openingId : undefined);
+      setLearnTab("openings");
+    } else if (source.kind === "endgame") {
+      setLearnTab("endgames");
+    } else if (source.kind === "coach") {
+      setLearnFromReview(!!source.fromReview);
+      setLearnTab("coach");
+    } else {
+      setLearnTab("practice");
+    }
+    setLearnRestore({ nonce: Date.now() + Math.random(), source });
     selectMobileView("learn");
   }
   const uci = (index: number) => {
@@ -1331,14 +1470,51 @@ function App({
         setLearnTab("coach");
         selectMobileView("learn");
       }}
-      onPractice={() =>
+      onPractice={() => {
+        const handoffFen = betterMovesOpen
+          ? variationFen || alternativeRoot
+          : branch || game.fens[ply];
+        const lastMainMove = ply > 0 ? game.moves[ply - 1] : undefined;
+        const stepText =
+          betterMovesOpen && variationMove
+            ? `variation after ${variationMove.san}`
+            : branch
+              ? `explored branch at ply ${ply}`
+              : lastMainMove
+                ? `after ${Math.ceil(ply / 2)}${lastMainMove.color === "w" ? "." : "…"} ${lastMainMove.san}`
+                : "Starting position";
+        const hasMainlineContinuity = !betterMovesOpen && !branch && ply > 0;
+        const user = rememberedUsername().trim().toLowerCase();
+        const preferredSide = user
+          ? whiteName.toLowerCase() === user
+            ? ("w" as const)
+            : blackName.toLowerCase() === user
+              ? ("b" as const)
+              : undefined
+          : undefined;
         openPlay({
-          fen: betterMovesOpen
-            ? variationFen || alternativeRoot
-            : branch || game.fens[ply],
+          fen: handoffFen,
+          sessionType: "position-practice",
+          preferredSide,
           source: { pgn: activePgn, ply },
-        })
-      }
+          priorFen: hasMainlineContinuity ? game.fens[0] : undefined,
+          priorMoves: hasMainlineContinuity
+            ? game.moves.slice(0, ply).map((_, i) => uci(i))
+            : undefined,
+          practiceSource: {
+            kind: "review",
+            label: `${whiteName} vs ${blackName} · ${stepText}`,
+            pgn: activePgn,
+            ply,
+            branch: betterMovesOpen ? variationFen || alternativeRoot : branch,
+            betterMovesOpen,
+            alternativeCursor:
+              betterMovesOpen && activeAlternative
+                ? { best: activeAlternative.best, step: alternativeStep }
+                : undefined,
+          },
+        });
+      }}
       onDetails={() => {
         setIsPlaying(false);
         setDetailsOpen(true);
@@ -1430,11 +1606,11 @@ function App({
                 setPlayRequest(null);
                 setMobileView("play");
               }}
-              onBack={() => selectMobileView("review")}
+              onReturnSource={(source) => void returnToPracticeSource(source)}
               onOpenings={openMasterOpenings}
-              onReview={(value) => {
+              onReview={(value, meta) => {
                 setPlayRequest(null);
-                importPgn(value);
+                importPgn(value, meta);
               }}
             />
           </div>
@@ -1921,17 +2097,18 @@ function App({
                 setLearnTab(tab);
               }}
               visible={mobileView === "learn"}
-              onBackFromCoach={learnFromReview ? () => selectMobileView("review") : undefined}
+              onBackFromCoach={
+                learnFromReview ? () => selectMobileView("review") : undefined
+              }
               selectedOpening={selectedOpening}
               onSelectOpening={setSelectedOpening}
+              restorePractice={learnRestore}
+              onMissingSource={setNotice}
               onSelect={(next) => {
                 navigate(next);
                 selectMobileView("review");
               }}
-              onPlayPosition={(fen) => openPlay({ fen })}
-              onPlayOpening={(fen, preferredSide) =>
-                openPlay({ fen, returnTo: "openings", preferredSide })
-              }
+              onPlay={openPlay}
             />
           </div>
         )}

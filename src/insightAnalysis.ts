@@ -17,7 +17,19 @@ export function identifyOpening(game: Game) {
     name: game.headers.Opening || "Unclassified opening",
   };
 }
-export function openingResults(games: PatternGame[], player: string) {
+export function isPositionPracticeGame(
+  entry: Pick<PatternGame, "game"> & { saved?: PatternGame["saved"] },
+): boolean {
+  const type = entry.saved?.session?.sessionType;
+  if (type === "position-practice") return true;
+  if (type === "new-game") return false;
+  return entry.game.headers.Event === "ChessLens position practice";
+}
+export function openingResults(
+  games: PatternGame[],
+  player: string,
+  options?: { includePractice?: boolean },
+) {
   const groups = new Map<
     string,
     {
@@ -30,7 +42,9 @@ export function openingResults(games: PatternGame[], player: string) {
       unknown: number;
     }
   >();
-  for (const { game, opening } of games) {
+  for (const record of games) {
+    if (!options?.includePractice && isPositionPracticeGame(record)) continue;
+    const { game, opening } = record;
     const white = game.headers.White?.toLowerCase() === player.toLowerCase(),
       black = game.headers.Black?.toLowerCase() === player.toLowerCase();
     if (!white && !black) continue;

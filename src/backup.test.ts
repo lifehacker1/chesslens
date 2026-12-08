@@ -231,4 +231,59 @@ it("backs up play sessions while accepting older backups without them", async ()
   expect(() =>
     parseBackup(JSON.stringify({ ...backup, playSessions: [play, play] })),
   ).toThrow();
+
+  const practice = newPlaySession(
+    "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+    "b",
+    undefined,
+    undefined,
+    undefined,
+    "casual",
+    {
+      sessionType: "position-practice",
+      priorMoves: ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"],
+      practiceSource: {
+        kind: "opening",
+        label: "Italian Game · after 3. Bc4",
+        openingId: "italian-c54",
+        mode: "study",
+        ply: 5,
+      },
+    },
+  );
+  const parsedPractice = parseBackup(
+    JSON.stringify({
+      ...data(),
+      games: [
+        {
+          id: "p1",
+          name: "Position practice · Italian Game · after 3. Bc4",
+          session: {
+            ...review,
+            sessionType: "position-practice",
+            practiceSourceLabel: "Italian Game · after 3. Bc4",
+          },
+        },
+      ],
+      playSessions: [practice],
+    }),
+  );
+  expect(parsedPractice.playSessions[0].practiceSource).toEqual(
+    practice.practiceSource,
+  );
+  expect(parsedPractice.games[0].session.sessionType).toBe("position-practice");
+  expect(() =>
+    parseBackup(
+      JSON.stringify({
+        ...data(),
+        games: [
+          {
+            id: "bad-type",
+            name: "Bad",
+            session: { ...review, sessionType: "invalid" },
+          },
+        ],
+      }),
+    ),
+  ).toThrow("unsupported or corrupt review");
 });

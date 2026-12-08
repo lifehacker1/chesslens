@@ -24,30 +24,41 @@ import {
 import {
   advancePlay,
   deletePlaySession,
+  describePlaySource,
   describePlayStrength,
   drawPlay,
+  gameResult,
   listPlaySessions,
   newPlaySession,
   playBoard,
   playPgn,
+  playSessionBoard,
   playStrengthPresets,
   resignPlay,
+  resolvePlaySessionType,
   savePlaySession,
   settlePlayTimeout,
   undoPlayTurn,
+  type PlayPracticeSource,
   type PlaySession,
+  type PlaySessionType,
   type PlayStrengthId,
 } from "./playStorage";
 import "./play.css";
 import { ActionButton, ActionGroup, SurfacePanel } from "./uiPrimitives";
-export type PlayRequest =
-  | {
-      fen: string;
-      source?: PlaySession["source"];
-      returnTo?: "openings";
-      preferredSide?: "w" | "b";
-    }
-  | { session: PlaySession };
+
+export type PlayHandoff = {
+  fen: string;
+  sessionType?: PlaySessionType;
+  source?: PlaySession["source"];
+  practiceSource?: PlayPracticeSource;
+  returnTo?: "openings";
+  preferredSide?: "w" | "b";
+  priorFen?: string;
+  priorMoves?: string[];
+};
+
+export type PlayRequest = PlayHandoff | { session: PlaySession };
 
 function PlayerClock({
   clock,
@@ -87,6 +98,7 @@ export function PlayLibrary({
 }) {
   const [sessions, setSessions] = useState<PlaySession[]>([]),
     [filter, setFilter] = useState<"all" | "in-progress" | "finished">("all"),
+    [typeFilter, setTypeFilter] = useState<"all" | PlaySessionType>("all"),
     [error, setError] = useState("");
   useEffect(() => {
     let live = true;
@@ -139,76 +151,112 @@ export function PlayLibrary({
       </p>
       {error && <p role="alert">{error}</p>}
       {sessions.length > 0 && (
-        <div
-          className="play-library-filters"
-          role="group"
-          aria-label="Filter played games"
-        >
-          {(
-            [
-              ["all", "All"],
-              ["in-progress", "In progress"],
-              ["finished", "Finished"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              type="button"
-              key={id}
-              aria-pressed={filter === id}
-              onClick={() => setFilter(id)}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="play-library-filter-bar">
+          <div
+            className="play-library-filters"
+            role="group"
+            aria-label="Filter played games"
+          >
+            {(
+              [
+                ["all", "All"],
+                ["in-progress", "In progress"],
+                ["finished", "Finished"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={filter === id}
+                onClick={() => setFilter(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div
+            className="play-library-filters"
+            role="group"
+            aria-label="Filter game types"
+          >
+            {(
+              [
+                ["all", "All"],
+                ["new-game", "New games"],
+                ["position-practice", "Position practice"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={typeFilter === id}
+                onClick={() => setTypeFilter(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {(["in-progress", "finished"] as const)
         .filter((group) => filter === "all" || filter === group)
-        .map((group) => (
-          <div key={group}>
-            <h3>{group === "in-progress" ? "In progress" : "Finished games"}</h3>
-            {!sessions.some(
-              (s) => (s.status === "in-progress") === (group === "in-progress"),
-            ) && <p>No games yet.</p>}
-            {sessions
-              .filter(
-                (s) =>
-                  (s.status === "in-progress") === (group === "in-progress"),
-              )
-              .map((s) => (
-                <div className="play-library-row" key={s.id}>
-                  <span>
-                    {s.source ? "Position practice" : "New game"} ·{" "}
-                    {describePlayStrength(s.options)} · {s.moves.length} moves
-                    played · {s.status} ·{" "}
-                    {new Date(s.updatedAt).toLocaleString()}
-                  </span>
-                  <div className="play-library-row-actions">
-                    <button onClick={() => void resume(s.id)}>
-                      {s.status === "in-progress"
-                        ? "Resume game"
-                        : "Open played game"}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Delete ${s.source ? "Position practice" : "New game"}`}
-                      onClick={() =>
-                        void deletePlaySession(s.id).catch((e) =>
-                          setError(
-                            e instanceof Error
-                              ? e.message
-                              : "Could not delete game.",
-                          ),
-                        )
-                      }
-                    >
-                      Delete
-                    </button>
+        .map((group) => {
+          const groupSessions = sessions.filter(
+            (s) =>
+              (s.status === "in-progress") === (group === "in-progress") &&
+              (typeFilter === "all" ||
+                resolvePlaySessionType(s) === typeFilter),
+          );
+          return (
+            <div key={group}>
+              <h3>
+                {group === "in-progress" ? "In progress" : "Finished games"}
+              </h3>
+              {!groupSessions.length && <p>No games yet.</p>}
+              {groupSessions.map((s) => {
+                const isPractice =
+                  resolvePlaySessionType(s) === "position-practice";
+                const sourceLabel = describePlaySource(s);
+                const heading = isPractice
+                  ? sourceLabel && sourceLabel !== "Custom position"
+                    ? `Position practice · ${sourceLabel}`
+                    : "Position practice"
+                  : "New game";
+                return (
+                  <div className="play-library-row" key={s.id}>
+                    <span>
+                      {heading} · {describePlayStrength(s.options)} ·{" "}
+                      {s.moves.length} moves played · {s.status} ·{" "}
+                      {new Date(s.updatedAt).toLocaleString()}
+                    </span>
+                    <div className="play-library-row-actions">
+                      <button onClick={() => void resume(s.id)}>
+                        {s.status === "in-progress"
+                          ? "Resume game"
+                          : "Open played game"}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${heading}`}
+                        onClick={() =>
+                          void deletePlaySession(s.id).catch((e) =>
+                            setError(
+                              e instanceof Error
+                                ? e.message
+                                : "Could not delete game.",
+                            ),
+                          )
+                        }
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
-          </div>
-        ))}
+                );
+              })}
+            </div>
+          );
+        })}
     </section>
   );
 }
@@ -216,7 +264,7 @@ export function PlayGame({
   request,
   onClose,
   onReview,
-  onBack,
+  onReturnSource,
   onOpenings,
   active,
   onSafetyChange,
@@ -224,16 +272,17 @@ export function PlayGame({
   request: PlayRequest;
   active: boolean;
   onSafetyChange: (locked: boolean) => void;
-  onBack: () => void;
+  onReturnSource: (source?: PlayPracticeSource) => void;
   onOpenings: () => void;
   onClose: () => void;
-  onReview: (pgn: string) => void;
+  onReview: (
+    pgn: string,
+    meta?: { sessionType: PlaySessionType; practiceSourceLabel?: string },
+  ) => void;
 }) {
   const [session, setSession] = useState<PlaySession | null>(
     "session" in request ? request.session : null,
   );
-  const returnToOpenings =
-    "returnTo" in request && request.returnTo === "openings";
   const [side, setSide] = useState<"w" | "b">(
     "fen" in request
       ? (request.preferredSide ?? new Chess(request.fen).turn())
@@ -337,9 +386,20 @@ export function PlayGame({
     };
   }, []);
   async function archive(s: PlaySession) {
+    const sessionType = resolvePlaySessionType(s);
+    const label = describePlaySource(s);
     await saveGame(
-      { ...newSession(playPgn(s), s.options), source: "pgn" },
-      s.source ? "Played from position" : "Played against engine",
+      {
+        ...newSession(playPgn(s), s.options),
+        source: "pgn",
+        sessionType,
+        ...(label ? { practiceSourceLabel: label } : {}),
+      },
+      sessionType === "position-practice"
+        ? label && label !== "Custom position"
+          ? `Position practice · ${label}`
+          : "Played from position"
+        : "Played against engine",
     );
   }
   async function commit(next: PlaySession) {
@@ -416,8 +476,47 @@ export function PlayGame({
     board = shown
       ? playBoard(shown)
       : new Chess("fen" in request ? request.fen : DEFAULT_POSITION);
+  const activePracticeSource: PlayPracticeSource | undefined = shown
+    ? shown.practiceSource
+    : "practiceSource" in request
+      ? request.practiceSource
+      : undefined;
+  const activeLegacySource = shown
+    ? shown.source
+    : "source" in request
+      ? request.source
+      : undefined;
+  const isPractice = shown
+    ? resolvePlaySessionType(shown) === "position-practice"
+    : ("sessionType" in request &&
+        request.sessionType === "position-practice") ||
+      !!activePracticeSource ||
+      !!activeLegacySource ||
+      ("returnTo" in request && request.returnTo === "openings") ||
+      board.fen() !== DEFAULT_POSITION;
+  const sourceLabel = shown
+    ? describePlaySource(shown)
+    : (activePracticeSource?.label ??
+      (activeLegacySource
+        ? activeLegacySource.ply > 0
+          ? `Review · ply ${activeLegacySource.ply}`
+          : "Review · Starting position"
+        : isPractice
+          ? "Custom position"
+          : undefined));
+  const isOpeningSource =
+    activePracticeSource?.kind === "opening" ||
+    ("returnTo" in request && request.returnTo === "openings");
+  const isReviewSource =
+    activePracticeSource?.kind === "review" ||
+    (!activePracticeSource && !!activeLegacySource);
+  const isLearnSource =
+    isOpeningSource ||
+    (!!activePracticeSource && activePracticeSource.kind !== "review");
   const playerSide = shown?.side || side;
-  const playedMoves = board.history({ verbose: true });
+  const playedMoves = shown
+    ? playSessionBoard(shown).history({ verbose: true })
+    : [];
   const movePairs: { label: string; moves: string[] }[] = [];
   for (const move of playedMoves) {
     if (move.color === "w" || !movePairs.length) {
@@ -548,9 +647,7 @@ export function PlayGame({
         <h2>
           {focusedPlay
             ? "Focused play"
-            : returnToOpenings ||
-                shown?.source ||
-                ("source" in request && request.source)
+            : isPractice
               ? "Play from this position"
               : shown
                 ? shown.status === "in-progress"
@@ -570,8 +667,17 @@ export function PlayGame({
             </button>
           )}
           {!focusedPlay && (
-            <ActionButton disabled={saving || !!pending} onClick={onOpenings}>
-              {returnToOpenings ? "Back to Master Openings" : "Practice an opening"}
+            <ActionButton
+              disabled={saving || !!pending}
+              onClick={() =>
+                isOpeningSource
+                  ? onReturnSource(activePracticeSource)
+                  : onOpenings()
+              }
+            >
+              {isOpeningSource
+                ? "Back to Master Openings"
+                : "Practice an opening"}
             </ActionButton>
           )}
           <button
@@ -584,10 +690,40 @@ export function PlayGame({
         </div>
       </div>
       <div className="play-context">
-        {(("source" in request && request.source) || shown?.source) && (
-          <button className="back-to-review" onClick={onBack}>
+        {isReviewSource && (
+          <button
+            className="back-to-review"
+            disabled={saving || !!pending}
+            onClick={() =>
+              onReturnSource(
+                activePracticeSource ??
+                  (activeLegacySource
+                    ? {
+                        kind: "review",
+                        label: sourceLabel || "Review position",
+                        pgn: activeLegacySource.pgn,
+                        ply: activeLegacySource.ply,
+                      }
+                    : undefined),
+              )
+            }
+          >
             Back to review
           </button>
+        )}
+        {isLearnSource && (
+          <button
+            className="back-to-review"
+            disabled={saving || !!pending}
+            onClick={() => onReturnSource(activePracticeSource)}
+          >
+            Back to lesson
+          </button>
+        )}
+        {isPractice && sourceLabel && (
+          <span className="play-source-pill">
+            Position practice · {sourceLabel}
+          </span>
         )}
         <p className="muted">
           {shown
@@ -662,6 +798,16 @@ export function PlayGame({
                   preset?.initialMs,
                   preset?.incrementMs,
                   strength,
+                  "fen" in request
+                    ? {
+                        sessionType: isPractice
+                          ? "position-practice"
+                          : "new-game",
+                        practiceSource: request.practiceSource,
+                        priorFen: request.priorFen,
+                        priorMoves: request.priorMoves,
+                      }
+                    : undefined,
                 ),
               )
             }
@@ -784,10 +930,11 @@ export function PlayGame({
                 ))
               : "No moves played"}
           </p>
-          {shown.source && (
+          {isPractice && (
             <p className="play-source">
-              Started from a position in your review. The original game is
-              unchanged.
+              {isReviewSource
+                ? "Started from a position in your review. The original game is unchanged."
+                : `Started from ${sourceLabel || "a study position"}. Lesson progress is unchanged.`}
             </p>
           )}
           {(hintText || drawNotice) && (
@@ -881,7 +1028,10 @@ export function PlayGame({
               disabled={saving || !!pending || !shown.moves.length}
               onClick={() => {
                 controller.current?.abort();
-                onReview(playPgn(shown));
+                onReview(playPgn(shown), {
+                  sessionType: resolvePlaySessionType(shown),
+                  practiceSourceLabel: describePlaySource(shown),
+                });
               }}
             >
               Review this game
@@ -907,15 +1057,19 @@ export function PlayGame({
                 disabled={saving || !!pending}
                 onClick={() => {
                   setConfirmation(null);
-                  if (confirmation === "restart")
-                    change({
+                  if (confirmation === "restart") {
+                    const restarted: PlaySession = {
                       ...shown,
                       moves: [],
-                      status: new Chess(shown.startingFen).isGameOver()
+                      endedBy: undefined,
+                    };
+                    const restartBoard = playBoard(restarted);
+                    change({
+                      ...restarted,
+                      status: restartBoard.isGameOver()
                         ? "completed"
                         : "in-progress",
-                      result: newPlaySession(shown.startingFen).result,
-                      endedBy: undefined,
+                      result: gameResult(restartBoard),
                       clock:
                         shown.clock &&
                         startPlayClock(
@@ -925,7 +1079,7 @@ export function PlayGame({
                         ),
                       updatedAt: Date.now(),
                     });
-                  else if (confirmation === "resign")
+                  } else if (confirmation === "resign")
                     change(resignPlay(shown));
                   else
                     change({

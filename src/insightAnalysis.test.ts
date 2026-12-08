@@ -24,6 +24,26 @@ it("finds opening positions and counts results from the selected side", () => {
   expect(openingResults(records, "bob")[0].losses).toBe(1);
   expect(openingResults(records, "alice")[0].wins).toBe(1);
   expect(openingResults(records, "other")).toEqual([]);
+
+  const practiceGame = parseGame(
+    '[Event "ChessLens position practice"]\n[White "Alice"]\n[Black "Stockfish 18 Lite"]\n[Result "1-0"]\n\n1. e4 e5 1-0',
+  );
+  const withPractice = [
+    ...records,
+    {
+      game: practiceGame,
+      opening: identifyOpening(practiceGame),
+      saved: {
+        id: "practice-1",
+        name: "Position practice",
+        session: { sessionType: "position-practice" },
+      },
+    },
+  ] as unknown as PatternGame[];
+  expect(openingResults(withPractice, "alice")[0].games).toBe(1);
+  expect(
+    openingResults(withPractice, "alice", { includePractice: true })[0].games,
+  ).toBe(2);
 });
 it("requires a legal reply and distinguishes mate, checks and captures", () => {
   expect(

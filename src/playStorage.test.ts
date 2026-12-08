@@ -3,12 +3,15 @@ import { Chess } from "chess.js";
 import { fiveMinutes } from "./playClock";
 import {
   advancePlay,
+  describePlaySource,
   describePlayStrength,
   drawPlay,
   newPlaySession,
   playBoard,
   playPgn,
+  playSessionBoard,
   resignPlay,
+  resolvePlaySessionType,
   settlePlayTimeout,
   undoPlayTurn,
   validatePlay,
@@ -149,5 +152,98 @@ describe("played games", () => {
     expect(validatePlay(JSON.parse(JSON.stringify(drawn)))).toEqual(drawn);
     expect(playPgn(drawn)).toContain('[Termination "agreement"]');
     expect(() => validatePlay({ ...drawn, result: "1-0" })).toThrow();
+  });
+  it("persists explicit sessionType, typed practice sources, legacy fallback, and prior-move repetition continuity", () => {
+    const legacyNew = { ...newPlaySession() };
+    delete legacyNew.sessionType;
+    expect(validatePlay(legacyNew).sessionType).toBe("new-game");
+
+    const legacyReview = {
+      ...newPlaySession(undefined, "w", { pgn: "1. e4 e5 *", ply: 0 }),
+    };
+    delete legacyReview.sessionType;
+    expect(validatePlay(legacyReview).sessionType).toBe("position-practice");
+    expect(describePlaySource(legacyReview)).toBe("Review · Starting position");
+
+    const openingFen = new Chess();
+    for (const m of ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"])
+      openingFen.move(m);
+    const practice = newPlaySession(
+      openingFen.fen(),
+      "b",
+      undefined,
+      undefined,
+      undefined,
+      "casual",
+      {
+        sessionType: "position-practice",
+        priorMoves: ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"],
+        practiceSource: {
+          kind: "opening",
+          label: "Italian Game · after 3. Bc4",
+          openingId: "italian-c54",
+          mode: "study",
+          ply: 5,
+        },
+      },
+    );
+    expect(resolvePlaySessionType(practice)).toBe("position-practice");
+    expect(describePlaySource(practice)).toBe("Italian Game · after 3. Bc4");
+    expect(validatePlay(JSON.parse(JSON.stringify(practice)))).toEqual(
+      practice,
+    );
+    expect(() =>
+      validatePlay({
+        ...practice,
+        priorMoves: ["e2e4", "e7e5"],
+      }),
+    ).toThrow("Prior move history does not match starting FEN");
+    expect(() =>
+      validatePlay({
+        ...practice,
+        practiceSource: { ...practice.practiceSource, label: "" },
+      }),
+    ).toThrow();
+
+    // Repetition WITH prior move history vs WITHOUT prior move history:
+    const prefix = ["g1f3", "g8f6", "f3g1", "f6g8"];
+    const handoffBoard = new Chess();
+    for (const m of prefix) handoffBoard.move(m);
+    let withPrior = newPlaySession(
+      handoffBoard.fen(),
+      "w",
+      undefined,
+      undefined,
+      undefined,
+      "casual",
+      {
+        sessionType: "position-practice",
+        priorMoves: prefix,
+        practiceSource: {
+          kind: "opening",
+          label: "Knight dance · after 2… Ng8",
+          openingId: "italian-c54",
+          mode: "study",
+          ply: 4,
+        },
+      },
+    );
+    let withoutPrior = newPlaySession(handoffBoard.fen(), "w");
+    for (const m of ["g1f3", "g8f6", "f3g1", "f6g8"]) {
+      withPrior = advancePlay(withPrior, m);
+      withoutPrior = advancePlay(withoutPrior, m);
+    }
+    expect(withPrior.status).toBe("completed");
+    expect(withPrior.result).toBe("1/2-1/2");
+    expect(withoutPrior.status).toBe("in-progress");
+    expect(withoutPrior.result).toBe("*");
+    // Undo stops strictly at handoff boundary (never undoes priorMoves):
+    const undone = undoPlayTurn(undoPlayTurn(withPrior));
+    expect(undone.moves).toEqual([]);
+    expect(playSessionBoard(undone).history()).toEqual([]);
+    expect(playBoard(undone).fen()).toBe(handoffBoard.fen());
+    const pgn = playPgn(withPrior);
+    expect(pgn).toContain('[Event "ChessLens position practice"]');
+    expect(pgn).toContain('[Result "1/2-1/2"]');
   });
 });

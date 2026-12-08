@@ -7,16 +7,18 @@ export function LibraryInsights({
   games,
   player,
   onOpen,
+  includePractice = false,
 }: {
   games: PatternGame[];
   player: string;
   onOpen: (s: ReviewSession) => void;
+  includePractice?: boolean;
 }) {
   const [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false);
   const openings = useMemo(
-    () => openingResults(games, player),
-    [games, player],
+    () => openingResults(games, player, { includePractice }),
+    [games, player, includePractice],
   );
   const evidence = games.flatMap(({ game, saved, evidence }) =>
     evidence

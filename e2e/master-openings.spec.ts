@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { openMobileTab } from "./mobile-helpers";
+import { clickReviewTool, openMobileTab } from "./mobile-helpers";
 
 test("Learn Home lists each activity once and resumes the current opening checkpoint", async ({
   page,
@@ -158,4 +158,210 @@ test("drills both colours, supports deviations, and recovers the previous active
     .getByRole("button", { name: "Practice an opening", exact: true })
     .click();
   await expect(page.getByText(/Nf6 is legal and leaves/)).toBeVisible();
+});
+
+test("persists position-practice type, engine-first turn, undo/restart boundaries, reload return to deviation, and Insights exclusion", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Settings");
+  await page
+    .getByLabel("Review speed", { exact: true })
+    .selectOption("battery");
+
+  // 1. Create an in-progress New Game so two independent saves coexist.
+  await openMobileTab(page, "New game");
+  await page
+    .getByRole("button", { name: "Play against Stockfish", exact: true })
+    .click();
+  const play = page.getByRole("region", { name: "Play chess" });
+  const playBoard = play.getByRole("group", { name: "Play board" });
+  await play.getByLabel("Opponent strength").selectOption("casual");
+  await play.getByRole("button", { name: "Start game", exact: true }).click();
+  await move(playBoard, "d2", "d4");
+  await expect(play.getByRole("status")).toContainText("Your turn", {
+    timeout: 30000,
+  });
+
+  // 2. Enter Italian Game drill as Black, deviate with 2...Nf6, and start Position Practice.
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("navigation", { name: "Learning activities" })
+    .getByRole("button", { name: "Openings", exact: true })
+    .click();
+  await page.getByRole("button", { name: /Italian Game/ }).click();
+  await page.getByRole("button", { name: "Drill", exact: true }).click();
+  const drill = page.getByRole("group", { name: "Opening drill board" });
+  await page.getByLabel("Practise as").selectOption("b");
+  await move(drill, "e7", "e5");
+  await expect(square(drill, "f3")).toHaveAccessibleName("f3 White n");
+  await move(drill, "g8", "f6");
+  await expect(page.getByText(/Nf6 is legal and leaves/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Continue freely against Stockfish" })
+    .click();
+
+  // Preferred side is Black while White is to move after 2...Nf6 -> Stockfish moves first!
+  await expect(play.getByLabel("Play as")).toHaveValue("b");
+  await expect(play).toContainText(
+    "Position practice · Italian Game · drill after 2… Nf6",
+  );
+  await play.getByLabel("Opponent strength").selectOption("casual");
+  await play.getByRole("button", { name: "Start game", exact: true }).click();
+  await expect(play.getByRole("status")).toContainText("Your turn", {
+    timeout: 30000,
+  });
+  await expect(play.getByLabel("Played moves")).not.toHaveText(
+    "No moves played",
+  );
+
+  // Restart returns to the 2...Nf6 practice position (and Stockfish plays White's first move again).
+  await play
+    .getByRole("button", {
+      name: "Restart from starting position",
+      exact: true,
+    })
+    .click();
+  await play
+    .getByRole("button", { name: "Confirm restart", exact: true })
+    .click();
+  await expect(play.getByRole("status")).toContainText("Your turn", {
+    timeout: 30000,
+  });
+  await expect(square(playBoard, "f6")).toHaveAccessibleName("f6 Black n");
+
+  // 3. Reload the page, verify All play games type filters + two independent sessions, and restore the deviation!
+  await page.reload();
+  await openMobileTab(page, "New game");
+  const library = page.getByRole("region", { name: "Play games" });
+  await expect(library.locator(".play-library-row")).toHaveCount(2);
+  const typeFilters = library.getByRole("group", { name: "Filter game types" });
+  await typeFilters
+    .getByRole("button", { name: "New games", exact: true })
+    .click();
+  await expect(library.locator(".play-library-row")).toHaveCount(1);
+  await expect(library.locator(".play-library-row")).toContainText("New game");
+  await typeFilters
+    .getByRole("button", { name: "Position practice", exact: true })
+    .click();
+  await expect(library.locator(".play-library-row")).toHaveCount(1);
+  await expect(library.locator(".play-library-row")).toContainText(
+    "Position practice · Italian Game · drill after 2… Nf6",
+  );
+
+  // Resume the position-practice session after reload and return to the exact 2...Nf6 deviation awaiting retry!
+  await library
+    .getByRole("button", { name: "Resume game", exact: true })
+    .click();
+  await play
+    .getByRole("button", { name: "Back to lesson", exact: true })
+    .click();
+  await expect(page.getByText(/Nf6 is legal and leaves/)).toBeVisible();
+  await page.getByRole("button", { name: "Retry move", exact: true }).click();
+  await move(drill, "b8", "c6");
+  await expect(square(drill, "c4")).toHaveAccessibleName("c4 White b");
+
+  // 4. Finish the position-practice game and verify Insights excludes it by default.
+  await openMobileTab(page, "New game");
+  await play.getByRole("button", { name: "Resign", exact: true }).click();
+  await play
+    .getByRole("button", { name: "Confirm resign", exact: true })
+    .click();
+  await expect(play.getByRole("status")).toContainText("Resigned · 1-0");
+  await play
+    .getByRole("button", { name: "Review this game", exact: true })
+    .click();
+  await expect(
+    page.getByText("Analysis complete", { exact: true }),
+  ).toBeVisible({ timeout: 30000 });
+
+  await openMobileTab(page, "Insights");
+  const dashboard = page.getByRole("region", {
+    name: "Personal weakness dashboard",
+  });
+  await dashboard.getByLabel("Dashboard player").selectOption("You");
+  await expect(
+    dashboard.getByText(
+      /1 position-practice game excluded from opening results and full-game trends by default/,
+    ),
+  ).toBeVisible();
+  await expect(
+    dashboard
+      .getByRole("region", { name: "Personal opening results" })
+      .locator("tbody tr"),
+  ).toHaveCount(0);
+  await dashboard.getByLabel("Include position practice").check();
+  await expect(
+    dashboard
+      .getByRole("region", { name: "Personal opening results" })
+      .locator("tbody tr"),
+  ).toHaveCount(1);
+});
+
+test("blocks terminal practice positions and falls back gracefully when a saved practice drill is deleted", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Settings");
+  await page
+    .getByLabel("Review speed", { exact: true })
+    .selectOption("battery");
+
+  // 1. Terminal checkmate position in Review cannot start a play session.
+  await openMobileTab(page, "Games");
+  await page.getByRole("button", { name: "Import PGN", exact: true }).click();
+  await page
+    .getByLabel("Game PGN", { exact: true })
+    .fill('[White "Learner"]\n[Black "Partner"]\n\n1. f3 e5 2. g4 Qh4# 0-1');
+  await page.getByRole("button", { name: "Import game", exact: true }).click();
+  await expect(
+    page.getByText("Analysis complete", { exact: true }),
+  ).toBeVisible({ timeout: 30000 });
+  for (let i = 0; i < 4; i++)
+    await page.getByRole("button", { name: "Next move", exact: true }).click();
+  await clickReviewTool(page, "Play from this position");
+  const play = page.getByRole("region", { name: "Play chess" });
+  await expect(
+    play.getByText("This position has already ended."),
+  ).toBeVisible();
+  await expect(
+    play.getByRole("button", { name: "Start game", exact: true }),
+  ).toBeDisabled();
+
+  // 2. Create a saved Practice drill, start Position Practice from it, delete the drill, and test missing-source fallback.
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Move coach", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Retry this position", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Play vs Stockfish", exact: true })
+    .click();
+  await play.getByLabel("Opponent strength").selectOption("casual");
+  await play.getByRole("button", { name: "Start game", exact: true }).click();
+  await expect(play.getByRole("status")).toContainText("Saved on this device", {
+    timeout: 30000,
+  });
+
+  // Delete the puzzle in Practice while the play session remains saved.
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("button", { name: "Back to practice list", exact: true })
+    .click();
+  await page.getByRole("button", { name: /^Delete / }).first().click();
+
+  await page.reload();
+  await openMobileTab(page, "New game");
+  await page.getByRole("button", { name: "Resume game", exact: true }).click();
+  await play
+    .getByRole("button", { name: "Back to lesson", exact: true })
+    .click();
+  await expect(
+    page
+      .getByText(/That saved practice drill is no longer on this device/)
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Practice" }),
+  ).toBeVisible();
 });

@@ -81,7 +81,14 @@ function session(value: unknown): ReviewSession {
   if (
     !clean ||
     !raw.options ||
-    !sameOptions(raw.options, validOptions(raw.options))
+    !sameOptions(raw.options, validOptions(raw.options)) ||
+    (raw.sessionType !== undefined &&
+      raw.sessionType !== "new-game" &&
+      raw.sessionType !== "position-practice") ||
+    (raw.practiceSourceLabel !== undefined &&
+      (typeof raw.practiceSourceLabel !== "string" ||
+        !raw.practiceSourceLabel.trim() ||
+        raw.practiceSourceLabel.length > 240))
   )
     return fail("unsupported or corrupt review.");
   engineUrl(

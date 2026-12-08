@@ -24,6 +24,8 @@ export interface ReviewSession {
   betterMovesOpen: boolean;
   alternativeCursor?: { best: string; step: number };
   filters?: { speed: string; result: string; search: string };
+  sessionType?: "new-game" | "position-practice";
+  practiceSourceLabel?: string;
 }
 export interface SavedGame {
   id: string;
@@ -149,8 +151,21 @@ export function validateSession(value: unknown): ReviewSession | null {
         branch = new Chess(s.branch).fen();
       } catch {}
     }
+    const {
+      sessionType: rawSessionType,
+      practiceSourceLabel: rawPracticeLabel,
+      ...rest
+    } = s;
     return {
-      ...s,
+      ...rest,
+      ...(rawSessionType === "new-game" || rawSessionType === "position-practice"
+        ? { sessionType: rawSessionType }
+        : {}),
+      ...(typeof rawPracticeLabel === "string" &&
+      rawPracticeLabel.trim().length > 0 &&
+      rawPracticeLabel.length <= 240
+        ? { practiceSourceLabel: rawPracticeLabel }
+        : {}),
       filters: {
         speed: typeof s.filters?.speed === "string" ? s.filters.speed : "all",
         result:
@@ -451,7 +466,18 @@ export function mergeSavedAnalysis(
   incoming: ReviewSession,
 ): ReviewSession {
   const latest = previous.updatedAt > incoming.updatedAt ? previous : incoming;
-  if (!sameOptions(previous.options, incoming.options)) return latest;
+  const sessionType =
+    latest.sessionType ?? previous.sessionType ?? incoming.sessionType;
+  const practiceSourceLabel =
+    latest.practiceSourceLabel ??
+    previous.practiceSourceLabel ??
+    incoming.practiceSourceLabel;
+  const provenance = {
+    ...(sessionType ? { sessionType } : {}),
+    ...(practiceSourceLabel ? { practiceSourceLabel } : {}),
+  };
+  if (!sameOptions(previous.options, incoming.options))
+    return { ...latest, ...provenance };
   const evaluations = { ...previous.evaluations };
   for (const [key, value] of Object.entries(incoming.evaluations)) {
     const i = Number(key);
@@ -463,7 +489,7 @@ export function mergeSavedAnalysis(
     )
       evaluations[i] = value;
   }
-  return { ...latest, evaluations };
+  return { ...latest, ...provenance, evaluations };
 }
 export async function updateSavedGame(session: ReviewSession) {
   await mutateSavedGame(canonicalPgn(session.pgn), (existing) =>

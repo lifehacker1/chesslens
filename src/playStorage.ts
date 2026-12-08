@@ -28,10 +28,67 @@ export function describePlayStrength(options: Pick<AnalysisOptions, "depth">) {
   return match ? match.label : `Custom · Depth ${options.depth}`;
 }
 
+export type PlaySessionType = "new-game" | "position-practice";
+
+export type PlayPracticeSource =
+  | {
+      kind: "review";
+      label: string;
+      pgn: string;
+      ply: number;
+      branch?: string | null;
+      betterMovesOpen?: boolean;
+      alternativeCursor?: { best: string; step: number };
+    }
+  | {
+      kind: "opening";
+      label: string;
+      openingId: string;
+      mode: "study" | "model" | "drill";
+      ply: number;
+      side?: "w" | "b";
+      deviationUci?: string;
+      hint?: boolean;
+    }
+  | {
+      kind: "coach";
+      label: string;
+      pgn: string;
+      ply: number;
+      comparing?: boolean;
+      line?: "played" | "engine";
+      step?: number;
+      fromReview?: boolean;
+    }
+  | {
+      kind: "puzzle";
+      label: string;
+      puzzleId: string;
+      fen: string;
+    }
+  | {
+      kind: "master-game";
+      label: string;
+      gameId: string;
+      pointIdx: number;
+      replayPly?: number | null;
+      origin?: "home" | "practice";
+      solved?: boolean;
+      revealed?: boolean;
+      hintShown?: boolean;
+    }
+  | {
+      kind: "endgame";
+      label: string;
+      lessonId: string;
+      fen: string;
+    };
+
 export interface PlaySession {
   version: 1;
   id: string;
   revision: number;
+  sessionType?: PlaySessionType;
   startingFen: string;
   moves: string[];
   side: "w" | "b";
@@ -41,14 +98,61 @@ export interface PlaySession {
   createdAt: number;
   updatedAt: number;
   source?: { pgn: string; ply: number };
+  practiceSource?: PlayPracticeSource;
+  priorFen?: string;
+  priorMoves?: string[];
   clock?: PlayClock;
   endedBy?: "timeout" | "resign" | "draw";
 }
 
-export function playBoard(s: Pick<PlaySession, "startingFen" | "moves">) {
+export function resolvePlaySessionType(
+  s: Pick<
+    PlaySession,
+    "sessionType" | "startingFen" | "source" | "practiceSource"
+  >,
+): PlaySessionType {
+  if (s.sessionType === "new-game" || s.sessionType === "position-practice")
+    return s.sessionType;
+  const normalizedStart = new Chess(s.startingFen).fen();
+  return s.practiceSource || s.source || normalizedStart !== DEFAULT_POSITION
+    ? "position-practice"
+    : "new-game";
+}
+
+export function describePlaySource(
+  s: Pick<
+    PlaySession,
+    "sessionType" | "startingFen" | "source" | "practiceSource"
+  >,
+): string | undefined {
+  if (s.practiceSource?.label) return s.practiceSource.label;
+  if (s.source)
+    return s.source.ply > 0
+      ? `Review · ply ${s.source.ply}`
+      : "Review · Starting position";
+  if (resolvePlaySessionType(s) === "position-practice")
+    return "Custom position";
+  return undefined;
+}
+
+export function playSessionBoard(
+  s: Pick<PlaySession, "startingFen" | "moves">,
+) {
   const board = new Chess(s.startingFen);
   for (const move of s.moves) board.move(move);
   return board;
+}
+
+export function playBoard(
+  s: Pick<PlaySession, "startingFen" | "moves" | "priorFen" | "priorMoves">,
+) {
+  if (s.priorMoves?.length) {
+    const board = new Chess(s.priorFen ?? DEFAULT_POSITION);
+    for (const move of s.priorMoves) board.move(move);
+    for (const move of s.moves) board.move(move);
+    return board;
+  }
+  return playSessionBoard(s);
 }
 
 export function gameResult(board: Chess) {
@@ -61,6 +165,13 @@ export function gameResult(board: Chess) {
       : "*";
 }
 
+export interface PlaySessionInit {
+  sessionType?: PlaySessionType;
+  practiceSource?: PlayPracticeSource;
+  priorFen?: string;
+  priorMoves?: string[];
+}
+
 export function newPlaySession(
   fen = DEFAULT_POSITION,
   side: "w" | "b" = "w",
@@ -68,8 +179,48 @@ export function newPlaySession(
   initialMs?: number,
   incrementMs?: number,
   strength: PlayStrengthId = "master",
+  init?: PlaySessionInit,
 ): PlaySession {
-  const board = new Chess(fen);
+  const startBoard = new Chess(fen);
+  const startingFen = startBoard.fen();
+  let priorFen: string | undefined;
+  let priorMoves: string[] | undefined;
+  if (init?.priorMoves?.length) {
+    const rootFen = new Chess(init.priorFen ?? DEFAULT_POSITION).fen();
+    const prefixBoard = new Chess(rootFen);
+    const normalizedPrefix: string[] = [];
+    let validPrefix = true;
+    for (const rawMove of init.priorMoves) {
+      try {
+        const m = prefixBoard.move(rawMove);
+        normalizedPrefix.push(m.from + m.to + (m.promotion || ""));
+      } catch {
+        validPrefix = false;
+        break;
+      }
+    }
+    if (validPrefix && prefixBoard.fen() === startingFen) {
+      priorMoves = normalizedPrefix;
+      if (rootFen !== DEFAULT_POSITION) priorFen = rootFen;
+    }
+  }
+  const practiceSource = init?.practiceSource;
+  const legacySource =
+    source ??
+    (practiceSource?.kind === "review"
+      ? { pgn: practiceSource.pgn, ply: practiceSource.ply }
+      : undefined);
+  const sessionType: PlaySessionType =
+    init?.sessionType ??
+    (practiceSource || legacySource || startingFen !== DEFAULT_POSITION
+      ? "position-practice"
+      : "new-game");
+  const board = playBoard({
+    startingFen,
+    moves: [],
+    priorFen,
+    priorMoves,
+  });
   const preset =
     playStrengthPresets.find((p) => p.id === strength) ??
     playStrengthPresets[2];
@@ -77,7 +228,8 @@ export function newPlaySession(
     version: 1,
     id: crypto.randomUUID(),
     revision: 0,
-    startingFen: board.fen(),
+    sessionType,
+    startingFen,
     moves: [],
     side,
     options: {
@@ -92,7 +244,10 @@ export function newPlaySession(
     result: gameResult(board),
     createdAt: Date.now(),
     updatedAt: Date.now(),
-    source,
+    source: legacySource,
+    ...(practiceSource ? { practiceSource } : {}),
+    ...(priorFen ? { priorFen } : {}),
+    ...(priorMoves ? { priorMoves } : {}),
     ...(initialMs && !board.isGameOver()
       ? { clock: startPlayClock(initialMs, Date.now(), incrementMs) }
       : {}),
@@ -183,10 +338,11 @@ export function undoPlayTurn(s: PlaySession): PlaySession {
 }
 
 export function playPgn(s: PlaySession) {
-  const board = playBoard(s);
+  const board = playSessionBoard(s);
+  const isPractice = resolvePlaySessionType(s) === "position-practice";
   board.header(
     "Event",
-    s.source ? "ChessLens position practice" : "ChessLens game",
+    isPractice ? "ChessLens position practice" : "ChessLens game",
     "White",
     s.side === "w" ? "You" : s.options.engine.name,
     "Black",
@@ -207,6 +363,173 @@ export function playPgn(s: PlaySession) {
   else if (s.endedBy === "resign") board.setHeader("Termination", "normal");
   else if (s.endedBy === "draw") board.setHeader("Termination", "agreement");
   return board.pgn();
+}
+
+function validatePracticeSource(value: unknown): PlayPracticeSource {
+  const src = value as PlayPracticeSource | null;
+  if (
+    !src ||
+    typeof src !== "object" ||
+    typeof src.label !== "string" ||
+    !src.label.trim() ||
+    src.label.length > 240
+  )
+    throw Error("Invalid practice source.");
+  switch (src.kind) {
+    case "review": {
+      if (
+        typeof src.pgn !== "string" ||
+        src.pgn.length > 1_000_000 ||
+        !Number.isInteger(src.ply) ||
+        src.ply < 0 ||
+        (src.branch !== undefined &&
+          src.branch !== null &&
+          typeof src.branch !== "string") ||
+        (src.betterMovesOpen !== undefined &&
+          typeof src.betterMovesOpen !== "boolean") ||
+        (src.alternativeCursor !== undefined &&
+          (typeof src.alternativeCursor?.best !== "string" ||
+            !Number.isInteger(src.alternativeCursor.step) ||
+            src.alternativeCursor.step < 0))
+      )
+        throw Error("Invalid review practice source.");
+      let branch: string | null | undefined = src.branch;
+      if (typeof branch === "string") branch = new Chess(branch).fen();
+      return {
+        kind: "review",
+        label: src.label,
+        pgn: src.pgn,
+        ply: src.ply,
+        ...(branch !== undefined ? { branch } : {}),
+        ...(src.betterMovesOpen !== undefined
+          ? { betterMovesOpen: src.betterMovesOpen }
+          : {}),
+        ...(src.alternativeCursor
+          ? {
+              alternativeCursor: {
+                best: src.alternativeCursor.best,
+                step: src.alternativeCursor.step,
+              },
+            }
+          : {}),
+      };
+    }
+    case "opening": {
+      if (
+        typeof src.openingId !== "string" ||
+        !src.openingId ||
+        src.openingId.length > 120 ||
+        !["study", "model", "drill"].includes(src.mode) ||
+        !Number.isInteger(src.ply) ||
+        src.ply < 0 ||
+        src.ply > 1000 ||
+        (src.side !== undefined && !["w", "b"].includes(src.side)) ||
+        (src.deviationUci !== undefined &&
+          (typeof src.deviationUci !== "string" ||
+            !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(src.deviationUci))) ||
+        (src.hint !== undefined && typeof src.hint !== "boolean")
+      )
+        throw Error("Invalid opening practice source.");
+      return {
+        kind: "opening",
+        label: src.label,
+        openingId: src.openingId,
+        mode: src.mode,
+        ply: src.ply,
+        ...(src.side ? { side: src.side } : {}),
+        ...(src.deviationUci ? { deviationUci: src.deviationUci } : {}),
+        ...(src.hint !== undefined ? { hint: src.hint } : {}),
+      };
+    }
+    case "coach": {
+      if (
+        typeof src.pgn !== "string" ||
+        src.pgn.length > 1_000_000 ||
+        !Number.isInteger(src.ply) ||
+        src.ply < 0 ||
+        (src.comparing !== undefined && typeof src.comparing !== "boolean") ||
+        (src.line !== undefined && !["played", "engine"].includes(src.line)) ||
+        (src.step !== undefined &&
+          (!Number.isInteger(src.step) || src.step < 0 || src.step > 1000)) ||
+        (src.fromReview !== undefined && typeof src.fromReview !== "boolean")
+      )
+        throw Error("Invalid coach practice source.");
+      return {
+        kind: "coach",
+        label: src.label,
+        pgn: src.pgn,
+        ply: src.ply,
+        ...(src.comparing !== undefined ? { comparing: src.comparing } : {}),
+        ...(src.line ? { line: src.line } : {}),
+        ...(src.step !== undefined ? { step: src.step } : {}),
+        ...(src.fromReview !== undefined ? { fromReview: src.fromReview } : {}),
+      };
+    }
+    case "puzzle": {
+      if (
+        typeof src.puzzleId !== "string" ||
+        !src.puzzleId ||
+        src.puzzleId.length > 200 ||
+        typeof src.fen !== "string"
+      )
+        throw Error("Invalid puzzle practice source.");
+      return {
+        kind: "puzzle",
+        label: src.label,
+        puzzleId: src.puzzleId,
+        fen: new Chess(src.fen).fen(),
+      };
+    }
+    case "master-game": {
+      if (
+        typeof src.gameId !== "string" ||
+        !src.gameId ||
+        src.gameId.length > 120 ||
+        !Number.isInteger(src.pointIdx) ||
+        src.pointIdx < 0 ||
+        src.pointIdx > 1000 ||
+        (src.replayPly !== undefined &&
+          src.replayPly !== null &&
+          (!Number.isInteger(src.replayPly) ||
+            src.replayPly < 0 ||
+            src.replayPly > 1000)) ||
+        (src.origin !== undefined &&
+          !["home", "practice"].includes(src.origin)) ||
+        (src.solved !== undefined && typeof src.solved !== "boolean") ||
+        (src.revealed !== undefined && typeof src.revealed !== "boolean") ||
+        (src.hintShown !== undefined && typeof src.hintShown !== "boolean")
+      )
+        throw Error("Invalid master-game practice source.");
+      return {
+        kind: "master-game",
+        label: src.label,
+        gameId: src.gameId,
+        pointIdx: src.pointIdx,
+        ...(src.replayPly !== undefined ? { replayPly: src.replayPly } : {}),
+        ...(src.origin ? { origin: src.origin } : {}),
+        ...(src.solved !== undefined ? { solved: src.solved } : {}),
+        ...(src.revealed !== undefined ? { revealed: src.revealed } : {}),
+        ...(src.hintShown !== undefined ? { hintShown: src.hintShown } : {}),
+      };
+    }
+    case "endgame": {
+      if (
+        typeof src.lessonId !== "string" ||
+        !src.lessonId ||
+        src.lessonId.length > 120 ||
+        typeof src.fen !== "string"
+      )
+        throw Error("Invalid endgame practice source.");
+      return {
+        kind: "endgame",
+        label: src.label,
+        lessonId: src.lessonId,
+        fen: new Chess(src.fen).fen(),
+      };
+    }
+    default:
+      throw Error("Invalid practice source.");
+  }
 }
 
 export function validatePlay(value: unknown): PlaySession {
@@ -233,6 +556,37 @@ export function validatePlay(value: unknown): PlaySession {
     !sameOptions(s.options, validOptions(s.options))
   )
     throw Error("Invalid play session.");
+  if (
+    s.sessionType !== undefined &&
+    s.sessionType !== "new-game" &&
+    s.sessionType !== "position-practice"
+  )
+    throw Error("Invalid session type.");
+  const startBoard = new Chess(s.startingFen);
+  if (s.priorFen !== undefined && typeof s.priorFen !== "string")
+    throw Error("Invalid prior FEN.");
+  if (s.priorMoves !== undefined) {
+    if (
+      !Array.isArray(s.priorMoves) ||
+      !s.priorMoves.length ||
+      s.priorMoves.length > 10000 ||
+      s.priorMoves.some(
+        (m) =>
+          typeof m !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m),
+      )
+    )
+      throw Error("Invalid prior move history.");
+    const prefixBoard = new Chess(s.priorFen ?? DEFAULT_POSITION);
+    for (const m of s.priorMoves) prefixBoard.move(m);
+    if (prefixBoard.fen() !== startBoard.fen())
+      throw Error("Prior move history does not match starting FEN.");
+  } else if (s.priorFen !== undefined) {
+    throw Error("Invalid prior FEN without prior move history.");
+  }
+  const practiceSource =
+    s.practiceSource !== undefined
+      ? validatePracticeSource(s.practiceSource)
+      : undefined;
   engineUrl(
     s.options.engine.url,
     typeof document === "undefined"
@@ -295,8 +649,15 @@ export function validatePlay(value: unknown): PlaySession {
       s.source.ply < 0)
   )
     throw Error("Invalid source game.");
+  const sessionType = resolvePlaySessionType({
+    ...s,
+    practiceSource,
+  });
   return {
     ...s,
+    sessionType,
+    startingFen: startBoard.fen(),
+    ...(practiceSource ? { practiceSource } : {}),
     options: {
       ...validOptions(s.options),
       multiPV: 1,
