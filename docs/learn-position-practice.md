@@ -45,9 +45,9 @@ FEN preserves piece placement, turn, castling rights, en passant, and move count
 ## Implementation to-do
 
 - [x] Migrate the Learn entry, Move Coach, comparison, and Practice flows. The coach evidence and opening plans are available on demand.
-- [ ] Add the session type and typed source to saved play sessions. Verify old saves, backups, validation, and revision-checked writes.
-- [ ] Wire opening study, model replay, drill completion and deviation, Master Games, Endgames, and Review handoffs through the shared setup. Pass the exact FEN and prefer the learner’s colour where known.
-- [ ] Add source labels, type filters, and durable return routes. Restore the precise lesson or review state after reload, including a legal deviation awaiting retry. Handle missing sources.
-- [ ] Carry practice provenance into finished-game review and PGN export. Exclude it from opening results and full-game trends by default.
-- [ ] Verify starting turn for both colours, a real Stockfish reply, two independently resumable saves, restart and undo boundaries, terminal positions, and repetition with and without prior history.
-- [ ] Verify desktop and mobile navigation, loading and recovery states, and theme changes. Record physical Android and GitHub Pages checks separately.
+- [x] Add the session type and typed source to saved play sessions. Verify old saves, backups, validation, and revision-checked writes.
+- [x] Wire opening study, model replay, drill completion and deviation, Master Games, Endgames, and Review handoffs through the shared setup. Pass the exact FEN and prefer the learner’s colour where known.
+- [x] Add source labels, type filters, and durable return routes. Restore the precise lesson or review state after reload, including a legal deviation awaiting retry. Handle missing sources.
+- [x] Carry practice provenance into finished-game review and PGN export. Exclude it from opening results and full-game trends by default.
+- [x] Verify starting turn for both colours, a real Stockfish reply, two independently resumable saves, restart and undo boundaries, terminal positions, and repetition with and without prior history.
+- [ ] Verify desktop and mobile navigation, loading and recovery states, and theme changes. Record physical Android and GitHub Pages checks separately. (Local desktop and mobile Playwright checks passed; physical Android and GitHub Pages checks remain pending.)

@@ -29,7 +29,7 @@ Master Openings is tracked in the [delivery roadmap](../delivery-roadmap.md#mast
 - [x] Migrate Move Coach, comparison, Practice, Master Games, and Endgames using the [Move Coach and Practice mockup](references/learn-move-coach-and-practice.png) and mapped Stitch exports.
 - [ ] Record physical Android and Pages acceptance for the Learn migration.
 - [x] Audit and repair Learn screen titles, board-first layouts, and same-session return routes. See the [Learn flow audit](learn-flow-audit.md).
-- [ ] Implement the durable session and library changes in the [position-practice plan](../learn-position-practice.md#implementation-to-do).
+- [x] Implement the durable session and library changes in the [position-practice plan](../learn-position-practice.md#implementation-to-do).
 
 
 
