@@ -27,13 +27,15 @@ Master Openings is tracked in the [delivery roadmap](../delivery-roadmap.md#mast
 - [x] Capture the Learn Home baseline and implement icon-first Learn Home using the [Learn migration plan](learn-migration-plan.md).
 - [x] Apply the selected [Learn Home and Master Openings mockup](references/learn-home-and-master-openings.png) to the launcher, catalogue, study, model replay, and drill.
 - [x] Migrate Move Coach, comparison, Practice, Master Games, and Endgames using the [Move Coach and Practice mockup](references/learn-move-coach-and-practice.png) and mapped Stitch exports.
-- [ ] Record physical Android and Pages acceptance for the Learn migration.
+- [x] Verify the Learn release on [GitHub Pages](https://github.com/lifehacker1/chesslens/actions/runs/48023803756).
+- [ ] Record physical Android acceptance for the Learn migration.
 - [x] Audit and repair Learn screen titles, board-first layouts, and same-session return routes. See the [Learn flow audit](learn-flow-audit.md).
 - [x] Implement the durable session and library changes in the [position-practice plan](../learn-position-practice.md#implementation-to-do).
 
 
 
 - [ ] Reproduce the reported pawn issue on physical Android. Verify legal taps for both colours, input after the engine replies, and rotation and reload behavior.
+- [x] Keep the next click, tap or keyboard selection responsive after a rejected drag. Reproduced with Chromium; not yet linked to the reported physical Android issue.
 - [x] Check New Game pressed, focus and disabled states in Obsidian Jade using Edge.
 - [ ] Check dock safe-area clearance and touch feedback on physical Android.
 - [ ] Apply the verified styles to Review. Verify the selected move, alternate line, and saved analysis survive theme changes.

@@ -656,3 +656,43 @@ test("supports strength presets, pointer drag-and-drop, untimed hint, resign, an
   await lib.getByRole("button", { name: /Delete/ }).click();
   await expect(lib.locator(".play-library-row")).toHaveCount(0);
 });
+
+for (const input of ["pointer", "keyboard"] as const) {
+  test(`first ${input} selection works after a rejected pawn drag`, async ({
+    page,
+  }, info) => {
+    await page.goto("/");
+    await openMobileTab(page, "New game");
+    await page
+      .getByRole("button", { name: "Play against Stockfish", exact: true })
+      .click();
+    const play = page.getByRole("region", { name: "Play chess" });
+    await play.getByRole("button", { name: "Start game", exact: true }).click();
+    await play.getByRole("button", { name: "Focused play", exact: true }).click();
+    const board = play.getByRole("group", { name: "Play board" });
+    const square = (name: string) => board.locator(`[data-square="${name}"]`);
+    const center = async (name: string) => {
+      const box = (await square(name).boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const from = await center("e2");
+    const to = await center("e5"); // Illegal three-square pawn advance.
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    await page.mouse.up();
+    await expect(square("e2")).toHaveAccessibleName("e2 White p");
+    await expect(square("d2")).toHaveAttribute("aria-pressed", "false");
+
+    const activate = async (name: string) => {
+      if (input === "keyboard") await square(name).press("Enter");
+      else if (info.project.name === "mobile") await square(name).tap();
+      else await square(name).click();
+    };
+    await activate("d2");
+    await expect(square("d2")).toHaveAttribute("aria-pressed", "true");
+    await expect(square("d4")).toHaveClass(/\bstudy-legal-target\b/);
+    await activate("d4");
+    await expect(play.getByLabel("Played moves")).toContainText("d4");
+  });
+}
