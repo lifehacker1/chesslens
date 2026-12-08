@@ -49,7 +49,7 @@ export function LibraryInsights({
         .filter((p) => p !== null);
       await mergeLearningForRestore({ ...emptyLearning(), puzzles });
       setNotice(
-        "Practice set saved. Open Learn ? Practice. Existing progress is preserved.",
+        "Practice set saved. Open Learn → Practice. Existing progress is preserved.",
       );
     } catch {
       setNotice("Could not save practice set. Check browser storage.");

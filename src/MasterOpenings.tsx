@@ -151,16 +151,25 @@ function OpeningLesson({
       />
       {mode === "drill" ? (
         <>
-          <label className="opening-field">
-            Practise as
-            <select
-              value={side}
-              onChange={(event) => resetDrill(event.target.value as Color)}
-            >
-              <option value="w">White</option>
-              <option value="b">Black</option>
-            </select>
-          </label>
+          <div className="opening-drill-bar">
+            <label className="opening-field">
+              Practise as
+              <select
+                value={side}
+                onChange={(event) => resetDrill(event.target.value as Color)}
+              >
+                <option value="w">White</option>
+                <option value="b">Black</option>
+              </select>
+            </label>
+            <div className="learn-progress-meter" aria-hidden="true">
+              <div
+                style={{
+                  width: `${Math.round((drillPly / Math.max(1, line.length)) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
           <StudyBoard
             play
             fen={candidate?.after ?? drillFen}
@@ -270,6 +279,23 @@ function OpeningLesson({
           {checkpoint && (
             <p className="opening-checkpoint">{checkpoint.explanation}</p>
           )}
+          <div
+            className="opening-checkpoint-chips"
+            role="group"
+            aria-label="Key checkpoints"
+          >
+            {checkpoints.map(({ ply: point }) => (
+              <button
+                type="button"
+                key={point}
+                className="checkpoint-chip"
+                aria-pressed={ply === point}
+                onClick={() => setPly(point)}
+              >
+                {moveLabel(line[point - 1])}
+              </button>
+            ))}
+          </div>
           <label className="opening-field">
             Jump to key position
             <select

@@ -50,8 +50,23 @@
   border-radius: 8px;
   overflow: hidden;
 }
-.learn-thumbnail small {
+.learn-thumbnail small,
+.learn-thumbnail .board-coordinate {
   display: none;
+}
+.learn-next-step .eyebrow {
+  margin: 0 0 4px;
+}
+.learn-row-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--ui-accent, #59d49d);
+  background: var(--ui-glass-well, var(--ui-surface-raised, #182b22));
+  border: 1px solid var(--ui-glass-border, var(--ui-border-subtle, #304d3e));
+  flex-shrink: 0;
 }
 .app[data-app-theme] main .learn-home .learn-home-row,
 .app[data-app-theme] main .opening-catalogue .master-game-row {
@@ -119,17 +134,109 @@
 }
 .learning-hub .ui-action-group.learn-replay-controls {
   display: grid;
-  justify-content: center;
-  align-items: center;
-  grid-template-columns: auto minmax(0, auto) auto;
+  justify-items: center;
   gap: 8px;
+  margin: 10px auto 12px;
   text-align: center;
 }
-.learn-replay-controls > button:nth-last-child(2) {
-  grid-column: 1 / 2;
+.learn-replay-status {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  color: var(--ui-text, #e6f4e9);
+  background: var(--ui-glass-well, var(--ui-surface-raised, #182b22));
+  border: 1px solid var(--ui-glass-border, var(--ui-border-subtle, #304d3e));
 }
-.learn-replay-controls > button:last-child {
-  grid-column: 3 / 4;
+.learn-replay-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.learn-replay-buttons > button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.opening-checkpoint-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.checkpoint-chip {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  border: 1px solid var(--ui-border-subtle, #304d3e);
+  background: var(--ui-glass-well, var(--ui-surface-raised, #182b22));
+  color: var(--ui-text, inherit);
+}
+.checkpoint-chip[aria-pressed="true"] {
+  border-color: var(--ui-accent, #59d49d);
+  background: var(--ui-soft, #254c3b);
+  font-weight: 600;
+}
+.opening-drill-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.learn-progress-meter {
+  flex: 1 1 140px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ui-surface-raised, #1e3528);
+  overflow: hidden;
+  margin: 10px 0;
+}
+.learn-progress-meter > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ui-accent, #59d49d);
+  transition: width 180ms ease;
+}
+.coach-studio {
+  display: grid;
+  grid-template-columns: minmax(240px, 380px) minmax(0, 1fr);
+  gap: 20px 24px;
+  align-items: start;
+}
+.coach-board-pane > .study-position {
+  margin: 0 auto 10px;
+}
+.coach-move-stepper,
+.endgame-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.coach-move-stepper > button,
+.endgame-stepper > button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.coach-step-caption {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ui-glass-well, var(--ui-surface-raised, #182b22));
+  border: 1px solid var(--ui-glass-border, var(--ui-border-subtle, #304d3e));
+}
+.endgame-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px 16px;
 }
 .opening-checkpoint {
   text-align: center;
@@ -144,6 +251,11 @@
 }
 .compare-line-picker {
   display: none;
+}
+@media (max-width: 760px) {
+  .coach-studio {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 650px) {
   .learning-hub .opening-lesson,
@@ -347,6 +459,11 @@
 }
 .app.review-layout .mobile-app-nav {
   grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (max-width: 760px) {
+  .coach-studio {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 650px) {
   .variation-grid {

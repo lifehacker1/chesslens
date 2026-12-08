@@ -26,8 +26,11 @@ export function StudyBoard({
     square: Square;
     fen: string;
   } | null>(null);
+  const interactive = !!onMove;
   const selected =
-    selection && (!play || selection.fen === fen) ? selection.square : null;
+    selection && (!(play || interactive) || selection.fen === fen)
+      ? selection.square
+      : null;
   const boardRef = useRef<HTMLDivElement>(null);
   const previous = useRef({ fen, flipped });
   const dragRef = useRef<{
@@ -55,7 +58,9 @@ export function StudyBoard({
     }
   }, [promotionMoves, onMove]);
   const promotion =
-    play && promotionChoice.fen !== fen ? "q" : promotionChoice.piece;
+    (play || interactive) && promotionChoice.fen !== fen
+      ? "q"
+      : promotionChoice.piece;
   const chess = new Chess(fen),
     preferences = readBoardPreferences();
   const squares = Array.from(
@@ -119,13 +124,14 @@ export function StudyBoard({
       return;
     }
     if (!onMove || promotionMoves) return;
-    if (play && selected === square) {
+    if ((play || interactive) && selected === square) {
       setSelection(null);
       return;
     }
-    const choices = play
-      ? legal.filter((move) => move.to === square && move.promotion)
-      : [];
+    const choices =
+      play || interactive
+        ? legal.filter((move) => move.to === square && move.promotion)
+        : [];
     if (choices.length) {
       setPromotionRequest({ fen, moves: choices });
       return;
@@ -196,9 +202,10 @@ export function StudyBoard({
           if (!target || target === drag.from) return;
           suppressClickRef.current = true;
           const fromMoves = chess.moves({ square: drag.from, verbose: true });
-          const promoChoices = play
-            ? fromMoves.filter((m) => m.to === target && m.promotion)
-            : [];
+          const promoChoices =
+            play || interactive
+              ? fromMoves.filter((m) => m.to === target && m.promotion)
+              : [];
           if (promoChoices.length) {
             setSelection({ square: drag.from, fen });
             setPromotionRequest({ fen, moves: promoChoices });
@@ -235,8 +242,10 @@ export function StudyBoard({
               aria-disabled={
                 (play && (!onMove || !!promotionMoves)) || undefined
               }
-              tabIndex={play && (!onMove || promotionMoves) ? -1 : undefined}
-              data-square={play ? square : undefined}
+              tabIndex={
+                play && (!onMove || promotionMoves) ? -1 : undefined
+              }
+              data-square={square}
               data-play-last={
                 play
                   ? last?.from === square
@@ -249,7 +258,6 @@ export function StudyBoard({
               className={`${dark ? "dark" : "light"} ${last?.from === square || last?.to === square ? "last" : ""} ${legal.some((m) => m.to === square) ? "study-legal-target" : ""} ${dragHover === square && legal.some((m) => m.to === square) ? "study-drag-over" : ""}`}
               onPointerDown={(event) => {
                 if (
-                  !play ||
                   !onMove ||
                   promotionMoves ||
                   event.button !== 0 ||
@@ -271,8 +279,7 @@ export function StudyBoard({
               ) : (
                 piece
               )}
-              {!play && <small aria-hidden="true">{square}</small>}
-              {play && square[0] === (flipped ? "h" : "a") && (
+              {square[0] === (flipped ? "h" : "a") && (
                 <span
                   className="board-coordinate rank-coordinate"
                   aria-hidden="true"
@@ -280,7 +287,7 @@ export function StudyBoard({
                   {square[1]}
                 </span>
               )}
-              {play && square[1] === (flipped ? "8" : "1") && (
+              {square[1] === (flipped ? "8" : "1") && (
                 <span
                   className="board-coordinate file-coordinate"
                   aria-hidden="true"
@@ -318,21 +325,6 @@ export function StudyBoard({
             </div>
           </ActionGroup>
         </div>
-      )}
-      {!play && onMove && (
-        <label className="study-promotion">
-          Promote to{" "}
-          <select
-            disabled={!onMove}
-            value={promotion}
-            onChange={(e) => setPromotionChoice({ piece: e.target.value, fen })}
-          >
-            <option value="q">Queen</option>
-            <option value="r">Rook</option>
-            <option value="b">Bishop</option>
-            <option value="n">Knight</option>
-          </select>
-        </label>
       )}
     </div>
   );

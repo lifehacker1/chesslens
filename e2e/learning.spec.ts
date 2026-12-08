@@ -329,3 +329,52 @@ test("learn 2.0 master games guess-the-move and play-vs-stockfish bridge work en
       .getByRole("button", { name: "Start game", exact: true }),
   ).toBeVisible();
 });
+
+test("board-first Move Coach studio, edge-only board coordinates, and Learn Home next-step recommendation work seamlessly", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Settings");
+  await page
+    .getByLabel("Review speed", { exact: true })
+    .selectOption("battery");
+  await openMobileTab(page, "Games");
+  await page.getByRole("button", { name: "Import PGN", exact: true }).click();
+  await page
+    .getByLabel("Game PGN", { exact: true })
+    .fill('[White "Learner"]\n[Black "Partner"]\n\n1. f3 e5 2. g4 Qh4# 0-1');
+  await page.getByRole("button", { name: "Import game", exact: true }).click();
+  await expect(
+    page.getByText("Analysis complete", { exact: true }),
+  ).toBeVisible({ timeout: 30000 });
+
+  // Learn Home recommends inspecting the critical move when critical moments exist.
+  await openMobileTab(page, "Learn");
+  const nextStep = page.getByRole("region", { name: "Recommended next step" });
+  await expect(nextStep).toBeVisible();
+  await nextStep.getByRole("button", { name: "Inspect key move" }).click();
+
+  // Move Coach renders its own Coached move board with edge-only coordinates (16 labels: 8 ranks + 8 files, not 64).
+  const coachedBoard = page.getByRole("group", {
+    name: "Coached move board",
+    exact: true,
+  });
+  await expect(coachedBoard).toBeVisible();
+  await expect(coachedBoard.locator(".board-coordinate")).toHaveCount(16);
+  await expect(page.locator(".study-promotion")).toHaveCount(0);
+
+  // Step through coached moves and hand off directly to Stockfish, then return via Back to lesson.
+  await page
+    .getByRole("button", { name: "Previous coached move", exact: true })
+    .click();
+  const activePlyValue = await page.getByLabel("Study move").inputValue();
+  await page
+    .getByRole("button", { name: "Play vs Stockfish", exact: true })
+    .click();
+  const play = page.getByRole("region", { name: "Play chess" });
+  await expect(play).toContainText("Position practice · Move Coach");
+  await play
+    .getByRole("button", { name: "Back to lesson", exact: true })
+    .click();
+  await expect(page.getByLabel("Study move")).toHaveValue(activePlyValue);
+});

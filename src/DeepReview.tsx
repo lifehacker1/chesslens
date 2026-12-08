@@ -103,15 +103,15 @@ export function DeepReview({ session }: { session: ReviewSession }) {
       >
         Deepen critical positions
       </button>
-      {busy && <p>Pause or cancel in Settings ? Jobs.</p>}
+      {busy && <p>Pause or cancel in Settings → Jobs.</p>}
       {status && <p role="status">{status}</p>}
       {result && (
         <ul>
           {indices.map((i) => (
             <li key={i}>
-              Position after ply {i}: {score(session.evaluations[i])} ?{" "}
-              {score(result.evaluations[i])} - actual depth{" "}
-              {result.evaluations[i]?.depth ?? " - "}
+              Position after ply {i}: {score(session.evaluations[i])} →{" "}
+              {score(result.evaluations[i])} · actual depth{" "}
+              {result.evaluations[i]?.depth ?? "—"}
             </li>
           ))}
         </ul>

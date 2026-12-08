@@ -396,25 +396,44 @@ function Comparison({
   game,
   ply,
   evaluations,
+  pgn,
+  fromReview,
+  onPlay,
+  restore,
 }: {
   game: Game;
   ply: number;
   evaluations: Record<number, Evaluation>;
+  pgn: string;
+  fromReview?: boolean;
+  onPlay?: (handoff: PlayHandoff) => void;
+  restore?: {
+    nonce: number;
+    source: Extract<PlayPracticeSource, { kind: "coach" }>;
+  };
 }) {
   const [step, setStep] = useState(0);
-  const [line, setLine] = useState("played");
+  const [line, setLine] = useState<"played" | "engine">("played");
   const move = game.moves[ply - 1],
     before = evaluations[ply - 1],
     after = evaluations[ply];
   const played = [uci(move), ...engineLine(after)],
     recommended = engineLine(before);
-  const max = Math.max(
-    legalLine(move.before, played).length,
-    legalLine(move.before, recommended).length,
-  );
+  const playedLine = legalLine(move.before, played),
+    recommendedLine = legalLine(move.before, recommended);
+  const max = Math.max(playedLine.length, recommendedLine.length);
+  useEffect(() => {
+    if (!restore || !restore.source.comparing) return;
+    if (restore.source.line) setLine(restore.source.line);
+    if (restore.source.step !== undefined)
+      setStep(Math.max(0, Math.min(max, restore.source.step)));
+  }, [restore?.nonce, max]);
+  const activeBranch = line === "engine" ? recommendedLine : playedLine;
+  const activeStepMoves = activeBranch.slice(0, Math.min(step, activeBranch.length));
+  const displayedCompareFen = activeStepMoves.at(-1)?.fen || move.before;
   return (
     <section className="learning-card">
-      <TabStrip
+      <TabStrip<"played" | "engine">
         className="compare-line-picker"
         label="Comparison line"
         active={line}
@@ -461,6 +480,37 @@ function Comparison({
           <GameIcon name="next" />
         </button>
         <button onClick={() => setStep(0)}>Reset comparison</button>
+        {onPlay && (
+          <button
+            type="button"
+            disabled={new Chess(displayedCompareFen).isGameOver()}
+            onClick={() => {
+              const prefix = [
+                ...game.moves.slice(0, ply - 1).map(uci),
+                ...activeStepMoves.map((m) => m.uci),
+              ];
+              onPlay({
+                fen: displayedCompareFen,
+                preferredSide: move.color,
+                sessionType: "position-practice",
+                priorFen: game.fens[0],
+                priorMoves: prefix.length ? prefix : undefined,
+                practiceSource: {
+                  kind: "coach",
+                  label: `Compare · ${Math.ceil(ply / 2)}${move.color === "w" ? "." : "…"} ${move.san} (${line === "engine" ? "Engine line" : "Your move"})`,
+                  pgn,
+                  ply,
+                  comparing: true,
+                  line,
+                  step,
+                  fromReview,
+                },
+              });
+            }}
+          >
+            Play vs Stockfish
+          </button>
+        )}
       </div>
       <small>
         Evaluations are from White’s perspective at the start of each line.
@@ -779,35 +829,65 @@ function Endgames({
     setMessage("");
     setHint(false);
   }, [restore?.nonce]);
+  const lessonIdx = lessons.findIndex((l) => l.id === id);
+  const lessonTurn = new Chess(lesson.fen).turn();
+  function selectLesson(nextLesson: (typeof lessons)[number]) {
+    setId(nextLesson.id);
+    setFen(nextLesson.fen);
+    setMessage("");
+    setHint(false);
+  }
   return (
     <section className="learning-card learn-board-panel">
-      <label className="opening-field">
-        Lesson{" "}
-        <select
-          value={id}
-          onChange={(e) => {
-            const next = lessons.find((l) => l.id === e.target.value)!;
-            setId(next.id);
-            setFen(next.fen);
-            setMessage("");
-            setHint(false);
-          }}
-        >
-          {lessons.map((l) => (
-            <option key={l.id} value={l.id}>
-              {data.completed.includes(l.id) ? "✓ " : ""}
-              {l.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="endgame-toolbar">
+        <label className="opening-field">
+          Lesson{" "}
+          <select
+            value={id}
+            onChange={(e) => {
+              const next = lessons.find((l) => l.id === e.target.value)!;
+              selectLesson(next);
+            }}
+          >
+            {lessons.map((l) => (
+              <option key={l.id} value={l.id}>
+                {data.completed.includes(l.id) ? "✓ " : ""}
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="endgame-stepper" role="group" aria-label="Lesson navigation">
+          <button
+            type="button"
+            aria-label="Previous lesson"
+            disabled={lessonIdx <= 0}
+            onClick={() => selectLesson(lessons[lessonIdx - 1])}
+          >
+            <GameIcon name="previous" />
+          </button>
+          <span>
+            {lessonIdx + 1}/{lessons.length}
+          </span>
+          <button
+            type="button"
+            aria-label="Next lesson"
+            disabled={lessonIdx >= lessons.length - 1}
+            onClick={() => selectLesson(lessons[lessonIdx + 1])}
+          >
+            <GameIcon name="next" />
+          </button>
+        </div>
+      </div>
       <p>{lesson.text}</p>
       <p className="learn-turn">
-        {new Chess(lesson.fen).turn() === "w" ? "White" : "Black"} to move
+        {lessonTurn === "w" ? "White" : "Black"} to move
+        {data.completed.includes(lesson.id) ? " · Completed ✓" : ""}
       </p>
       <StudyBoard
         key={id + fen}
         fen={fen}
+        flipped={lessonTurn === "b"}
         onMove={
           fen === lesson.fen
             ? (move) => {
@@ -861,6 +941,13 @@ function Endgames({
         )}
       </div>
       {hint && <p>{lesson.hint}</p>}
+      <div className="learn-progress-meter" aria-hidden="true">
+        <div
+          style={{
+            width: `${Math.round((data.completed.length / lessons.length) * 100)}%`,
+          }}
+        />
+      </div>
       <p>
         {data.completed.length} of {lessons.length} lessons completed on this
         device.
@@ -925,6 +1012,10 @@ export function LearningHub({
   const [endgameRestore, setEndgameRestore] = useState<{
     nonce: number;
     source: Extract<PlayPracticeSource, { kind: "endgame" }>;
+  }>();
+  const [coachRestore, setCoachRestore] = useState<{
+    nonce: number;
+    source: Extract<PlayPracticeSource, { kind: "coach" }>;
   }>();
   const handledRestore = useRef(0);
   const hubRef = useRef<HTMLDivElement>(null);
@@ -1035,6 +1126,7 @@ export function LearningHub({
       setMasterOrigin(undefined);
       setSelected(Math.max(1, src.ply));
       setComparing(!!src.comparing);
+      setCoachRestore({ nonce: restorePractice.nonce, source: src });
     }
   }, [restorePractice, ready, data.puzzles]);
   async function update(next: LearningData) {
@@ -1248,6 +1340,60 @@ export function LearningHub({
               </div>
             </SurfacePanel>
           )}
+          {!opening && duePuzzles.length > 0 && (
+            <SurfacePanel
+              className="learning-card learn-next-step"
+              aria-label="Recommended next step"
+            >
+              <div className="learn-continue-copy">
+                <p className="eyebrow">UP NEXT</p>
+                <h2>
+                  {duePuzzles.length}{" "}
+                  {duePuzzles.length === 1 ? "drill" : "drills"} due now
+                </h2>
+                <small>
+                  Reinforce saved tactical positions while they are due.
+                </small>
+                <ActionButton
+                  variant="primary"
+                  onClick={() => {
+                    openActivity("practice");
+                    startPuzzle(duePuzzles[0].id);
+                  }}
+                >
+                  Start due drill
+                </ActionButton>
+              </div>
+            </SurfacePanel>
+          )}
+          {!opening && !duePuzzles.length && moments.length > 0 && (
+            <SurfacePanel
+              className="learning-card learn-next-step"
+              aria-label="Recommended next step"
+            >
+              <div className="learn-continue-copy">
+                <p className="eyebrow">CURRENT GAME</p>
+                <h2>
+                  {moments.length} critical{" "}
+                  {moments.length === 1 ? "moment" : "moments"} ready to review
+                </h2>
+                <small>
+                  Start at {Math.ceil(moments[0].ply / 2)}
+                  {moments[0].move.color === "w" ? "." : "…"}{" "}
+                  {moments[0].move.san} ({moments[0].label}).
+                </small>
+                <ActionButton
+                  variant="primary"
+                  onClick={() => {
+                    openActivity("coach");
+                    setSelected(moments[0].ply);
+                  }}
+                >
+                  Inspect key move
+                </ActionButton>
+              </div>
+            </SurfacePanel>
+          )}
           <nav className="learn-home-list" aria-label="Learning activities">
             {learnActivities.map(({ id, label }) => (
               <ActionButton
@@ -1257,7 +1403,9 @@ export function LearningHub({
                 aria-describedby={`learn-detail-${id}`}
                 onClick={() => openActivity(id)}
               >
-                <GameIcon name={id} />
+                <span className="learn-row-icon" aria-hidden="true">
+                  <GameIcon name={id} />
+                </span>
                 <strong id={`learn-label-${id}`}>{label}</strong>
                 <small id={`learn-detail-${id}`}>{activityDetails[id]}</small>
                 <GameIcon name="next" />
@@ -1265,14 +1413,20 @@ export function LearningHub({
             ))}
             <ActionButton
               className="learn-home-row"
+              aria-labelledby="learn-label-master"
+              aria-describedby="learn-detail-master"
               onClick={() => {
                 openActivity("practice");
                 setMasterOrigin("home");
               }}
             >
-              <GameIcon name="coach" />
-              <strong>Master Games</strong>
-              <small />
+              <span className="learn-row-icon" aria-hidden="true">
+                <GameIcon name="coach" />
+              </span>
+              <strong id="learn-label-master">Master Games</strong>
+              <small id="learn-detail-master">
+                {masterGames.length} classics
+              </small>
               <GameIcon name="next" />
             </ActionButton>
           </nav>
@@ -1310,61 +1464,148 @@ export function LearningHub({
                 onBack={onBackFromCoach ?? (() => openActivity("home"))}
               />
               <section className="learning-card coach-overview">
-                <div className="learning-actions">
-                  <label>
-                    Study move{" "}
-                    <select
-                      aria-label="Study move"
-                      value={ply}
-                      onChange={(e) => setSelected(Number(e.target.value))}
+                <div className="coach-studio">
+                  <div className="coach-board-pane">
+                    <StudyBoard
+                      fen={move ? move.after : game.fens[ply]}
+                      last={move}
+                      flipped={move?.color === "b"}
+                      label="Coached move board"
+                    />
+                    <div
+                      className="coach-move-stepper"
+                      role="group"
+                      aria-label="Coached move navigation"
                     >
-                      {game.moves.map((m, i) => (
-                        <option key={i} value={i + 1}>
-                          {Math.ceil((i + 1) / 2)}
-                          {m.color === "w" ? "." : "…"} {m.san}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button onClick={() => onSelect(ply)}>Open in Review</button>
-                </div>
-                <h2>Explain this move</h2>
-                {grade && (
-                  <div className={`badge coach-grade ${grade.toLowerCase()}`}>
-                    <MoveGradeIcon grade={grade} /> {grade}
+                      <button
+                        type="button"
+                        aria-label="Previous coached move"
+                        disabled={ply <= 1}
+                        onClick={() => setSelected(Math.max(1, ply - 1))}
+                      >
+                        <GameIcon name="previous" />
+                      </button>
+                      <span className="coach-step-caption" aria-live="polite">
+                        {move
+                          ? `${Math.ceil(ply / 2)}${move.color === "w" ? "." : "…"} ${move.san}`
+                          : "Start"}{" "}
+                        · {ply}/{game.moves.length}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Next coached move"
+                        disabled={ply >= game.moves.length}
+                        onClick={() =>
+                          setSelected(Math.min(game.moves.length, ply + 1))
+                        }
+                      >
+                        <GameIcon name="next" />
+                      </button>
+                      {moments.length > 0 && (
+                        <button
+                          type="button"
+                          className="coach-next-critical"
+                          onClick={() => {
+                            const nextCrit =
+                              moments.find((m) => m.ply > ply) ?? moments[0];
+                            setSelected(nextCrit.ply);
+                          }}
+                        >
+                          Next critical
+                        </button>
+                      )}
+                    </div>
                   </div>
-                )}
-                <p>{explanation[0]}</p>
-                <details className="learn-disclosure">
-                  <summary>Move evidence</summary>
-                  {explanation.slice(1).map((fact, i) => (
-                    <p key={i}>{fact}</p>
-                  ))}
-                  <small>
-                    {before
-                      ? `Saved engine depth ${before.depth}; evaluation perspective is White.`
-                      : "Engine analysis is still needed."}
-                  </small>
-                </details>
-                <div className="learning-actions">
-                  <ActionButton
-                    variant="primary"
-                    onClick={() => setComparing(true)}
-                  >
-                    Compare moves
-                  </ActionButton>
-                  <button
-                    disabled={!before?.best}
-                    onClick={() => savePuzzle(true)}
-                  >
-                    Retry this position
-                  </button>
-                  <button
-                    disabled={!before?.best}
-                    onClick={() => savePuzzle(false)}
-                  >
-                    Save for practice
-                  </button>
+                  <div className="coach-copy-pane">
+                    <div className="learning-actions">
+                      <label>
+                        Study move{" "}
+                        <select
+                          aria-label="Study move"
+                          value={ply}
+                          onChange={(e) => setSelected(Number(e.target.value))}
+                        >
+                          {game.moves.map((m, i) => (
+                            <option key={i} value={i + 1}>
+                              {Math.ceil((i + 1) / 2)}
+                              {m.color === "w" ? "." : "…"} {m.san}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button onClick={() => onSelect(ply)}>
+                        Open in Review
+                      </button>
+                    </div>
+                    <h2>Explain this move</h2>
+                    {grade && (
+                      <div
+                        className={`badge coach-grade ${grade.toLowerCase()}`}
+                      >
+                        <MoveGradeIcon grade={grade} /> {grade}
+                      </div>
+                    )}
+                    <p>{explanation[0]}</p>
+                    <details className="learn-disclosure">
+                      <summary>Move evidence</summary>
+                      {explanation.slice(1).map((fact, i) => (
+                        <p key={i}>{fact}</p>
+                      ))}
+                      <small>
+                        {before
+                          ? `Saved engine depth ${before.depth}; evaluation perspective is White.`
+                          : "Engine analysis is still needed."}
+                      </small>
+                    </details>
+                    <div className="learning-actions">
+                      <ActionButton
+                        variant="primary"
+                        onClick={() => setComparing(true)}
+                      >
+                        Compare moves
+                      </ActionButton>
+                      <button
+                        disabled={!before?.best}
+                        onClick={() => savePuzzle(true)}
+                      >
+                        Retry this position
+                      </button>
+                      <button
+                        disabled={!before?.best}
+                        onClick={() => savePuzzle(false)}
+                      >
+                        Save for practice
+                      </button>
+                      {move && (
+                        <button
+                          type="button"
+                          disabled={new Chess(move.before).isGameOver()}
+                          onClick={() =>
+                            onPlay({
+                              fen: move.before,
+                              preferredSide: move.color,
+                              sessionType: "position-practice",
+                              priorFen: game.fens[0],
+                              priorMoves:
+                                ply > 1
+                                  ? game.moves.slice(0, ply - 1).map(uci)
+                                  : undefined,
+                              practiceSource: {
+                                kind: "coach",
+                                label: `Move Coach · before ${Math.ceil(ply / 2)}${move.color === "w" ? "." : "…"} ${move.san}`,
+                                pgn: session.pgn,
+                                ply,
+                                comparing: false,
+                                fromReview: enteredFromReview,
+                              },
+                            })
+                          }
+                        >
+                          Play vs Stockfish
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </section>
               <section className="learning-card">
@@ -1419,6 +1660,10 @@ export function LearningHub({
                 game={game}
                 ply={ply}
                 evaluations={session.evaluations}
+                pgn={session.pgn}
+                fromReview={enteredFromReview}
+                onPlay={onPlay}
+                restore={coachRestore}
               />
             </div>
           </>
@@ -1625,7 +1870,7 @@ export function LearningHub({
           </>
         )}
       </fieldset>
-      {["coach", "practice", "endgames"].includes(screen) && (
+      {["coach", "practice", "endgames", "catalogue"].includes(screen) && (
         <TabStrip<LearnTab>
           className="learning-tabs"
           label="Learning sections"
