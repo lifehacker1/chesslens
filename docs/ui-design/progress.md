@@ -1,5 +1,11 @@
 # UI migration progress
 
+## Review alternate-move compact layout
+
+At the 407 × 904 Motorola Edge 50 emulated viewport, the variation summary now fits beside a labelled return icon. The line counter stays on the compare control. Only the selected line expands its moves. Classification icons replace repeated grade labels in the move chips, and accuracy is displayed below the board while the destination square keeps its grade icon. Line depth and evaluation perspective remain available in Line details.
+
+The production build and 10 desktop and mobile Review regression checks passed. The device-size capture confirmed a single Return to game action and no horizontal overflow.
+
 ## Position practice, durable return routes, and Learn flow polish (8 December 2026)
 
 - Added durable `sessionType` (`"new-game" | "position-practice"`), typed `practiceSource` (`review`, `opening`, `coach`, `puzzle`, `master-game`, `endgame`), legacy record fallback, and validated `priorMoves` repetition continuity to `src/playStorage.ts` and `src/backup.ts` while retaining practice starting positions in `playPgn` (`[Event "ChessLens position practice"]`).

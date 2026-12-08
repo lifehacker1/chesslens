@@ -332,7 +332,52 @@ html:has(.review-layout[data-mobile-view="review"]) {
   padding: 8px;
 }
 .app.review-layout .alternative-line .pv-chip {
-  min-height: 36px;
+  min-height: 44px;
+}
+.app.review-layout .alternative-title {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.app[data-app-theme].review-layout main .alternative-line {
+  margin: 0;
+  padding: 3px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border-subtle, #354e46);
+  border-radius: 0;
+  background: transparent;
+}
+.app[data-app-theme].review-layout main .alternative-line > button {
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 8px;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.app.review-layout .alternative-line.active > button {
+  color: var(--ui-accent, #bcf3dc);
+}
+.alternative-rank {
+  color: var(--ui-muted, #92a79f);
+}
+.app.review-layout .alternative-line .pv-chip small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 0;
+}
+.pv-chip small svg {
+  width: 13px;
+  height: 13px;
+}
+.alternative-details {
+  font-size: 0.75rem;
+  margin-top: 6px;
+}
+.alternative-details > summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
 }
 .move-details-dialog {
   position: fixed;
@@ -668,15 +713,36 @@ html:has(.review-layout[data-mobile-view="review"]) {
   z-index: 2;
   background: var(--ui-solid, #14241e);
 }
-.variation-label {
-  font-size: 11px;
-  color: var(--ui-text, #bed8c6);
-  margin-right: 10px;
+.variation-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.variation-heading,
+.variation-metrics,
+.variation-grade {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.app[data-app-theme].review-layout main .variation-strip .return-game {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  margin: 0;
 }
 .app.review-layout .show-alternatives {
   grid-template-columns: minmax(0, 1fr);
 }
 .app.review-layout .show-alternatives .review-rail {
+  display: none;
+}
+.app.review-layout:has(.show-alternatives) .board-move-badge em {
   display: none;
 }
 /* Keep both ends legible on every board theme, including empty origin squares. */
@@ -799,8 +865,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
   line-height: 1.5;
 }
 .variation-label small {
-  display: block;
-  color: var(--ui-text, #aac1b4);
+  color: var(--ui-muted, #aac1b4);
 }
 
 .board-section > .study-promotion {

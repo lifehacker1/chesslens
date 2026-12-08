@@ -11,6 +11,7 @@ import { masterOpenings } from "./openingCatalogue";
 import type { PlayPracticeSource, PlaySessionType } from "./playStorage";
 import { GameReviewProfile } from "./GameReviewProfile";
 import { MoveGradeIcon } from "./MoveGradeIcon";
+import { GameIcon } from "./GameIcon";
 import { rememberedUsername } from "./latestGame";
 import { JobManager } from "./JobManager";
 import { StorageSettings } from "./StorageSettings";
@@ -1873,48 +1874,38 @@ function App({
               )}
               {!boardFocused && replayNavigation}
               {branch && (
-                <div className="variation-label" role="status">
-                  <span>Alternative preview</span>
-                  {betterMovesOpen && (
-                    <>
-                      {" "}
-                      · Variation {alternativeIndex + 1}/
-                      {alternativeLines.length} · Move {alternativeStep}/
-                      {activeAlternative?.moves.length || 0}
-                      <div>
-                        {variationMove?.san || "Starting position"} ·{" "}
-                        {variationAccuracy === null
-                          ? "Accuracy pending"
-                          : "Accuracy " +
-                            variationAccuracy +
-                            "% · " +
-                            variationGrade}
-                        {variationAfter
-                          ? " · Eval " +
-                            (variationAfter.mate !== undefined
-                              ? "M" + variationAfter.mate
-                              : (variationAfter.cp / 100).toFixed(2)) +
-                            " (White) · Depth " +
-                            variationAfter.depth
-                          : ""}
-                      </div>
-                      <small>{variationStatus}</small>
-                    </>
-                  )}
+                <div className="variation-strip">
+                  <div className="variation-label" role="status">
+                    <div className="variation-heading">
+                      <span>Alternative preview</span>
+                      {betterMovesOpen && (
+                        <small>Move {alternativeStep}/{activeAlternative?.moves.length || 0}</small>
+                      )}
+                    </div>
+                    {betterMovesOpen && (
+                      <>
+                        <div className="variation-metrics">
+                          <strong>{variationMove?.san || "Starting position"}</strong>
+                          {variationAccuracy !== null && variationGrade && (
+                            <span className="variation-grade">
+                              <MoveGradeIcon grade={variationGrade} />
+                              <span className="sr-only">{variationGrade} · Accuracy </span>{variationAccuracy}%
+                            </span>
+                          )}
+                          {variationAfter && (
+                            <small title="White evaluation and search depth">
+                              {variationAfter.mate !== undefined ? `M${variationAfter.mate}` : (variationAfter.cp / 100).toFixed(2)} · D{variationAfter.depth}
+                            </small>
+                          )}
+                        </div>
+                        {variationStatus && variationStatus !== "Predicted positions analysed" && <small>{variationStatus}</small>}
+                      </>
+                    )}
+                  </div>
+                  <button type="button" className="return-game" aria-label="Return to game" title="Return to game" onClick={() => navigate(ply)}>
+                    <GameIcon name="undo" />
+                  </button>
                 </div>
-              )}
-              {branch && (
-                <button
-                  className="return-game"
-                  onClick={() => {
-                    setBranch(null);
-                    setBranchCaptures(null);
-                    setBetterMovesOpen(false);
-                    setSelected(null);
-                  }}
-                >
-                  Return to game
-                </button>
               )}
               {error && (
                 <p className="review-error" role="alert">

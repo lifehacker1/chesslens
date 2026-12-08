@@ -2,6 +2,7 @@ import { cpuBudget, type CpuMode } from "./cpuBudget";
 import { reviewAlternatives } from "./alternatives";
 import { moveAccuracy, classify } from "./game";
 import { Chess } from "chess.js";
+import { MoveGradeIcon } from "./MoveGradeIcon";
 import { EngineDownload } from "./EngineDownload";
 import { usePreference, isDraft } from "./preferences";
 import { useEffect, useRef, useState } from "react";
@@ -419,17 +420,8 @@ export function BetterMoves({
       aria-label="Alternative moves"
       hidden={!open}
     >
-      <p className="eyebrow">ENGINE ALTERNATIVES</p>
+      <h3 className="alternative-title">Engine lines</h3>
       <div className="alternative-lines">
-        <p className="muted">
-          {played
-            ? "You played " +
-              played +
-              ". Compare choices from before that move."
-            : "Engine choices from this position."}{" "}
-          Scores are from White’s perspective. Accuracy is calculated only after
-          each predicted position is analysed.
-        </p>
         {lines.map((line, i) => (
           <div
             key={line.best}
@@ -441,7 +433,7 @@ export function BetterMoves({
               onClick={() => onSelect(i, 1)}
             >
               <span>
-                {i === 0 ? "Top choice" : "Candidate " + (i + 1)}{" "}
+                <span className="alternative-rank">{i + 1}</span>
                 <strong>{line.moves[0].san}</strong>
               </span>
               <b>
@@ -450,7 +442,7 @@ export function BetterMoves({
                   : (line.cp / 100).toFixed(2)}
               </b>
             </button>
-            <div className="pv-line">
+            {active === i && <div className="pv-line">
               {line.moves.map((m, j) => {
                 const beforeFen = j ? line.moves[j - 1].fen : fen,
                   before = evaluations[beforeFen],
@@ -479,25 +471,28 @@ export function BetterMoves({
                       ": " +
                       m.san
                     }
+                    aria-description={grade && accuracy !== null ? `${grade}, ${accuracy}% accuracy` : "Accuracy pending"}
                     onClick={() => onSelect(i, j + 1)}
                   >
                     <span>{m.san}</span>
                     <small>
-                      {accuracy === null
-                        ? "Pending"
-                        : accuracy + "% · " + grade}
+                      {grade && <MoveGradeIcon grade={grade} />}
+                      {accuracy === null ? "Pending" : accuracy + "%"}
                     </small>
                   </button>
                 );
               })}
-            </div>
-            <small>
-              Line depth {line.depth}
-              {played === line.moves[0].san ? " · Matches your move" : ""}
-            </small>
+            </div>}
           </div>
         ))}
       </div>
+      <details className="alternative-details">
+        <summary>Line details</summary>
+        <small>
+          {played ? `Played: ${played}. ` : ""}Scores are from White’s perspective.
+          {lines[active] && ` Line depth ${lines[active].depth}.`}
+        </small>
+      </details>
     </section>
   );
 }

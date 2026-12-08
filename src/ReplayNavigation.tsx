@@ -135,7 +135,7 @@ export function ReplayNavigation(p: Props) {
           <ControlIcon kind="more" />
         </summary>
         <div className="replay-menu-content" style={{ maxHeight: menuHeight }}>
-          {p.variationLabel && (
+          {p.focused && p.branch && (
             <button onClick={() => run(p.onReturn)}>Return to game</button>
           )}
           <button onClick={() => run(p.onPractice)}>
