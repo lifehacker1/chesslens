@@ -66,8 +66,8 @@ See [Master Openings](master-openings.md) for game attribution, reuse scope and 
 
 ## Learn redesign and position practice
 
-- [ ] Simplify Learn navigation, Move Coach, variation comparison, and Practice.
-- [ ] Persist position-practice type and source, with library filtering and return-to-lesson after reload.
-- [ ] Preserve separate active saves, carry practice provenance through review and export, and scope historical Insights accordingly.
+- [x] Simplify Learn navigation, Move Coach, variation comparison, and Practice.
+- [x] Persist position-practice type and source, with library filtering and return-to-lesson after reload.
+- [x] Preserve separate active saves, carry practice provenance through review and export, and scope historical Insights accordingly.
 
 See [Learn flows and position practice](learn-position-practice.md) for the design, behavior contract, and acceptance checklist.
