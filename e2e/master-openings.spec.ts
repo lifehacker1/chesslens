@@ -1,6 +1,37 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { openMobileTab } from "./mobile-helpers";
 
+test("Learn Home offers four icon shortcuts and resumes the current opening checkpoint", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  const shortcuts = page.getByRole("navigation", {
+    name: "Learning activities",
+  });
+  await expect(shortcuts.getByRole("button")).toHaveCount(4);
+  await expect(shortcuts.locator('svg[aria-hidden="true"]')).toHaveCount(4);
+  await expect(
+    page.getByRole("button", { name: "Continue", exact: true }),
+  ).toHaveCount(0);
+  await shortcuts
+    .getByRole("button", { name: "Openings", exact: true })
+    .press("Enter");
+  await page.getByRole("button", { name: /Italian Game/ }).click();
+  await page.getByLabel("Jump to key position").selectOption("5");
+  await page
+    .getByRole("button", { name: "Back to Learn", exact: true })
+    .click();
+  const resume = page.getByRole("region", { name: "Continue opening lesson" });
+  await expect(
+    resume.getByRole("heading", { name: "Italian Game" }),
+  ).toBeVisible();
+  await resume.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(
+    page.getByText("3. Bc4 · 5/9 plies", { exact: true }),
+  ).toBeVisible();
+});
+
 function square(board: Locator, name: string) {
   return board.locator(`[data-square="${name}"]`);
 }
@@ -27,8 +58,12 @@ test("opens an ECO lesson, studies a key move, and hands the model position to N
     exact: true,
   });
   await page.getByLabel("Jump to key position").selectOption("5");
-  await expect(study.getByRole("button", { name: "f1 empty" })).toHaveClass(/\blast\b/);
-  await expect(study.getByRole("button", { name: "c4 White b" })).toHaveClass(/\blast\b/);
+  await expect(study.getByRole("button", { name: "f1 empty" })).toHaveClass(
+    /\blast\b/,
+  );
+  await expect(study.getByRole("button", { name: "c4 White b" })).toHaveClass(
+    /\blast\b/,
+  );
   await expect(page.getByText(/pawn defended only by the king/)).toBeVisible();
 
   await page.getByRole("button", { name: "Model game", exact: true }).click();
@@ -84,7 +119,7 @@ test("drills both colours, supports deviations, and recovers the previous active
     .getByRole("button", { name: "Practice an opening", exact: true })
     .click();
   await page.getByRole("button", { name: /Italian Game/ }).click();
-  await page.getByRole("button", { name: "Learn the line" }).click();
+  await page.getByRole("button", { name: "Drill", exact: true }).click();
   const drill = page.getByRole("group", { name: "Opening drill board" });
   await move(drill, "e2", "e4");
   await expect(square(drill, "e5")).toHaveAccessibleName("e5 Black p");

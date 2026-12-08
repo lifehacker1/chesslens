@@ -1,5 +1,7 @@
 # Master Openings
 
+The [Learn flows and position practice plan](learn-position-practice.md) tracks durable lesson return and separate labels for games started from Learn.
+
 Open **Learn → Openings** or use **Practice an opening** in New Game. Search by name, variation, or ECO. Each study line is the opening of its model game, so the key positions can be compared directly when switching views. The study line and model replay each remember their own move while the lesson is open.
 
 - **Study line** shows the plans for both sides, last-move squares, and explanations at key moves.

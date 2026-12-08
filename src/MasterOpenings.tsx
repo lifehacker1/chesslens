@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Chess, type Color } from "chess.js";
+import { useEffect, useState } from "react";
+import { Chess, type Color, type Move } from "chess.js";
 import { masterOpenings } from "./openingCatalogue";
 import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
 import { StudyBoard } from "./StudyBoard";
+import { GameIcon } from "./GameIcon";
 import {
   ActionButton,
   ActionGroup,
@@ -20,22 +21,30 @@ function searchable(value: string) {
 
 type Opening = (typeof masterOpenings)[number];
 type Mode = "study" | "model" | "drill";
+export type OpeningPreview = {
+  id: string;
+  fen: string;
+  flipped: boolean;
+  caption: string;
+};
 
 function OpeningLesson({
   opening,
   onBack,
   onPlay,
+  onPreview,
 }: {
   opening: Opening;
   onBack: () => void;
   onPlay: (fen: string, side?: Color) => void;
+  onPreview: (preview: OpeningPreview) => void;
 }) {
   const [mode, setMode] = useState<Mode>("study");
   const [studyPly, setStudyPly] = useState(0);
   const [modelPly, setModelPly] = useState(0);
   const [side, setSide] = useState<Color>("w");
   const [drillPly, setDrillPly] = useState(0);
-  const [candidate, setCandidate] = useState<{ fen: string; san: string }>();
+  const [candidate, setCandidate] = useState<Move>();
   const [hint, setHint] = useState(false);
   const { line, fens, replay, checkpoints } = opening;
   const completed = drillPly === line.length;
@@ -46,6 +55,20 @@ function OpeningLesson({
   const next = line[drillPly];
   const drillFen = fens[drillPly];
   const checkpoint = checkpoints.find((item) => item.ply === ply);
+  const previewFen = mode === "drill" ? (candidate?.after ?? drillFen) : fen;
+  const previewFlipped = mode === "drill" && side === "b";
+  const previewCaption =
+    mode === "drill"
+      ? `Drill · ${drillPly}/${line.length}`
+      : `${isModel ? "Model game" : "Study line"} · ${ply ? moveLabel(replay.moves[ply - 1]) : "Start"}`;
+  useEffect(() => {
+    onPreview({
+      id: opening.id,
+      fen: previewFen,
+      flipped: previewFlipped,
+      caption: previewCaption,
+    });
+  }, [opening.id, onPreview, previewFen, previewFlipped, previewCaption]);
 
   function resetDrill(color: Color) {
     setSide(color);
@@ -59,7 +82,7 @@ function OpeningLesson({
     if (uci !== next.lan) {
       const board = new Chess(drillFen);
       const move = board.move(uci);
-      setCandidate({ fen: move.after, san: move.san });
+      setCandidate(move);
       return;
     }
     const afterReply = Math.min(drillPly + 2, line.length);
@@ -69,26 +92,22 @@ function OpeningLesson({
 
   return (
     <section
-      className="learning-card master-openings"
+      className="learning-card master-openings opening-lesson"
       aria-label={opening.name}
     >
-      <ActionButton onClick={onBack}>All openings</ActionButton>
-      <h2>{opening.name}</h2>
-      <p className="muted">
-        {opening.eco} · {opening.variation}
-      </p>
-      <p>
-        <strong>White plan</strong> {opening.white}
-      </p>
-      <p>
-        <strong>Black plan</strong> {opening.black}
-      </p>
+      <div className="learn-detail-heading">
+        <ActionButton aria-label="All openings" onClick={onBack}>
+          <GameIcon name="previous" />
+        </ActionButton>
+        <h2>{opening.name}</h2>
+        <span>{opening.eco}</span>
+      </div>
       <TabStrip<Mode>
         label="Opening activities"
         items={[
           { id: "study", label: "Study line" },
           { id: "model", label: "Model game" },
-          { id: "drill", label: "Learn the line" },
+          { id: "drill", label: "Drill" },
         ]}
         active={mode}
         onSelect={setMode}
@@ -107,10 +126,10 @@ function OpeningLesson({
           </label>
           <StudyBoard
             play
-            fen={drillFen}
+            fen={candidate?.after ?? drillFen}
             label="Opening drill board"
             flipped={side === "b"}
-            last={line[drillPly - 1]}
+            last={candidate ?? line[drillPly - 1]}
             onMove={!completed && !candidate ? tryMove : undefined}
           />
           <StatusBanner>
@@ -125,13 +144,16 @@ function OpeningLesson({
           <ActionGroup aria-label="Opening drill actions">
             {candidate ? (
               <>
-                <ActionButton onClick={() => setCandidate(undefined)}>
+                <ActionButton
+                  variant="primary"
+                  onClick={() => setCandidate(undefined)}
+                >
                   Retry move
                 </ActionButton>
                 <ActionButton onClick={() => setHint(true)} disabled={hint}>
                   Show hint
                 </ActionButton>
-                <ActionButton onClick={() => onPlay(candidate.fen, side)}>
+                <ActionButton onClick={() => onPlay(candidate.after, side)}>
                   Continue freely against Stockfish
                 </ActionButton>
               </>
@@ -166,6 +188,9 @@ function OpeningLesson({
             ply={ply}
             onPly={setPly}
           />
+          {checkpoint && (
+            <p className="opening-checkpoint">{checkpoint.explanation}</p>
+          )}
           <label className="opening-field">
             Jump to key position
             <select
@@ -182,7 +207,6 @@ function OpeningLesson({
               ))}
             </select>
           </label>
-          {checkpoint && <p>{checkpoint.explanation}</p>}
           <ActionButton
             variant="primary"
             disabled={new Chess(fen).isGameOver()}
@@ -192,17 +216,31 @@ function OpeningLesson({
           </ActionButton>
         </>
       )}
+      <details className="learn-disclosure">
+        <summary>{opening.variation} · Plans for both sides</summary>
+        <p>
+          <strong>White</strong> {opening.white}
+        </p>
+        <p>
+          <strong>Black</strong> {opening.black}
+        </p>
+      </details>
     </section>
   );
 }
 
 export function MasterOpenings({
   onPlay,
+  selected,
+  onSelect,
+  onPreview,
 }: {
   onPlay: (fen: string, side?: Color) => void;
+  selected: string | undefined;
+  onSelect: (id: string | undefined) => void;
+  onPreview: (preview: OpeningPreview) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<string>();
   const opening = masterOpenings.find(({ id }) => id === selected);
   const search = searchable(query.trim());
   const matches = masterOpenings.filter(({ name, eco, variation }) =>
@@ -214,19 +252,22 @@ export function MasterOpenings({
       <OpeningLesson
         opening={opening}
         onPlay={onPlay}
-        onBack={() => setSelected(undefined)}
+        onPreview={onPreview}
+        onBack={() => onSelect(undefined)}
       />
     );
   }
 
   return (
     <section
-      className="learning-card master-openings"
+      className="learning-card master-openings opening-catalogue"
       aria-label="Master Openings"
     >
       <h2>Master Openings</h2>
       <label className="opening-field">
-        Search openings
+        <span className="opening-search-label">
+          <GameIcon name="search" /> Search openings
+        </span>
         <input
           type="search"
           value={query}
@@ -235,23 +276,24 @@ export function MasterOpenings({
         />
       </label>
       <div className="master-games-list">
-        {matches.map(({ id, name, eco, variation, line, white, black }) => (
+        {matches.map(({ id, name, eco, line }) => (
           <ActionButton
             key={id}
             className="master-game-row"
-            onClick={() => setSelected(id)}
+            onClick={() => onSelect(id)}
           >
             <span className="master-game-row-text">
-              <strong>
-                {name} · {eco}
-              </strong>
+              <strong>{name}</strong>
               <small>
-                {variation} · {line.slice(0, 6).map(moveLabel).join(" ")}
-              </small>
-              <small>
-                White {white} Black {black}
+                {line
+                  .slice(0, 5)
+                  .map((move) =>
+                    move.color === "w" ? moveLabel(move) : move.san,
+                  )
+                  .join(" ")}
               </small>
             </span>
+            <span className="opening-eco">{eco}</span>
             <span className="master-game-chevron" aria-hidden="true">
               ›
             </span>

@@ -1,5 +1,23 @@
 # UI migration progress
 
+## Learn workspace migration
+
+The selected Learn Home and Master Openings PNG is the primary reference. Learn Home now includes both the four icon shortcuts and compact activity rows, a live thumbnail and checkpoint for the current opening, and a direct Master Games entry. Openings uses a compact catalogue, a board-first lesson, inline replay controls, and expandable plans. A drill displays a legal deviation on the board with its move squares and still transfers that exact position into play.
+
+Move Coach leads with the move picker, classification, and a short observation. Evidence and Opening Explorer expand on demand. Compare uses a single switchable board on narrow screens and two boards on desktop, with one replay cursor. Practice starts with the due count and launch actions. Puzzle and endgame layouts put the board, turn, hints, and feedback together. Existing warmup, verification, replay, and completion flows remain available.
+
+Edge captures in `test-results/learn-migration/` cover the home, resume, catalogue, study, model, drill, coach, comparison, practice, Master Games, and endgame views at 360 × 640, 390 × 844, 844 × 390, and 1440 × 900. No horizontal page overflow was observed. These are local captures. Physical Android and Pages acceptance, as well as [durable position-practice sessions](../learn-position-practice.md#implementation-to-do), remain open.
+
+The production build, 132 unit tests, and 50 focused desktop and emulated-mobile Playwright checks passed. The browser suite covered Learn, Master Openings, themes, backups, and roadmap workflows.
+
+## Learn Home pilot
+
+The Learn entry in baseline `b934c02` immediately showed the Move Coach selector, explanation, and analysis state under a text-only tab row. Opening Learn now shows four icon shortcuts with short labels. Below them, Continue appears for an active opening lesson and the due-drill link appears when there are due positions. Existing activity views retain their section navigation and add Back to Learn. The Review action **Learn from this position** still opens Coach directly.
+
+Matched Edge captures use Obsidian Jade, the default board and pieces, the sample game in a fresh page, and reduced motion. The four sizes are 360 × 640, 390 × 844, 844 × 390, and 1440 × 900. Before and after files are in the ignored `test-results/learn-home/` directory. Baselines for the remaining Learn activities are still part of their own migration passes.
+
+The production build, 132 unit tests, and 42 focused desktop and emulated mobile browser checks passed. The four shortcuts were 63 px tall at each capture size, with no horizontal page overflow. Physical Android and Pages verification remain open.
+
 ## Latest recorded checkpoint
 
 - `a5dd2a2` added the Stitch handoff and six Obsidian Jade screen references. Use the [Stitch handoff](stitch/README.md) for the reference renders and design nodes. The additional HTML export is design evidence.

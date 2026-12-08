@@ -11,7 +11,13 @@ export function GameIcon({
     | "edit"
     | "delete"
     | "undo"
-    | "end";
+    | "end"
+    | "coach"
+    | "practice"
+    | "openings"
+    | "previous"
+    | "next"
+    | "endgames";
 }) {
   const paths = {
     refresh:
@@ -25,6 +31,13 @@ export function GameIcon({
     delete: "M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7",
     undo: "M9 5 4 10l5 5 M4 10h10a5 5 0 0 1 0 10h-2",
     end: "M5 21V4 M5 5h13l-3 4 3 4H5",
+    coach: "m2 9 10-5 10 5-10 5-10-5Z M6 11v6a11 11 0 0 0 12 0v-6 M22 9v7",
+    practice:
+      "M20.5 12a8.5 8.5 0 1 1-8.5-8.5 M16 12a4 4 0 1 1-4-4 M12 12l8-8 M16 4h4v4",
+    openings: "M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14",
+    previous: "m15 5-7 7 7 7",
+    next: "m9 5 7 7-7 7",
+    endgames: "M5 4h3v3h3V4h2v3h3V4h3v6l-3 3v4l2 3H6l2-3v-4l-3-3V4Z M8 17h8",
   };
   return (
     <svg

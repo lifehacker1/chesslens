@@ -32,6 +32,7 @@ test("full backup restores games, analysis, preferences and learning without dup
   await expect(page.locator(".saved-game-card").first()).toBeVisible();
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Move coach", exact: true }).click();
   await page
     .getByRole("button", { name: "Retry this position", exact: true })
     .click();

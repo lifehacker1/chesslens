@@ -4,6 +4,8 @@ These 6 screens were generated in Google Stitch and imported onto Page `01 · Fo
 
 > Note: Drop any exported Stitch `.html` files into this directory (`docs/ui-design/stitch/`) alongside `screens/`.
 
+The [Learn migration plan](../learn-migration-plan.md) reviews the seven newer Learn exports and records which patterns to carry into React.
+
 ## Saved Reference Renders
 
 | # | Screen | Figma Node | Local Snapshot |

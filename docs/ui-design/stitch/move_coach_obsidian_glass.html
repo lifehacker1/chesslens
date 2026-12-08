@@ -1,0 +1,304 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChessLens — Move Coach</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#59D49D',
+        'on-primary': '#062115',
+        'primary-container': '#184735',
+        'on-primary-container': '#BEFFDB',
+        'secondary': '#A3D1B6',
+        'on-secondary': '#0A3825',
+        'secondary-container': '#244F3A',
+        'on-secondary-container': '#CCFCDF',
+        'aurora-emerald': '#123C2C',
+        'aurora-teal': '#0D2A25',
+        'board-light': '#B4C9BF',
+        'board-dark': '#2F5446',
+        'glass-border': '#A6F2CE',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'dark-background': '#07110D',
+        'dark-on-background': '#E6F4E9',
+        'dark-surface': '#07110D',
+        'dark-surface-container-lowest': '#050C09',
+        'dark-surface-container-low': '#0B1913',
+        'dark-surface-container': '#0E221A',
+        'dark-surface-container-high': '#142E24',
+        'dark-surface-container-highest': '#1C3B2F',
+        'dark-on-surface': '#E6F4E9',
+        'dark-on-surface-variant': '#9BB8A9',
+        'dark-outline': '#6D8A7B',
+        'dark-outline-variant': '#274035',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Space Grotesk"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-clock': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .glass-surface {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px rgba(2, 8, 6, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-surface font-body antialiased selection:bg-primary/30 selection:text-dark-on-surface">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-dark-background overflow-x-hidden flex flex-col justify-between px-gutter-lg pt-4 pb-6 gap-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Subtle Emerald / Teal Radial Aurora Glow Behind Glass Layers -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+      <div class="absolute -top-16 -right-12 w-72 h-72 rounded-full bg-aurora-emerald/75 blur-3xl"></div>
+      <div class="absolute top-1/3 -left-20 w-80 h-80 rounded-full bg-aurora-teal/80 blur-3xl"></div>
+      <div class="absolute bottom-20 right-0 w-64 h-64 rounded-full bg-aurora-emerald/55 blur-3xl"></div>
+    </div>
+
+    <main class="relative z-10 flex flex-col gap-gutter-lg">
+
+      <!-- Contextual Top Bar: Back Arrow + "Move Coach" + Move Selector Pill -->
+      <header class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <a href="../learn-home-glass/LearnHomeGlass.html" aria-label="Back to Learn" class="min-h-[44px] min-w-[44px] rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface inline-flex items-center justify-center hover:bg-dark-surface-container-high/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
+          </a>
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface truncate">Move Coach</h1>
+        </div>
+
+        <!-- Custom Move Selector Pill Dropdown -->
+        <div class="relative shrink-0">
+          <button id="move-selector-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" aria-haspopup="listbox" aria-expanded="false" class="min-h-[44px] px-3.5 rounded-full bg-dark-surface-container-high/80 backdrop-blur-xl border border-glass-border/20 text-dark-on-surface inline-flex items-center justify-center gap-1.5 hover:bg-dark-surface-container-highest transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span id="move-selector-label" data-design-text-token="label-md" class="font-label text-label-md tabular-nums">12... Nf6</span>
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant" aria-hidden="true">keyboard_arrow_down</span>
+          </button>
+
+          <div id="move-selector-menu" role="listbox" aria-label="Select move" class="hidden absolute right-0 mt-1.5 w-48 rounded-md bg-dark-surface-container-high/95 backdrop-blur-xl border border-glass-border/20 glass-surface p-1 z-30">
+            <button type="button" role="option" aria-selected="true" data-move="12... Nf6" data-verdict="Inaccuracy" data-eval="-0.8" data-reason="The knight leaves d5 undefended." class="move-option w-full min-h-[44px] px-3 rounded-sm text-left flex items-center justify-between text-dark-on-surface bg-dark-surface-container-highest/70 transition-colors">
+              <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">12... Nf6</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">-0.8</span>
+            </button>
+            <button type="button" role="option" aria-selected="false" data-move="19. Qe2" data-verdict="Mistake" data-eval="-1.9" data-reason="Allows Black to seize the open e-file with tempo." class="move-option w-full min-h-[44px] px-3 rounded-sm text-left flex items-center justify-between text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-highest/40 transition-colors">
+              <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">19. Qe2</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">-1.9</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Glass Status Card: Amber Warning Icon + Verdict on Left, Eval on Right -->
+      <section aria-label="Move evaluation" data-component-id="card-default" data-component-type="card" data-component-variant="default" class="w-full rounded-lg bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-gutter-lg py-gutter-lg flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-dark-surface-container-high/80 border border-glass-border/15 flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3.5L2.5 20h19L12 3.5z" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.8" stroke-linejoin="round"></path>
+              <path d="M12 10v4.5" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"></path>
+              <circle cx="12" cy="17.2" r="1" fill="#F59E0B"></circle>
+            </svg>
+          </div>
+          <span id="status-verdict" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">Inaccuracy</span>
+        </div>
+        <span id="status-eval" data-design-text-token="mono-clock" class="font-mono text-mono-clock text-dark-on-surface tabular-nums">-0.8</span>
+      </section>
+
+      <!-- "What changed" Section -->
+      <section aria-labelledby="what-changed-heading" data-component-id="card-default" data-component-type="card" data-component-variant="default" class="w-full rounded-lg bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-gutter-lg py-gutter-lg flex flex-col gap-gutter-xs">
+        <h2 id="what-changed-heading" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">What changed</h2>
+        <p id="what-changed-body" data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant text-pretty">
+          The knight leaves d5 undefended.
+        </p>
+      </section>
+
+      <!-- Primary Mint Pill CTA + Secondary Text Link -->
+      <div class="flex flex-col items-center gap-gutter-sm">
+        <a href="../learn-v2/LearnRedesign.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[44px] px-5 py-2.5 rounded-full bg-primary text-on-primary font-label inline-flex items-center justify-center gap-2 shadow-lg transition-transform duration-state-change hover:brightness-105 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-primary">Compare moves</span>
+        </a>
+        <a href="../italian-lesson-glass/ItalianLessonGlass.html" class="min-h-[44px] px-4 inline-flex items-center justify-center font-label text-label-md text-dark-on-surface-variant hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Retry position</span>
+        </a>
+      </div>
+
+      <!-- "Critical moments" Glass List -->
+      <section aria-labelledby="critical-moments-heading" class="flex flex-col gap-gutter-sm">
+        <h2 id="critical-moments-heading" data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant px-1">Critical moments</h2>
+        <div data-component-id="card-default" data-component-type="card" data-component-variant="default" class="w-full rounded-lg bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface overflow-hidden divide-y divide-glass-border/15">
+          <button type="button" data-select-move="12... Nf6" class="critical-row w-full min-h-[44px] px-gutter-lg py-gutter-md flex items-center justify-between gap-3 text-left hover:bg-dark-surface-container-high/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface tabular-nums">12... Nf6 · Inaccuracy</span>
+            <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+          <button type="button" data-select-move="19. Qe2" class="critical-row w-full min-h-[44px] px-gutter-lg py-gutter-md flex items-center justify-between gap-3 text-left hover:bg-dark-surface-container-high/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface tabular-nums">19. Qe2 · Mistake</span>
+            <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Bottom Glass Row: Opening explorer › -->
+      <a href="../openings-catalogue/OpeningsCatalogue.html" data-component-id="card-default" data-component-type="card" data-component-variant="default" class="w-full min-h-[44px] rounded-lg bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-gutter-lg py-gutter-md flex items-center justify-between gap-3 hover:bg-dark-surface-container-high/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Opening explorer</span>
+        <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+      </a>
+
+    </main>
+
+    <!-- Persistent Floating 5-Tab Frosted Capsule Dock (Learn Active) -->
+    <nav aria-label="Primary navigation" class="relative z-20 w-full mt-1">
+      <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="w-full">
+        <div role="tablist" aria-label="Primary navigation" class="grid grid-cols-[1fr_1fr_1.2fr_1fr_1fr] items-center gap-1 p-1.5 rounded-xl bg-dark-surface-container/75 backdrop-blur-xl border border-glass-border/15 glass-surface">
+          <a href="../game-review/GameReview.html" role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Review</span>
+          </a>
+          <a href="../games/Games.html" role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Games</span>
+          </a>
+          <a href="../new-game/NewGame.html" role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">New game</span>
+          </a>
+          <a href="../learn-home-glass/LearnHomeGlass.html" role="tab" aria-selected="true" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md bg-primary text-on-primary shadow-md transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">Learn</span>
+          </a>
+          <a href="../insights-v2/InsightsRedesign.html" role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+          </a>
+        </div>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('move-selector-btn');
+      var menu = document.getElementById('move-selector-menu');
+      var label = document.getElementById('move-selector-label');
+      var verdictEl = document.getElementById('status-verdict');
+      var evalEl = document.getElementById('status-eval');
+      var reasonEl = document.getElementById('what-changed-body');
+      var options = document.querySelectorAll('.move-option');
+
+      function applyMove(moveName) {
+        options.forEach(function (opt) {
+          var isMatch = opt.getAttribute('data-move') === moveName;
+          opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+          if (isMatch) {
+            label.textContent = opt.getAttribute('data-move');
+            verdictEl.textContent = opt.getAttribute('data-verdict');
+            evalEl.textContent = opt.getAttribute('data-eval');
+            reasonEl.textContent = opt.getAttribute('data-reason');
+            opt.classList.add('text-dark-on-surface', 'bg-dark-surface-container-highest/70');
+            opt.classList.remove('text-dark-on-surface-variant');
+          } else {
+            opt.classList.remove('text-dark-on-surface', 'bg-dark-surface-container-highest/70');
+            opt.classList.add('text-dark-on-surface-variant');
+          }
+        });
+      }
+
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var isHidden = menu.classList.contains('hidden');
+        menu.classList.toggle('hidden');
+        btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+      });
+
+      options.forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          applyMove(opt.getAttribute('data-move'));
+          menu.classList.add('hidden');
+          btn.setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      document.querySelectorAll('.critical-row').forEach(function (row) {
+        row.addEventListener('click', function () {
+          applyMove(row.getAttribute('data-select-move'));
+        });
+      });
+
+      document.addEventListener('click', function () {
+        if (!menu.classList.contains('hidden')) {
+          menu.classList.add('hidden');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

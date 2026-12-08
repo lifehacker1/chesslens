@@ -24,6 +24,12 @@ Update this checklist as work progresses. Add reproductions, commit links, scree
 
 Master Openings is tracked in the [delivery roadmap](../delivery-roadmap.md#master-openings). See the [feature record](../master-openings.md) for the Learn and New Game entry points and browser checks.
 
+- [x] Capture the Learn Home baseline and implement icon-first Learn Home using the [Learn migration plan](learn-migration-plan.md).
+- [x] Apply the selected [Learn Home and Master Openings mockup](references/learn-home-and-master-openings.png) to the launcher, catalogue, study, model replay, and drill.
+- [x] Migrate Move Coach, comparison, Practice, Master Games, and Endgames using the [Move Coach and Practice mockup](references/learn-move-coach-and-practice.png) and mapped Stitch exports.
+- [ ] Record physical Android and Pages acceptance for the Learn migration.
+- [ ] Implement the durable session and library changes in the [position-practice plan](../learn-position-practice.md#implementation-to-do).
+
 
 
 - [ ] Reproduce the reported pawn issue on physical Android. Verify legal taps for both colours, input after the engine replies, and rotation and reload behavior.

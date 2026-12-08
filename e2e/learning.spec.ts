@@ -18,6 +18,7 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
     page.getByText("Analysis complete", { exact: true }),
   ).toBeVisible({ timeout: 30000 });
   await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Move coach", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Explain this move", exact: true }),
   ).toBeVisible();
@@ -29,18 +30,22 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
       name: "Engine recommendation position",
       exact: true,
     });
-  expect(
-    await own
-      .getByRole("button")
-      .evaluateAll((es) => es.map((e) => e.getAttribute("aria-label"))),
-  ).toEqual(
+  const ownStart = await own
+    .getByRole("button")
+    .evaluateAll((es) => es.map((e) => e.getAttribute("aria-label")));
+  const picker = page.getByRole("group", { name: "Comparison line" });
+  const compact = await picker.isVisible();
+  if (compact)
+    await picker.getByRole("button", { name: "Engine line" }).click();
+  expect(ownStart).toEqual(
     await best
       .getByRole("button")
       .evaluateAll((es) => es.map((e) => e.getAttribute("aria-label"))),
   );
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(own.locator(".last")).toHaveCount(2);
   await expect(best.locator(".last")).toHaveCount(2);
+  if (compact) await picker.getByRole("button", { name: "Your move" }).click();
+  await expect(own.locator(".last")).toHaveCount(2);
   await page
     .getByRole("button", { name: "Reset comparison", exact: true })
     .click();
@@ -116,6 +121,7 @@ test("learning storage failure preserves future-version data", async ({
   await expect(
     page.getByRole("alert").filter({ hasText: "Unsupported learning data" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Move coach", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Save for practice", exact: true }),
   ).toBeDisabled();
@@ -184,6 +190,7 @@ test("practice verifies an unlisted legal alternative with the real engine", asy
     page.getByText("Analysis complete", { exact: true }),
   ).toBeVisible({ timeout: 30000 });
   await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Move coach", exact: true }).click();
   await page
     .getByRole("button", { name: "Retry this position", exact: true })
     .click();

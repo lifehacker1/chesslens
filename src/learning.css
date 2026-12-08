@@ -2,6 +2,178 @@
   max-width: 1100px;
   margin: 0 auto 90px;
 }
+.learn-home {
+  max-width: 660px;
+}
+.learn-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 20px;
+}
+.learn-shortcuts .ui-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 72px;
+  min-width: 0;
+  padding: 8px 2px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.app[data-app-theme] main .learn-shortcuts > .ui-action {
+  border: 0;
+  border-radius: var(--ui-control-radius, 12px);
+  background: transparent;
+  box-shadow: none;
+}
+.app[data-app-theme] main .learn-shortcuts > .ui-action:hover {
+  background: var(--ui-surface-raised, #182b22);
+}
+.learn-shortcuts svg,
+.learn-continue > svg,
+.learn-due > svg {
+  flex: none;
+  color: var(--ui-accent, #7adcb1);
+}
+.learn-home .learn-continue {
+  display: grid;
+  grid-template-columns: minmax(68px, 29%) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.learn-continue h2 {
+  margin: 0 0 4px;
+}
+.learn-continue-copy > button {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+.learn-thumbnail .study-position {
+  margin: 0;
+}
+.learn-thumbnail .study-board {
+  border-radius: 8px;
+  overflow: hidden;
+}
+.learn-thumbnail small {
+  display: none;
+}
+.app[data-app-theme] main .learn-home .learn-home-row,
+.app[data-app-theme] main .opening-catalogue .master-game-row {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  text-align: start;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border-subtle, #304d3e);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 8px;
+}
+.app .learn-home .learn-home-row {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.app .opening-catalogue .master-game-row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.app[data-app-theme] main .learn-home .learn-home-row:hover,
+.app[data-app-theme] main .opening-catalogue .master-game-row:hover {
+  background: var(--ui-surface-raised, #182b22);
+}
+.learn-home-row small, .opening-eco {
+  color: var(--ui-muted, #9bb8a9);
+}
+.opening-catalogue .master-games-list {
+  gap: 0;
+}
+.learn-detail-heading {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.learn-detail-heading h2 {
+  margin: 0;
+}
+.opening-search-label, .coach-grade {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.opening-lesson > .study-position,
+.learn-board-panel > .study-position {
+  max-width: 560px;
+}
+.opening-lesson .study-board,
+.learn-board-panel .study-board {
+  border-radius: 8px;
+  overflow: hidden;
+}
+.learn-turn {
+  margin-bottom: 4px;
+  text-align: center;
+  color: var(--ui-muted, #9bb8a9);
+}
+.learning-hub .ui-action-group.learn-replay-controls {
+  display: grid;
+  justify-content: center;
+  align-items: center;
+  grid-template-columns: auto minmax(0, auto) auto;
+  gap: 8px;
+  text-align: center;
+}
+.learn-replay-controls > button:nth-last-child(2) {
+  grid-column: 1 / 2;
+}
+.learn-replay-controls > button:last-child {
+  grid-column: 3 / 4;
+}
+.opening-checkpoint {
+  text-align: center;
+}
+.learn-disclosure {
+  margin: 12px 0;
+}
+.learn-disclosure > summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+.learn-compare-anchor {
+  scroll-margin-top: 16px;
+}
+.compare-line-picker {
+  display: none;
+}
+@media (max-width: 650px) {
+  .learning-hub .opening-lesson,
+  .learning-hub .opening-catalogue {
+    padding: 6px;
+    margin-top: 8px;
+    border: 0;
+    background: transparent;
+  }
+  .learning-hub .compare-line-picker {
+    display: flex;
+  }
+  .variation-grid[data-compare-line="played"] > article:last-child,
+  .variation-grid[data-compare-line="engine"] > article:first-child {
+    display: none;
+  }
+}
+.learn-due,
+.learn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .learning-tabs {
   display: flex;
   gap: 6px;

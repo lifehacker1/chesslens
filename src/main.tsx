@@ -108,7 +108,8 @@ function App({
   const [playRequest, setPlayRequest] = useState<PlayRequest | null>(null);
   const [playInstance, setPlayInstance] = useState(0);
   const [playLocked, setPlayLocked] = useState(false);
-  const [learnTab, setLearnTab] = useState<LearnTab>("coach");
+  const [learnTab, setLearnTab] = useState<LearnTab>("home");
+  const [selectedOpening, setSelectedOpening] = useState<string>();
   const [storageError, setStorageError] = useState(storageWarning);
   const [appAppearance, setAppAppearance] = usePreference(
     "chesslens-app-appearance-v1",
@@ -1324,7 +1325,10 @@ function App({
       onFocus={() => setBoardFocused(!boardFocused)}
       sounds={touchPreferences.sounds}
       haptics={touchPreferences.haptics}
-      onLearn={() => selectMobileView("learn")}
+      onLearn={() => {
+        setLearnTab("coach");
+        selectMobileView("learn");
+      }}
       onPractice={() =>
         openPlay({
           fen: betterMovesOpen
@@ -1909,12 +1913,14 @@ function App({
             </div>
           </aside>
         </div>
-        {(mobileView === "learn" || learnTab === "openings") && (
+        {(mobileView === "learn" || learnTab === "openings" || selectedOpening) && (
           <div hidden={mobileView !== "learn"}>
             <LearningHub
               session={session}
               tab={learnTab}
               setTab={setLearnTab}
+              selectedOpening={selectedOpening}
+              onSelectOpening={setSelectedOpening}
               onSelect={(next) => {
                 navigate(next);
                 selectMobileView("review");

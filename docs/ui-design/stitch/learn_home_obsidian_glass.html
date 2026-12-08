@@ -1,0 +1,296 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChessLens — Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#59D49D',
+        'on-primary': '#062115',
+        'primary-container': '#184735',
+        'on-primary-container': '#BEFFDB',
+        'secondary': '#A3D1B6',
+        'on-secondary': '#0A3825',
+        'secondary-container': '#244F3A',
+        'on-secondary-container': '#CCFCDF',
+        'aurora-emerald': '#123C2C',
+        'aurora-teal': '#0D2A25',
+        'board-light': '#B4C9BF',
+        'board-dark': '#2F5446',
+        'glass-border': '#A6F2CE',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'dark-background': '#07110D',
+        'dark-on-background': '#E6F4E9',
+        'dark-surface': '#07110D',
+        'dark-surface-container-lowest': '#050C09',
+        'dark-surface-container-low': '#0B1913',
+        'dark-surface-container': '#0E221A',
+        'dark-surface-container-high': '#142E24',
+        'dark-surface-container-highest': '#1C3B2F',
+        'dark-on-surface': '#E6F4E9',
+        'dark-on-surface-variant': '#9BB8A9',
+        'dark-outline': '#6D8A7B',
+        'dark-outline-variant': '#274035',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Space Grotesk"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-clock': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .glass-surface {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px rgba(2, 8, 6, 0.45);
+    }
+    .glass-pill-mint {
+      box-shadow: inset 0 1px 0 rgba(166, 242, 206, 0.16), 0 8px 24px rgba(2, 8, 6, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-surface font-body antialiased selection:bg-primary/30 selection:text-dark-on-surface">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-dark-background overflow-x-hidden flex flex-col justify-between px-gutter-lg pt-4 pb-6 gap-gutter-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Subtle Emerald / Teal Radial Aurora Glow Behind Glass Layers -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+      <div class="absolute -top-16 -right-12 w-72 h-72 rounded-full bg-aurora-emerald/75 blur-3xl"></div>
+      <div class="absolute top-1/3 -left-20 w-80 h-80 rounded-full bg-aurora-teal/80 blur-3xl"></div>
+      <div class="absolute bottom-20 right-0 w-64 h-64 rounded-full bg-aurora-emerald/55 blur-3xl"></div>
+    </div>
+
+    <main class="relative z-10 flex flex-col gap-gutter-md">
+
+      <!-- Top Bar: ChessLens Knight Badge + "Learn" Title -->
+      <header class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-sm bg-primary/15 border border-glass-border/20 flex items-center justify-center text-primary">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current" aria-hidden="true">
+              <path d="M19 22H5v-2h14v2M17.16 8.26A8.96 8.96 0 0 0 12 4.5V3a1 1 0 0 0-2 0v1.18C7.17 4.74 5 7.21 5 10.2c0 1.48.54 2.84 1.44 3.88L8 12l1.5 1.5-2.12 2.12c.83.4 1.75.66 2.72.73V18h7.5v-1.25c1.13-.77 1.9-2.06 1.9-3.55 0-1.92-.92-3.68-2.34-4.94ZM11 8.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tracking-tight">ChessLens</span>
+        </div>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Learn</h1>
+      </header>
+
+      <!-- 4 Compact Glass Shortcut Pills in a Row -->
+      <nav aria-label="Learn shortcuts" class="grid grid-cols-4 gap-1.5">
+        <a href="../learn-v2/LearnRedesign.html" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="min-h-9 px-2 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center justify-center hover:bg-dark-surface-container-high/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Coach</span>
+        </a>
+
+        <a href="../learn-v2/LearnRedesign.html#practice" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="min-h-9 px-2 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center justify-center hover:bg-dark-surface-container-high/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Practice</span>
+        </a>
+
+        <a href="../openings-catalogue/OpeningsCatalogue.html" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="min-h-9 px-2 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center justify-center hover:bg-dark-surface-container-high/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Openings</span>
+        </a>
+
+        <a href="../learn-v2/LearnRedesign.html" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="min-h-9 px-2 rounded-full bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface text-dark-on-surface font-label inline-flex items-center justify-center hover:bg-dark-surface-container-high/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Endgames</span>
+        </a>
+      </nav>
+
+      <!-- Hero "Continue" Frosted Glass Card -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full rounded-lg bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface p-3.5 flex flex-col gap-3">
+        <div class="flex items-center gap-3.5">
+          <!-- Mini 8x8 Board Thumbnail in Frosted Glass Bezel -->
+          <div class="w-20 h-20 rounded-DEFAULT bg-dark-surface-container-lowest/80 border border-glass-border/15 p-1 shrink-0">
+            <div id="mini-italian-board" class="w-full h-full grid grid-cols-8 grid-rows-8 rounded-sm overflow-hidden" aria-label="Italian Game mini board preview"></div>
+          </div>
+
+          <div class="min-w-0 flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase tracking-wider">Active lesson</span>
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface truncate">Italian Game</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">Study line · Move 3</p>
+          </div>
+        </div>
+
+        <a href="../opening-lesson/OpeningLesson.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[44px] px-5 py-2.5 rounded-full bg-primary text-on-primary font-label inline-flex items-center justify-center gap-2 shadow-lg transition-transform duration-state-change hover:brightness-105 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-primary">Continue</span>
+        </a>
+      </article>
+
+      <!-- Compact Glass List Rows with Right Chevron -->
+      <section aria-label="Training modules" class="flex flex-col gap-2">
+
+        <!-- 1. Move Coach -->
+        <a href="../learn-v2/LearnRedesign.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="w-full min-h-[44px] rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/75 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">psychology</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Move Coach</span>
+          </span>
+          <span class="flex items-center gap-2 shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface bg-dark-surface-container-high/85 border border-glass-border/15 px-2.5 py-0.5 rounded-full tabular-nums">12... Nf6</span>
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </span>
+        </a>
+
+        <!-- 2. Practice -->
+        <a href="../learn-v2/LearnRedesign.html#practice" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="w-full min-h-[44px] rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/75 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">bolt</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Practice</span>
+          </span>
+          <span class="flex items-center gap-2 shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary bg-primary/15 border border-primary/25 px-2.5 py-0.5 rounded-full tabular-nums">3 due</span>
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </span>
+        </a>
+
+        <!-- 3. Master Openings -->
+        <a href="../openings-catalogue/OpeningsCatalogue.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="w-full min-h-[44px] rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/75 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Master Openings</span>
+          </span>
+          <span class="flex items-center gap-2 shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant bg-dark-surface-container-high/85 border border-glass-border/15 px-2.5 py-0.5 rounded-full tabular-nums">5 openings</span>
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </span>
+        </a>
+
+        <!-- 4. Endgames -->
+        <a href="../learn-v2/LearnRedesign.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="w-full min-h-[44px] rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/75 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">flag</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Endgames</span>
+          </span>
+          <span class="flex items-center gap-2 shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant bg-dark-surface-container-high/85 border border-glass-border/15 px-2.5 py-0.5 rounded-full tabular-nums">2 of 8</span>
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </span>
+        </a>
+
+        <!-- 5. Master Games -->
+        <a href="../learn-v2/LearnRedesign.html#practice" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="w-full min-h-[44px] rounded-md bg-dark-surface-container/60 backdrop-blur-xl border border-glass-border/15 glass-surface px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high/75 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">history_edu</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Master Games</span>
+          </span>
+          <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+        </a>
+
+      </section>
+
+    </main>
+
+    <!-- Persistent Floating 5-Tab Frosted Capsule Dock (Learn Active) -->
+    <nav aria-label="Primary navigation" class="relative z-20 w-full mt-1">
+      <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="w-full">
+        <div role="tablist" aria-label="Primary navigation" class="grid grid-cols-[1fr_1fr_1.2fr_1fr_1fr] items-center gap-1 p-1.5 rounded-xl bg-dark-surface-container/75 backdrop-blur-xl border border-glass-border/15 glass-surface">
+          <a href="../game-review/GameReview.html" role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Review</span>
+          </a>
+          <a href="../games/Games.html" role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Games</span>
+          </a>
+          <a href="../new-game/NewGame.html" role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">New game</span>
+          </a>
+          <a href="LearnHomeGlass.html" role="tab" aria-selected="true" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md bg-primary text-on-primary shadow-md transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">Learn</span>
+          </a>
+          <a href="../insights-v2/InsightsRedesign.html" role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+          </a>
+        </div>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      var grid = document.getElementById('mini-italian-board');
+      for (var r = 0; r < 8; r++) {
+        for (var c = 0; c < 8; c++) {
+          var isLight = (r + c) % 2 === 0;
+          var sq = document.createElement('div');
+          var isBc4 = (r === 4 && c === 2) || (r === 7 && c === 5);
+          sq.className = (isLight ? 'bg-board-light' : 'bg-board-dark') + (isBc4 ? ' ring-1 ring-inset ring-primary' : '');
+          grid.appendChild(sq);
+        }
+      }
+    })();
+  </script>
+
+
+</body></html>

@@ -298,6 +298,7 @@ test("all light themes remain consistent across destinations and opaque mode", a
       "18px",
     );
     await openMobileTab(page, "Learn");
+    await page.getByRole("button", { name: "Move coach", exact: true }).click();
     await expect(
       page.locator('.learning-tabs button[aria-pressed="true"]'),
     ).toHaveCount(1);
@@ -341,13 +342,17 @@ test("unified control radii, card padding, and single-line tab strips stay consi
     }
 
     await openMobileTab(page, "Learn");
-    const learnTabs = page.locator(".learning-tabs button");
+    const home = page.getByRole("navigation", { name: "Learning activities" });
+    if (!(await home.isVisible())) {
+      await page.getByRole("button", { name: "Back to Learn" }).click();
+    }
+    const learnTabs = home.getByRole("button");
     const tabCount = await learnTabs.count();
     expect(tabCount).toBeGreaterThanOrEqual(3);
     for (let i = 0; i < tabCount; i++) {
       const box = await learnTabs.nth(i).boundingBox();
       expect(box!.height, `${theme} Learn tab ${i} single-line height`).toBeGreaterThanOrEqual(44);
-      expect(box!.height, `${theme} Learn tab ${i} single-line height`).toBeLessThanOrEqual(50);
+      expect(box!.x + box!.width, `${theme} Learn shortcut ${i} fits 360px`).toBeLessThanOrEqual(361);
     }
 
     await openMobileTab(page, "More");

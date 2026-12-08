@@ -1,5 +1,6 @@
 import type { Move } from "chess.js";
 import { StudyBoard } from "./StudyBoard";
+import { GameIcon } from "./GameIcon";
 import { ActionButton, ActionGroup } from "./uiPrimitives";
 
 export function moveLabel(move: Move) {
@@ -23,18 +24,30 @@ export function MasterGameReplay({
   return (
     <>
       <StudyBoard fen={fens[ply]} last={move} label={label} />
-      <ActionGroup aria-label={`${label} navigation`}>
-        <ActionButton onClick={() => onPly(0)} disabled={ply === 0}>
-          First
-        </ActionButton>
-        <ActionButton onClick={() => onPly(ply - 1)} disabled={ply === 0}>
-          Previous
-        </ActionButton>
+      <ActionGroup
+        className="learn-replay-controls"
+        aria-label={`${label} navigation`}
+      >
         <ActionButton
+          aria-label="Previous"
+          onClick={() => onPly(ply - 1)}
+          disabled={ply === 0}
+        >
+          <GameIcon name="previous" />
+        </ActionButton>
+        <span aria-live="polite">
+          {move ? moveLabel(move) : "Starting position"} · {ply}/{moves.length}{" "}
+          plies
+        </span>
+        <ActionButton
+          aria-label="Next"
           onClick={() => onPly(ply + 1)}
           disabled={ply === moves.length}
         >
-          Next
+          <GameIcon name="next" />
+        </ActionButton>
+        <ActionButton onClick={() => onPly(0)} disabled={ply === 0}>
+          First
         </ActionButton>
         <ActionButton
           onClick={() => onPly(moves.length)}
@@ -43,10 +56,6 @@ export function MasterGameReplay({
           Last
         </ActionButton>
       </ActionGroup>
-      <p aria-live="polite">
-        {move ? moveLabel(move) : "Starting position"} · {ply}/{moves.length}{" "}
-        plies
-      </p>
     </>
   );
 }

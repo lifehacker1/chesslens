@@ -38,8 +38,11 @@ import {
 import { StudyBoard } from "./StudyBoard";
 import { masterGames, type MasterGamePack } from "./masterGames";
 import { MasterGameReplay } from "./MasterGameReplay";
-import { MasterOpenings } from "./MasterOpenings";
-import { TabStrip } from "./uiPrimitives";
+import { MasterOpenings, type OpeningPreview } from "./MasterOpenings";
+import { masterOpenings } from "./openingCatalogue";
+import { GameIcon } from "./GameIcon";
+import { MoveGradeIcon } from "./MoveGradeIcon";
+import { ActionButton, SurfacePanel, TabStrip } from "./uiPrimitives";
 import "./learning.css";
 
 function MasterGamesSection({
@@ -290,6 +293,7 @@ function Comparison({
   evaluations: Record<number, Evaluation>;
 }) {
   const [step, setStep] = useState(0);
+  const [line, setLine] = useState("played");
   const move = game.moves[ply - 1],
     before = evaluations[ply - 1],
     after = evaluations[ply];
@@ -302,23 +306,17 @@ function Comparison({
   return (
     <section className="learning-card">
       <h2>Compare variations</h2>
-      <p>
-        Both boards begin immediately before {move.san}. Scores describe each
-        line's starting evaluation, not every replayed position.
-      </p>
-      <div className="learning-actions">
-        <button disabled={!step} onClick={() => setStep(step - 1)}>
-          Previous
-        </button>
-        <strong>
-          {step === 0 ? "Same starting position" : `Continuation ply ${step}`}
-        </strong>
-        <button disabled={step >= max} onClick={() => setStep(step + 1)}>
-          Next
-        </button>
-        <button onClick={() => setStep(0)}>Reset comparison</button>
-      </div>
-      <div className="variation-grid">
+      <TabStrip
+        className="compare-line-picker"
+        label="Comparison line"
+        active={line}
+        items={[
+          { id: "played", label: "Your move" },
+          { id: "engine", label: "Engine line" },
+        ]}
+        onSelect={setLine}
+      />
+      <div className="variation-grid" data-compare-line={line}>
         <Variation
           title="Your move"
           root={move.before}
@@ -336,6 +334,29 @@ function Comparison({
           flipped={move.color === "b"}
         />
       </div>
+      <div className="learning-actions">
+        <button
+          aria-label="Previous"
+          disabled={!step}
+          onClick={() => setStep(step - 1)}
+        >
+          <GameIcon name="previous" />
+        </button>
+        <strong>
+          {step === 0 ? "Same starting position" : `Continuation ply ${step}`}
+        </strong>
+        <button
+          aria-label="Next"
+          disabled={step >= max}
+          onClick={() => setStep(step + 1)}
+        >
+          <GameIcon name="next" />
+        </button>
+        <button onClick={() => setStep(0)}>Reset comparison</button>
+      </div>
+      <small>
+        Evaluations are from White’s perspective at the start of each line.
+      </small>
     </section>
   );
 }
@@ -410,11 +431,13 @@ function Exercise({
   options,
   analysisRunning,
   onRecord,
+  onBack,
 }: {
   puzzle: Puzzle;
   options: AnalysisOptions;
   analysisRunning: boolean;
   onRecord: (assisted: boolean) => void;
+  onBack: () => void;
 }) {
   const [hint, setHint] = useState(0),
     [message, setMessage] = useState(""),
@@ -502,11 +525,15 @@ function Exercise({
     }
   }
   return (
-    <section className="learning-card">
-      <h2>{puzzle.title}</h2>
-      <p>
-        {new Chess(puzzle.fen).turn() === "w" ? "White" : "Black"} to move ·
-        choose a piece, then its destination.
+    <section className="learning-card learn-board-panel">
+      <div className="learn-detail-heading">
+        <ActionButton aria-label="Back to practice list" onClick={onBack}>
+          <GameIcon name="previous" />
+        </ActionButton>
+        <h2>Find a better move</h2>
+      </div>
+      <p className="learn-turn">
+        {new Chess(puzzle.fen).turn() === "w" ? "White" : "Black"} to move
       </p>
       <StudyBoard
         key={fen}
@@ -515,7 +542,7 @@ function Exercise({
         last={last}
         flipped={new Chess(puzzle.fen).turn() === "b"}
       />
-      <p role="status">{message}</p>
+      <p role="status">{message || "Choose a piece, then its destination."}</p>
       {candidate && !done && (
         <button
           disabled={verifying || analysisRunning}
@@ -584,8 +611,7 @@ function Exercise({
         </button>
       )}
       <small>
-        Saved analysis depth {puzzle.before.depth}. Other unanalysed legal moves
-        may also be good.
+        {puzzle.title} · Saved analysis depth {puzzle.before.depth}
       </small>
     </section>
   );
@@ -605,9 +631,9 @@ function Endgames({
     [fen, setFen] = useState(lessons[0].fen);
   const lesson = lessons.find((l) => l.id === id)!;
   return (
-    <section className="learning-card">
+    <section className="learning-card learn-board-panel">
       <h2>Endgame classroom</h2>
-      <label>
+      <label className="opening-field">
         Lesson{" "}
         <select
           value={id}
@@ -628,6 +654,9 @@ function Endgames({
         </select>
       </label>
       <p>{lesson.text}</p>
+      <p className="learn-turn">
+        {new Chess(lesson.fen).turn() === "w" ? "White" : "Black"} to move
+      </p>
       <StudyBoard
         key={id + fen}
         fen={fen}
@@ -675,7 +704,14 @@ function Endgames({
     </section>
   );
 }
-export type LearnTab = "coach" | "practice" | "endgames" | "openings";
+export type LearnTab = "home" | "coach" | "practice" | "endgames" | "openings";
+
+const learnActivities = [
+  { id: "coach", label: "Coach", activityLabel: "Move coach" },
+  { id: "practice", label: "Practice", activityLabel: "Practice" },
+  { id: "openings", label: "Openings", activityLabel: "Openings" },
+  { id: "endgames", label: "Endgames", activityLabel: "Endgames" },
+] as const;
 
 export function LearningHub({
   session,
@@ -684,6 +720,8 @@ export function LearningHub({
   tab,
   setTab,
   onPlayOpening,
+  selectedOpening,
+  onSelectOpening,
 }: {
   session: ReviewSession;
   onSelect: (ply: number) => void;
@@ -691,6 +729,8 @@ export function LearningHub({
   tab: LearnTab;
   setTab: (tab: LearnTab) => void;
   onPlayOpening: (fen: string, side?: "w" | "b") => void;
+  selectedOpening: string | undefined;
+  onSelectOpening: (id: string | undefined) => void;
 }) {
   const game = useMemo(() => parseGame(session.pgn), [session.pgn]);
   const [data, setData] = useState<LearningData>(emptyLearning),
@@ -703,6 +743,9 @@ export function LearningHub({
   const [warmupEndAt, setWarmupEndAt] = useState<number | null>(null);
   const [warmupStats, setWarmupStats] = useState({ solved: 0, attempted: 0 });
   const [warmupNow, setWarmupNow] = useState(Date.now);
+  const [openingPreview, setOpeningPreview] = useState<OpeningPreview>();
+  const [masterGamesOnly, setMasterGamesOnly] = useState(false);
+  const comparisonRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!warmupEndAt) return;
     const tick = window.setInterval(() => {
@@ -749,6 +792,13 @@ export function LearningHub({
     before = session.evaluations[ply - 1],
     move = game.moves[ply - 1];
   const moments = criticalMoments(game, session.evaluations);
+  const after = session.evaluations[ply];
+  const grade =
+    before && after
+      ? classify(before, after, uci(move), move.color === "w")
+      : null;
+  const explanation =
+    tab === "coach" ? explainMove(game, ply, session.evaluations) : [];
   async function savePuzzle(retry: boolean) {
     if (!before || !legalLine(move.before, engineLine(before)).length) return;
     const id = move.before;
@@ -830,24 +880,137 @@ export function LearningHub({
   }
   const duePuzzles = data.puzzles.filter((p) => p.due <= Date.now());
   const puzzle = data.puzzles.find((p) => p.id === active);
+  const opening = masterOpenings.find(({ id }) => id === selectedOpening);
+  function openActivity(next: LearnTab) {
+    setTab(next);
+    setNotice("");
+    setMasterGamesOnly(false);
+  }
+
   return (
     <div className="learning-hub">
-      <TabStrip<LearnTab>
-        className="learning-tabs"
-        label="Learning sections"
-        active={tab}
-        items={[
-          { id: "coach", label: "Move coach" },
-          { id: "practice", label: "Practice" },
-          { id: "endgames", label: "Endgames" },
-          { id: "openings", label: "Openings" },
-        ]}
-        onSelect={(t) => {
-          setTab(t);
-          setNotice("");
-        }}
-      />
-      {tab === "openings" && <MasterOpenings onPlay={onPlayOpening} />}
+      {tab === "home" ? (
+        <div className="learn-home">
+          <nav className="learn-shortcuts" aria-label="Learning activities">
+            {learnActivities.map(({ id, label, activityLabel }) => (
+              <ActionButton
+                key={id}
+                aria-label={activityLabel}
+                onClick={() => openActivity(id)}
+              >
+                <GameIcon name={id} />
+                <span>{label}</span>
+              </ActionButton>
+            ))}
+          </nav>
+          {opening && (
+            <SurfacePanel
+              className="learning-card learn-continue"
+              aria-label="Continue opening lesson"
+            >
+              <div className="learn-thumbnail" aria-hidden="true" inert>
+                <StudyBoard
+                  fen={
+                    openingPreview?.id === opening.id
+                      ? openingPreview.fen
+                      : opening.fens[0]
+                  }
+                  flipped={
+                    openingPreview?.id === opening.id && openingPreview.flipped
+                  }
+                />
+              </div>
+              <div className="learn-continue-copy">
+                <h2>{opening.name}</h2>
+                <small>
+                  {openingPreview?.id === opening.id
+                    ? openingPreview.caption
+                    : "Study line"}
+                </small>
+                <ActionButton
+                  variant="primary"
+                  onClick={() => openActivity("openings")}
+                >
+                  Continue
+                </ActionButton>
+              </div>
+            </SurfacePanel>
+          )}
+          <div className="learn-home-list">
+            {(
+              [
+                ["coach", "Move Coach", move ? `${move.san}` : ""],
+                ["practice", "Practice drills", `${duePuzzles.length} due`],
+                [
+                  "openings",
+                  "Master Openings",
+                  `${masterOpenings.length} openings`,
+                ],
+                [
+                  "endgames",
+                  "Endgame Classroom",
+                  `${data.completed.length} of ${lessons.length}`,
+                ],
+              ] as const
+            ).map(([id, label, detail]) => (
+              <ActionButton
+                key={id}
+                className="learn-home-row"
+                onClick={() => openActivity(id)}
+              >
+                <GameIcon name={id} />
+                <strong>{label}</strong>
+                <small>{detail}</small>
+                <GameIcon name="next" />
+              </ActionButton>
+            ))}
+            <ActionButton
+              className="learn-home-row"
+              onClick={() => {
+                openActivity("practice");
+                setMasterGamesOnly(true);
+              }}
+            >
+              <GameIcon name="coach" />
+              <strong>Master Games</strong>
+              <small />
+              <GameIcon name="next" />
+            </ActionButton>
+          </div>
+        </div>
+      ) : (
+        <>
+          <ActionButton
+            className="learn-back"
+            onClick={() => openActivity("home")}
+          >
+            <GameIcon name="undo" />
+            Back to Learn
+          </ActionButton>
+          {tab !== "openings" && (
+            <TabStrip<LearnTab>
+              className="learning-tabs"
+              label="Learning sections"
+              active={tab}
+              items={learnActivities.map(({ id, activityLabel }) => ({
+                id,
+                label: activityLabel,
+              }))}
+              onSelect={openActivity}
+            />
+          )}
+        </>
+      )}
+      {(tab === "openings" || opening) && (
+        <div hidden={tab !== "openings"}>
+          <MasterOpenings
+            onPlay={onPlayOpening}
+            selected={selectedOpening}
+            onSelect={onSelectOpening}
+            onPreview={setOpeningPreview}
+          />
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
       {unsaved && (
         <button disabled={busy} onClick={() => void update(unsaved)}>
@@ -859,7 +1022,7 @@ export function LearningHub({
       <fieldset disabled={!ready || busy} className="learning-content">
         {tab === "coach" && (
           <>
-            <section className="learning-card">
+            <section className="learning-card coach-overview">
               <div className="learning-actions">
                 <label>
                   Study move{" "}
@@ -879,15 +1042,33 @@ export function LearningHub({
                 <button onClick={() => onSelect(ply)}>Open in Review</button>
               </div>
               <h2>Explain this move</h2>
-              {explainMove(game, ply, session.evaluations).map((fact, i) => (
-                <p key={i}>{fact}</p>
-              ))}
-              <small>
-                {before
-                  ? `Saved engine depth ${before.depth}; evaluation perspective is White.`
-                  : "Engine analysis is still needed."}
-              </small>
+              {grade && (
+                <div className={`badge coach-grade ${grade.toLowerCase()}`}>
+                  <MoveGradeIcon grade={grade} /> {grade}
+                </div>
+              )}
+              <p>{explanation[0]}</p>
+              <details className="learn-disclosure">
+                <summary>Move evidence</summary>
+                {explanation.slice(1).map((fact, i) => (
+                  <p key={i}>{fact}</p>
+                ))}
+                <small>
+                  {before
+                    ? `Saved engine depth ${before.depth}; evaluation perspective is White.`
+                    : "Engine analysis is still needed."}
+                </small>
+              </details>
               <div className="learning-actions">
+                <ActionButton
+                  variant="primary"
+                  onClick={() => {
+                    comparisonRef.current?.focus({ preventScroll: true });
+                    comparisonRef.current?.scrollIntoView({ block: "start" });
+                  }}
+                >
+                  Compare moves
+                </ActionButton>
                 <button
                   disabled={!before?.best}
                   onClick={() => savePuzzle(true)}
@@ -937,17 +1118,34 @@ export function LearningHub({
                 <p>No critical moments found in the available analysis.</p>
               )}
             </section>
-            <Comparison
-              key={`${session.pgn}:${ply}`}
-              game={game}
-              ply={ply}
-              evaluations={session.evaluations}
-            />
-            <OpeningExplorer game={game} ply={ply} />
+            <div
+              className="learn-compare-anchor"
+              ref={comparisonRef}
+              tabIndex={-1}
+            >
+              <Comparison
+                key={`${session.pgn}:${ply}`}
+                game={game}
+                ply={ply}
+                evaluations={session.evaluations}
+              />
+            </div>
+            <details className="learn-disclosure">
+              <summary>Opening explorer</summary>
+              <OpeningExplorer game={game} ply={ply} />
+            </details>
             <DeepReview key={session.pgn} session={session} />
           </>
         )}
-        {tab === "practice" && (
+        {tab === "practice" && masterGamesOnly && (
+          <>
+            <ActionButton onClick={() => setMasterGamesOnly(false)}>
+              Back to Practice
+            </ActionButton>
+            <MasterGamesSection onPlayPosition={onPlayPosition} />
+          </>
+        )}
+        {tab === "practice" && !masterGamesOnly && (
           <>
             {puzzle && (
               <Exercise
@@ -955,6 +1153,7 @@ export function LearningHub({
                 puzzle={puzzle}
                 options={session.options}
                 analysisRunning={session.running}
+                onBack={() => setActive(null)}
                 onRecord={(assisted) => {
                   void update({
                     ...data,
@@ -990,23 +1189,31 @@ export function LearningHub({
               />
             )}
             <section className="learning-card warmup-hero-card">
-              <p className="eyebrow">
-                FROM YOUR BLUNDERS · {duePuzzles.length} DUE
-              </p>
               <h2>
                 {duePuzzles.length
-                  ? `Fix ${duePuzzles.length} past mistake${duePuzzles.length === 1 ? "" : "s"}`
-                  : "Mistake warmup drills"}
+                  ? `${duePuzzles.length} ${duePuzzles.length === 1 ? "drill" : "drills"} due`
+                  : "Practice"}
               </h2>
               <p className="muted">
                 {warmupEndAt
                   ? `Warmup active · ${Math.max(0, Math.ceil((warmupEndAt - warmupNow) / 1000))}s left · Score ${warmupStats.solved}/${warmupStats.attempted}`
-                  : "Auto-curate critical turns from your analysed games or run a focused 3-minute tactical warmup."}
+                  : !data.puzzles.length
+                    ? "Save a position or build drills from your library."
+                    : null}
               </p>
               <div className="learning-actions">
                 <button
-                  type="button"
                   className="primary"
+                  type="button"
+                  disabled={!data.puzzles.length}
+                  onClick={() =>
+                    setActive((duePuzzles[0] ?? data.puzzles[0]).id)
+                  }
+                >
+                  Start practice
+                </button>
+                <button
+                  type="button"
                   disabled={!data.puzzles.length}
                   onClick={() => {
                     if (warmupEndAt) {
@@ -1031,14 +1238,9 @@ export function LearningHub({
                 </button>
               </div>
             </section>
-            <MasterGamesSection onPlayPosition={onPlayPosition} />
             <section className="learning-card">
               <h2>Practice from your games</h2>
               <PracticeProgress data={data} />
-              <p>
-                Find a better move without seeing the engine suggestion.
-                Progress stays on this device.
-              </p>
               <label>
                 <input
                   type="checkbox"
@@ -1072,12 +1274,13 @@ export function LearningHub({
                           if (active === p.id) setActive(null);
                         }}
                       >
-                        Delete
+                        <GameIcon name="delete" />
                       </button>
                     </article>
                   ))}
               </div>
             </section>
+            <MasterGamesSection onPlayPosition={onPlayPosition} />
           </>
         )}
         {tab === "endgames" && (

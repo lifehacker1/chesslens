@@ -1,5 +1,7 @@
 # New game workspace
 
+See [Learn flows and position practice](learn-position-practice.md) for the proposed session types, source labels, and return routes.
+
 The New game destination replaces the modal used for engine play. Review, Games,
 New game, Learn and More remain available through the shared navigation. More
 contains Insights, Settings and Learn. Challenge remains unimplemented until its

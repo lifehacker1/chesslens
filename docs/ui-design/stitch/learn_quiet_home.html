@@ -1,0 +1,247 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChessLens — Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#59D49D',
+        'on-primary': '#062115',
+        'primary-container': '#184735',
+        'on-primary-container': '#BEFFDB',
+        'secondary': '#A3D1B6',
+        'on-secondary': '#0A3825',
+        'secondary-container': '#244F3A',
+        'on-secondary-container': '#CCFCDF',
+        'aurora-emerald': '#123C2C',
+        'aurora-teal': '#0D2A25',
+        'board-light': '#B4C9BF',
+        'board-dark': '#2F5446',
+        'glass-border': '#A6F2CE',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'dark-background': '#07110D',
+        'dark-on-background': '#E6F4E9',
+        'dark-surface': '#07110D',
+        'dark-surface-container-lowest': '#050C09',
+        'dark-surface-container-low': '#0B1913',
+        'dark-surface-container': '#0E221A',
+        'dark-surface-container-high': '#142E24',
+        'dark-surface-container-highest': '#1C3B2F',
+        'dark-on-surface': '#E6F4E9',
+        'dark-on-surface-variant': '#9BB8A9',
+        'dark-outline': '#6D8A7B',
+        'dark-outline-variant': '#274035',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Space Grotesk"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-clock': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-surface font-body antialiased selection:bg-primary/30 selection:text-dark-on-surface">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-dark-background flex flex-col justify-between px-gutter-lg pt-4 pb-6 gap-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <main class="flex flex-col gap-gutter-lg">
+
+      <!-- Header + 4 Section Shortcuts -->
+      <header class="flex flex-col gap-gutter-sm">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Learn</h1>
+
+        <nav aria-label="Learn shortcuts" class="flex items-center gap-2 text-dark-on-surface-variant">
+          <a href="../learn-v2/LearnRedesign.html" data-design-text-token="label-md" class="font-label text-label-md text-primary hover:underline">Coach</a>
+          <span aria-hidden="true">·</span>
+          <a href="../learn-v2/LearnRedesign.html#practice" data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Practice</a>
+          <span aria-hidden="true">·</span>
+          <a href="../openings-catalogue/OpeningsCatalogue.html" data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Openings</a>
+          <span aria-hidden="true">·</span>
+          <a href="../learn-v2/LearnRedesign.html" data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Endgames</a>
+        </nav>
+      </header>
+
+      <!-- 1. Pick up where you left off -->
+      <section aria-labelledby="title-resume-lesson" class="rounded-md bg-dark-surface-container border border-glass-border/15 p-4 flex flex-col gap-3">
+        <h2 id="title-resume-lesson" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Pick up where you left off</h2>
+
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface truncate">Italian Game · Study line</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">Move 3 · 3. Bc4</p>
+          </div>
+          <a href="../opening-lesson/OpeningLesson.html" class="min-h-[44px] px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center shrink-0 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-lg">Continue</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 2. Choose what to work on -->
+      <section aria-labelledby="title-choose" class="rounded-md bg-dark-surface-container border border-glass-border/15 p-4 flex flex-col gap-2.5">
+        <h2 id="title-choose" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Choose what to work on</h2>
+
+        <div class="flex flex-col gap-1.5">
+          <a href="../learn-v2/LearnRedesign.html" class="min-h-[44px] px-3 py-2.5 rounded-DEFAULT bg-dark-surface-container-low border border-glass-border/10 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">psychology</span>
+              <span class="min-w-0">
+                <span data-design-text-token="label-lg" class="block font-label text-label-lg text-dark-on-surface">Move Coach</span>
+                <span data-design-text-token="body-sm" class="block font-body text-body-sm text-dark-on-surface-variant tabular-nums">14. Bxf7+ · Current review</span>
+              </span>
+            </span>
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </a>
+
+          <a href="../learn-v2/LearnRedesign.html#practice" class="min-h-[44px] px-3 py-2.5 rounded-DEFAULT bg-dark-surface-container-low border border-glass-border/10 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">bolt</span>
+              <span class="min-w-0">
+                <span data-design-text-token="label-lg" class="block font-label text-label-lg text-dark-on-surface">Practice</span>
+                <span data-design-text-token="body-sm" class="block font-body text-body-sm text-dark-on-surface-variant tabular-nums">5 drills due</span>
+              </span>
+            </span>
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </a>
+
+          <a href="../openings-catalogue/OpeningsCatalogue.html" class="min-h-[44px] px-3 py-2.5 rounded-DEFAULT bg-dark-surface-container-low border border-glass-border/10 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">menu_book</span>
+              <span class="min-w-0">
+                <span data-design-text-token="label-lg" class="block font-label text-label-lg text-dark-on-surface">Master Openings</span>
+                <span data-design-text-token="body-sm" class="block font-body text-body-sm text-dark-on-surface-variant tabular-nums">5 openings</span>
+              </span>
+            </span>
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </a>
+
+          <a href="../learn-v2/LearnRedesign.html" class="min-h-[44px] px-3 py-2.5 rounded-DEFAULT bg-dark-surface-container-low border border-glass-border/10 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">flag</span>
+              <span class="min-w-0">
+                <span data-design-text-token="label-lg" class="block font-label text-label-lg text-dark-on-surface">Endgames</span>
+                <span data-design-text-token="body-sm" class="block font-body text-body-sm text-dark-on-surface-variant tabular-nums">3 / 8 completed</span>
+              </span>
+            </span>
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 3. Master Games -->
+      <section aria-labelledby="title-master-games" class="rounded-md bg-dark-surface-container border border-glass-border/15 p-4 flex flex-col gap-2.5">
+        <h2 id="title-master-games" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Master Games</h2>
+
+        <a href="../learn-v2/LearnRedesign.html#practice" class="min-h-[44px] px-3 py-2.5 rounded-DEFAULT bg-dark-surface-container-low border border-glass-border/10 flex items-center justify-between gap-2 hover:bg-dark-surface-container-high transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <div class="min-w-0">
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface truncate">Paul Morphy · Opera Game (1858)</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">6 turning points</p>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+        </a>
+      </section>
+
+    </main>
+
+    <!-- Persistent Bottom Dock (Learn Active) -->
+    <nav aria-label="Primary navigation" class="relative z-20 w-full mt-2">
+      <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="w-full">
+        <div role="tablist" aria-label="Primary navigation" class="grid grid-cols-[1fr_1fr_1.2fr_1fr_1fr] items-center gap-1 p-1.5 rounded-xl bg-dark-surface-container border border-glass-border/15">
+          <a href="../game-review/GameReview.html" role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Review</span>
+          </a>
+          <a href="../games/Games.html" role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Games</span>
+          </a>
+          <a href="../new-game/NewGame.html" role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">New game</span>
+          </a>
+          <a href="LearnHome.html" role="tab" aria-selected="true" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">Learn</span>
+          </a>
+          <a href="../insights-scorecard/InsightsScorecard.html" role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-md text-dark-on-surface-variant hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+          </a>
+        </div>
+      </div>
+    </nav>
+
+  </div>
+
+
+</body></html>
