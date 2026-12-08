@@ -119,10 +119,6 @@ export function StudyBoard({
   const legal =
     selected && onMove ? chess.moves({ square: selected, verbose: true }) : [];
   function select(square: Square) {
-    if (suppressClickRef.current) {
-      suppressClickRef.current = false;
-      return;
-    }
     if (!onMove || promotionMoves) return;
     if ((play || interactive) && selected === square) {
       setSelection(null);
@@ -179,6 +175,11 @@ export function StudyBoard({
         className="study-board"
         role="group"
         aria-label={label}
+        onPointerDownCapture={() => {
+          // A drag's trailing click can land on the board or not fire at all.
+          // The next independent pointer gesture must never inherit it.
+          suppressClickRef.current = false;
+        }}
         onPointerMove={(event) => {
           const drag = dragRef.current;
           if (!drag || event.pointerId !== drag.pointerId) return;
@@ -272,7 +273,12 @@ export function StudyBoard({
                   moved: false,
                 };
               }}
-              onClick={() => select(square)}
+              onClick={(event) => {
+                const suppress = suppressClickRef.current;
+                suppressClickRef.current = false;
+                // Keyboard activation (detail 0) isn't a trailing drag click.
+                if (!suppress || event.detail === 0) select(square);
+              }}
             >
               {piece && play ? (
                 <span className="play-piece-motion">{piece}</span>
