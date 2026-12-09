@@ -101,3 +101,9 @@ The screen captures use Chromium CSS viewports of 407 × 904, 360 × 640, 844 ×
 | Filters | [Inline filters](audits/navigation/before/407x904-filters.png) | [Filter sheet](audits/navigation/after/407x904-filters.png) |
 | New Game | [Setup](audits/navigation/before/407x904-setup.png) · [In play](audits/navigation/before/407x904-play.png) | [Setup](audits/navigation/after/407x904-setup.png) · [In play](audits/navigation/after/407x904-play.png) |
 | Learn | [Home](audits/navigation/before/407x904-learn.png) | [Home](audits/navigation/after/407x904-learn.png) |
+
+### Verification and remaining work
+
+- The production build succeeded. All 133 unit tests passed, including the real Stockfish WASM integration.
+- The mobile and desktop UI migration suite passed 94 checks with two existing skips. The focused mobile run passed 19 of 20 initially. The opening-drill recovery check exposed a timing gap between autosave and the navigation lock. Updating the lock before paint fixed the issue, and the recovery check passed on the rebuilt app.
+- All 35 before-and-after pairs have matching screen names and pixel dimensions. The four viewports above were browser previews. Physical Android acceptance and the full release browser suite remain outstanding.

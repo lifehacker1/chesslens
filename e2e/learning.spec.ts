@@ -342,7 +342,7 @@ test("learn 2.0 master games guess-the-move and play-vs-stockfish bridge work en
   ).toBeVisible();
 });
 
-test("board-first Move Coach studio, edge-only board coordinates, and Learn Home next-step recommendation work seamlessly", async ({
+test("Learn lists four activities and position practice returns to the selected Explain move", async ({
   page,
 }) => {
   await page.goto("/");
@@ -379,7 +379,7 @@ test("board-first Move Coach studio, edge-only board coordinates, and Learn Home
   await expect(coachedBoard.locator(".board-coordinate")).toHaveCount(16);
   await expect(page.locator(".study-promotion")).toHaveCount(0);
 
-  // Step through coached moves and hand off directly to Stockfish, then return via Back to lesson.
+  // Return from Stockfish setup to the same coached move.
   await page
     .getByRole("button", { name: "Previous coached move", exact: true })
     .click();

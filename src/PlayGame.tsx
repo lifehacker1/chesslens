@@ -1,5 +1,6 @@
 import {
   Fragment,
+  useLayoutEffect,
   useEffect,
   useRef,
   useState,
@@ -371,7 +372,7 @@ export function PlayGame({
     window.addEventListener("keydown", exitOnEscape);
     return () => window.removeEventListener("keydown", exitOnEscape);
   }, [active, focusedPlay, confirmation]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     onSafetyChange(saving || !!pending);
     return () => onSafetyChange(false);
   }, [saving, pending, onSafetyChange]);
