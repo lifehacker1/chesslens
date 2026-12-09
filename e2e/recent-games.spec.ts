@@ -67,26 +67,39 @@ test("recent game filters control downloads, export and auto-saved analysis", as
     exact: true,
   });
   await expect(summary).toContainText("recentuser vs Opponent1");
-  await expect(summary).toContainText("Full game review");
-  const before = await summary.locator(".summary").innerText();
+  const scoring = page.getByRole("region", {
+    name: "Move scoring",
+    exact: true,
+  });
+  const dashboard = page.getByRole("region", {
+    name: "Personal weakness dashboard",
+    exact: true,
+  });
+  await expect(scoring).toContainText("Full game review");
+  await expect(scoring.getByText("White accuracy", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Advantage timeline", exact: true }),
+  ).toBeVisible();
+  await expect(dashboard).toHaveCount(0);
+  const before = await scoring.locator(".summary").innerText();
   expect(
     await page.evaluate(() => {
-      const s = document.querySelector(".game-summary-panel")!,
-        g = document.querySelector(".eval-graph-card")!,
-        d = document.querySelector(
-          '[aria-label="Personal weakness dashboard"]',
-        )!;
-      return (
-        !!(s.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-        !!(g.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING)
-      );
+      const identity = document.querySelector('[aria-label="Game summary"]')!;
+      const timeline = document.querySelector(".eval-graph-card")!;
+      const moves = document.querySelector('[aria-label="Move scoring"]')!;
+      const precedes = (a: Element, b: Element) =>
+        !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return precedes(identity, timeline) && precedes(timeline, moves);
     }),
   ).toBe(true);
   await page.reload();
-  await expect(summary.locator(".summary")).toHaveText(before, {
+  await expect(scoring.locator(".summary")).toHaveText(before, {
     useInnerText: true,
   });
   await expect(summary).toContainText("recentuser vs Opponent1");
+  await openMobileTab(page, "My Patterns");
+  await expect(dashboard).toBeVisible();
+  await expect(scoring).toHaveCount(0);
   await openMobileTab(page, "Games");
   await expect(page.locator(".saved-game-card.is-current")).toHaveCount(1);
   await expect(page.locator(".saved-game-card.is-current")).toBeInViewport();
