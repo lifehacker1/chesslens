@@ -124,3 +124,5 @@ The timed-game walkthrough verified that the same row resumed with its board and
 | 360 × 640 | [Game list](audits/unified-games/library-360x640.png) | [Filter sheet](audits/unified-games/filters-360x640.png) |
 | 844 × 390 | [Game list](audits/unified-games/library-844x390.png) | [Filter sheet](audits/unified-games/filters-844x390.png) |
 | 1280 × 800 | [Game list](audits/unified-games/library-1280x800.png) | [Filter sheet](audits/unified-games/filters-1280x800.png) |
+
+The follow-up review confirmed the ChessLens and Chess.com destinations and removed stale Library wording from play, Learn and backup screens. Backup restore retains the game filters and study timer preference. The [feature checklist](next-todo.md#implementation-and-verification) records the build, browser and unit test results. Device coverage used Chromium viewport emulation. Physical Android and live Google account verification remain open.

@@ -5,14 +5,14 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
 ## P0 · Bug Fixes & Immediate Polish
 
 - [x] **Fix `Start game` button not working in New Game (`src/PlayGame.tsx`)**
-  - Reproduce in mobile & desktop (`PlayLibrary` → setup and direct New Game setup), verify `commit(newPlaySession(...))` / `savePlaySession` / button hit target & dock clearance, and add regression coverage in `e2e/play.spec.ts`.
+  - Reproduce in mobile & desktop (Games → ChessLens → New game and direct New Game setup), verify `commit(newPlaySession(...))` / `savePlaySession` / button hit target & dock clearance, and add regression coverage in `e2e/play.spec.ts`.
 - [x] **Reposition Board Accuracy Badge (`src/BoardAppearance.tsx`, `src/style.css`, `src/review-workspace.css`)**
   - Move `.board-move-badge` higher toward the upper corner (`top: -6px; right: -6px;` / compact pill) so the chess piece stays clearly visible, and render the accuracy `%` **horizontally to the right** of the classification icon (`flex-direction: row`) instead of stacked below it.
 
 ## P1 · New Game Direct Setup, Opponent Engines & Time-Control Categories
 
 - [x] **Open Game Setup directly in New Game tab (`src/main.tsx`, `src/PlayGame.tsx`)**
-  - Render `PlayGame` setup immediately when selecting the **New game** tab (with a compact **Saved / In-progress games** drawer or toggle pill to access `PlayLibrary` without blocking quick play).
+  - Render `PlayGame` setup immediately when selecting the **New game** tab when there is no active session. The **Saved games** action opens Games → ChessLens.
 - [x] **Opponent Engine Selector (`src/engine.ts`, `src/playStorage.ts`, `src/PlayGame.tsx`)**
   - Allow choosing among all bundled/configured engines (`Stockfish 19 · Lite`, `Stockfish 19 · Full`, `Lozza 12.1 · Neural`, `Lozza 12.1 · Classical`, plus custom engines) in `newPlaySession`, `validatePlay`, and setup UI.
 - [x] **Categorized Time Controls: Bullet / Blitz / Rapid / Daily / Untimed (`src/playClock.ts`, `src/PlayGame.tsx`)**
@@ -48,3 +48,4 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
 - Six starter packs have White and Black exercises. All six new ECO lessons use recorded game scores with source links and checked legal moves. The endgame classroom now has sixteen lessons, including multi-move triangulation and pawn breakthrough.
 - The production build and 142 unit tests passed. Ten desktop/mobile browser checks covered starting games, clocks, legacy saves, timed skills, and Drive backup and restore preview. [Responsive Games captures](audits/unified-games/)
 - The Drive integration check used simulated Google Identity and Drive responses. Live account verification needs a public OAuth web client registered for the deployment origin. The setup instructions are in the [README](../../README.md#google-drive-backup).
+- The broader UI run passed 126 checks. Three mobile-only cases skipped on desktop. The remaining desktop check tried to hit-test an auto-hidden dock. After updating the test to reveal it by scrolling up, the check passed on both desktop and mobile. The mobile study and game-management run passed 12 of 13 initially. The opening-recovery test now waits for the engine reply to be saved before navigating and passed on rerun.
