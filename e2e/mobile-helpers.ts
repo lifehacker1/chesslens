@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 export async function openMobileTab(
   page: Page,
   tab:
@@ -30,9 +30,8 @@ export async function openMobileTab(
       if (review?.scrollTop) review.scrollBy({ top: -60, behavior: "instant" });
       else window.scrollBy({ top: -60, behavior: "instant" });
     });
-    await page.waitForFunction(
-      () => !document.querySelector('[data-dock-hidden="true"]'),
-    );
+    // Wait for the actual dock to reappear through Playwright's locator polling.
+    await expect(nav).not.toHaveAttribute("data-dock-hidden", "true");
   }
   if (await nav.isVisible()) {
     if (tab === "Insights") {
