@@ -55,7 +55,7 @@ test("mobile tabs organise screens, preserve the game and persist comfort prefer
   await page.getByLabel("Reduce animations", { exact: false }).check();
   await page.getByLabel("Haptic move ticks", { exact: false }).check();
   await page.getByLabel("Move sounds", { exact: false }).check();
-  await nav.getByRole("button", { name: "Review", exact: true }).click();
+  await openMobileTab(page, "Review");
   await expect(cursor).toHaveAttribute("data-current-ply", "4");
   await expect(page.locator(".app")).toHaveClass(/reduce-motion/);
   expect(
@@ -80,7 +80,7 @@ test("mobile tabs organise screens, preserve the game and persist comfort prefer
     path: "test-results/mobile-settings.png",
     fullPage: true,
   });
-  await nav.getByRole("button", { name: "Review", exact: true }).click();
+  await openMobileTab(page, "Review");
   await page.screenshot({
     path: "test-results/mobile-app-navigation.png",
     fullPage: false,
@@ -117,4 +117,115 @@ test("small phones keep controls and navigation within the viewport", async ({
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("Android system back gesture steps back through subviews and tabs instead of exiting", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("navigation", { name: "Learning activities" })
+    .getByRole("button", { name: "Openings", exact: true })
+    .click();
+  await page.getByRole("button", { name: /Italian Game/ }).click();
+  await page
+    .getByRole("button", { name: "Play the position against Stockfish" })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "Play chess" }),
+  ).toBeVisible();
+
+  // 1. Back from Play returns to Italian Game lesson.
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Italian Game" }),
+  ).toBeVisible();
+
+  // 2. Back from Italian Game returns to Master Openings catalogue.
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Master Openings" }),
+  ).toBeVisible();
+
+  // 3. Back from Master Openings returns to Learn Home.
+  await page.goBack();
+  await expect(
+    page.getByRole("navigation", { name: "Learning activities" }),
+  ).toBeVisible();
+
+  // 4. Back from Learn Home returns to Review without leaving the app.
+  await page.goBack();
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-mobile-view",
+    "review",
+  );
+});
+
+test("bottom dock and title bar auto-hide on scroll / moves scroll / text input and can be pinned in Settings", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Mobile chrome auto-hide test.");
+  await page.goto("/");
+  const app = page.locator(".app");
+  const nav = page.getByRole("navigation", { name: "App navigation" });
+
+  // 1. Scrolling the Moves list in Review hides both the bottom dock and ChessLens title bar AND expands the moves area to full height.
+  const reviewContent = page.locator(".review-content");
+  await expect(reviewContent).toBeVisible();
+  const navBoxReview = await nav.boundingBox();
+  const movesBefore = await reviewContent.boundingBox();
+  await reviewContent.evaluate((el) => el.scrollTo(0, 140));
+  await expect(nav).toHaveAttribute("data-dock-hidden", "true");
+  await expect(app).toHaveAttribute("data-chrome-hidden", "true");
+  await expect
+    .poll(async () => (await reviewContent.boundingBox())!.height)
+    .toBeGreaterThan(movesBefore!.height + 35);
+  await reviewContent.evaluate((el) => el.scrollTo(0, 0));
+  await expect(nav).not.toHaveAttribute("data-dock-hidden", "true");
+  await expect(app).not.toHaveAttribute("data-chrome-hidden", "true");
+
+  // Verify the bottom dock keeps identical width and height across Review, New game, and Learn.
+  await openMobileTab(page, "New game");
+  const navBoxNewGame = await nav.boundingBox();
+  expect(Math.abs(navBoxNewGame!.width - navBoxReview!.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(navBoxNewGame!.height - navBoxReview!.height)).toBeLessThanOrEqual(1);
+  await openMobileTab(page, "Learn");
+  const navBoxLearn = await nav.boundingBox();
+  expect(Math.abs(navBoxLearn!.width - navBoxNewGame!.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(navBoxLearn!.height - navBoxNewGame!.height)).toBeLessThanOrEqual(1);
+
+  // 2. Scroll down past threshold in Settings -> both dock and title bar hide cleanly.
+  await openMobileTab(page, "Settings");
+  await expect(nav).not.toHaveAttribute("data-dock-hidden", "true");
+  await page.evaluate(() => window.scrollTo(0, 260));
+  await expect(nav).toHaveAttribute("data-dock-hidden", "true");
+  await expect(app).toHaveAttribute("data-chrome-hidden", "true");
+
+  // Scroll back up -> both reveal.
+  await page.evaluate(() => window.scrollTo(0, 120));
+  await expect(nav).not.toHaveAttribute("data-dock-hidden", "true");
+  await expect(app).not.toHaveAttribute("data-chrome-hidden", "true");
+
+  // 3. Focusing a text input (openings search) hides both; blurring restores them.
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("navigation", { name: "Learning activities" })
+    .getByRole("button", { name: "Openings", exact: true })
+    .click();
+  const search = page.getByRole("searchbox", { name: "Search openings" });
+  await search.focus();
+  await expect(nav).toHaveAttribute("data-dock-hidden", "true");
+  await expect(app).toHaveAttribute("data-chrome-hidden", "true");
+  await search.blur();
+  await expect(nav).not.toHaveAttribute("data-dock-hidden", "true");
+
+  // 4. Disabling Auto-hide navigation bar keeps both pinned even when scrolling down.
+  await openMobileTab(page, "Settings");
+  const toggle = page.getByLabel("Auto-hide navigation bar", { exact: false });
+  await toggle.uncheck();
+  await page.evaluate(() => window.scrollTo(0, 260));
+  await expect(nav).not.toHaveAttribute("data-dock-hidden", "true");
+  await expect(app).not.toHaveAttribute("data-chrome-hidden", "true");
 });

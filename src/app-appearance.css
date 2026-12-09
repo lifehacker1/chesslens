@@ -898,23 +898,26 @@
 
 @media (max-width: 800px) {
   .app[data-app-theme]:not([data-app-theme="current"]) > .mobile-app-nav {
-    bottom: max(8px, env(safe-area-inset-bottom));
-    inset-inline: 10px;
+    bottom: max(var(--ui-dock-inset, 8px), env(safe-area-inset-bottom));
+    inset-inline: var(--ui-dock-inset, 8px);
     width: auto;
-    padding: 6px;
+    min-height: calc(
+      var(--ui-dock-item-height, 52px) + 2 * var(--ui-dock-pad, 5px)
+    );
+    padding: var(--ui-dock-pad, 5px);
     gap: 4px;
-    border-radius: 24px;
+    border-radius: var(--ui-dock-radius, 24px);
     border: 1px solid var(--ui-glass-border);
     box-shadow: var(--ui-surface-rim), var(--ui-shadow);
   }
 
   .app[data-app-theme]:not([data-app-theme="current"]) > .mobile-app-nav button {
-    min-height: 48px;
-    border-radius: 16px;
+    min-height: var(--ui-dock-item-height, 52px);
+    border-radius: var(--ui-control-radius, 12px);
     padding: 5px 4px;
     gap: 2px;
     font-size: 11px;
-    line-height: 1.25;
+    line-height: var(--ui-task-line, 1.35);
   }
 }
 
@@ -1172,8 +1175,13 @@
 @media (max-width: 800px) {
   .app.review-layout[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="review"]
     main {
-    height: calc(100dvh - 126px - env(safe-area-inset-bottom));
+    height: calc(100dvh - 48px);
     padding: 4px 10px 0;
+  }
+
+  .app.review-layout[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="review"][data-chrome-hidden="true"]
+    main {
+    height: 100dvh;
   }
 
   .app.review-layout[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="review"]
@@ -1191,7 +1199,8 @@
     .workspace
     > .unified-review {
     border: 1px solid var(--ui-glass-border);
-    border-radius: var(--ui-card-radius);
+    border-bottom: 0;
+    border-radius: var(--ui-card-radius) var(--ui-card-radius) 0 0;
   }
 }
 

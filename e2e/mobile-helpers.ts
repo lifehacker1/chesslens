@@ -13,6 +13,16 @@ export async function openMobileTab(
 ) {
   await page.locator(".app").waitFor({ state: "visible" });
   const nav = page.getByRole("navigation", { name: "App navigation" });
+  if ((await nav.getAttribute("data-dock-hidden")) === "true") {
+    await page.evaluate(() => {
+      window.scrollBy(0, -60);
+      const rc = document.querySelector<HTMLElement>(".review-content");
+      if (rc && rc.scrollTop > 0) rc.scrollBy(0, -60);
+    });
+    await page.waitForFunction(
+      () => !document.querySelector('[data-dock-hidden="true"]'),
+    );
+  }
   if (await nav.isVisible()) {
     if (tab === "Insights") {
       await nav.getByRole("button", { name: "Review", exact: true }).click();

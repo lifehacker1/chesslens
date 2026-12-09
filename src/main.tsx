@@ -105,6 +105,7 @@ import {
   type TouchPreferences,
 } from "./MobileShell";
 import { MoveDetails } from "./MoveDetails";
+import { initAppHistory, useHistoryBack } from "./appHistory";
 import "./style.css";
 import "./review-workspace.css";
 import "./app-appearance.css";
@@ -157,6 +158,7 @@ function App({
   const [mobileView, setMobileView] = useState<MobileView>(
     restored?.view || "review",
   );
+  const [chromeHidden, setChromeHidden] = useState(false);
   const [gameSource, setGameSource] = useState<"pgn" | "chesscom">(
     restored?.source || "pgn",
   );
@@ -199,6 +201,20 @@ function App({
       setStorageError("Touch settings could not be saved on this device.");
     }
   };
+  useEffect(() => initAppHistory(), []);
+  useHistoryBack(
+    mobileView !== "review",
+    () => {
+      if (playLocked) {
+        setNotice(
+          "Finish saving or export and resolve the unsaved move before leaving.",
+        );
+        return false;
+      }
+      selectMobileView("review");
+    },
+    1,
+  );
   useSettingsPage(mobileView, setStorageError);
   useEffect(() => {
     if (!notice) return;
@@ -208,6 +224,11 @@ function App({
   const [boardPreferences, setBoardPreferences] =
     useState<BoardPreferences>(readBoardPreferences);
   const [boardFocused, setBoardFocused] = useState(false);
+  useHistoryBack(
+    mobileView === "review" && boardFocused,
+    () => setBoardFocused(false),
+    5,
+  );
   const updateBoardPreferences = (next: BoardPreferences) => {
     setBoardPreferences(next);
     try {
@@ -1156,6 +1177,10 @@ function App({
     }
     const row = selectedMove.getBoundingClientRect(),
       area = pane.getBoundingClientRect();
+    pane.dataset.programmaticScroll = "1";
+    window.setTimeout(() => {
+      delete pane.dataset.programmaticScroll;
+    }, 150);
     pane.scrollTo({
       top:
         pane.scrollTop +
@@ -1624,6 +1649,7 @@ function App({
       data-current-ply={ply}
       data-alternatives={betterMovesOpen}
       data-mobile-view={mobileView}
+      data-chrome-hidden={chromeHidden || undefined}
       data-app-theme={appAppearance.theme}
       data-theme-mode={themeMode(appAppearance.theme)}
       data-solid-surfaces={appAppearance.solid}
@@ -1631,7 +1657,7 @@ function App({
       data-board-theme={boardPreferences.theme}
     >
       <PageScrollFeedback view={mobileView} />
-      <header>
+      <header inert={chromeHidden}>
         <a className="brand" href="./">
           <span
             className="brand-icon"
@@ -2441,6 +2467,7 @@ function App({
                   haptics: false,
                   sounds: true,
                   reducedMotion: false,
+                  autoHideDock: true,
                 });
                 changeAnalysisOptions(defaultOptions);
                 setFlipped(false);
@@ -2604,6 +2631,8 @@ function App({
           selectMobileView(view);
         }}
         running={running}
+        autoHide={touchPreferences.autoHideDock}
+        onHiddenChange={setChromeHidden}
       />
     </div>
   );

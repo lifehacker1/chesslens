@@ -8,6 +8,7 @@ import {
 } from "react";
 import cpuChipUrl from "./assets/stitch/cpu-chip.svg";
 import { GameIcon } from "./GameIcon";
+import { useHistoryBack } from "./appHistory";
 import { Chess, DEFAULT_POSITION } from "chess.js";
 import { analyse } from "./engine";
 import { StudyBoard } from "./StudyBoard";
@@ -515,6 +516,40 @@ export function PlayGame({
   const isLearnSource =
     isOpeningSource ||
     (!!activePracticeSource && activePracticeSource.kind !== "review");
+  useHistoryBack(active, () => {
+    if (saving || pending) {
+      return false;
+    }
+    if (confirmation) {
+      setConfirmation(null);
+      confirmationTrigger.current?.focus();
+      return;
+    }
+    if (focused) {
+      setFocused(false);
+      focusToggle.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (isReviewSource) {
+      onReturnSource(
+        activePracticeSource ??
+          (activeLegacySource
+            ? {
+                kind: "review",
+                label: sourceLabel || "Review position",
+                pgn: activeLegacySource.pgn,
+                ply: activeLegacySource.ply,
+              }
+            : undefined),
+      );
+      return;
+    }
+    if (isLearnSource) {
+      onReturnSource(activePracticeSource);
+      return;
+    }
+    close();
+  });
   const playerSide = shown?.side || side;
   const playedMoves = shown
     ? playSessionBoard(shown).history({ verbose: true })

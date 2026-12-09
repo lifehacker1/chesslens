@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { useHistoryBack } from "./appHistory";
 export function MoveDetails({
   open,
   onClose,
@@ -9,6 +10,7 @@ export function MoveDetails({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useHistoryBack(open, onClose, 5);
   useEffect(() => {
     if (open && !ref.current?.open) ref.current?.showModal();
     else if (!open && ref.current?.open) ref.current?.close();

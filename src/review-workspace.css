@@ -493,16 +493,40 @@ html:has(.review-layout[data-mobile-view="review"]) {
   }
 }
 @media (max-width: 800px) {
+  body:has(.app.review-layout[data-mobile-view="review"]) {
+    padding-bottom: 0;
+  }
   .app.review-layout[data-mobile-view="review"] > header {
     height: 48px;
     min-height: 48px;
     padding: 8px 14px;
   }
+  .app.review-layout[data-mobile-view="review"][data-chrome-hidden="true"]
+    > header {
+    height: 0;
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-bottom-width: 0;
+    overflow: hidden;
+  }
   .app.review-layout[data-mobile-view="review"] main {
-    height: calc(100dvh - 118px - env(safe-area-inset-bottom));
+    height: calc(100dvh - 48px);
     min-height: 0;
     padding: 0;
     margin: 0;
+    transition: height 180ms ease;
+  }
+  .app.review-layout[data-mobile-view="review"][data-chrome-hidden="true"]
+    main {
+    height: 100dvh;
+  }
+  .app.review-layout[data-mobile-view="review"] .review-content {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .app.review-layout[data-mobile-view="review"][data-chrome-hidden="true"]
+    .review-content {
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
   }
   .app.review-layout[data-mobile-view="review"] .workspace {
     display: flex;

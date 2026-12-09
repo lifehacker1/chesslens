@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useHistoryBack } from "./appHistory";
 
 export function ActionButton({
   className = "",
@@ -79,6 +80,7 @@ export function DialogShell({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useHistoryBack(true, onClose, 5);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     ref.current?.showModal();

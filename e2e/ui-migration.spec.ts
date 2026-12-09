@@ -237,7 +237,7 @@ test("all 7 destinations maintain non-overlap, mobile dock clearance, 44px contr
               ].filter(
                 (el) =>
                   isVisible(el) &&
-                  !el.closest(".mobile-app-nav, dialog") &&
+                  !el.closest(".mobile-app-nav, dialog, .review-content") &&
                   !isClippedAbove(el),
               );
               for (const el of bottomEls) {

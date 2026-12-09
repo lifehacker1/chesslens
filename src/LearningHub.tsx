@@ -49,6 +49,7 @@ import type { PlayHandoff } from "./PlayGame";
 import type { PlayPracticeSource } from "./playStorage";
 import { GameIcon } from "./GameIcon";
 import { LearnHeading } from "./LearnHeading";
+import { useHistoryBack } from "./appHistory";
 import { MoveGradeIcon } from "./MoveGradeIcon";
 import { ActionButton, SurfacePanel, TabStrip } from "./uiPrimitives";
 import "./learning.css";
@@ -64,6 +65,7 @@ function MasterGamesSection({
   restore,
   back,
   onBack,
+  visible = true,
 }: {
   onPlay?: (handoff: PlayHandoff) => void;
   origin: "home" | "practice";
@@ -73,6 +75,7 @@ function MasterGamesSection({
   };
   back: string;
   onBack: () => void;
+  visible?: boolean;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pointIdx, setPointIdx] = useState(0);
@@ -114,6 +117,8 @@ function MasterGamesSection({
   );
   const point = pack?.turningPoints[pointIdx];
   const replay = useMemo(() => (pack ? parseGame(pack.pgn) : null), [pack]);
+  useHistoryBack(visible && !!pack, () => setSelectedId(null), 4);
+  useHistoryBack(visible && !!pack && showingReplay, () => setReplayPly(null), 5);
 
   function openPack(id: string) {
     setSelectedId(id);
@@ -1321,6 +1326,33 @@ export function LearningHub({
     if (next === "openings") setCatalogue(!resume);
   }
 
+  useHistoryBack(
+    visible && tab !== "home" && !enteredFromReview,
+    () => openActivity("home"),
+    2,
+  );
+  useHistoryBack(
+    visible && tab === "coach" && comparing,
+    () => setComparing(false),
+    3,
+  );
+  useHistoryBack(
+    visible && tab === "practice" && !!puzzle,
+    () => {
+      returningToPractice.current = true;
+      setActive(null);
+    },
+    3,
+  );
+  useHistoryBack(
+    visible && tab === "practice" && !!masterOrigin,
+    () => {
+      if (masterOrigin === "home") openActivity("home");
+      else setMasterOrigin(undefined);
+    },
+    3,
+  );
+
   return (
     <div className="learning-hub" ref={hubRef}>
       {tab === "home" ? (
@@ -1393,6 +1425,7 @@ export function LearningHub({
             onPreview={setOpeningPreview}
             catalogue={catalogue}
             onCatalogue={setCatalogue}
+            visible={visible && tab === "openings"}
             restore={openingRestore}
             onHome={() => openActivity("home")}
           />
@@ -1637,6 +1670,7 @@ export function LearningHub({
             onPlay={onPlay}
             origin={masterOrigin}
             restore={masterRestore}
+            visible={visible}
             back={
               masterOrigin === "home" ? "Back to Learn" : "Back to Practice"
             }

@@ -56,6 +56,7 @@ export interface TouchPreferences {
   haptics: boolean;
   sounds: boolean;
   reducedMotion: boolean;
+  autoHideDock: boolean;
 }
 export function readPreferences(): TouchPreferences {
   try {
@@ -64,9 +65,15 @@ export function readPreferences(): TouchPreferences {
       haptics: saved.haptics === true,
       sounds: saved.sounds !== false,
       reducedMotion: saved.reducedMotion === true,
+      autoHideDock: saved.autoHideDock !== false,
     };
   } catch {
-    return { haptics: false, sounds: true, reducedMotion: false };
+    return {
+      haptics: false,
+      sounds: true,
+      reducedMotion: false,
+      autoHideDock: true,
+    };
   }
 }
 export function touchTick(enabled: boolean) {
@@ -82,13 +89,189 @@ export function MobileNavigation({
   view,
   onSelect,
   running,
+  autoHide = true,
+  onHiddenChange,
 }: {
   view: MobileView;
   onSelect: (view: MobileView) => void;
   running: boolean;
+  autoHide?: boolean;
+  onHiddenChange?: (hidden: boolean) => void;
 }) {
+  const navRef = useRef<HTMLElement>(null);
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    onHiddenChange?.(hidden);
+  }, [hidden, onHiddenChange]);
+
+  useEffect(() => {
+    setHidden(false);
+  }, [view]);
+
+  useEffect(() => {
+    setHidden(false);
+    if (!autoHide || typeof window === "undefined") return;
+
+    const compactQuery = window.matchMedia("(max-width: 800px)");
+    const lastScrollByTarget = new WeakMap<EventTarget, number>();
+    let lastActiveTarget: EventTarget = window;
+    let raf = 0;
+    let keyboardOpen = false;
+
+    const isTextInput = (target: EventTarget | null) =>
+      target instanceof HTMLElement &&
+      target.matches(
+        'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea',
+      );
+
+    const evaluateTarget = (target: EventTarget) => {
+      if (!compactQuery.matches) {
+        setHidden(false);
+        return;
+      }
+      if (navRef.current?.contains(document.activeElement)) {
+        setHidden(false);
+        return;
+      }
+      if (keyboardOpen) {
+        setHidden(true);
+        return;
+      }
+
+      const isRoot =
+        target === window ||
+        target === document ||
+        target === document.documentElement ||
+        target === document.body;
+
+      if (isRoot) {
+        const y = Math.max(0, window.scrollY);
+        const scrollable =
+          document.documentElement.scrollHeight - window.innerHeight;
+        const prev = lastScrollByTarget.get(window) ?? 0;
+        if (scrollable <= 240 || y <= 48 || y >= scrollable - 24) {
+          setHidden(false);
+          lastScrollByTarget.set(window, y);
+          return;
+        }
+        const delta = y - prev;
+        if (delta > 12 && y > 72) {
+          setHidden(true);
+          lastScrollByTarget.set(window, y);
+        } else if (delta < -8) {
+          setHidden(false);
+          lastScrollByTarget.set(window, y);
+        }
+        return;
+      }
+
+      if (!(target instanceof HTMLElement)) return;
+      if (target.dataset.programmaticScroll === "1") {
+        lastScrollByTarget.set(target, Math.max(0, target.scrollTop));
+        return;
+      }
+      if (
+        target.clientHeight < 80 ||
+        target.scrollHeight - target.clientHeight <= 40
+      )
+        return;
+
+      const y = Math.max(0, target.scrollTop);
+      const prev = lastScrollByTarget.get(target) ?? 0;
+      if (y <= 16) {
+        setHidden(false);
+        lastScrollByTarget.set(target, y);
+        return;
+      }
+      const delta = y - prev;
+      if (delta > 16 && y > 24) {
+        setHidden(true);
+        lastScrollByTarget.set(target, y);
+      } else if (delta < -8) {
+        setHidden(false);
+        lastScrollByTarget.set(target, y);
+      }
+    };
+
+    const scheduleScroll = (event?: Event) => {
+      if (event?.target) lastActiveTarget = event.target;
+      if (!raf) {
+        raf = window.requestAnimationFrame(() => {
+          raf = 0;
+          evaluateTarget(lastActiveTarget);
+        });
+      }
+    };
+
+    const onFocusIn = (event: FocusEvent) => {
+      if (!compactQuery.matches) return;
+      if (navRef.current?.contains(event.target as Node)) {
+        setHidden(false);
+        return;
+      }
+      if (isTextInput(event.target)) {
+        keyboardOpen = true;
+        setHidden(true);
+      }
+    };
+
+    const onFocusOut = () => {
+      window.setTimeout(() => {
+        if (!isTextInput(document.activeElement)) {
+          keyboardOpen = false;
+          scheduleScroll();
+        }
+      }, 60);
+    };
+
+    const onViewportResize = () => {
+      if (!compactQuery.matches) {
+        keyboardOpen = false;
+        setHidden(false);
+        return;
+      }
+      const vv = window.visualViewport;
+      const shrunk = vv ? window.innerHeight - vv.height > 120 : false;
+      keyboardOpen = shrunk || isTextInput(document.activeElement);
+      if (keyboardOpen) {
+        setHidden(true);
+      } else {
+        scheduleScroll();
+      }
+    };
+
+    window.addEventListener("scroll", scheduleScroll, { passive: true });
+    document.addEventListener("scroll", scheduleScroll, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("resize", onViewportResize);
+    window.visualViewport?.addEventListener("resize", onViewportResize);
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    compactQuery.addEventListener("change", onViewportResize);
+
+    return () => {
+      window.removeEventListener("scroll", scheduleScroll);
+      document.removeEventListener("scroll", scheduleScroll, { capture: true });
+      window.removeEventListener("resize", onViewportResize);
+      window.visualViewport?.removeEventListener("resize", onViewportResize);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+      compactQuery.removeEventListener("change", onViewportResize);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [autoHide]);
+
   return (
-    <nav className="mobile-app-nav" aria-label="App navigation">
+    <nav
+      ref={navRef}
+      className="mobile-app-nav"
+      aria-label="App navigation"
+      data-dock-hidden={hidden || undefined}
+      inert={hidden}
+    >
       {items.map((item) => (
         <button
           type="button"
@@ -262,6 +445,22 @@ export function TouchSettings({
           checked={value.reducedMotion}
           onChange={(e) =>
             onChange({ ...value, reducedMotion: e.target.checked })
+          }
+        />
+      </label>
+      <label className="preference-row">
+        <span>
+          <strong>Auto-hide navigation bar</strong>
+          <small>
+            Slide the ChessLens title bar and bottom navigation away while
+            scrolling moves or typing, and reveal them when scrolling back up.
+          </small>
+        </span>
+        <input
+          type="checkbox"
+          checked={value.autoHideDock}
+          onChange={(e) =>
+            onChange({ ...value, autoHideDock: e.target.checked })
           }
         />
       </label>

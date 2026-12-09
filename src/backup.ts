@@ -220,9 +220,11 @@ function settings(value: unknown): Record<string, string> {
         return fail("invalid board preferences.");
       if (
         key === "chesslens-touch" &&
-        !["haptics", "sounds", "reducedMotion"].every(
+        (!["haptics", "sounds", "reducedMotion"].every(
           (k) => typeof parsed[k] === "boolean",
-        )
+        ) ||
+          (parsed.autoHideDock !== undefined &&
+            typeof parsed.autoHideDock !== "boolean"))
       )
         return fail("invalid touch preferences.");
       if (

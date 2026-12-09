@@ -8,6 +8,7 @@ describe("mobile comfort preferences", () => {
       haptics: false,
       sounds: true,
       reducedMotion: false,
+      autoHideDock: true,
     });
   });
   it("recovers from unavailable or malformed browser storage", () => {
@@ -22,15 +23,17 @@ describe("mobile comfort preferences", () => {
   });
   it("restores explicit preferences and ignores non-boolean settings", () => {
     vi.stubGlobal("localStorage", {
-      getItem: () => '{"haptics":true,"reducedMotion":true}',
+      getItem: () => '{"haptics":true,"reducedMotion":true,"autoHideDock":false}',
     });
     expect(readPreferences()).toEqual({
       haptics: true,
       sounds: true,
       reducedMotion: true,
+      autoHideDock: false,
     });
     vi.stubGlobal("localStorage", { getItem: () => '{"haptics":"true"}' });
     expect(readPreferences().haptics).toBe(false);
+    expect(readPreferences().autoHideDock).toBe(true);
   });
   it("preserves an explicit sound mute", () => {
     vi.stubGlobal("localStorage", { getItem: () => '{"sounds":false}' });

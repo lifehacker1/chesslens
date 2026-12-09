@@ -5,6 +5,7 @@ import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
 import { StudyBoard } from "./StudyBoard";
 import { GameIcon } from "./GameIcon";
 import { LearnHeading } from "./LearnHeading";
+import { useHistoryBack } from "./appHistory";
 import type { PlayPracticeSource } from "./playStorage";
 import type { PlayHandoff } from "./PlayGame";
 import {
@@ -38,17 +39,20 @@ export type OpeningRestoreRequest = {
 
 function OpeningLesson({
   opening,
+  active,
   onBack,
   onPlay,
   onPreview,
   restore,
 }: {
   opening: Opening;
+  active: boolean;
   onBack: () => void;
   onPlay: (handoff: PlayHandoff) => void;
   onPreview: (preview: OpeningPreview) => void;
   restore?: OpeningRestoreRequest;
 }) {
+  useHistoryBack(active, onBack);
   const [mode, setMode] = useState<Mode>("study");
   const [studyPly, setStudyPly] = useState(0);
   const [modelPly, setModelPly] = useState(0);
@@ -366,6 +370,7 @@ export function MasterOpenings({
   catalogue,
   onCatalogue,
   onHome,
+  visible = true,
   restore,
 }: {
   onPlay: (handoff: PlayHandoff) => void;
@@ -375,6 +380,7 @@ export function MasterOpenings({
   catalogue: boolean;
   onCatalogue: (visible: boolean) => void;
   onHome: () => void;
+  visible?: boolean;
   restore?: OpeningRestoreRequest;
 }) {
   const [query, setQuery] = useState("");
@@ -391,6 +397,7 @@ export function MasterOpenings({
           <OpeningLesson
             key={opening.id}
             opening={opening}
+            active={visible && !catalogue}
             onPlay={onPlay}
             onPreview={onPreview}
             restore={restore}

@@ -249,24 +249,22 @@
   gap: 6px;
 }
 @media (max-width: 800px) {
-  .app.review-layout[data-mobile-view="play"][data-app-theme]
-    > .mobile-app-nav {
+  .app.review-layout[data-app-theme] > .mobile-app-nav {
     bottom: max(var(--ui-dock-inset), env(safe-area-inset-bottom));
     inset-inline: var(--ui-dock-inset);
+    width: auto;
     min-height: calc(var(--ui-dock-item-height) + 2 * var(--ui-dock-pad));
     padding: var(--ui-dock-pad);
     border: 1px solid var(--ui-border-subtle, #355049);
     border-radius: var(--ui-dock-radius);
     box-shadow: var(--ui-surface-rim), var(--ui-floating-shadow);
   }
-  .app.review-layout[data-mobile-view="play"][data-app-theme]
-    > .mobile-app-nav
-    button {
+  .app.review-layout[data-app-theme] > .mobile-app-nav button {
     min-height: var(--ui-dock-item-height);
     border-radius: var(--ui-control-radius);
     line-height: var(--ui-task-line);
   }
-  .app.review-layout[data-mobile-view="play"][data-app-theme]
+  .app.review-layout[data-app-theme]
     > .mobile-app-nav
     button[aria-current="page"] {
     color: var(--ui-accent-text, #10251c);
