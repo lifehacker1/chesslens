@@ -1,3 +1,4 @@
+import { GameIcon } from "./GameIcon";
 import { touchTick } from "./MobileShell";
 import { useEffect, useRef, useState } from "react";
 interface Props {
@@ -21,6 +22,8 @@ interface Props {
   onSeek: (direction: 1 | -1) => void;
   onAnalyse: () => void;
   onDetails: () => void;
+  onInsights: () => void;
+  explainAvailable: boolean;
   onLearn: () => void;
   onPractice: () => void;
   betterAvailable: boolean;
@@ -111,6 +114,13 @@ export function ReplayNavigation(p: Props) {
           </span>
         )}
       </button>
+      <button
+        className="review-insights-action"
+        aria-label="Game Insights"
+        onClick={p.onInsights}
+      >
+        <GameIcon name="analyse" /> Insights
+      </button>
       <details
         className={`replay-menu ${placement}`}
         ref={menu}
@@ -141,8 +151,8 @@ export function ReplayNavigation(p: Props) {
           <button onClick={() => run(p.onPractice)}>
             Play from this position
           </button>
-          <button onClick={() => run(p.onLearn)}>
-            Learn from this position
+          <button disabled={!p.explainAvailable} onClick={() => run(p.onLearn)}>
+            Explain move
           </button>
           <button
             onClick={() => run(p.onDetails)}

@@ -429,7 +429,10 @@ function Comparison({
       setStep(Math.max(0, Math.min(max, restore.source.step)));
   }, [restore?.nonce, max]);
   const activeBranch = line === "engine" ? recommendedLine : playedLine;
-  const activeStepMoves = activeBranch.slice(0, Math.min(step, activeBranch.length));
+  const activeStepMoves = activeBranch.slice(
+    0,
+    Math.min(step, activeBranch.length),
+  );
   const displayedCompareFen = activeStepMoves.at(-1)?.fen || move.before;
   return (
     <section className="learning-card">
@@ -857,7 +860,11 @@ function Endgames({
             ))}
           </select>
         </label>
-        <div className="endgame-stepper" role="group" aria-label="Lesson navigation">
+        <div
+          className="endgame-stepper"
+          role="group"
+          aria-label="Lesson navigation"
+        >
           <button
             type="button"
             aria-label="Previous lesson"
@@ -958,9 +965,9 @@ function Endgames({
 export type LearnTab = "home" | "coach" | "practice" | "endgames" | "openings";
 
 const learnActivities = [
-  { id: "coach", label: "Move coach" },
   { id: "practice", label: "Practice" },
   { id: "openings", label: "Openings" },
+  { id: "master", label: "Master Games" },
   { id: "endgames", label: "Endgames" },
 ] as const;
 
@@ -1155,10 +1162,22 @@ export function LearningHub({
   const after = session.evaluations[ply];
   const grade =
     before && after
-      ? classify(before, after, uci(move), move.color === "w")
+      ? classify(before, after, uci(move), move.color === "w", {
+          move,
+          previous: session.evaluations[ply - 2],
+        })
       : null;
   const explanation =
     tab === "coach" ? explainMove(game, ply, session.evaluations) : [];
+  const observation =
+    explanation.find((fact) =>
+      /checkmate|answer the check|^It captures|^Castling/.test(fact),
+    ) ||
+    explanation.find((fact) => fact.startsWith("Your move matches")) ||
+    explanation
+      .find((fact) => fact.startsWith("The engine prefers"))
+      ?.split(" Compare")[0] ||
+    explanation[0];
   async function savePuzzle(retry: boolean) {
     if (!before || !legalLine(move.before, engineLine(before)).length) return;
     const id = move.before;
@@ -1241,7 +1260,7 @@ export function LearningHub({
   }
   const duePuzzles = data.puzzles.filter((p) => p.due <= Date.now());
   const activityDetails = {
-    coach: move?.san,
+    master: `${masterGames.length} classics`,
     practice: `${duePuzzles.length} due`,
     openings: `${masterOpenings.length} openings`,
     endgames: `${data.completed.length} of ${lessons.length}`,
@@ -1307,7 +1326,7 @@ export function LearningHub({
       {tab === "home" ? (
         <div className="learn-home">
           <h1 tabIndex={-1}>Learn</h1>
-          {opening && (
+          {opening && openingPreview?.id === opening.id && (
             <SurfacePanel
               className="learning-card learn-continue"
               aria-label="Continue opening lesson"
@@ -1340,60 +1359,6 @@ export function LearningHub({
               </div>
             </SurfacePanel>
           )}
-          {!opening && duePuzzles.length > 0 && (
-            <SurfacePanel
-              className="learning-card learn-next-step"
-              aria-label="Recommended next step"
-            >
-              <div className="learn-continue-copy">
-                <p className="eyebrow">UP NEXT</p>
-                <h2>
-                  {duePuzzles.length}{" "}
-                  {duePuzzles.length === 1 ? "drill" : "drills"} due now
-                </h2>
-                <small>
-                  Reinforce saved tactical positions while they are due.
-                </small>
-                <ActionButton
-                  variant="primary"
-                  onClick={() => {
-                    openActivity("practice");
-                    startPuzzle(duePuzzles[0].id);
-                  }}
-                >
-                  Start due drill
-                </ActionButton>
-              </div>
-            </SurfacePanel>
-          )}
-          {!opening && !duePuzzles.length && moments.length > 0 && (
-            <SurfacePanel
-              className="learning-card learn-next-step"
-              aria-label="Recommended next step"
-            >
-              <div className="learn-continue-copy">
-                <p className="eyebrow">CURRENT GAME</p>
-                <h2>
-                  {moments.length} critical{" "}
-                  {moments.length === 1 ? "moment" : "moments"} ready to review
-                </h2>
-                <small>
-                  Start at {Math.ceil(moments[0].ply / 2)}
-                  {moments[0].move.color === "w" ? "." : "…"}{" "}
-                  {moments[0].move.san} ({moments[0].label}).
-                </small>
-                <ActionButton
-                  variant="primary"
-                  onClick={() => {
-                    openActivity("coach");
-                    setSelected(moments[0].ply);
-                  }}
-                >
-                  Inspect key move
-                </ActionButton>
-              </div>
-            </SurfacePanel>
-          )}
           <nav className="learn-home-list" aria-label="Learning activities">
             {learnActivities.map(({ id, label }) => (
               <ActionButton
@@ -1401,34 +1366,21 @@ export function LearningHub({
                 className="learn-home-row"
                 aria-labelledby={`learn-label-${id}`}
                 aria-describedby={`learn-detail-${id}`}
-                onClick={() => openActivity(id)}
+                onClick={() => {
+                  if (id === "master") {
+                    openActivity("practice");
+                    setMasterOrigin("home");
+                  } else openActivity(id);
+                }}
               >
                 <span className="learn-row-icon" aria-hidden="true">
-                  <GameIcon name={id} />
+                  <GameIcon name={id === "master" ? "coach" : id} />
                 </span>
                 <strong id={`learn-label-${id}`}>{label}</strong>
                 <small id={`learn-detail-${id}`}>{activityDetails[id]}</small>
                 <GameIcon name="next" />
               </ActionButton>
             ))}
-            <ActionButton
-              className="learn-home-row"
-              aria-labelledby="learn-label-master"
-              aria-describedby="learn-detail-master"
-              onClick={() => {
-                openActivity("practice");
-                setMasterOrigin("home");
-              }}
-            >
-              <span className="learn-row-icon" aria-hidden="true">
-                <GameIcon name="coach" />
-              </span>
-              <strong id="learn-label-master">Master Games</strong>
-              <small id="learn-detail-master">
-                {masterGames.length} classics
-              </small>
-              <GameIcon name="next" />
-            </ActionButton>
           </nav>
         </div>
       ) : null}
@@ -1459,7 +1411,7 @@ export function LearningHub({
           <>
             <div hidden={comparing}>
               <LearnHeading
-                title="Move Coach"
+                title="Explain move"
                 back={onBackFromCoach ? "Back to Review" : "Back to Learn"}
                 onBack={onBackFromCoach ?? (() => openActivity("home"))}
               />
@@ -1517,27 +1469,8 @@ export function LearningHub({
                     </div>
                   </div>
                   <div className="coach-copy-pane">
-                    <div className="learning-actions">
-                      <label>
-                        Study move{" "}
-                        <select
-                          aria-label="Study move"
-                          value={ply}
-                          onChange={(e) => setSelected(Number(e.target.value))}
-                        >
-                          {game.moves.map((m, i) => (
-                            <option key={i} value={i + 1}>
-                              {Math.ceil((i + 1) / 2)}
-                              {m.color === "w" ? "." : "…"} {m.san}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <button onClick={() => onSelect(ply)}>
-                        Open in Review
-                      </button>
-                    </div>
-                    <h2>Explain this move</h2>
+                    <h2>{move?.san}</h2>
+                    {!grade && <small>Classification pending</small>}
                     {grade && (
                       <div
                         className={`badge coach-grade ${grade.toLowerCase()}`}
@@ -1545,12 +1478,37 @@ export function LearningHub({
                         <MoveGradeIcon grade={grade} /> {grade}
                       </div>
                     )}
-                    <p>{explanation[0]}</p>
+                    <p>{observation}</p>
                     <details className="learn-disclosure">
                       <summary>Move evidence</summary>
-                      {explanation.slice(1).map((fact, i) => (
-                        <p key={i}>{fact}</p>
-                      ))}
+                      <div className="learning-actions">
+                        <label>
+                          Study move{" "}
+                          <select
+                            aria-label="Study move"
+                            value={ply}
+                            onChange={(e) =>
+                              setSelected(Number(e.target.value))
+                            }
+                          >
+                            {game.moves.map((m, i) => (
+                              <option key={i} value={i + 1}>
+                                {Math.ceil((i + 1) / 2)}
+                                {m.color === "w" ? "." : "…"} {m.san}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <button onClick={() => onSelect(ply)}>
+                          Open in Review
+                        </button>
+                      </div>
+
+                      {explanation
+                        .filter((fact) => fact !== observation)
+                        .map((fact, i) => (
+                          <p key={i}>{fact}</p>
+                        ))}
                       <small>
                         {before
                           ? `Saved engine depth ${before.depth}; evaluation perspective is White.`
@@ -1570,46 +1528,49 @@ export function LearningHub({
                       >
                         Retry this position
                       </button>
-                      <button
-                        disabled={!before?.best}
-                        onClick={() => savePuzzle(false)}
-                      >
-                        Save for practice
-                      </button>
-                      {move && (
+                      <details className="learn-disclosure">
+                        <summary>More options</summary>
                         <button
-                          type="button"
-                          disabled={new Chess(move.before).isGameOver()}
-                          onClick={() =>
-                            onPlay({
-                              fen: move.before,
-                              preferredSide: move.color,
-                              sessionType: "position-practice",
-                              priorFen: game.fens[0],
-                              priorMoves:
-                                ply > 1
-                                  ? game.moves.slice(0, ply - 1).map(uci)
-                                  : undefined,
-                              practiceSource: {
-                                kind: "coach",
-                                label: `Move Coach · before ${Math.ceil(ply / 2)}${move.color === "w" ? "." : "…"} ${move.san}`,
-                                pgn: session.pgn,
-                                ply,
-                                comparing: false,
-                                fromReview: enteredFromReview,
-                              },
-                            })
-                          }
+                          disabled={!before?.best}
+                          onClick={() => savePuzzle(false)}
                         >
-                          Play vs Stockfish
+                          Save for practice
                         </button>
-                      )}
+                        {move && (
+                          <button
+                            type="button"
+                            disabled={new Chess(move.before).isGameOver()}
+                            onClick={() =>
+                              onPlay({
+                                fen: move.before,
+                                preferredSide: move.color,
+                                sessionType: "position-practice",
+                                priorFen: game.fens[0],
+                                priorMoves:
+                                  ply > 1
+                                    ? game.moves.slice(0, ply - 1).map(uci)
+                                    : undefined,
+                                practiceSource: {
+                                  kind: "coach",
+                                  label: `Explain move · before ${Math.ceil(ply / 2)}${move.color === "w" ? "." : "…"} ${move.san}`,
+                                  pgn: session.pgn,
+                                  ply,
+                                  comparing: false,
+                                  fromReview: enteredFromReview,
+                                },
+                              })
+                            }
+                          >
+                            Play vs Stockfish
+                          </button>
+                        )}
+                      </details>
                     </div>
                   </div>
                 </div>
               </section>
-              <section className="learning-card">
-                <h2>Critical moments</h2>
+              <details className="learning-card">
+                <summary>Critical moments</summary>
                 <p>
                   Ranked by expected-score loss.{" "}
                   {
@@ -1642,17 +1603,20 @@ export function LearningHub({
                 ) : (
                   <p>No critical moments found in the available analysis.</p>
                 )}
-              </section>
+              </details>
               <details className="learn-disclosure">
                 <summary>Opening explorer</summary>
                 <OpeningExplorer game={game} ply={ply} />
               </details>
-              <DeepReview key={session.pgn} session={session} />
+              <details className="learn-disclosure">
+                <summary>Deeper analysis</summary>
+                <DeepReview key={session.pgn} session={session} />
+              </details>
             </div>
             <div hidden={!comparing}>
               <LearnHeading
                 title="Compare variations"
-                back="Back to Coach"
+                back="Back to Explain move"
                 onBack={() => setComparing(false)}
               />
               <Comparison
@@ -1870,15 +1834,6 @@ export function LearningHub({
           </>
         )}
       </fieldset>
-      {["coach", "practice", "endgames", "catalogue"].includes(screen) && (
-        <TabStrip<LearnTab>
-          className="learning-tabs"
-          label="Learning sections"
-          active={tab}
-          items={learnActivities}
-          onSelect={openActivity}
-        />
-      )}
     </div>
   );
 }
@@ -1998,8 +1953,9 @@ export function WeaknessDashboard({
       (engineFilter === "all" ||
         entry.saved.session.options.engine.id === engineFilter) &&
       (colour === "all" ||
-        entry.game.headers[colour === "w" ? "White" : "Black"]?.toLowerCase() ===
-          selected.toLowerCase()) &&
+        entry.game.headers[
+          colour === "w" ? "White" : "Black"
+        ]?.toLowerCase() === selected.toLowerCase()) &&
       (!since ||
         (playedDate(entry.saved, entry.game.headers) !== null &&
           playedDate(entry.saved, entry.game.headers)! >= Date.parse(since))),
@@ -2202,7 +2158,6 @@ export function WeaknessDashboard({
       className="panel learning-card weakness-dashboard"
       aria-label="Personal weakness dashboard"
     >
-      <h2>Personal weakness dashboard</h2>
       {selected && (
         <p className="history-scope" aria-label="Historical insight scope">
           Historical insights for <strong>{selected}</strong>, across the saved

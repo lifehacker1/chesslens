@@ -183,6 +183,7 @@ export function validateSession(value: unknown): ReviewSession | null {
         "review",
         "games",
         "insights",
+        "patterns",
         "learn",
         "settings",
         "play",

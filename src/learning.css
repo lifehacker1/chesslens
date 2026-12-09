@@ -566,3 +566,7 @@
   color: var(--ui-accent, #59d49d);
   flex-shrink: 0;
 }
+
+.learn-home-list {display:flex;flex-direction:column}
+.coach-studio .coach-copy-pane {order:-1}
+.learn-detail-heading button,.learn-disclosure summary {min-height:44px}

@@ -106,6 +106,7 @@ test("plays a new game, resumes after reload, exports and ends in the library", 
   await page.getByRole("button", { name: "Resume game", exact: true }).click();
   await expect(dialog.getByLabel("Played moves")).toHaveText(moves);
   const download = page.waitForEvent("download");
+  await page.getByText("Game actions", { exact: true }).click();
   await dialog.getByRole("button", { name: "Export PGN", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("chesslens-play.pgn");
   await dialog.getByRole("button", { name: "Undo turn", exact: true }).click();
@@ -137,7 +138,9 @@ test("starts at the displayed position and returns to the unchanged review", asy
   const ply = await page.locator(".app").getAttribute("data-current-ply");
   await clickReviewTool(page, "Play from this position");
   const dialog = page.getByRole("region", { name: "Play chess" });
-  await expect(dialog.getByLabel("Play as")).toHaveValue("b");
+  await expect(
+    dialog.getByRole("button", { name: "Black", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(
     dialog.getByRole("button", { name: "e4 White p", exact: true }),
   ).toBeVisible();
@@ -242,7 +245,7 @@ test("resumes an interrupted engine turn and cancels it when restarting", async 
     .getByRole("button", { name: "Play against Stockfish", exact: true })
     .click();
   const dialog = page.getByRole("region", { name: "Play chess" });
-  await dialog.getByLabel("Play as").selectOption("b");
+  await dialog.getByRole("button", { name: "Black", exact: true }).click();
   await page.route("**/engine/stockfish-19-lite-single.js", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1200));
     await route.continue();
@@ -258,6 +261,7 @@ test("resumes an interrupted engine turn and cancels it when restarting", async 
   expect(
     (await dialog.getByLabel("Played moves").innerText()).split(" "),
   ).toHaveLength(1);
+  await page.getByText("Game actions", { exact: true }).click();
   await dialog
     .getByRole("button", {
       name: "Restart from starting position",
@@ -338,7 +342,7 @@ test("new game is a stable destination and More keeps secondary screens reachabl
   await page.goto("/");
   await openMobileTab(page, "New game");
   await expect(
-    page.getByRole("heading", { name: "New game", exact: true }),
+    page.getByRole("heading", { name: "Play Library", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Resume game", exact: true }),
@@ -347,11 +351,13 @@ test("new game is a stable destination and More keeps secondary screens reachabl
     .getByRole("button", { name: "Play against Stockfish", exact: true })
     .click();
   const play = page.getByRole("region", { name: "Play chess" });
-  await play.getByLabel("Play as").selectOption("b");
+  await play.getByRole("button", { name: "Black", exact: true }).click();
   await openMobileTab(page, "Games");
   await expect(play).toBeHidden();
   await openMobileTab(page, "New game");
-  await expect(play.getByLabel("Play as")).toHaveValue("b");
+  await expect(
+    play.getByRole("button", { name: "Black", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(
     play.getByRole("button", { name: "Start game", exact: true }),
   ).toBeVisible();
@@ -362,7 +368,9 @@ test("new game is a stable destination and More keeps secondary screens reachabl
       .getByRole("button", { name: "More", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await openMobileTab(page, "New game");
-  await expect(play.getByLabel("Play as")).toHaveValue("b");
+  await expect(
+    play.getByRole("button", { name: "Black", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 test("leaving an engine turn cancels it and returning resumes only one reply", async ({
@@ -374,7 +382,7 @@ test("leaving an engine turn cancels it and returning resumes only one reply", a
     .getByRole("button", { name: "Play against Stockfish", exact: true })
     .click();
   const play = page.getByRole("region", { name: "Play chess" });
-  await play.getByLabel("Play as").selectOption("b");
+  await play.getByRole("button", { name: "Black", exact: true }).click();
   await page.route("**/engine/stockfish-19-lite-single.js", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     await route.continue();
@@ -390,6 +398,7 @@ test("leaving an engine turn cancels it and returning resumes only one reply", a
   expect(
     (await play.getByLabel("Played moves").innerText()).split(" "),
   ).toHaveLength(1);
+  await page.getByText("Game actions", { exact: true }).click();
   const endGame = play.getByRole("button", { name: "End game", exact: true });
   const keepPlaying = play.getByRole("button", {
     name: "Keep playing",
@@ -617,7 +626,7 @@ test("supports strength presets, pointer drag-and-drop, untimed hint, resign, an
     .getByRole("button", { name: "Play against Stockfish", exact: true })
     .click();
   const play = page.getByRole("region", { name: "Play chess" });
-  await play.getByLabel("Opponent strength").selectOption("casual");
+  await play.getByRole("button", { name: "Casual", exact: true }).click();
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(play).toContainText("Casual · Depth 4");
 
@@ -642,6 +651,7 @@ test("supports strength presets, pointer drag-and-drop, untimed hint, resign, an
     timeout: 30000,
   });
 
+  await page.getByText("Game actions", { exact: true }).click();
   await play.getByRole("button", { name: "Resign", exact: true }).click();
   await play
     .getByRole("button", { name: "Confirm resign", exact: true })
@@ -668,7 +678,9 @@ for (const input of ["pointer", "keyboard"] as const) {
       .click();
     const play = page.getByRole("region", { name: "Play chess" });
     await play.getByRole("button", { name: "Start game", exact: true }).click();
-    await play.getByRole("button", { name: "Focused play", exact: true }).click();
+    await play
+      .getByRole("button", { name: "Focused play", exact: true })
+      .click();
     const board = play.getByRole("group", { name: "Play board" });
     const square = (name: string) => board.locator(`[data-square="${name}"]`);
     const center = async (name: string) => {

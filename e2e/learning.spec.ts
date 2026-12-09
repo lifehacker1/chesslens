@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { clickReviewTool, openMobileTab } from "./mobile-helpers";
+import {
+  explainReviewMove,
+  clickReviewTool,
+  openMobileTab,
+} from "./mobile-helpers";
 
 test("Learn from Review preserves the move through comparison and returns to Review", async ({
   page,
@@ -8,13 +12,13 @@ test("Learn from Review preserves the move through comparison and returns to Rev
   const next = page.getByRole("button", { name: "Next move", exact: true });
   await next.click();
   await next.click();
-  await clickReviewTool(page, "Learn from this position");
+  await clickReviewTool(page, "Explain move");
   await expect(page.getByLabel("Study move")).toHaveValue("2");
   await page.getByRole("button", { name: "Compare moves" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Compare variations" }),
   ).toBeFocused();
-  await page.getByRole("button", { name: "Back to Coach" }).click();
+  await page.getByRole("button", { name: "Back to Explain move" }).click();
   await expect(page.getByLabel("Study move")).toHaveValue("2");
   await page
     .getByRole("button", { name: "Back to Review", exact: true })
@@ -39,9 +43,9 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
     page.getByText("Analysis complete", { exact: true }),
   ).toBeVisible({ timeout: 30000 });
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Move coach", exact: true }).click();
+  await explainReviewMove(page);
   await expect(
-    page.getByRole("heading", { name: "Explain this move", exact: true }),
+    page.getByRole("heading", { name: "Explain move", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Compare moves" }).click();
   const own = page.getByRole("group", {
@@ -83,7 +87,7 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.getByRole("button", { name: "Back to Coach" }).click();
+  await page.getByRole("button", { name: "Back to Explain move" }).click();
   await page
     .getByRole("button", { name: "Retry this position", exact: true })
     .click();
@@ -119,6 +123,7 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
   await openMobileTab(page, "Learn");
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await expect(page.getByText(/1 attempts/)).toBeVisible();
+  await page.getByRole("button", { name: "Back to Learn" }).click();
   await page.getByRole("button", { name: "Endgames", exact: true }).click();
   const study = page.getByRole("group", {
     name: "Study position",
@@ -165,9 +170,13 @@ test("learning storage failure preserves future-version data", async ({
   await expect(
     page.getByRole("alert").filter({ hasText: "Unsupported learning data" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Move coach", exact: true }).click();
+  await explainReviewMove(page);
   await expect(
-    page.getByRole("button", { name: "Save for practice", exact: true }),
+    page.getByRole("button", {
+      name: "Save for practice",
+      includeHidden: true,
+      exact: true,
+    }),
   ).toBeDisabled();
   const version = await page.evaluate(
     async () =>
@@ -204,7 +213,7 @@ test("saved games dashboard isolates the selected player", async ({ page }) => {
   await openMobileTab(page, "Games");
   await expect(page.locator(".saved-game-card").first()).toBeVisible();
   await expect(page.locator(".saved-game-card.is-current")).toBeVisible();
-  await openMobileTab(page, "Insights");
+  await openMobileTab(page, "My Patterns");
   const dashboard = page.getByRole("region", {
     name: "Personal weakness dashboard",
   });
@@ -234,7 +243,7 @@ test("practice verifies an unlisted legal alternative with the real engine", asy
     page.getByText("Analysis complete", { exact: true }),
   ).toBeVisible({ timeout: 30000 });
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Move coach", exact: true }).click();
+  await explainReviewMove(page);
   await page
     .getByRole("button", { name: "Retry this position", exact: true })
     .click();
@@ -317,6 +326,9 @@ test("learn 2.0 master games guess-the-move and play-vs-stockfish bridge work en
   await board.getByRole("button", { name: "c3 White n", exact: true }).click();
   await board.getByRole("button", { name: "b5 Black p", exact: true }).click();
   await expect(page.getByText(/Correct — 10\. Nxb5!/)).toBeVisible();
+  await page.getByRole("button", { name: "Replay full game" }).click();
+  await page.getByRole("button", { name: "Back to challenge" }).click();
+  await expect(board).toBeVisible();
   await page
     .getByRole("button", { name: "Next turning point", exact: true })
     .click();
@@ -348,11 +360,15 @@ test("board-first Move Coach studio, edge-only board coordinates, and Learn Home
     page.getByText("Analysis complete", { exact: true }),
   ).toBeVisible({ timeout: 30000 });
 
-  // Learn Home recommends inspecting the critical move when critical moments exist.
   await openMobileTab(page, "Learn");
-  const nextStep = page.getByRole("region", { name: "Recommended next step" });
-  await expect(nextStep).toBeVisible();
-  await nextStep.getByRole("button", { name: "Inspect key move" }).click();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Learning activities" })
+      .getByRole("button"),
+  ).toHaveCount(4);
+  await openMobileTab(page, "Review");
+  await clickReviewTool(page, "Last position");
+  await explainReviewMove(page);
 
   // Move Coach renders its own Coached move board with edge-only coordinates (16 labels: 8 ranks + 8 files, not 64).
   const coachedBoard = page.getByRole("group", {
@@ -367,14 +383,18 @@ test("board-first Move Coach studio, edge-only board coordinates, and Learn Home
   await page
     .getByRole("button", { name: "Previous coached move", exact: true })
     .click();
+  await page.getByText("More options", { exact: true }).click();
   const activePlyValue = await page.getByLabel("Study move").inputValue();
   await page
     .getByRole("button", { name: "Play vs Stockfish", exact: true })
     .click();
   const play = page.getByRole("region", { name: "Play chess" });
-  await expect(play).toContainText("Position practice · Move Coach");
+  await expect(
+    play.getByRole("heading", { name: "Position practice" }),
+  ).toBeVisible();
+  await expect(play).toContainText("Explain move · before");
   await play
-    .getByRole("button", { name: "Back to lesson", exact: true })
+    .getByRole("button", { name: "Back to Explain move", exact: true })
     .click();
   await expect(page.getByLabel("Study move")).toHaveValue(activePlyValue);
 });

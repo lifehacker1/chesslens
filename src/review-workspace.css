@@ -886,3 +886,8 @@ html:has(.review-layout[data-mobile-view="review"]) {
   color: var(--ui-text, #e7f4ef);
   font: inherit;
 }
+
+.app.review-layout .replay-navigation .review-insights-action {flex:0 0 auto;width:auto;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;padding:2px 5px}
+.app[data-mobile-view="insights"] > main > .learn-detail-heading,
+.app[data-mobile-view="patterns"] > main > .learn-detail-heading {margin-block:0 16px}
+.eval-graph-header h2.eyebrow {margin:0}

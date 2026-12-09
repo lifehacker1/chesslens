@@ -72,3 +72,32 @@ Android feedback, 6 December 2026, on the initial Jade Glass deployment
 - Keep Current selectable and default. Do not clear installed-app storage to fix a style issue.
 - Review docs/ui-design/behavior-contract.md and release-checklist.md before accepting the rollout.
 - On Android: play several moves including a capture, enter/exit Focus, rotate the phone, toggle blur and switch themes. Check reachability, board stability, motion and session restoration after reload. Report what failed and which view was open.
+
+## December navigation revision
+
+Baseline `3b50b0b`. The phone walkthrough used the Opera Game at move one, saved it to Library, opened Chess.com, started an untimed game and visited Learn. Matched captures are under `audits/navigation/`.
+
+| Entry | Destination and return state |
+| --- | --- |
+| Review toolbar | Game Insights returns to the mounted review. Category and timeline selections explicitly navigate to a main-line ply. |
+| Review move | Explain move and Compare share the selected move. Retry opens a hidden-solution puzzle in Practice. |
+| More | My Patterns owns saved-game history. Appearance stays in Settings. |
+| Games | Library owns import, search, collections and saved-game management. Chess.com owns account fetch and matching results. |
+| New game | Play Library opens setup or resumes a saved session. Position practice keeps its source return handler. |
+| Learn | Practice, Openings, Master Games and Endgames open from home. Nested activities return to their parent. |
+
+The Review detail screens leave the board mounted and pause replay. A game-summary count narrows the move list to that colour and grade. A timeline jump clears that filter and the critical-only preference so the chosen move is visible. More → My Patterns opens the existing saved-game analysis and exports.
+
+Play retains its existing session IDs, autosaves and clock calculations. Side and strength share the segmented control used elsewhere. The time control picker includes every existing preset. Settings owns appearance during setup, and the active-game menu keeps appearance reachable during an engine turn or save conflict.
+
+The screen captures use Chromium CSS viewports of 407 × 904, 360 × 640, 844 × 390 and 1280 × 800. Search for the same viewport and screen name in [before](audits/navigation/before/) and [after](audits/navigation/after/). The 407 × 904 set also covers the filter sheet and move explanation.
+
+| Motorola Edge 50 preview | Before | After |
+| --- | --- | --- |
+| Review | [Board and toolbar](audits/navigation/before/407x904-review.png) | [Board and toolbar](audits/navigation/after/407x904-review.png) |
+| Game Insights | [Combined Insights](audits/navigation/before/407x904-insights.png) | [Current game](audits/navigation/after/407x904-insights.png) |
+| Explain move | [Move Coach](audits/navigation/before/407x904-explain.png) | [Review explanation](audits/navigation/after/407x904-explain.png) |
+| Games | [Library](audits/navigation/before/407x904-library.png) | [Library](audits/navigation/after/407x904-library.png) |
+| Filters | [Inline filters](audits/navigation/before/407x904-filters.png) | [Filter sheet](audits/navigation/after/407x904-filters.png) |
+| New Game | [Setup](audits/navigation/before/407x904-setup.png) · [In play](audits/navigation/before/407x904-play.png) | [Setup](audits/navigation/after/407x904-setup.png) · [In play](audits/navigation/after/407x904-play.png) |
+| Learn | [Home](audits/navigation/before/407x904-learn.png) | [Home](audits/navigation/after/407x904-learn.png) |

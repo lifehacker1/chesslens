@@ -24,7 +24,7 @@ test("invalid appearance falls back and keyboard selection persists independentl
     }
   });
   await page.goto("/");
-  await openMobileTab(page, "New game");
+  await openMobileTab(page, "Settings");
   const selector = page.getByLabel("App appearance theme");
   await expect(selector).toHaveValue("obsidian-jade");
   const boardPrefs = await page.evaluate(() =>
@@ -36,7 +36,7 @@ test("invalid appearance falls back and keyboard selection persists independentl
   await expect(selector).toHaveValue("jade");
   await page.getByLabel("Solid surfaces", { exact: true }).check();
   await page.reload();
-  await openMobileTab(page, "New game");
+  await openMobileTab(page, "Settings");
   await expect(selector).toHaveValue("jade");
   await expect(
     page.getByLabel("Solid surfaces", { exact: true }),
@@ -59,8 +59,9 @@ test("appearance changes preserve an in-flight engine search and the play compon
     };
   });
   await page.goto("/");
-  await openMobileTab(page, "New game");
+  await openMobileTab(page, "Settings");
   await page.getByLabel("App appearance theme").selectOption("jade");
+  await openMobileTab(page, "New game");
   await page
     .getByRole("button", { name: "Play against Stockfish", exact: true })
     .click();
@@ -81,7 +82,7 @@ test("appearance changes preserve an in-flight engine search and the play compon
     ).toBe(true);
   }
   await shot(page, "setup", info.project.name);
-  await play.getByLabel("Play as").selectOption("b");
+  await play.getByRole("button", { name: "Black", exact: true }).click();
   let release = () => {};
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -96,6 +97,7 @@ test("appearance changes preserve an in-flight engine search and the play compon
     (window as any).__playRoot = document.querySelector(".play-workspace");
     return (window as any).__workers;
   });
+  await play.getByText("Game actions", { exact: true }).click();
   for (const theme of ["current", "ivory", "sky", "jade"])
     await page.getByLabel("App appearance theme").selectOption(theme);
   await page.getByLabel("Solid surfaces", { exact: true }).check();
@@ -151,8 +153,9 @@ test("jade save errors remain recoverable without losing unsaved PGN", async ({
   page,
 }, info) => {
   await page.goto("/");
-  await openMobileTab(page, "New game");
+  await openMobileTab(page, "Settings");
   await page.getByLabel("App appearance theme").selectOption("jade");
+  await openMobileTab(page, "New game");
   await page
     .getByRole("button", { name: "Play against Stockfish", exact: true })
     .click();
@@ -190,6 +193,7 @@ test("jade save errors remain recoverable without losing unsaved PGN", async ({
     .getByRole("button", { name: "Export unsaved PGN", exact: true })
     .click();
   expect((await download).suggestedFilename()).toContain("unsaved");
+  await play.getByText("Game actions", { exact: true }).click();
   await page.getByLabel("App appearance theme").selectOption("current");
   await expect(play.getByRole("status")).toContainText("Not saved");
 });
@@ -206,7 +210,7 @@ for (const theme of [
     page,
   }) => {
     await page.goto("/");
-    await openMobileTab(page, "New game");
+    await openMobileTab(page, "Settings");
     await page.getByLabel("App appearance theme").selectOption(theme);
     const ratios = await page.locator(".app").evaluate((el) => {
       const styles = getComputedStyle(el);
@@ -289,23 +293,21 @@ test("all light themes remain consistent across destinations and opaque mode", a
       ).toBe(true);
     }
     await openMobileTab(page, "Games");
-    await expect(page.locator(".games-tabs")).toHaveAttribute(
-      "role",
-      "group",
-    );
+    await expect(page.locator(".games-tabs")).toHaveAttribute("role", "group");
     await expect(page.locator(".continue-card")).toHaveCSS(
       "border-radius",
       "18px",
     );
     await openMobileTab(page, "Learn");
-    await page.getByRole("button", { name: "Move coach", exact: true }).click();
+    await page.getByRole("button", { name: "Practice", exact: true }).click();
     await expect(
       page.locator('.learning-tabs button[aria-pressed="true"]'),
-    ).toHaveCount(1);
+    ).toHaveCount(0);
     await expect(page.locator(".learning-card").first()).toHaveCSS(
       "border-radius",
       "18px",
     );
+    await page.getByRole("button", { name: "Back to Learn" }).click();
     await openMobileTab(page, "Review");
     await expect(square).toHaveCSS("background-color", existingSquare);
   }
@@ -335,10 +337,13 @@ test("unified control radii, card padding, and single-line tab strips stay consi
       await expect(sel).toBeVisible();
       await expect(sel).toHaveCSS("border-radius", "12px");
       const box = await sel.boundingBox();
-      expect(box!.height, `${theme} ${label} height`).toBeGreaterThanOrEqual(44);
-      expect(box!.x + box!.width, `${theme} ${label} fits 360px`).toBeLessThanOrEqual(
-        361,
+      expect(box!.height, `${theme} ${label} height`).toBeGreaterThanOrEqual(
+        44,
       );
+      expect(
+        box!.x + box!.width,
+        `${theme} ${label} fits 360px`,
+      ).toBeLessThanOrEqual(361);
     }
 
     await openMobileTab(page, "Learn");
@@ -347,11 +352,17 @@ test("unified control radii, card padding, and single-line tab strips stay consi
       await page.getByRole("button", { name: "Back to Learn" }).click();
     }
     const activities = home.getByRole("button");
-    await expect(activities).toHaveCount(5);
+    await expect(activities).toHaveCount(4);
     for (const activity of await activities.all()) {
       const box = await activity.boundingBox();
-      expect(box!.height, `${theme} Learn row touch target`).toBeGreaterThanOrEqual(44);
-      expect(box!.x + box!.width, `${theme} Learn row fits 360px`).toBeLessThanOrEqual(361);
+      expect(
+        box!.height,
+        `${theme} Learn row touch target`,
+      ).toBeGreaterThanOrEqual(44);
+      expect(
+        box!.x + box!.width,
+        `${theme} Learn row fits 360px`,
+      ).toBeLessThanOrEqual(361);
     }
 
     await openMobileTab(page, "More");

@@ -1,3 +1,4 @@
+import { LearnHeading } from "./LearnHeading";
 import brandKnightUrl from "./assets/stitch/brand-knight.svg";
 import { isDarkSquare } from "./boardGeometry";
 import {
@@ -119,7 +120,14 @@ function App({
   const [playInstance, setPlayInstance] = useState(0);
   const [playLocked, setPlayLocked] = useState(false);
   const [learnTab, setLearnTab] = useState<LearnTab>("home");
-  const [learnFromReview, setLearnFromReview] = useState(false);
+  const [coachPosition, setCoachPosition] = useState<ReviewSession | null>(
+    null,
+  );
+  const [lastExploredMove, setLastExploredMove] = useState<{
+    before: string;
+    after: string;
+    san: string;
+  } | null>(null);
   const [selectedOpening, setSelectedOpening] = useState<string>();
   const [learnRestore, setLearnRestore] = useState<LearnRestoreRequest | null>(
     null,
@@ -175,7 +183,7 @@ function App({
     }
     if (view !== "review") {
       setBoardFocused(false);
-      setCategoryFilter(null);
+      if (view !== "coach" && view !== "insights") setCategoryFilter(null);
     }
     setMobileView(view);
     setIsPlaying(false);
@@ -943,7 +951,7 @@ function App({
     pgn: activePgn,
     ply,
     flipped,
-    view: mobileView,
+    view: mobileView === "coach" ? "review" : mobileView,
     source: gameSource,
     options: analysisOptions,
     evaluations,
@@ -1246,7 +1254,9 @@ function App({
       }
       if (!parsed) {
         selectMobileView("review");
-        setNotice("The source review position could not be read. Opened Review.");
+        setNotice(
+          "The source review position could not be read. Opened Review.",
+        );
         return;
       }
       const saved = await getSavedGame(canonicalPgn(source.pgn)).catch(
@@ -1300,13 +1310,36 @@ function App({
     } else if (source.kind === "endgame") {
       setLearnTab("endgames");
     } else if (source.kind === "coach") {
-      setLearnFromReview(!!source.fromReview);
+      if (source.pgn !== activePgn && source.pgn !== coachPosition?.pgn) {
+        try {
+          const parsed = parseGame(source.pgn);
+          const saved = await getSavedGame(canonicalPgn(source.pgn)).catch(() => null);
+          openSavedReview({
+            ...session,
+            ...saved?.session,
+            pgn: source.pgn,
+            ply: Math.max(1, Math.min(source.ply, parsed.moves.length)),
+            branch: null,
+            branchMove: null,
+            branchCaptures: null,
+            betterMovesOpen: false,
+            alternativeCursor: undefined,
+            evaluations: saved?.session.evaluations || {},
+            running: false,
+          });
+          setCoachPosition(null);
+        } catch {
+          selectMobileView("review");
+          setNotice("The source move could not be reopened.");
+          return;
+        }
+      } else if (source.pgn === activePgn) setCoachPosition(null);
       setLearnTab("coach");
     } else {
       setLearnTab("practice");
     }
     setLearnRestore({ nonce: Date.now() + Math.random(), source });
-    selectMobileView("learn");
+    selectMobileView(source.kind === "coach" ? "coach" : "learn");
   }
   const uci = (index: number) => {
     const m = game.moves[index];
@@ -1353,6 +1386,7 @@ function App({
       });
       if (m) {
         setBetterMovesOpen(false);
+        setLastExploredMove(m);
         setBranch(board.fen());
         setBranchMove({ from: m.from, to: m.to });
         setBranchCaptures(addCapture(displayedCaptures, m));
@@ -1466,10 +1500,41 @@ function App({
       onFocus={() => setBoardFocused(!boardFocused)}
       sounds={touchPreferences.sounds}
       haptics={touchPreferences.haptics}
+      onInsights={() => selectMobileView("insights")}
+      explainAvailable={
+        betterMovesOpen
+          ? alternativeStep > 0
+          : branch
+            ? lastExploredMove?.after === branch
+            : ply > 0
+      }
       onLearn={() => {
-        setLearnFromReview(true);
+        let position: ReviewSession | null = null;
+        if (betterMovesOpen && activeAlternative) {
+          const line = new Chess(alternativeRoot);
+          const scores: Record<number, Evaluation> = {};
+          variationFens.slice(0, alternativeStep + 1).forEach((fen, step) => {
+            const score =
+              variationEvaluations[fen] ||
+              (step === 0 ? alternativeEvaluation : undefined);
+            if (score) scores[step] = score;
+            if (step) line.move(activeAlternative.moves[step - 1].uci);
+          });
+          position = {
+            ...session,
+            pgn: line.pgn(),
+            ply: alternativeStep,
+            evaluations: scores,
+          };
+        } else if (branch && lastExploredMove?.after === branch) {
+          const line = new Chess(lastExploredMove.before);
+          line.move(lastExploredMove.san);
+          position = { ...session, pgn: line.pgn(), ply: 1, evaluations: {} };
+        }
+        setCoachPosition(position);
+        setLearnRestore(null);
         setLearnTab("coach");
-        selectMobileView("learn");
+        selectMobileView("coach");
       }}
       onPractice={() => {
         const handoffFen = betterMovesOpen
@@ -1599,6 +1664,13 @@ function App({
         {playRequest && (
           <div hidden={mobileView !== "play"}>
             <PlayGame
+              appearance={
+                <AppAppearanceSettings
+                  compact
+                  value={appAppearance}
+                  onChange={setAppAppearance}
+                />
+              }
               key={playInstance}
               onSafetyChange={setPlayLocked}
               request={playRequest}
@@ -1619,13 +1691,6 @@ function App({
         {mobileView === "play" && !playRequest && (
           <PlayLibrary onOpen={openPlay} onOpenings={openMasterOpenings} />
         )}
-        {mobileView === "play" && (
-          <AppAppearanceSettings
-            compact
-            value={appAppearance}
-            onChange={setAppAppearance}
-          />
-        )}
         {mobileView === "more" && (
           <MoreNavigation onSelect={selectMobileView} />
         )}
@@ -1634,43 +1699,24 @@ function App({
             {notice}
           </div>
         )}
-        {running && mobileView !== "review" && mobileView !== "learn" && (
-          <button
-            className="mobile-analysis-status"
-            onClick={() => selectMobileView("review")}
-          >
-            Analysis running · {Object.keys(evaluations).length}/
-            {game.fens.length} positions <span>Open review →</span>
-          </button>
-        )}
-        {mobileView !== "learn" && <div className="intro">
-          <div>
-            <p className="eyebrow">YOUR GAME. A CLEARER PICTURE.</p>
-            <h1>
-              <span className="desktop-title">Every move has a story.</span>
-              <span className="mobile-title">
-                {mobileView === "review"
-                  ? "Every move has a story."
-                  : mobileView === "games"
-                    ? "Your games, all in one place."
-                    : mobileView === "insights"
-                      ? "See the bigger picture."
-                      : "Make ChessLens yours."}
-              </span>
-              <span className="glass-screen-title">
-                {mobileView === "insights"
-                  ? "Insights"
-                  : mobileView === "settings"
-                      ? "Settings"
-                      : "Game review"}
-              </span>
-            </h1>
-            <p className="desktop-subtitle">
-              Find the turning points. Understand your next move.
-            </p>
+        {running &&
+          !["review", "coach", "insights", "learn"].includes(mobileView) && (
+            <button
+              className="mobile-analysis-status"
+              onClick={() => selectMobileView("review")}
+            >
+              Analysis running · {Object.keys(evaluations).length}/
+              {game.fens.length} positions <span>Open review →</span>
+            </button>
+          )}
+        {mobileView === "settings" && (
+          <div className="intro">
+            <div>
+              <p className="eyebrow">YOUR GAME. A CLEARER PICTURE.</p>
+              <h1>Settings</h1>
+            </div>
           </div>
-          <span className="tag">GAME REVIEW</span>
-        </div>}
+        )}
         {mobileView === "settings" && (
           <AppAppearanceSettings
             value={appAppearance}
@@ -1879,30 +1925,51 @@ function App({
                     <div className="variation-heading">
                       <span>Alternative preview</span>
                       {betterMovesOpen && (
-                        <small>Move {alternativeStep}/{activeAlternative?.moves.length || 0}</small>
+                        <small>
+                          Move {alternativeStep}/
+                          {activeAlternative?.moves.length || 0}
+                        </small>
                       )}
                     </div>
                     {betterMovesOpen && (
                       <>
                         <div className="variation-metrics">
-                          <strong>{variationMove?.san || "Starting position"}</strong>
+                          <strong>
+                            {variationMove?.san || "Starting position"}
+                          </strong>
                           {variationAccuracy !== null && variationGrade && (
                             <span className="variation-grade">
                               <MoveGradeIcon grade={variationGrade} />
-                              <span className="sr-only">{variationGrade} · Accuracy </span>{variationAccuracy}%
+                              <span className="sr-only">
+                                {variationGrade} · Accuracy{" "}
+                              </span>
+                              {variationAccuracy}%
                             </span>
                           )}
                           {variationAfter && (
                             <small title="White evaluation and search depth">
-                              {variationAfter.mate !== undefined ? `M${variationAfter.mate}` : (variationAfter.cp / 100).toFixed(2)} · D{variationAfter.depth}
+                              {variationAfter.mate !== undefined
+                                ? `M${variationAfter.mate}`
+                                : (variationAfter.cp / 100).toFixed(2)}{" "}
+                              · D{variationAfter.depth}
                             </small>
                           )}
                         </div>
-                        {variationStatus && variationStatus !== "Predicted positions analysed" && <small>{variationStatus}</small>}
+                        {variationStatus &&
+                          variationStatus !==
+                            "Predicted positions analysed" && (
+                            <small>{variationStatus}</small>
+                          )}
                       </>
                     )}
                   </div>
-                  <button type="button" className="return-game" aria-label="Return to game" title="Return to game" onClick={() => navigate(ply)}>
+                  <button
+                    type="button"
+                    className="return-game"
+                    aria-label="Return to game"
+                    title="Return to game"
+                    onClick={() => navigate(ply)}
+                  >
                     <GameIcon name="undo" />
                   </button>
                 </div>
@@ -2078,164 +2145,192 @@ function App({
             </div>
           </aside>
         </div>
-        {(mobileView === "learn" || learnTab === "openings" || selectedOpening) && (
-          <div hidden={mobileView !== "learn"}>
+        {(mobileView === "learn" ||
+          mobileView === "coach" ||
+          learnTab === "openings" ||
+          selectedOpening) && (
+          <div hidden={mobileView !== "learn" && mobileView !== "coach"}>
             <LearningHub
-              session={session}
-              tab={learnTab}
+              session={
+                mobileView === "coach" && coachPosition
+                  ? coachPosition
+                  : session
+              }
+              tab={mobileView === "coach" ? "coach" : learnTab}
               setTab={(tab) => {
-                setLearnFromReview(false);
                 setLearnTab(tab);
+                if (mobileView === "coach") selectMobileView("learn");
               }}
-              visible={mobileView === "learn"}
+              visible={mobileView === "learn" || mobileView === "coach"}
               onBackFromCoach={
-                learnFromReview ? () => selectMobileView("review") : undefined
+                mobileView === "coach"
+                  ? () => selectMobileView("review")
+                  : undefined
               }
               selectedOpening={selectedOpening}
               onSelectOpening={setSelectedOpening}
               restorePractice={learnRestore}
               onMissingSource={setNotice}
               onSelect={(next) => {
-                navigate(next);
+                if (mobileView === "coach" && coachPosition) {
+                  if (betterMovesOpen)
+                    selectAlternative(alternativeIndex, next);
+                } else navigate(next);
                 selectMobileView("review");
               }}
               onPlay={openPlay}
             />
           </div>
         )}
-        <div className="insights-heading">
-          <p className="eyebrow">GAME INSIGHTS</p>
-          <p className="muted">
-            {Object.keys(evaluations).length
-              ? "Review your accuracy, key moments and advantage over time."
-              : "Analyse your game in Review to unlock accuracy and turning points."}
-          </p>
-          <button onClick={() => selectMobileView("review")}>
-            Back to review →
-          </button>
-        </div>
-        <section className="panel game-summary-panel" aria-label="Game summary">
-          <h2>Game summary</h2>
-          {(() => {
-            const analysisStatusLabel = running
-              ? `Analysing · ${Math.round((100 * analysed) / game.fens.length)}%`
-              : complete
-                ? "Analysed"
-                : analysed > 0
-                  ? `Partial · ${analysed}/${game.fens.length}`
-                  : "Not analysed";
-            return (
-              <div className="game-identity" aria-label="Current game details">
-                <strong>
-                  {game.headers.White || "White"} vs{" "}
-                  {game.headers.Black || "Black"}
-                </strong>
-                <dl>
-                  {[
-                    ["Result", game.headers.Result || "*"],
-                    ["Date", game.headers.Date || "Unknown"],
-                    ["Event", game.headers.Event || "Imported game"],
-                    ["Time control", game.headers.TimeControl || "Unknown"],
-                    [
-                      "Opening",
-                      game.headers.Opening ||
-                        game.headers.ECO ||
-                        "Not identified",
-                    ],
-                    ["Source", gameSource === "chesscom" ? "Chess.com" : "PGN"],
-                    ["Engine", resultOptions.engine.name],
-                    ["Analysis", analysisStatusLabel],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            );
-          })()}
-          <div className="summary">
-            <p className="muted">
-              {complete
-                ? "Full game review"
-                : "Partial results · analyse the full game for a complete review"}
-            </p>
-            <div className="accuracy-cards">
-              {["w", "b"].map((color) => {
-                return (
-                  <div key={color}>
-                    <small>{color === "w" ? "White" : "Black"} accuracy</small>
-                    <strong>
-                      {playerAccuracy(color) ?? "—"}
-                      {playerAccuracy(color) !== null && <small>%</small>}
-                    </strong>
-                  </div>
-                );
-              })}
-            </div>
-            <div
-              className="summary-row summary-column-labels"
-              aria-hidden="true"
-            >
-              <span>Move category</span>
-              <span>White</span>
-              <span>Black</span>
-            </div>
-            {labels.map((label) => (
-              <div className="summary-row" key={label}>
-                <span className={`badge ${label.toLowerCase()}`}>
-                  <MoveGradeIcon grade={label} />
-                  {label}
-                </span>
-                {(["w", "b"] as const).map((color) => {
-                  const matches = game.moves.flatMap((m, i) =>
-                    m.color === color && allGrades[i] === label ? [i + 1] : [],
-                  );
-                  return matches.length ? (
-                    <button
-                      type="button"
-                      className="summary-count"
-                      key={color}
-                      aria-label={`Show ${categoryName(color, label)} moves (${matches.length})`}
-                      onClick={() => {
-                        if (playLocked) return;
-                        setCategoryFilter({
-                          pgn: activePgn,
-                          grade: label,
-                          color,
-                        });
-                        selectMobileView("review");
-                        navigate(matches[0]);
-                      }}
-                    >
-                      {matches.length}
-                    </button>
-                  ) : (
-                    <strong key={color}>0</strong>
-                  );
-                })}
-              </div>
-            ))}
-            <p className="muted">
-              ChessLens accuracy uses a fixed-strength expected-score model. A
-              calibrated performance rating is not available. Scores are not
-              directly comparable with Chess.com.
-            </p>
-          </div>
-        </section>
-        <EvalGraph
-          evaluations={evaluations}
-          moves={game.moves}
-          currentPly={ply}
-          grades={allGrades}
-          onSelectPly={(next) => {
-            navigate(next);
-            selectMobileView("review");
-          }}
-        />
         {mobileView === "insights" && (
           <>
+            <LearnHeading
+              title="Game Insights"
+              back="Back to Review"
+              onBack={() => selectMobileView("review")}
+            />
+            <section
+              className="panel game-summary-panel"
+              aria-label="Game summary"
+            >
+              <h2>Game summary</h2>
+              {(() => {
+                const analysisStatusLabel = running
+                  ? `Analysing · ${Math.round((100 * analysed) / game.fens.length)}%`
+                  : complete
+                    ? "Analysed"
+                    : analysed > 0
+                      ? `Partial · ${analysed}/${game.fens.length}`
+                      : "Not analysed";
+                return (
+                  <div
+                    className="game-identity"
+                    aria-label="Current game details"
+                  >
+                    <strong>
+                      {game.headers.White || "White"} vs{" "}
+                      {game.headers.Black || "Black"}
+                    </strong>
+                    <dl>
+                      {[
+                        ["Result", game.headers.Result || "*"],
+                        ["Date", game.headers.Date || "Unknown"],
+                        ["Event", game.headers.Event || "Imported game"],
+                        ["Time control", game.headers.TimeControl || "Unknown"],
+                        [
+                          "Opening",
+                          game.headers.Opening ||
+                            game.headers.ECO ||
+                            "Not identified",
+                        ],
+                        [
+                          "Source",
+                          gameSource === "chesscom" ? "Chess.com" : "PGN",
+                        ],
+                        ["Engine", resultOptions.engine.name],
+                        ["Analysis", analysisStatusLabel],
+                      ].map(([label, value]) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd>{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                );
+              })()}
+            </section>
+            <EvalGraph
+              evaluations={evaluations}
+              moves={game.moves}
+              currentPly={ply}
+              grades={allGrades}
+              onSelectPly={(next) => {
+                setCategoryFilter(null);
+                setCriticalOnly(false);
+                navigate(next);
+                selectMobileView("review");
+              }}
+            />
+            <section
+              className="panel game-summary-panel"
+              aria-label="Move scoring"
+            >
+              <h2>Move scoring</h2>
+              <div className="summary">
+                <p className="muted">
+                  {complete
+                    ? "Full game review"
+                    : "Partial results · analyse the full game for a complete review"}
+                </p>
+                <div className="accuracy-cards">
+                  {["w", "b"].map((color) => {
+                    return (
+                      <div key={color}>
+                        <small>
+                          {color === "w" ? "White" : "Black"} accuracy
+                        </small>
+                        <strong>
+                          {playerAccuracy(color) ?? "—"}
+                          {playerAccuracy(color) !== null && <small>%</small>}
+                        </strong>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div
+                  className="summary-row summary-column-labels"
+                  aria-hidden="true"
+                >
+                  <span>Move category</span>
+                  <span>White</span>
+                  <span>Black</span>
+                </div>
+                {labels.map((label) => (
+                  <div className="summary-row" key={label}>
+                    <span className={`badge ${label.toLowerCase()}`}>
+                      <MoveGradeIcon grade={label} />
+                      {label}
+                    </span>
+                    {(["w", "b"] as const).map((color) => {
+                      const matches = game.moves.flatMap((m, i) =>
+                        m.color === color && allGrades[i] === label
+                          ? [i + 1]
+                          : [],
+                      );
+                      return matches.length ? (
+                        <button
+                          type="button"
+                          className="summary-count"
+                          key={color}
+                          aria-label={`Show ${categoryName(color, label)} moves (${matches.length})`}
+                          onClick={() => {
+                            if (playLocked) return;
+                            setCriticalOnly(false);
+                            setCategoryFilter({
+                              pgn: activePgn,
+                              grade: label,
+                              color,
+                            });
+                            selectMobileView("review");
+                            navigate(matches[0]);
+                          }}
+                        >
+                          {matches.length}
+                        </button>
+                      ) : (
+                        <strong key={color}>0</strong>
+                      );
+                    })}
+                  </div>
+                ))}
+                <p className="muted">
+                  ChessLens accuracy uses a fixed-strength expected-score model.
+                  A calibrated performance rating is not available. Scores are
+                  not directly comparable with Chess.com.
+                </p>
+              </div>
+            </section>
             <GameReviewProfile
               key={activePgn}
               game={game}
@@ -2243,9 +2338,20 @@ function App({
               options={resultOptions}
               preferredPlayer={rememberedUsername()}
               onSelect={(next) => {
+                setCategoryFilter(null);
+                setCriticalOnly(false);
                 navigate(next);
                 selectMobileView("review");
               }}
+            />
+          </>
+        )}
+        {mobileView === "patterns" && (
+          <>
+            <LearnHeading
+              title="My Patterns"
+              back="Back to More"
+              onBack={() => selectMobileView("more")}
             />
             <WeaknessDashboard
               onOpen={openSavedReview}
@@ -2493,7 +2599,10 @@ function App({
       </MoveDetails>
       <MobileNavigation
         view={mobileView}
-        onSelect={selectMobileView}
+        onSelect={(view) => {
+          if (view === "learn" && learnTab === "coach") setLearnTab("home");
+          selectMobileView(view);
+        }}
         running={running}
       />
     </div>

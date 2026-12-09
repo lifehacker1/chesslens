@@ -573,3 +573,26 @@
 .card-analysis-progress { display:flex; align-items:center; gap:8px; }
 .card-analysis-progress progress { width:90px; height:6px; accent-color:var(--ui-warning, #e6ba62); }
 .card-analysis-progress progress.complete { accent-color:var(--ui-accent, #70d9bd); }
+
+.games-workspace .library-card-actions > button {display:inline-flex;align-items:center;gap:4px;width:auto;padding-inline:7px}
+.games-workspace .library-card-actions {gap:4px}
+.games-workspace .games-heading button {display:inline-flex;align-items:center;gap:6px}
+.library-filter-summary {display:flex;flex-wrap:wrap;gap:6px}
+.games-workspace button,.games-workspace select,.games-workspace input:not([type=checkbox]) {min-height:44px}
+@media(max-width:600px){
+  .games-workspace dialog[aria-label=Filters] {box-sizing:border-box;position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;border-radius:18px 18px 0 0;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+}
+
+.games-workspace .games-toolbar > input {flex:1 1 9rem;min-width:0}
+.games-workspace .games-toolbar button {width:auto;white-space:nowrap}
+.games-workspace .games-toolbar label {display:grid;gap:4px;margin-block:10px}
+.library-result-actions {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+.library-result-actions p {margin:0 auto 0 0}
+.library-result-actions button {display:inline-flex;gap:4px;align-items:center}
+.library-filter-summary {flex-direction:row}
+.game-row-info .current-game-label {margin-inline-start:6px}
+.games-workspace .library-result-actions button {min-height:44px}
+@media (max-width:600px) {
+  .games-workspace .library-card-actions {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .games-workspace .library-card-actions > button {min-width:44px;flex-direction:column;gap:2px;padding:4px;font-size:12px}
+}

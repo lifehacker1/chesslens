@@ -25,7 +25,12 @@ test("review and play share standard square colours and rotated edge coordinates
     .click();
   const board = page.getByRole("group", { name: "Play board" });
   for (const side of ["w", "b"]) {
-    await page.getByLabel("Play as").selectOption(side);
+    await page
+      .getByRole("button", {
+        name: side === "w" ? "White" : "Black",
+        exact: true,
+      })
+      .click();
     expect((await colours(board)).every(correct)).toBe(true);
     await expect(board.locator(".rank-coordinate")).toHaveCount(8);
     await expect(board.locator(".file-coordinate")).toHaveCount(8);
@@ -55,7 +60,9 @@ test("setup has a real accent action and stays ahead of secondary appearance con
     .click();
   const play = page.getByRole("region", { name: "Play chess" });
   for (const theme of ["current", "jade", "ivory", "sky"]) {
+    await openMobileTab(page, "Settings");
     await page.getByLabel("App appearance theme").selectOption(theme);
+    await openMobileTab(page, "New game");
     for (const viewport of [
       { width: 360, height: 640 },
       { width: 390, height: 844 },
@@ -99,13 +106,9 @@ test("setup has a real accent action and stays ahead of secondary appearance con
       expect(style.background).toBe(style.accent);
       expect(style.contrast).toBeGreaterThanOrEqual(4.5);
       expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      const appearance = await page
-        .getByRole("region", { name: "App appearance" })
-        .boundingBox();
-      const workspace = await play.boundingBox();
-      expect(appearance!.y).toBeGreaterThanOrEqual(
-        workspace!.y + workspace!.height,
-      );
+      await expect(
+        page.getByRole("region", { name: "App appearance" }),
+      ).toBeHidden();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

@@ -52,6 +52,20 @@ test("compare cycles candidates and navigation stays within predicted line", asy
     "aria-label",
     /accuracy/,
   );
+  await clickReviewTool(page, "Flip board");
+  const firstSquare = await page
+    .locator(".board .square")
+    .first()
+    .getAttribute("data-square");
+  await page.getByRole("button", { name: "Game Insights" }).click();
+  await page.getByRole("button", { name: "Back to Review" }).click();
+  await expect(page.locator(".board .square").first()).toHaveAttribute(
+    "data-square",
+    firstSquare!,
+  );
+  await expect(
+    page.getByRole("button", { name: /Alternative 2 step 2:/ }),
+  ).toHaveAttribute("aria-current", "step");
   await page.reload();
   await expect(page.locator(".variation-counter")).toHaveText("2/" + count);
   await expect(

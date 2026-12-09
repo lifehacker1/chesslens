@@ -134,10 +134,10 @@ function OpeningLesson({
       aria-label={opening.name}
     >
       <LearnHeading
-        title={opening.name}
+        title={mode === "drill" ? `${opening.name} drill` : opening.name}
         detail={opening.eco}
-        back="All openings"
-        onBack={onBack}
+        back={mode === "study" ? "All openings" : "Back to lesson"}
+        onBack={mode === "study" ? onBack : () => setMode("study")}
       />
       <TabStrip<Mode>
         label="Opening activities"

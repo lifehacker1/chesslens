@@ -139,7 +139,7 @@ test("weakness export separates matching games from analysed games", async ({
         };
       }),
   );
-  await openMobileTab(page, "Insights");
+  await openMobileTab(page, "My Patterns");
   await expect(
     page.getByRole("region", { name: "Personal weakness dashboard" }),
   ).toContainText("0 analysed moves");

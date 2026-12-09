@@ -45,7 +45,12 @@ import {
   type PlayStrengthId,
 } from "./playStorage";
 import "./play.css";
-import { ActionButton, ActionGroup, SurfacePanel } from "./uiPrimitives";
+import {
+  ActionButton,
+  ActionGroup,
+  SurfacePanel,
+  TabStrip,
+} from "./uiPrimitives";
 
 export type PlayHandoff = {
   fen: string;
@@ -133,9 +138,7 @@ export function PlayLibrary({
   }
   return (
     <section className="panel play-library" aria-label="Play games">
-      <p className="eyebrow">YOUR NEXT MOVE</p>
-      <h1>New game</h1>
-      <p className="muted">A fresh board. A local engine. Play at your pace.</p>
+      <h1>Play Library</h1>
       <ActionGroup aria-label="Start playing">
         <ActionButton
           variant="primary"
@@ -145,10 +148,6 @@ export function PlayLibrary({
         </ActionButton>
         <ActionButton onClick={onOpenings}>Practice an opening</ActionButton>
       </ActionGroup>
-      <p>
-        Autosaved on this device. Use Settings → Backup and restore to keep a
-        copy or move games to another device.
-      </p>
       {error && <p role="alert">{error}</p>}
       {sessions.length > 0 && (
         <div className="play-library-filter-bar">
@@ -268,9 +267,11 @@ export function PlayGame({
   onOpenings,
   active,
   onSafetyChange,
+  appearance,
 }: {
   request: PlayRequest;
   active: boolean;
+  appearance: React.ReactNode;
   onSafetyChange: (locked: boolean) => void;
   onReturnSource: (source?: PlayPracticeSource) => void;
   onOpenings: () => void;
@@ -542,9 +543,13 @@ export function PlayGame({
     void commit(next);
   }
   function requestHint(currentSession: PlaySession) {
-    if (hinting || thinking || saving || pending || currentSession.clock) return;
+    if (hinting || thinking || saving || pending || currentSession.clock)
+      return;
     const currentBoard = playBoard(currentSession);
-    if (currentBoard.turn() !== currentSession.side || currentBoard.isGameOver())
+    if (
+      currentBoard.turn() !== currentSession.side ||
+      currentBoard.isGameOver()
+    )
       return;
     hintController.current?.abort();
     const abort = new AbortController();
@@ -558,7 +563,10 @@ export function PlayGame({
         best = evaluation.best;
       },
       abort.signal,
-      { ...currentSession.options, depth: Math.max(10, currentSession.options.depth) },
+      {
+        ...currentSession.options,
+        depth: Math.max(10, currentSession.options.depth),
+      },
     )
       .then(() => {
         if (abort.signal.aborted || !live.current) return;
@@ -648,12 +656,12 @@ export function PlayGame({
           {focusedPlay
             ? "Focused play"
             : isPractice
-              ? "Play from this position"
+              ? "Position practice"
               : shown
                 ? shown.status === "in-progress"
                   ? "In play"
                   : "Game finished"
-                : "Play a new game"}
+                : "Game setup"}
         </h2>
         <div className="play-heading-actions">
           {session && (
@@ -665,20 +673,6 @@ export function PlayGame({
             >
               {focusedPlay ? "Exit focused play" : "Focused play"}
             </button>
-          )}
-          {!focusedPlay && (
-            <ActionButton
-              disabled={saving || !!pending}
-              onClick={() =>
-                isOpeningSource
-                  ? onReturnSource(activePracticeSource)
-                  : onOpenings()
-              }
-            >
-              {isOpeningSource
-                ? "Back to Master Openings"
-                : "Practice an opening"}
-            </ActionButton>
           )}
           <button
             className="play-library-link"
@@ -717,33 +711,29 @@ export function PlayGame({
             disabled={saving || !!pending}
             onClick={() => onReturnSource(activePracticeSource)}
           >
-            Back to lesson
+            {activePracticeSource?.kind === "coach"
+              ? "Back to Explain move"
+              : "Back to lesson"}
           </button>
         )}
         {isPractice && sourceLabel && (
-          <span className="play-source-pill">
-            Position practice · {sourceLabel}
-          </span>
+          <span className="play-source-pill">{sourceLabel}</span>
         )}
-        <p className="muted">
-          {shown
-            ? "Your game is saved after every move."
-            : "Choose your side, then start when you are ready."}
-        </p>
       </div>
       {!session && !pending && (
         <div className="play-setup">
-          <label>
-            Play as{" "}
-            <select
-              aria-label="Play as"
-              value={side}
-              onChange={(e) => setSide(e.target.value as "w" | "b")}
-            >
-              <option value="w">White</option>
-              <option value="b">Black</option>
-            </select>
-          </label>
+          <div>
+            <span>Play as</span>
+            <TabStrip
+              label="Play as"
+              active={side}
+              items={[
+                { id: "w", label: "White" },
+                { id: "b", label: "Black" },
+              ]}
+              onSelect={setSide}
+            />
+          </div>
           <label className="play-time-control">
             Time control
             <select
@@ -758,36 +748,30 @@ export function PlayGame({
               ))}
             </select>
           </label>
-          <label className="play-strength-control">
-            Strength
-            <select
-              aria-label="Opponent strength"
-              value={strength}
-              onChange={(event) =>
-                setStrength(event.target.value as PlayStrengthId)
-              }
-            >
-              {playStrengthPresets.map(({ id, label }) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="play-strength-control">
+            <span>Opponent strength</span>
+            <TabStrip
+              label="Opponent strength"
+              active={strength}
+              items={playStrengthPresets.map((p) => ({
+                id: p.id,
+                label: p.label.split(" · ")[0],
+              }))}
+              onSelect={setStrength}
+            />
+          </div>
           {board.isGameOver() && (
             <p role="alert">
               This position has already ended. Choose another position to play.
             </p>
           )}
-          <p>
-            Opponent: Stockfish Lite. Evaluations and suggestions stay hidden
-            during play.
-          </p>
-          <span className="play-setup-note">
-            Start the game to move pieces.
-            {preset && " The clock keeps running when you leave."}
-          </span>
+          {preset && (
+            <small className="play-setup-note">
+              The clock keeps running when you leave.
+            </small>
+          )}
           <ActionButton
+            variant="primary"
             disabled={saving || board.isGameOver()}
             onClick={() =>
               void commit(
@@ -930,13 +914,6 @@ export function PlayGame({
                 ))
               : "No moves played"}
           </p>
-          {isPractice && (
-            <p className="play-source">
-              {isReviewSource
-                ? "Started from a position in your review. The original game is unchanged."
-                : `Started from ${sourceLabel || "a study position"}. Lesson progress is unchanged.`}
-            </p>
-          )}
           {(hintText || drawNotice) && (
             <p className="play-hint-banner">{hintText || drawNotice}</p>
           )}
@@ -952,7 +929,7 @@ export function PlayGame({
               }
               onClick={() => change(undoPlayTurn(shown))}
             >
-              <GameIcon name="undo" />
+              <GameIcon name="undo" /> Undo
             </button>
             {!shown.clock && shown.status === "in-progress" && (
               <button
@@ -967,75 +944,90 @@ export function PlayGame({
                 }
                 onClick={() => requestHint(shown)}
               >
-                {hinting ? "Thinking…" : "Hint"}
+                <GameIcon name="practice" /> {hinting ? "Thinking…" : "Hint"}
               </button>
             )}
-            <button
-              className="play-icon-action"
-              aria-label="Restart from starting position"
-              title="Restart from starting position"
-              disabled={saving || !!pending}
-              onClick={(event) => {
-                confirmationTrigger.current = event.currentTarget;
-                setConfirmation("restart");
-              }}
-            >
-              <GameIcon name="refresh" />
-            </button>
-            <button
-              className="play-icon-action"
-              aria-label="End game"
-              title="End game"
-              disabled={saving || !!pending || shown.status !== "in-progress"}
-              onClick={(event) => {
-                confirmationTrigger.current = event.currentTarget;
-                setConfirmation("end");
-              }}
-            >
-              <GameIcon name="end" />
-            </button>
-            {shown.status === "in-progress" && (
-              <>
+            <details className="play-game-menu">
+              <summary>Game actions</summary>
+              <div>
                 <button
-                  type="button"
-                  className="play-secondary"
+                  className="play-icon-action"
+                  aria-label="Restart from starting position"
+                  title="Restart from starting position"
                   disabled={saving || !!pending}
                   onClick={(event) => {
                     confirmationTrigger.current = event.currentTarget;
-                    setConfirmation("resign");
+                    setConfirmation("restart");
                   }}
                 >
-                  Resign
+                  <GameIcon name="refresh" /> Restart
                 </button>
                 <button
-                  type="button"
-                  className="play-secondary"
-                  disabled={saving || !!pending || thinking || hinting}
-                  onClick={() => offerDraw(shown)}
+                  className="play-icon-action"
+                  aria-label="End game"
+                  title="End game"
+                  disabled={
+                    saving || !!pending || shown.status !== "in-progress"
+                  }
+                  onClick={(event) => {
+                    confirmationTrigger.current = event.currentTarget;
+                    setConfirmation("end");
+                  }}
                 >
-                  Offer draw
+                  <GameIcon name="end" /> End game
                 </button>
-              </>
-            )}
-            <button
-              className="play-secondary"
-              onClick={() => downloadFile("chesslens-play.pgn", playPgn(shown))}
-            >
-              Export PGN
-            </button>
-            <button
-              className="play-secondary"
-              disabled={saving || !!pending || !shown.moves.length}
-              onClick={() => {
-                controller.current?.abort();
-                onReview(playPgn(shown), {
-                  sessionType: resolvePlaySessionType(shown),
-                  practiceSourceLabel: describePlaySource(shown),
-                });
-              }}
-            >
-              Review this game
-            </button>
+                {shown.status === "in-progress" && (
+                  <>
+                    <button
+                      type="button"
+                      className="play-secondary"
+                      disabled={saving || !!pending}
+                      onClick={(event) => {
+                        confirmationTrigger.current = event.currentTarget;
+                        setConfirmation("resign");
+                      }}
+                    >
+                      Resign
+                    </button>
+                    <button
+                      type="button"
+                      className="play-secondary"
+                      disabled={saving || !!pending || thinking || hinting}
+                      onClick={() => offerDraw(shown)}
+                    >
+                      Offer draw
+                    </button>
+                  </>
+                )}
+                <button
+                  className="play-secondary"
+                  onClick={() =>
+                    downloadFile("chesslens-play.pgn", playPgn(shown))
+                  }
+                >
+                  Export PGN
+                </button>
+                <button
+                  className="play-secondary"
+                  disabled={saving || !!pending || !shown.moves.length}
+                  onClick={() => {
+                    controller.current?.abort();
+                    onReview(playPgn(shown), {
+                      sessionType: resolvePlaySessionType(shown),
+                      practiceSourceLabel: describePlaySource(shown),
+                    });
+                  }}
+                >
+                  Review this game
+                </button>
+                {!isLearnSource && (
+                  <button disabled={saving || !!pending} onClick={onOpenings}>
+                    Practice an opening
+                  </button>
+                )}
+                {appearance}
+              </div>
+            </details>
           </div>
         </div>
       )}

@@ -149,6 +149,7 @@ export function GamesWorkspace({
     [importOpen, setImportOpen] = useState(false),
     [draft, setDraft] = useState(readPgnDraft),
     [importError, setImportError] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [selection, setSelection] = useState<string[]>([]);
   const selectedGames = library.games.filter((g) => selection.includes(g.id));
@@ -281,22 +282,9 @@ export function GamesWorkspace({
         ),
     [library.games, query, filter, collectionFilter, sort],
   );
-  const reviewCounts = useMemo(() => {
-    let complete = 0,
-      partial = 0;
-    for (const g of library.games) {
-      if (gameStatus(g.session) === "Analysed") complete++;
-      else if (Object.keys(g.session.evaluations).length) partial++;
-    }
-    return {
-      complete,
-      partial,
-      pending: library.games.length - complete - partial,
-      percent: library.games.length
-        ? Math.round((100 * complete) / library.games.length)
-        : 0,
-    };
-  }, [library.games]);
+  const reviewed = library.games.filter(
+    (g) => gameStatus(g.session) === "Analysed",
+  ).length;
   const onlineIds = useMemo(() => recentGameIdentities(online), [online]);
   const visibleOnline = online.filter(
     (g) =>
@@ -307,6 +295,10 @@ export function GamesWorkspace({
           .join(" ")
           .toLowerCase()
           .includes(onlineQuery.toLowerCase())),
+  );
+  const savedById = useMemo(
+    () => new Map(library.games.map((game) => [game.id, game])),
+    [library.games],
   );
   function changeUsername(value: string) {
     onlineController.current?.abort();
@@ -375,7 +367,10 @@ export function GamesWorkspace({
       setOnline(saved.games);
       setProfile(saved.profile);
       setOnlineError(saved.error);
-    } else if (canAutoLoadRecentSession(username)) void fetchGames();
+    } else if (canAutoLoadRecentSession(username)) {
+      const timer = window.setTimeout(() => void fetchGames(), 0);
+      return () => window.clearTimeout(timer);
+    }
   }, [section]);
   useEffect(() => {
     locatedCurrent.current = false;
@@ -531,17 +526,7 @@ export function GamesWorkspace({
       <div className="games-heading">
         <div>
           <h1>Games</h1>
-          <small>Your local library and downloads</small>
         </div>
-        <button
-          className="primary"
-          onClick={() => {
-            setImportError("");
-            setImportOpen(true);
-          }}
-        >
-          Import PGN
-        </button>
       </div>
       <TabStrip
         className="games-tabs"
@@ -601,10 +586,7 @@ export function GamesWorkspace({
                   title="Save game"
                   disabled={busy}
                   onClick={() =>
-                    void action(
-                      () => saveGame(current),
-                      "Game saved. Saving again updates this game.",
-                    )
+                    void action(() => saveGame(current), "Game saved.")
                   }
                 >
                   <GameIcon name="save" />
@@ -612,64 +594,24 @@ export function GamesWorkspace({
               </div>
             </div>
           )}
-          <div className="library-heading">
-            <div>
-              <h2>Your library</h2>
-              <p>Saved on this device. Analysis is saved automatically.</p>
-            </div>
-          </div>
-          <section
-            className="library-review-progress"
+          <div
+            className="games-heading"
+            role="group"
             aria-label="Library review progress"
           >
-            <div>
-              <strong>{reviewCounts.percent}% reviewed</strong>
-              <span>
-                {reviewCounts.complete} of {library.games.length} games fully
-                analysed
-              </span>
-            </div>
-            <div
-              className="review-segments"
-              role="img"
-              aria-label={
-                reviewCounts.complete +
-                " fully analysed, " +
-                reviewCounts.partial +
-                " partially analysed, " +
-                reviewCounts.pending +
-                " not analysed"
-              }
+            <span>
+              {reviewed} of {library.games.length} fully analysed
+            </span>
+            <button
+              className="primary"
+              onClick={() => {
+                setImportError("");
+                setImportOpen(true);
+              }}
             >
-              <span
-                className="review-complete"
-                style={{
-                  width:
-                    (100 * reviewCounts.complete) /
-                      (library.games.length || 1) +
-                    "%",
-                }}
-              />
-              <span
-                className="review-partial"
-                style={{
-                  width:
-                    (100 * reviewCounts.partial) / (library.games.length || 1) +
-                    "%",
-                }}
-              />
-            </div>
-            <small>
-              <span className="review-complete-text">
-                {reviewCounts.complete} complete
-              </span>{" "}
-              /{" "}
-              <span className="review-partial-text">
-                {reviewCounts.partial} partial
-              </span>{" "}
-              / {reviewCounts.pending} not analysed
-            </small>
-          </section>
+              <GameIcon name="save" /> Import PGN
+            </button>
+          </div>
           <div className="games-toolbar">
             <input
               aria-label="Search saved games"
@@ -677,125 +619,133 @@ export function GamesWorkspace({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <details>
-              <summary>Filters & sort</summary>
-              <label>
-                Status
-                <select
-                  aria-label="Library status"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                >
-                  <option value="all">All games</option>
-                  <option value="analysed">Analysed</option>
-                  <option value="pending">Needs analysis</option>
-                </select>
-              </label>
-              <label>
-                Collection
-                <select
-                  aria-label="Library collection"
-                  value={collectionFilter}
-                  onChange={(e) => setCollectionFilter(e.target.value)}
-                >
-                  <option value="all">All collections</option>
-                  {downloads.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.username}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Sort
-                <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                  <option value="recent">Recently reviewed</option>
-                  <option value="played">Date played</option>
-                  <option value="oldest">Oldest review</option>
-                </select>
-              </label>
-            </details>
-            <button
-              aria-label={
-                selecting ? "Export selected PGN" : "Export filtered PGN"
-              }
-              title={
-                selecting
-                  ? "Export selected games as PGN"
-                  : "Export matching games as PGN"
-              }
-              disabled={selecting ? !selectedGames.length : !rows.length}
-              onClick={() =>
-                downloadFile(
-                  "chesslens-library.pgn",
-                  (selecting ? selectedGames : rows.map(({ g }) => g))
-                    .map((g) => g.session.pgn)
-                    .join("\n\n"),
-                  "application/x-chess-pgn",
-                )
-              }
-            >
-              <GameIcon name="export" />
-            </button>
+            <button onClick={() => setFiltersOpen(true)}>Filters</button>
+            {filtersOpen && (
+              <Dialog title="Filters" onClose={() => setFiltersOpen(false)}>
+                <label>
+                  Status
+                  <select
+                    aria-label="Library status"
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                  >
+                    <option value="all">All games</option>
+                    <option value="analysed">Analysed</option>
+                    <option value="pending">Needs analysis</option>
+                  </select>
+                </label>
+                <label>
+                  Collection
+                  <select
+                    aria-label="Library collection"
+                    value={collectionFilter}
+                    onChange={(e) => setCollectionFilter(e.target.value)}
+                  >
+                    <option value="all">All collections</option>
+                    {downloads.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.username}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Sort
+                  <select
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value)}
+                  >
+                    <option value="recent">Recently reviewed</option>
+                    <option value="played">Date played</option>
+                    <option value="oldest">Oldest review</option>
+                  </select>
+                </label>
+                <button onClick={() => setFiltersOpen(false)}>Done</button>
+              </Dialog>
+            )}
           </div>
-          {(query || filter !== "all" || collectionFilter !== "all") && (
+          {(query ||
+            filter !== "all" ||
+            collectionFilter !== "all" ||
+            sort !== "recent") && (
             <div className="library-filter-summary">
-              <span>
-                {query ? `Search: ${query}` : "Filtered library"}{" "}
-                {filter !== "all"
-                  ? ` / ${filter === "analysed" ? "Analysed" : "Needs analysis"}`
-                  : ""}
-                {collectionFilter !== "all" ? ` / ${collectionFilter}` : ""}
-              </span>
+              {query && <button onClick={() => setQuery("")}>{query} ×</button>}
+              {filter !== "all" && (
+                <button onClick={() => setFilter("all")}>
+                  {filter === "pending" ? "Needs analysis" : "Analysed"} ×
+                </button>
+              )}
+              {collectionFilter !== "all" && (
+                <button onClick={() => setCollectionFilter("all")}>
+                  {downloads.find((c) => c.id === collectionFilter)?.username ||
+                    collectionFilter}{" "}
+                  ×
+                </button>
+              )}
+              {sort !== "recent" && (
+                <button onClick={() => setSort("recent")}>
+                  {sort === "played" ? "Date played" : "Oldest review"} ×
+                </button>
+              )}
               <button
                 onClick={() => {
                   setQuery("");
                   setFilter("all");
                   setCollectionFilter("all");
+                  setSort("recent");
                 }}
               >
                 Reset library filters
               </button>
             </div>
           )}
-          <p className="muted" role="status">
-            {library.loading
-              ? "Loading library…"
-              : `${rows.length} of ${library.games.length} games`}
-          </p>
-          {!library.loading && !library.games.length && (
-            <p>
-              No saved games yet. Save the current review above, or{" "}
-              <button onClick={() => setImportOpen(true)}>
-                Import your first game
-              </button>
-              .
-            </p>
-          )}
-          {!library.loading && library.games.length > 0 && !rows.length && (
-            <p>
-              No matches.{" "}
+          <div className="library-result-actions">
+            {" "}
+            <p className="muted" role="status">
+              {library.loading
+                ? "Loading library…"
+                : `${rows.length} of ${library.games.length} games`}
+            </p>{" "}
+            {(rows.length > 0 || selecting) && (
               <button
+                aria-pressed={selecting}
                 onClick={() => {
-                  setQuery("");
-                  setFilter("all");
-                  setCollectionFilter("all");
+                  setSelecting(!selecting);
+                  setSelection([]);
                 }}
               >
-                Clear filters
+                {selecting ? "Done selecting" : "Select games"}
               </button>
+            )}
+            {(selecting ? selectedGames.length > 0 : rows.length > 0) && (
+              <button
+                aria-label={
+                  selecting ? "Export selected PGN" : "Export filtered PGN"
+                }
+                title={
+                  selecting
+                    ? "Export selected games as PGN"
+                    : "Export matching games as PGN"
+                }
+                onClick={() =>
+                  downloadFile(
+                    "chesslens-library.pgn",
+                    (selecting ? selectedGames : rows.map(({ g }) => g))
+                      .map((g) => g.session.pgn)
+                      .join("\n\n"),
+                    "application/x-chess-pgn",
+                  )
+                }
+              >
+                <GameIcon name="export" /> Export
+              </button>
+            )}
+          </div>
+          {!library.loading && !rows.length && (
+            <p>
+              {library.games.length ? "No matches." : "No saved games yet."}
             </p>
           )}
-          <button
-            disabled={!library.games.length}
-            aria-pressed={selecting}
-            onClick={() => {
-              setSelecting(!selecting);
-              setSelection([]);
-            }}
-          >
-            {selecting ? "Done selecting" : "Select games"}
-          </button>
           {selecting && (
             <div className="library-selection" aria-label="Game selection">
               <span>{selectedGames.length} selected</span>
@@ -846,64 +796,23 @@ export function GamesWorkspace({
                       Select game
                     </label>
                   )}
-                  <strong>{g.name}</strong>
+                  <strong>
+                    {h.White || "White"} vs {h.Black || "Black"}{" "}
+                    <span>{h.Result || "*"}</span>
+                  </strong>
                   {g.name !==
                     `${h.White || "White"} vs ${h.Black || "Black"}` && (
-                    <span className="game-players">
-                      {h.White || "White"} vs {h.Black || "Black"}
-                    </span>
+                    <small>{g.name}</small>
                   )}
                   <small>
-                    {h.Result || "*"} · {h.Date || "Date unknown"} ·{" "}
-                    {h.TimeControl || g.timeClass || "Imported PGN"}
-                  </small>
-                  <div
-                    className="card-analysis-progress"
-                    aria-label="Game analysis progress"
-                  >
-                    <progress
-                      max="100"
-                      value={Math.min(
-                        100,
-                        Math.floor(
-                          (100 * Object.keys(g.session.evaluations).length) /
-                            (positionCounts.get(g.session.pgn) || 1),
-                        ),
-                      )}
-                      className={status === "Analysed" ? "complete" : "partial"}
-                    />
-                    <small>
-                      {Math.min(
-                        100,
-                        Math.floor(
-                          (100 * Object.keys(g.session.evaluations).length) /
-                            (positionCounts.get(g.session.pgn) || 1),
-                        ),
-                      )}
-                      % analysed
-                    </small>
-                  </div>
-                  <small>
-                    <span
-                      className={
-                        status === "Analysed"
-                          ? "review-complete-text analysis-status-pill"
-                          : Object.keys(g.session.evaluations).length
-                            ? "review-partial-text analysis-status-pill"
-                            : "review-pending-text analysis-status-pill"
-                      }
-                    >
-                      {status}
-                    </span>
-                    {g.session.options.engine?.name && status !== "Not analysed"
-                      ? " · " + g.session.options.engine.name
-                      : ""}
+                    {h.Date || "Date unknown"} ·{" "}
+                    {h.TimeControl || g.timeClass || "Imported PGN"} · {status}
+                    {g.id === currentId && (
+                      <span className="current-game-label">Current review</span>
+                    )}
                   </small>
                 </div>
                 <div className="library-card-actions">
-                  {g.id === currentId && (
-                    <small className="saved-indicator">Saved</small>
-                  )}
                   <button
                     aria-label="Open review"
                     title="Open review"
@@ -919,14 +828,14 @@ export function GamesWorkspace({
                       }, "")
                     }
                   >
-                    <GameIcon name="play" />
+                    <GameIcon name="play" /> Review
                   </button>
                   <button
                     aria-label="Export PGN"
                     title="Export PGN"
                     onClick={() => exportPgn(g.session)}
                   >
-                    <GameIcon name="export" />
+                    <GameIcon name="export" /> Export
                   </button>
                   <button
                     aria-label="Rename"
@@ -937,7 +846,7 @@ export function GamesWorkspace({
                       setName(g.name);
                     }}
                   >
-                    <GameIcon name="edit" />
+                    <GameIcon name="edit" /> Rename
                   </button>
                   <button
                     aria-label="Delete"
@@ -950,7 +859,7 @@ export function GamesWorkspace({
                       }, "Game removed. Undo is available.")
                     }
                   >
-                    <GameIcon name="delete" />
+                    <GameIcon name="delete" /> Delete
                   </button>
                 </div>
               </article>
@@ -1006,7 +915,7 @@ export function GamesWorkspace({
                 title="Load latest games (refresh results)"
                 disabled={onlineBusy || !!job || !username.trim()}
               >
-                <GameIcon name="search" />
+                <GameIcon name="search" /> Load games
               </button>
             </form>
           </div>
@@ -1017,68 +926,103 @@ export function GamesWorkspace({
               value={onlineQuery}
               onChange={(e) => setOnlineQuery(e.target.value)}
             />
-            <details>
-              <summary>Filters</summary>
-              <label>
-                Speed
-                <select
-                  value={speed}
-                  onChange={(e) => setSpeed(e.target.value)}
-                >
-                  {["all", "bullet", "blitz", "rapid", "daily"].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Result
-                <select
-                  value={outcome}
-                  onChange={(e) => setOutcome(e.target.value)}
-                >
-                  {["all", "win", "loss", "draw"].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-            </details>
+            <button onClick={() => setFiltersOpen(true)}>Filters</button>
+            {filtersOpen && (
+              <Dialog title="Filters" onClose={() => setFiltersOpen(false)}>
+                <label>
+                  Speed
+                  <select
+                    value={speed}
+                    onChange={(e) => setSpeed(e.target.value)}
+                  >
+                    {["all", "bullet", "blitz", "rapid", "daily"].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Result
+                  <select
+                    value={outcome}
+                    onChange={(e) => setOutcome(e.target.value)}
+                  >
+                    {["all", "win", "loss", "draw"].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+                <button onClick={() => setFiltersOpen(false)}>Done</button>
+              </Dialog>
+            )}
           </div>
+          {(onlineQuery || speed !== "all" || outcome !== "all") && (
+            <div className="library-filter-summary">
+              {onlineQuery && (
+                <button onClick={() => setOnlineQuery("")}>
+                  {onlineQuery} ×
+                </button>
+              )}
+              {speed !== "all" && (
+                <button onClick={() => setSpeed("all")}>{speed} ×</button>
+              )}
+              {outcome !== "all" && (
+                <button onClick={() => setOutcome("all")}>{outcome} ×</button>
+              )}
+              <button
+                onClick={() => {
+                  setOnlineQuery("");
+                  setSpeed("all");
+                  setOutcome("all");
+                }}
+              >
+                Reset filters
+              </button>
+            </div>
+          )}
           <div
             className="games-actions filtered-actions"
             aria-label="Filtered game actions"
           >
             <span>{visibleOnline.length} matching games</span>
-            <button
-              aria-label="Download filtered games"
-              title="Save matching games to Library"
-              disabled={busy || !!job || onlineBusy || !visibleOnline.length}
-              onClick={() => void filteredAction(false)}
-            >
-              <GameIcon name="save" />
-            </button>
-            <button
-              aria-label="Export filtered games PGN"
-              title="Export matching games as PGN"
-              disabled={onlineBusy || !visibleOnline.length}
-              onClick={() =>
-                downloadFile(
-                  profile + "-filtered.pgn",
-                  visibleOnline.map((g) => g.pgn).join("\n\n"),
-                  "application/x-chess-pgn",
-                )
-              }
-            >
-              <GameIcon name="export" />
-            </button>
-            <button
-              aria-label="Analyse filtered games"
-              title="Analyse and automatically save matching games"
-              disabled={running || !!job || onlineBusy || !visibleOnline.length}
-              onClick={() => void filteredAction(true)}
-            >
-              <GameIcon name="analyse" />
-              <span>{visibleOnline.length}</span>
-            </button>
+            {visibleOnline.length > 0 && (
+              <>
+                <button
+                  aria-label="Download filtered games"
+                  title="Save matching games to Library"
+                  disabled={
+                    busy || !!job || onlineBusy || !visibleOnline.length
+                  }
+                  onClick={() => void filteredAction(false)}
+                >
+                  <GameIcon name="save" />
+                </button>
+                <button
+                  aria-label="Export filtered games PGN"
+                  title="Export matching games as PGN"
+                  disabled={onlineBusy || !visibleOnline.length}
+                  onClick={() =>
+                    downloadFile(
+                      profile + "-filtered.pgn",
+                      visibleOnline.map((g) => g.pgn).join("\n\n"),
+                      "application/x-chess-pgn",
+                    )
+                  }
+                >
+                  <GameIcon name="export" /> Export
+                </button>
+                <button
+                  aria-label="Analyse filtered games"
+                  title="Analyse and automatically save matching games"
+                  disabled={
+                    running || !!job || onlineBusy || !visibleOnline.length
+                  }
+                  onClick={() => void filteredAction(true)}
+                >
+                  <GameIcon name="analyse" />
+                  <span>{visibleOnline.length}</span>
+                </button>
+              </>
+            )}
             {job && (
               <button onClick={() => abort.current?.abort()}>Stop job</button>
             )}
@@ -1097,15 +1041,15 @@ export function GamesWorkspace({
           )}
           {onlineBusy && <p role="status">Loading games…</p>}
           {!onlineBusy && profile && (
-            <p className="muted">
-              {visibleOnline.length} of {online.length} recent games (latest
-              100). Recent fetched results may be cached
-            </p>
+            <small>
+              {online.length} recent games loaded for {profile}
+            </small>
           )}
           <div className="games-list">
             {visibleOnline.slice(0, limit).map((g) => {
               const h = headers(g.pgn),
                 result = formatResult(g, profile);
+              const saved = savedById.get(onlineIds.get(g.url) || "");
               return (
                 <article
                   key={g.url}
@@ -1120,16 +1064,14 @@ export function GamesWorkspace({
                 >
                   <div className="game-row-info">
                     <strong>
-                      {g.white.username} vs {g.black.username}
+                      {g.white.username} vs {g.black.username} · {result.label}
                     </strong>
                     <small>
                       {formatTimeControl(g.time_control, g.time_class)} ·{" "}
-                      {new Date(g.end_time * 1000).toLocaleDateString()}
+                      {new Date(g.end_time * 1000).toLocaleDateString()} ·{" "}
+                      {saved ? gameStatus(saved.session) : "Not reviewed"}
                     </small>
-                    <span className={"outcome-badge " + result.outcome}>
-                      {result.label}
-                      {h.ECO ? " · " + h.ECO : ""}
-                    </span>
+                    {h.ECO && <small>{h.ECO}</small>}
                   </div>
                   <button
                     className="primary"
@@ -1137,7 +1079,7 @@ export function GamesWorkspace({
                     title="Review game"
                     onClick={() => onImport(g.pgn, "chesscom")}
                   >
-                    <GameIcon name="play" />
+                    <GameIcon name="play" /> Review
                   </button>
                   <div className="game-card-actions">
                     <button
@@ -1169,7 +1111,7 @@ export function GamesWorkspace({
                         )
                       }
                     >
-                      <GameIcon name="export" />
+                      <GameIcon name="export" /> Export
                     </button>
                   </div>
                 </article>
@@ -1184,10 +1126,6 @@ export function GamesWorkspace({
           {!onlineBusy && profile && !visibleOnline.length && (
             <p>No games match these filters.</p>
           )}
-          <p className="muted">
-            Analysis stays on this device. Fetching contacts Chess.com's public
-            API. ChessLens is not affiliated with Chess.com.
-          </p>
         </section>
       )}
       {section === "library" && downloads.length > 0 && (

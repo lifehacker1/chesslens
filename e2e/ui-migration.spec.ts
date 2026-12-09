@@ -52,14 +52,14 @@ test("setup controls remain reachable through reflow and reduced motion", async 
     .getByRole("button", { name: "Play against Stockfish", exact: true })
     .click();
   const play = page.getByRole("region", { name: "Play chess" });
-  await play.getByLabel("Play as").selectOption("b");
+  await play.getByRole("button", { name: "Black", exact: true }).click();
   for (const viewport of [
     { width: 360, height: 640 },
     { width: 390, height: 844 },
     { width: 844, height: 390 },
   ]) {
     await page.setViewportSize(viewport);
-    await reachable(play.getByLabel("Play as"));
+    await reachable(play.getByRole("button", { name: "Black", exact: true }));
     await reachable(
       play.getByRole("button", { name: "Start game", exact: true }),
     );
@@ -71,7 +71,9 @@ test("setup controls remain reachable through reflow and reduced motion", async 
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await expect(play.getByLabel("Play as")).toHaveValue("b");
+    await expect(
+      play.getByRole("button", { name: "Black", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
   }
   expect(await storedPlay(page)).toHaveLength(0);
   expect(errors).toEqual([]);
@@ -126,6 +128,7 @@ test("all 7 destinations maintain non-overlap, mobile dock clearance, 44px contr
     "Learn",
     "More",
     "Insights",
+    "My Patterns",
     "Settings",
   ] as const;
 
@@ -260,7 +263,10 @@ test("all 7 destinations maintain non-overlap, mobile dock clearance, 44px contr
         });
 
         const ctx = `${theme} ${viewport.width}x${viewport.height} ${tab}`;
-        expect(result.overflow, `${ctx} horizontal overflow`).toBeLessThanOrEqual(0);
+        expect(
+          result.overflow,
+          `${ctx} horizontal overflow`,
+        ).toBeLessThanOrEqual(0);
         expect(result.badControls, `${ctx} controls < 44px`).toEqual([]);
         expect(result.clippedControls, `${ctx} clipped controls`).toEqual([]);
         expect(result.boardOverlap, `${ctx} Stop button overlaps board`).toBe(

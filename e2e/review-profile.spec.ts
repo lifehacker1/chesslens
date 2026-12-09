@@ -21,7 +21,7 @@ test("Game Summary opens the matching colour and move category in Review", async
   await importReview(page, "Alice", "Bob");
   await openMobileTab(page, "Insights");
   const summary = page.getByRole("region", {
-    name: "Game summary",
+    name: "Move scoring",
     exact: true,
   });
   const summaryIcons = summary.locator(".summary-row .move-grade-icon");
@@ -55,9 +55,11 @@ test("Game Summary opens the matching colour and move category in Review", async
   );
   const badge = await moves.locator(".move-dot").first().boundingBox();
   expect(badge?.width).toBeGreaterThanOrEqual(26);
-  await page
-    .getByRole("button", { name: "Show all moves", exact: true })
-    .click();
+  await openMobileTab(page, "Insights");
+  const graph = page.locator(".eval-graph-svg");
+  const box = (await graph.boundingBox())!;
+  await graph.click({ position: { x: box.width - 1, y: box.height / 2 } });
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "7");
   await expect(moves.getByRole("button")).toHaveCount(7);
 });
 test("transparent category evidence replaces Elo and survives reload", async ({
@@ -142,7 +144,7 @@ test("historical scope warns about another player and switches only on request",
     .selectOption("battery");
   await importReview(page, "Cara", "Dan");
   await importReview(page, "Alice", "Bob");
-  await openMobileTab(page, "Insights");
+  await openMobileTab(page, "My Patterns");
   const dashboard = page.getByRole("region", {
     name: "Personal weakness dashboard",
   });
@@ -155,6 +157,7 @@ test("historical scope warns about another player and switches only on request",
     .click();
   await expect(dashboard.getByLabel("Dashboard player")).toHaveValue("Bob");
   await expect(scope).not.toContainText("different player");
+  await openMobileTab(page, "Insights");
   await expect(page.getByLabel("Current game details")).toContainText(
     "Alice vs Bob",
   );

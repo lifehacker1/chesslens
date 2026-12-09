@@ -66,7 +66,7 @@ test("archive download deduplicates, resumes after a rate limit, exports and per
     .click();
   await expect(card).toContainText("2 games");
   await expect(card).toContainText("2 analysed");
-  await openMobileTab(page, "Insights");
+  await openMobileTab(page, "My Patterns");
   await page.getByLabel("Dashboard player").selectOption("archiveuser");
   await expect(
     page.getByRole("region", { name: "Personal weakness dashboard" }),

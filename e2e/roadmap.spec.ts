@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { build } from "esbuild";
-import { openMobileTab } from "./mobile-helpers";
+import { explainReviewMove, openMobileTab } from "./mobile-helpers";
 let bundle = "";
 test.beforeAll(async () => {
   const result = await build({
@@ -89,7 +89,7 @@ test("opening outcomes, tactical evidence, practice sets and deeper analysis wor
 }) => {
   await seed(page);
   await page.goto("/");
-  await openMobileTab(page, "Insights");
+  await openMobileTab(page, "My Patterns");
   await page.getByLabel("Dashboard player").selectOption("Alice");
   const openings = page.getByRole("region", {
     name: "Personal opening results",
@@ -115,7 +115,8 @@ test("opening outcomes, tactical evidence, practice sets and deeper analysis wor
   await expect(
     page.getByRole("region", { name: "Practice progress" }),
   ).toContainText("1 recorded reviews");
-  await page.getByRole("button", { name: "Move coach", exact: true }).click();
+  await explainReviewMove(page);
+  await page.getByText("Deeper analysis", { exact: true }).click();
   await page
     .getByRole("button", { name: "Deepen critical positions", exact: true })
     .click();

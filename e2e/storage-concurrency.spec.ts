@@ -284,7 +284,7 @@ for (const [gameCount, plies] of [
     });
     const libraryMs = Date.now() - start;
     const patternsStart = Date.now();
-    await openMobileTab(page, "Insights");
+    await openMobileTab(page, "My Patterns");
     await expect(
       page.getByRole("region", { name: "Personal weakness dashboard" }),
     ).toContainText(

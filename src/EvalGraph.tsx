@@ -91,7 +91,7 @@ export function EvalGraph({
     <div className="eval-graph-card">
       <div className="eval-graph-header">
         <div className="graph-title-row">
-          <span className="eyebrow">ADVANTAGE TIMELINE</span>
+          <h2 className="eyebrow">Advantage timeline</h2>
           <span className="graph-hover-info">
             {activePly === 0 ? (
               <span>Start of game</span>
@@ -112,7 +112,7 @@ export function EvalGraph({
             )}
           </span>
         </div>
-        <span className="graph-hint muted">Click graph to jump to move</span>
+        <span className="graph-hint muted">Select a point to review its move</span>
       </div>
 
       <div className="eval-graph-svg-wrap">
@@ -120,6 +120,25 @@ export function EvalGraph({
           viewBox={`0 0 ${width} ${height}`}
           className="eval-graph-svg"
           preserveAspectRatio="none"
+          role="slider"
+          tabIndex={0}
+          aria-label="Advantage timeline"
+          aria-valuemin={0}
+          aria-valuemax={totalPlies}
+          aria-valuenow={activePly}
+          aria-valuetext={activeMove ? `Move ${Math.ceil(activePly / 2)} · ${activeMove.san}` : "Starting position"}
+          onKeyDown={(event) => {
+            switch (event.key) {
+              case "ArrowLeft": setHoverPly(Math.max(0, activePly - 1)); break;
+              case "ArrowRight": setHoverPly(Math.min(totalPlies, activePly + 1)); break;
+              case "Home": setHoverPly(0); break;
+              case "End": setHoverPly(totalPlies); break;
+              case "Enter":
+              case " ": onSelectPly(activePly); break;
+              default: return;
+            }
+            event.preventDefault();
+          }}
           onMouseLeave={() => setHoverPly(null)}
           onClick={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();

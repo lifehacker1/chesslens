@@ -5,6 +5,7 @@ export async function openMobileTab(
     | "Review"
     | "Games"
     | "Insights"
+    | "My Patterns"
     | "Learn"
     | "Settings"
     | "New game"
@@ -13,7 +14,12 @@ export async function openMobileTab(
   await page.locator(".app").waitFor({ state: "visible" });
   const nav = page.getByRole("navigation", { name: "App navigation" });
   if (await nav.isVisible()) {
-    if (tab === "Settings" || tab === "Insights") {
+    if (tab === "Insights") {
+      await nav.getByRole("button", { name: "Review", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Game Insights", exact: true })
+        .click();
+    } else if (tab === "Settings" || tab === "My Patterns") {
       await nav.getByRole("button", { name: "More", exact: true }).click();
       await page
         .getByRole("region", { name: "More destinations" })
@@ -27,4 +33,11 @@ export async function clickReviewTool(page: Page, name: string) {
   if (!(await button.isVisible()))
     await page.locator(".replay-menu summary").click();
   await button.click();
+}
+
+export async function explainReviewMove(page: Page) {
+  await openMobileTab(page, "Review");
+  if ((await page.locator(".app").getAttribute("data-current-ply")) === "0")
+    await page.getByRole("button", { name: "Next move", exact: true }).click();
+  await clickReviewTool(page, "Explain move");
 }

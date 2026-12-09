@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { openMobileTab } from "./mobile-helpers";
+import { explainReviewMove, openMobileTab } from "./mobile-helpers";
 test("full backup restores games, analysis, preferences and learning without duplicates", async ({
   page,
   browser,
@@ -32,7 +32,7 @@ test("full backup restores games, analysis, preferences and learning without dup
   await expect(page.locator(".saved-game-card").first()).toBeVisible();
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Move coach", exact: true }).click();
+  await explainReviewMove(page);
   await page
     .getByRole("button", { name: "Retry this position", exact: true })
     .click();
@@ -40,6 +40,7 @@ test("full backup restores games, analysis, preferences and learning without dup
     .getByRole("button", { name: "Reveal solution", exact: true })
     .click();
   await page.getByRole("button", { name: "Back to practice list" }).click();
+  await page.getByRole("button", { name: "Back to Learn" }).click();
   await page.getByRole("button", { name: "Endgames", exact: true }).click();
   const study = page.getByRole("group", {
     name: "Study position",
@@ -136,6 +137,7 @@ test("full backup restores games, analysis, preferences and learning without dup
     await openMobileTab(target, "Learn");
     await target.getByRole("button", { name: "Practice", exact: true }).click();
     await expect(target.getByText(/1 attempts/)).toBeVisible();
+    await target.getByRole("button", { name: "Back to Learn" }).click();
     await target.getByRole("button", { name: "Endgames", exact: true }).click();
     await expect(
       target.getByText("1 of 8 lessons completed on this device."),

@@ -1,5 +1,9 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { clickReviewTool, openMobileTab } from "./mobile-helpers";
+import {
+  explainReviewMove,
+  clickReviewTool,
+  openMobileTab,
+} from "./mobile-helpers";
 
 test("Learn Home lists each activity once and resumes the current opening checkpoint", async ({
   page,
@@ -9,9 +13,11 @@ test("Learn Home lists each activity once and resumes the current opening checkp
   const activities = page.getByRole("navigation", {
     name: "Learning activities",
   });
-  await expect(activities.getByRole("button")).toHaveCount(5);
-  for (const name of ["Move coach", "Practice", "Openings", "Endgames", "Master Games"]) {
-    await expect(page.locator(".learn-home").getByRole("button", { name, exact: true })).toHaveCount(1);
+  await expect(activities.getByRole("button")).toHaveCount(4);
+  for (const name of ["Practice", "Openings", "Endgames", "Master Games"]) {
+    await expect(
+      page.locator(".learn-home").getByRole("button", { name, exact: true }),
+    ).toHaveCount(1);
   }
   await expect(
     page.getByRole("button", { name: "Continue", exact: true }),
@@ -92,15 +98,17 @@ test("opens an ECO lesson, studies a key move, and hands the model position to N
   const play = page.getByRole("region", { name: "Play chess" });
   const board = play.getByRole("group", { name: "Play board" });
   await expect(square(board, "c4")).toHaveAccessibleName("c4 White b");
-  await expect(play.getByLabel("Play as")).toHaveValue("b");
-  await play.getByLabel("Opponent strength").selectOption({ index: 0 });
+  await expect(
+    play.getByRole("button", { name: "Black", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await play.getByRole("button", { name: "Casual", exact: true }).click();
   await play.getByLabel("Time control").selectOption({ index: 1 });
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(play.getByText(/Your turn.*Saved on this device/)).toBeVisible();
   await move(board, "f8", "c5");
   await expect(play.getByLabel("Played moves")).toContainText("Bc5");
   await expect(play.getByText(/Your turn.*Saved on this device/)).toBeVisible();
-  await play.getByRole("button", { name: "Back to Master Openings" }).click();
+  await play.getByRole("button", { name: "Back to lesson" }).click();
   await expect(
     page.getByText("3. Bc4 · 5/49 plies", { exact: true }),
   ).toBeVisible();
@@ -124,6 +132,7 @@ test("drills both colours, supports deviations, and recovers the previous active
   await move(playBoard, "d2", "d4");
   await expect(play.getByLabel("Played moves")).not.toBeEmpty();
 
+  await play.getByText("Game actions", { exact: true }).click();
   await play
     .getByRole("button", { name: "Practice an opening", exact: true })
     .click();
@@ -150,10 +159,13 @@ test("drills both colours, supports deviations, and recovers the previous active
     .getByRole("button", { name: "Continue freely against Stockfish" })
     .click();
   await expect(square(playBoard, "f6")).toHaveAccessibleName("f6 Black n");
-  await expect(play.getByLabel("Play as")).toHaveValue("b");
+  await expect(
+    play.getByRole("button", { name: "Black", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await play.getByRole("button", { name: "All play games" }).click();
   await page.getByRole("button", { name: "Resume game", exact: true }).click();
   await expect(square(playBoard, "d4")).toHaveAccessibleName("d4 White p");
+  await play.getByText("Game actions", { exact: true }).click();
   await play
     .getByRole("button", { name: "Practice an opening", exact: true })
     .click();
@@ -176,7 +188,7 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
     .click();
   const play = page.getByRole("region", { name: "Play chess" });
   const playBoard = play.getByRole("group", { name: "Play board" });
-  await play.getByLabel("Opponent strength").selectOption("casual");
+  await play.getByRole("button", { name: "Casual", exact: true }).click();
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   await move(playBoard, "d2", "d4");
   await expect(play.getByRole("status")).toContainText("Your turn", {
@@ -202,11 +214,14 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
     .click();
 
   // Preferred side is Black while White is to move after 2...Nf6 -> Stockfish moves first!
-  await expect(play.getByLabel("Play as")).toHaveValue("b");
-  await expect(play).toContainText(
-    "Position practice · Italian Game · drill after 2… Nf6",
-  );
-  await play.getByLabel("Opponent strength").selectOption("casual");
+  await expect(
+    play.getByRole("button", { name: "Black", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    play.getByRole("heading", { name: "Position practice" }),
+  ).toBeVisible();
+  await expect(play).toContainText("Italian Game · drill after 2… Nf6");
+  await play.getByRole("button", { name: "Casual", exact: true }).click();
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(play.getByRole("status")).toContainText("Your turn", {
     timeout: 30000,
@@ -216,6 +231,7 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
   );
 
   // Restart returns to the 2...Nf6 practice position (and Stockfish plays White's first move again).
+  await play.getByText("Game actions", { exact: true }).click();
   await play
     .getByRole("button", {
       name: "Restart from starting position",
@@ -263,6 +279,7 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
 
   // 4. Finish the position-practice game and verify Insights excludes it by default.
   await openMobileTab(page, "New game");
+  await play.getByText("Game actions", { exact: true }).click();
   await play.getByRole("button", { name: "Resign", exact: true }).click();
   await play
     .getByRole("button", { name: "Confirm resign", exact: true })
@@ -275,7 +292,7 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
     page.getByText("Analysis complete", { exact: true }),
   ).toBeVisible({ timeout: 30000 });
 
-  await openMobileTab(page, "Insights");
+  await openMobileTab(page, "My Patterns");
   const dashboard = page.getByRole("region", {
     name: "Personal weakness dashboard",
   });
@@ -330,14 +347,14 @@ test("blocks terminal practice positions and falls back gracefully when a saved 
 
   // 2. Create a saved Practice drill, start Position Practice from it, delete the drill, and test missing-source fallback.
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Move coach", exact: true }).click();
+  await explainReviewMove(page);
   await page
     .getByRole("button", { name: "Retry this position", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Play vs Stockfish", exact: true })
     .click();
-  await play.getByLabel("Opponent strength").selectOption("casual");
+  await play.getByRole("button", { name: "Casual", exact: true }).click();
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(play.getByRole("status")).toContainText("Saved on this device", {
     timeout: 30000,
@@ -350,7 +367,10 @@ test("blocks terminal practice positions and falls back gracefully when a saved 
   await page
     .getByRole("button", { name: "Back to practice list", exact: true })
     .click();
-  await page.getByRole("button", { name: /^Delete / }).first().click();
+  await page
+    .getByRole("button", { name: /^Delete / })
+    .first()
+    .click();
 
   await page.reload();
   await openMobileTab(page, "New game");

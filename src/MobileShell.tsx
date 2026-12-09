@@ -6,8 +6,21 @@ import navNewGameUrl from "./assets/stitch/nav-new-game.svg";
 import navLearnUrl from "./assets/stitch/nav-learn.svg";
 import navMoreUrl from "./assets/stitch/nav-more.svg";
 export type MobileView =
-  "review" | "games" | "insights" | "learn" | "settings" | "play" | "more";
-const items: { id: MobileView; label: string; path: string; iconUrl: string }[] = [
+  | "review"
+  | "games"
+  | "patterns"
+  | "coach"
+  | "insights"
+  | "learn"
+  | "settings"
+  | "play"
+  | "more";
+const items: {
+  id: MobileView;
+  label: string;
+  path: string;
+  iconUrl: string;
+}[] = [
   {
     id: "review",
     label: "Review",
@@ -83,7 +96,8 @@ export function MobileNavigation({
           aria-label={item.label}
           aria-current={
             view === item.id ||
-            (item.id === "more" && ["settings", "insights"].includes(view))
+            (item.id === "more" && ["settings", "patterns"].includes(view)) ||
+            (item.id === "review" && ["insights", "coach"].includes(view))
               ? "page"
               : undefined
           }
@@ -106,7 +120,9 @@ export function MobileNavigation({
             </svg>
             <span
               className="nav-stitch-icon"
-              style={{ "--nav-icon-url": `url("${item.iconUrl}")` } as CSSProperties}
+              style={
+                { "--nav-icon-url": `url("${item.iconUrl}")` } as CSSProperties
+              }
               aria-hidden="true"
             />
             {item.id === "review" && running && (
@@ -126,21 +142,14 @@ export function MoreNavigation({
 }) {
   return (
     <SurfacePanel className="more-page" aria-label="More destinations">
-      <p className="eyebrow">EXPLORE CHESSLENS</p>
       <h1>More</h1>
-      <p className="muted">Your progress, lessons and preferences.</p>
       <div className="more-destinations">
         {(
           [
             {
-              id: "learn",
-              title: "Learn",
-              detail: "Practice positions and build your chess skills.",
-            },
-            {
-              id: "insights",
-              title: "Insights",
-              detail: "Understand your accuracy and turning points.",
+              id: "patterns",
+              title: "My Patterns",
+              detail: "Recurring weaknesses across saved games.",
             },
             {
               id: "settings",
