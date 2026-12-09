@@ -62,9 +62,6 @@ test("appearance changes preserve an in-flight engine search and the play compon
   await openMobileTab(page, "Settings");
   await page.getByLabel("App appearance theme").selectOption("jade");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   for (const viewport of [
     { width: 360, height: 640 },
@@ -156,9 +153,6 @@ test("jade save errors remain recoverable without losing unsaved PGN", async ({
   await openMobileTab(page, "Settings");
   await page.getByLabel("App appearance theme").selectOption("jade");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(play.getByRole("status")).toContainText("Saved on this device");

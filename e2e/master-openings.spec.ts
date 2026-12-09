@@ -123,9 +123,6 @@ test("drills both colours, supports deviations, and recovers the previous active
 }) => {
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   const playBoard = play.getByRole("group", { name: "Play board" });
   await play.getByRole("button", { name: "Start game", exact: true }).click();
@@ -162,7 +159,7 @@ test("drills both colours, supports deviations, and recovers the previous active
   await expect(
     play.getByRole("button", { name: "Black", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await play.getByRole("button", { name: "All play games" }).click();
+  await play.getByRole("button", { name: "Games library" }).click();
   await page.getByRole("button", { name: "Resume game", exact: true }).click();
   await expect(square(playBoard, "d4")).toHaveAccessibleName("d4 White p");
   await play.getByText("Game actions", { exact: true }).click();
@@ -183,9 +180,6 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
 
   // 1. Create an in-progress New Game so two independent saves coexist.
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   const playBoard = play.getByRole("group", { name: "Play board" });
   await play.getByRole("button", { name: "Casual", exact: true }).click();
@@ -246,24 +240,18 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
   });
   await expect(square(playBoard, "f6")).toHaveAccessibleName("f6 Black n");
 
-  // 3. Reload the page, verify All play games type filters + two independent sessions, and restore the deviation!
   await page.reload();
-  await openMobileTab(page, "New game");
-  const library = page.getByRole("region", { name: "Play games" });
-  await expect(library.locator(".play-library-row")).toHaveCount(2);
-  const typeFilters = library.getByRole("group", { name: "Filter game types" });
-  await typeFilters
-    .getByRole("button", { name: "New games", exact: true })
-    .click();
-  await expect(library.locator(".play-library-row")).toHaveCount(1);
-  await expect(library.locator(".play-library-row")).toContainText("New game");
-  await typeFilters
-    .getByRole("button", { name: "Position practice", exact: true })
-    .click();
-  await expect(library.locator(".play-library-row")).toHaveCount(1);
-  await expect(library.locator(".play-library-row")).toContainText(
-    "Position practice · Italian Game · drill after 2… Nf6",
-  );
+  await openMobileTab(page, "Games");
+  const library = page.getByRole("region", { name: "Saved games" });
+  const played = library.locator("[data-game-id^='play:']");
+  await expect(played).toHaveCount(2);
+  for (const type of ["Standard", "Position practice"]) {
+    await library.getByRole("button", { name: "Filters" }).click();
+    await page.getByLabel("Game type", { exact: true }).selectOption(type);
+    await page.getByRole("button", { name: "Show games" }).click();
+    await expect(played).toHaveCount(1);
+  }
+  await expect(played).toContainText("Italian Game · drill after 2… Nf6");
 
   // Resume the position-practice session after reload and return to the exact 2...Nf6 deviation awaiting retry!
   await library
@@ -373,7 +361,7 @@ test("blocks terminal practice positions and falls back gracefully when a saved 
     .click();
 
   await page.reload();
-  await openMobileTab(page, "New game");
+  await openMobileTab(page, "Games");
   await page.getByRole("button", { name: "Resume game", exact: true }).click();
   await play
     .getByRole("button", { name: "Back to lesson", exact: true })

@@ -107,3 +107,11 @@ The screen captures use Chromium CSS viewports of 407 × 904, 360 × 640, 844 ×
 - The production build succeeded. All 133 unit tests passed, including the real Stockfish WASM integration.
 - The mobile and desktop UI migration suite passed 94 checks with two existing skips. The focused mobile run passed 19 of 20 initially. The opening-drill recovery check exposed a timing gap between autosave and the navigation lock. Updating the lock before paint fixed the issue, and the recovery check passed on the rebuilt app.
 - All 35 before-and-after pairs have matching screen names and pixel dimensions. The four viewports above were browser previews. Physical Android acceptance and the full release browser suite remain outstanding.
+
+## Unified Games library
+
+Games → Library now combines played sessions, PGN imports and saved Chess.com games. New Game opens setup or returns to active play. Starting a game creates its first row. Moves, renames and completion retain the play-session ID. Select a row's Details to inspect players, engine strength, clocks' time control, play dates and termination, or to export, rename or delete.
+
+The existing play store owns boards, clocks, practice origins and revisions. The review store owns analysis and review progress. A local PGN identity tag distinguishes separate new games with identical moves. Untagged legacy saves retain their existing PGNs and link to matching reviews. Games with missing dates or unknown results show that information explicitly. Date played sorts by recorded play time, independently of review activity.
+
+The filter sheet combines source, play status, type, result, date, time control, review status and saved collections. Searches and filters survive review or resume. The phone walkthrough starts from the [previous Games screen](audits/navigation/after/407x904-library.png) and [former Play Library](audits/navigation/after/407x904-play-library.png).

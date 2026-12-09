@@ -66,11 +66,14 @@ export function parseGame(pgn: string) {
   const game = new Chess();
   game.loadPgn(pgn);
   const moves = game.history({ verbose: true });
-  if (!moves.length) throw new Error("This PGN has no moves to review.");
+  const headers = game.getHeaders();
+  // A local game can finish by resignation or timeout before either side moves.
+  if (!moves.length && headers.ChessLensStatus !== "finished")
+    throw new Error("This PGN has no moves to review.");
   return {
-    headers: game.getHeaders(),
+    headers,
     moves,
-    fens: [moves[0].before, ...moves.map((m) => m.after)],
+    fens: [moves[0]?.before ?? game.fen(), ...moves.map((m) => m.after)],
   };
 }
 export function loss(before: Evaluation, after: Evaluation, white: boolean) {

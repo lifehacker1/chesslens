@@ -60,12 +60,10 @@ test("one Load action refreshes results and card save/export need no menu", asyn
   const saved = page
     .locator(".saved-game-card")
     .filter({ hasText: "Opponent2" });
+  await saved.getByRole("button", { name: "Details" }).click();
   await expect(
-    saved.getByRole("button", { name: "Export PGN", exact: true }),
+    page.getByRole("dialog").getByRole("button", { name: "Export PGN" }),
   ).toBeVisible();
-  await expect(
-    saved.locator("details button").filter({ hasText: "Export PGN" }),
-  ).toHaveCount(0);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

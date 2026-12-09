@@ -596,3 +596,18 @@
   .games-workspace .library-card-actions {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
   .games-workspace .library-card-actions > button {min-width:44px;flex-direction:column;gap:2px;padding:4px;font-size:12px}
 }
+
+.library-metadata {display:grid; gap:.55rem; margin:1rem 0}
+.library-metadata div {display:grid; grid-template-columns:minmax(6rem, 1fr) 2fr; gap:1rem}
+.library-metadata dt {color:var(--ui-muted, #a4b9ae)}
+.library-metadata dd {margin:0; overflow-wrap:anywhere}
+.games-workspace .library-card-actions {display:flex; flex-wrap:wrap; gap:.5rem}
+.games-workspace .library-card-actions > button {flex-direction:row; padding-inline:.75rem}
+.library-filter-fields {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem .75rem}
+.games-workspace .library-filter-fields label {min-width:0; margin:0}
+.library-filter-fields select {width:100%; min-width:0}
+.library-filter-footer {display:flex; align-items:center; justify-content:space-between; gap:.5rem; position:sticky; bottom:0; background:var(--ui-solid, #14241e); padding-block:.5rem}
+.library-filter-footer p {margin:0}
+
+.library-row-title {display:flex; align-items:baseline; flex-wrap:wrap; gap:.35rem .65rem}
+.library-outcome {display:inline-block; font-size:.75rem; font-weight:600; padding:.2em .55em; border-radius:var(--ui-control-radius, 8px); background:var(--ui-soft, #203b2b); color:var(--ui-text, #e2eee7)}

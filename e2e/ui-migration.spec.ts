@@ -48,9 +48,6 @@ test("setup controls remain reachable through reflow and reduced motion", async 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   await play.getByRole("button", { name: "Black", exact: true }).click();
   for (const viewport of [
@@ -86,9 +83,6 @@ test("visual reflow preserves a real played session and its saved revision", asy
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   await play.getByRole("button", { name: "e2 White p", exact: true }).click();

@@ -32,14 +32,15 @@ test("current game remains manageable and filters match visible results", async 
   await expect(row).toHaveCount(1);
   await expect(row).toHaveClass(/is-current/);
   await expect(row).toHaveAttribute("aria-current", "true");
-  await row.getByRole("button", { name: "Rename", exact: true }).click();
+  await row.getByRole("button", { name: "Details" }).click();
+  await page.getByRole("button", { name: "Rename", exact: true }).click();
   await page.getByLabel("Game name", { exact: true }).fill("My study");
   await page.getByRole("button", { name: "Save name", exact: true }).click();
   await expect(row).toContainText("My study");
   await page.getByLabel("Search saved games").fill("absent");
   await expect(row).toHaveCount(0);
   await expect(page.getByText("No matches.", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Reset library filters" }).click();
+  await page.getByRole("button", { name: "Clear all" }).click();
   await expect(row).toHaveCount(1);
   expect(
     await page.evaluate(

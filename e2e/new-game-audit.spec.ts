@@ -20,9 +20,6 @@ test("review and play share standard square colours and rotated edge coordinates
   await clickReviewTool(page, "Flip board");
   expect((await colours(review)).every(correct)).toBe(true);
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const board = page.getByRole("group", { name: "Play board" });
   for (const side of ["w", "b"]) {
     await page
@@ -55,9 +52,6 @@ test("setup has a real accent action and stays ahead of secondary appearance con
 }) => {
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   for (const theme of ["current", "jade", "ivory", "sky"]) {
     await openMobileTab(page, "Settings");
@@ -135,9 +129,6 @@ test("mobile turn status and recovery stay ahead of the board without restarting
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(play.getByRole("status")).toContainText("Your turn");

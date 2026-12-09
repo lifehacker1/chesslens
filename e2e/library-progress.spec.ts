@@ -84,7 +84,9 @@ test("library shows accurate completion, one current card and selection-scoped e
     .locator(":scope > button, :scope > details > summary")
     .evaluateAll((items) => items.map((el) => el.getBoundingClientRect().top));
   expect(Math.max(...boxes) - Math.min(...boxes)).toBeLessThan(8);
-  await expect(complete.locator(".game-row-info small").filter({hasText:" · Analysed"})).toBeVisible();
+  await expect(
+    complete.locator(".game-row-info small").filter({ hasText: " · Analysed" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Select games", exact: true }).click();
   await page
     .getByRole("button", { name: "Select all matching (3)", exact: true })
@@ -97,20 +99,20 @@ test("library shows accurate completion, one current card and selection-scoped e
     page.getByRole("button", { name: "Export selected PGN", exact: true }),
   ).toHaveCount(1);
   await page.getByText("Filters", { exact: true }).click();
-  await page.getByLabel("Library status").selectOption("analysed");
+  await page.getByLabel("Review status").selectOption("analysed");
   await page.getByLabel("Library collection").selectOption("fixture");
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   await expect(progress).toContainText("1 of 3 fully analysed");
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Show games", exact: true }).click();
   await page.reload();
   await page.getByRole("button", { name: "Filters", exact: true }).click();
-  await expect(page.getByLabel("Library status")).toHaveValue("analysed");
+  await expect(page.getByLabel("Review status")).toHaveValue("analysed");
   await expect(page.getByLabel("Library collection")).toHaveValue("fixture");
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Show games", exact: true }).click();
   await page.getByRole("button", { name: "Analysed ×", exact: true }).click();
   await expect(page.locator(".saved-game-card")).toHaveCount(3);
-  await page.getByRole("button", { name: "Reset library filters" }).click();
+  await page.getByRole("button", { name: "Clear all" }).click();
   await expect(page.locator(".library-filter-summary")).toHaveCount(0);
   expect(
     await page.evaluate(

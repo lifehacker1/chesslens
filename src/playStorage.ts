@@ -88,6 +88,8 @@ export interface PlaySession {
   version: 1;
   id: string;
   revision: number;
+  title?: string;
+  taggedPgn?: boolean;
   sessionType?: PlaySessionType;
   startingFen: string;
   moves: string[];
@@ -228,6 +230,7 @@ export function newPlaySession(
     version: 1,
     id: crypto.randomUUID(),
     revision: 0,
+    taggedPgn: true,
     sessionType,
     startingFen,
     moves: [],
@@ -267,7 +270,7 @@ export function settlePlayTimeout(
     status: "completed",
     result: turn === "w" ? "0-1" : "1-0",
     endedBy: "timeout",
-    updatedAt: now,
+    updatedAt: s.clock.startedAt! + s.clock.remaining[turn],
   };
 }
 
@@ -350,6 +353,9 @@ export function playPgn(s: PlaySession) {
     "Result",
     s.result,
   );
+  if (!s.moves.length && s.status !== "in-progress")
+    board.setHeader("ChessLensStatus", "finished");
+  if (s.taggedPgn) board.setHeader("ChessLensId", s.id);
   if (s.clock) {
     const base = s.clock.initialMs / 1000;
     board.setHeader(
@@ -539,6 +545,9 @@ export function validatePlay(value: unknown): PlaySession {
     s.version !== 1 ||
     typeof s.id !== "string" ||
     !s.id ||
+    (s.title !== undefined &&
+      (typeof s.title !== "string" || s.title.length > 120)) ||
+    (s.taggedPgn !== undefined && typeof s.taggedPgn !== "boolean") ||
     s.id.length > 200 ||
     !Number.isInteger(s.revision) ||
     s.revision < 0 ||
@@ -628,10 +637,7 @@ export function validatePlay(value: unknown): PlaySession {
         s.result !== (board.turn() === "w" ? "0-1" : "1-0"))
     )
       throw Error("Invalid timeout result.");
-    if (
-      s.endedBy === "resign" &&
-      s.result !== (s.side === "w" ? "0-1" : "1-0")
-    )
+    if (s.endedBy === "resign" && s.result !== (s.side === "w" ? "0-1" : "1-0"))
       throw Error("Invalid resign result.");
     if (s.endedBy === "draw" && s.result !== "1/2-1/2")
       throw Error("Invalid draw result.");
@@ -679,6 +685,20 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
+export async function getPlaySession(id: string): Promise<PlaySession | null> {
+  const db = await openDb();
+  try {
+    const value = await new Promise<unknown>((resolve, reject) => {
+      const read = db.transaction("sessions").objectStore("sessions").get(id);
+      read.onsuccess = () => resolve(read.result);
+      read.onerror = () => reject(read.error);
+    });
+    return value ? validatePlay(value) : null;
+  } finally {
+    db.close();
+  }
+}
+
 export async function listPlaySessions(): Promise<PlaySession[]> {
   const db = await openDb();
   try {
@@ -702,6 +722,51 @@ export async function listPlaySessions(): Promise<PlaySession[]> {
   }
 }
 
+export async function renamePlaySession(id: string, title: string) {
+  const db = await openDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("sessions", "readwrite");
+      const store = tx.objectStore("sessions");
+      const read = store.get(id);
+      read.onsuccess = () => {
+        if (!read.result) {
+          tx.abort();
+          return;
+        }
+        store.put({ ...read.result, title: title.trim().slice(0, 120) });
+      };
+      tx.oncomplete = () => {
+        playChanged();
+        resolve();
+      };
+      tx.onabort = tx.onerror = () =>
+        reject(
+          Error(
+            "Could not rename this game. Reopen its details and try again.",
+          ),
+        );
+    });
+  } finally {
+    db.close();
+  }
+}
+let playChannel: BroadcastChannel | undefined;
+try {
+  if (
+    typeof window !== "undefined" &&
+    typeof BroadcastChannel !== "undefined"
+  ) {
+    playChannel = new BroadcastChannel("chesslens-play-v1");
+    playChannel.onmessage = () =>
+      window.dispatchEvent(new Event("chesslens-play-updated"));
+  }
+} catch {}
+function playChanged() {
+  window.dispatchEvent(new Event("chesslens-play-updated"));
+  playChannel?.postMessage("changed");
+}
+
 export async function deletePlaySession(id: string): Promise<void> {
   const db = await openDb();
   try {
@@ -709,7 +774,7 @@ export async function deletePlaySession(id: string): Promise<void> {
       const tx = db.transaction("sessions", "readwrite");
       tx.objectStore("sessions").delete(id);
       tx.oncomplete = () => {
-        window.dispatchEvent(new Event("chesslens-play-updated"));
+        playChanged();
         resolve();
       };
       tx.onabort = tx.onerror = () =>
@@ -744,11 +809,15 @@ export async function savePlaySession(
           tx.abort();
           return;
         }
-        saved = { ...clean, revision: clean.revision + 1 };
+        saved = {
+          ...clean,
+          title: previous?.title ?? clean.title,
+          revision: clean.revision + 1,
+        };
         store.put(saved);
       };
       tx.oncomplete = () => {
-        window.dispatchEvent(new Event("chesslens-play-updated"));
+        playChanged();
         resolve(saved);
       };
       tx.onabort = tx.onerror = () =>

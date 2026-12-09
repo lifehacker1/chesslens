@@ -48,9 +48,6 @@ test("timed New Game switches sides and settles an expired saved game after relo
   await page.clock.setFixedTime(start);
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   await expect(play.getByRole("timer")).toHaveCount(0);
   await play.getByLabel("Time control").selectOption("five");
@@ -66,7 +63,6 @@ test("timed New Game switches sides and settles an expired saved game after relo
   await page.clock.setFixedTime(new Date(start.getTime() + 310_000));
   await page.reload();
   await openMobileTab(page, "New game");
-  await page.getByRole("button", { name: "Resume game", exact: true }).click();
   await expect(play.getByRole("status")).toHaveText(
     "Game over · Time expired · 0-1",
   );
@@ -78,9 +74,6 @@ test("plays a new game, resumes after reload, exports and ends in the library", 
 }) => {
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const dialog = page.getByRole("region", { name: "Play chess" });
   await dialog.getByRole("button", { name: "Start game", exact: true }).click();
   const pawn = dialog.getByRole("button", { name: "e2 White p", exact: true });
@@ -102,7 +95,7 @@ test("plays a new game, resumes after reload, exports and ends in the library", 
   const moves = await dialog.getByLabel("Played moves").innerText();
   expect(moves.split(" ")).toHaveLength(2);
   await page.reload();
-  await openMobileTab(page, "New game");
+  await openMobileTab(page, "Games");
   await page.getByRole("button", { name: "Resume game", exact: true }).click();
   await expect(dialog.getByLabel("Played moves")).toHaveText(moves);
   const download = page.waitForEvent("download");
@@ -122,11 +115,13 @@ test("plays a new game, resumes after reload, exports and ends in the library", 
     .click();
   await expect(dialog.getByRole("status")).toHaveText("Game ended");
   await dialog
-    .getByRole("button", { name: "All play games", exact: true })
+    .getByRole("button", { name: "Games library", exact: true })
     .click();
-  await openMobileTab(page, "New game");
+  await openMobileTab(page, "Games");
   await expect(
-    page.getByRole("button", { name: "Open played game", exact: true }),
+    page
+      .locator("[data-game-id^='play:']")
+      .getByRole("button", { name: "Open review", exact: true }),
   ).toBeVisible();
 });
 
@@ -171,16 +166,13 @@ test("backs up and restores a played session without overwriting local progress"
 }) => {
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const dialog = page.getByRole("region", { name: "Play chess" });
   await dialog.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(dialog.getByRole("status")).toContainText(
     "Saved on this device",
   );
   await dialog
-    .getByRole("button", { name: "All play games", exact: true })
+    .getByRole("button", { name: "Games library", exact: true })
     .click();
   await openMobileTab(page, "Settings");
   const backup = page.getByRole("region", { name: "Backup and restore" });
@@ -231,7 +223,7 @@ test("backs up and restores a played session without overwriting local progress"
     .getByRole("button", { name: "Merge backup into this device", exact: true })
     .click();
   await expect(backup).toContainText("Restore complete");
-  await openMobileTab(page, "New game");
+  await openMobileTab(page, "Games");
   await page.getByRole("button", { name: "Resume game", exact: true }).click();
   await expect(dialog.getByLabel("Played moves")).toHaveText("No moves played");
 });
@@ -241,9 +233,6 @@ test("resumes an interrupted engine turn and cancels it when restarting", async 
 }) => {
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const dialog = page.getByRole("region", { name: "Play chess" });
   await dialog.getByRole("button", { name: "Black", exact: true }).click();
   await page.route("**/engine/stockfish-19-lite-single.js", async (route) => {
@@ -253,7 +242,7 @@ test("resumes an interrupted engine turn and cancels it when restarting", async 
   await dialog.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(dialog.getByRole("status")).toContainText("Engine thinking");
   await page.reload();
-  await openMobileTab(page, "New game");
+  await openMobileTab(page, "Games");
   await page.getByRole("button", { name: "Resume game", exact: true }).click();
   await expect(dialog.getByRole("status")).toContainText("Your turn", {
     timeout: 30000,
@@ -288,9 +277,6 @@ test("reports conflicting saves and preserves the newer stored game", async ({
 }) => {
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const dialog = page.getByRole("region", { name: "Play chess" });
   await dialog.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(dialog.getByRole("status")).toContainText(
@@ -328,7 +314,7 @@ test("reports conflicting saves and preserves the newer stored game", async ({
   await dialog
     .getByRole("button", { name: "Leave without unsaved changes" })
     .click();
-  await openMobileTab(page, "New game");
+  await openMobileTab(page, "Games");
   await page.getByRole("button", { name: "Resume game", exact: true }).click();
   await expect(dialog.getByRole("status")).toContainText("Your turn", {
     timeout: 30000,
@@ -342,14 +328,11 @@ test("new game is a stable destination and More keeps secondary screens reachabl
   await page.goto("/");
   await openMobileTab(page, "New game");
   await expect(
-    page.getByRole("heading", { name: "Play Library", exact: true }),
+    page.getByRole("heading", { name: "Game setup", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Resume game", exact: true }),
   ).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   await play.getByRole("button", { name: "Black", exact: true }).click();
   await openMobileTab(page, "Games");
@@ -378,9 +361,6 @@ test("leaving an engine turn cancels it and returning resumes only one reply", a
 }) => {
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   await play.getByRole("button", { name: "Black", exact: true }).click();
   await page.route("**/engine/stockfish-19-lite-single.js", async (route) => {
@@ -416,9 +396,6 @@ test("leaving an engine turn cancels it and returning resumes only one reply", a
 test("play workspace fits portrait and landscape widths", async ({ page }) => {
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   for (const size of [
     { width: 360, height: 640 },
     { width: 390, height: 844 },
@@ -485,9 +462,6 @@ test("play board stays square and mounted; focused play preserves the engine tur
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   const board = play.getByRole("group", { name: "Play board" });
   const square = (name: string) => board.locator(`[data-square="${name}"]`);
@@ -622,9 +596,6 @@ test("supports strength presets, pointer drag-and-drop, untimed hint, resign, an
 }) => {
   await page.goto("/");
   await openMobileTab(page, "New game");
-  await page
-    .getByRole("button", { name: "Play against Stockfish", exact: true })
-    .click();
   const play = page.getByRole("region", { name: "Play chess" });
   await play.getByRole("button", { name: "Casual", exact: true }).click();
   await play.getByRole("button", { name: "Start game", exact: true }).click();
@@ -659,12 +630,14 @@ test("supports strength presets, pointer drag-and-drop, untimed hint, resign, an
   await expect(play.getByRole("status")).toContainText("Resigned · 0-1");
 
   await play
-    .getByRole("button", { name: "All play games", exact: true })
+    .getByRole("button", { name: "Games library", exact: true })
     .click();
-  const lib = page.getByRole("region", { name: "Play games" });
-  await expect(lib.locator(".play-library-row")).toHaveCount(1);
-  await lib.getByRole("button", { name: /Delete/ }).click();
-  await expect(lib.locator(".play-library-row")).toHaveCount(0);
+  const lib = page.getByRole("region", { name: "Saved games" });
+  await expect(lib.locator("[data-game-id^='play:']")).toHaveCount(1);
+  await lib.getByRole("button", { name: "Details" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Delete game", exact: true }).click();
+  await expect(lib.locator("[data-game-id^='play:']")).toHaveCount(0);
 });
 
 for (const input of ["pointer", "keyboard"] as const) {
@@ -673,9 +646,6 @@ for (const input of ["pointer", "keyboard"] as const) {
   }, info) => {
     await page.goto("/");
     await openMobileTab(page, "New game");
-    await page
-      .getByRole("button", { name: "Play against Stockfish", exact: true })
-      .click();
     const play = page.getByRole("region", { name: "Play chess" });
     await play.getByRole("button", { name: "Start game", exact: true }).click();
     await play

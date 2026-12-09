@@ -7,9 +7,14 @@ import {
   isAppAppearance,
   themeMode,
 } from "./AppAppearance";
-import { PlayGame, PlayLibrary, type PlayRequest } from "./PlayGame";
+import { PlayGame, type PlayRequest } from "./PlayGame";
 import { masterOpenings } from "./openingCatalogue";
-import type { PlayPracticeSource, PlaySessionType } from "./playStorage";
+import {
+  listPlaySessions,
+  type PlaySession,
+  type PlayPracticeSource,
+  type PlaySessionType,
+} from "./playStorage";
 import { GameReviewProfile } from "./GameReviewProfile";
 import { MoveGradeIcon } from "./MoveGradeIcon";
 import { GameIcon } from "./GameIcon";
@@ -49,7 +54,7 @@ import { cached, saveCached, clearGameCache } from "./gameCache";
 import { playMoveSound } from "./moveSound";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Chess, type Square } from "chess.js";
+import { Chess, DEFAULT_POSITION, type Square } from "chess.js";
 import {
   accuracy,
   expectedPointLoss,
@@ -117,6 +122,7 @@ function App({
   restored: ReviewSession | null;
   storageWarning: string;
 }) {
+  const [activePlay, setActivePlay] = useState<PlaySession | null>(null);
   const [playRequest, setPlayRequest] = useState<PlayRequest | null>(null);
   const [playInstance, setPlayInstance] = useState(0);
   const [playLocked, setPlayLocked] = useState(false);
@@ -177,6 +183,13 @@ function App({
       );
       return;
     }
+    if (
+      mobileView === "play" &&
+      view !== "play" &&
+      activePlay &&
+      activePlay.status !== "in-progress"
+    )
+      setPlayRequest(null);
     if (view === "play") {
       controller.current?.abort();
       generation.current++;
@@ -1221,6 +1234,35 @@ function App({
     alternativeStep,
     touchPreferences.reducedMotion,
   ]);
+  useEffect(() => {
+    if (mobileView !== "play" || playRequest) return;
+    let live = true;
+    listPlaySessions()
+      .then((sessions) => {
+        if (!live) return;
+        let previous: string | null = null;
+        try {
+          previous = sessionStorage.getItem("chesslens-active-play");
+        } catch {}
+        const unfinished = sessions.filter((s) => s.status === "in-progress");
+        const active =
+          unfinished.find((s) => s.id === previous) || unfinished[0];
+        setPlayRequest(
+          active ? { session: active } : { fen: DEFAULT_POSITION },
+        );
+      })
+      .catch(() => {
+        if (live) {
+          setStorageError(
+            "Could not load played games. Check browser storage before starting a game.",
+          );
+          setPlayRequest({ fen: DEFAULT_POSITION });
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [mobileView, playRequest]);
   function openPlay(request: PlayRequest) {
     if (playLocked) return;
     setBoardFocused(false);
@@ -1232,6 +1274,15 @@ function App({
     setPlayInstance((value) => value + 1);
     setPlayRequest(request);
     setMobileView("play");
+  }
+  function openGamesLibrary() {
+    try {
+      localStorage.setItem(
+        "chesslens-games-section",
+        JSON.stringify("library"),
+      );
+    } catch {}
+    setMobileView("games");
   }
   function openMasterOpenings() {
     if (playLocked) return;
@@ -1338,7 +1389,9 @@ function App({
       if (source.pgn !== activePgn && source.pgn !== coachPosition?.pgn) {
         try {
           const parsed = parseGame(source.pgn);
-          const saved = await getSavedGame(canonicalPgn(source.pgn)).catch(() => null);
+          const saved = await getSavedGame(canonicalPgn(source.pgn)).catch(
+            () => null,
+          );
           openSavedReview({
             ...session,
             ...saved?.session,
@@ -1424,7 +1477,7 @@ function App({
   };
   const analysed = Object.keys(evaluations).length,
     complete = analysed === game.fens.length;
-  const initialBlack = game.moves[0].color === "b" ? 1 : 0;
+  const initialBlack = game.moves[0]?.color === "b" ? 1 : 0;
   const whiteName =
     game.headers.White && game.headers.White !== "?"
       ? game.headers.White
@@ -1698,12 +1751,13 @@ function App({
                 />
               }
               key={playInstance}
+              onSessionChange={setActivePlay}
               onSafetyChange={setPlayLocked}
               request={playRequest}
               active={mobileView === "play"}
               onClose={() => {
                 setPlayRequest(null);
-                setMobileView("play");
+                openGamesLibrary();
               }}
               onReturnSource={(source) => void returnToPracticeSource(source)}
               onOpenings={openMasterOpenings}
@@ -1714,9 +1768,7 @@ function App({
             />
           </div>
         )}
-        {mobileView === "play" && !playRequest && (
-          <PlayLibrary onOpen={openPlay} onOpenings={openMasterOpenings} />
-        )}
+
         {mobileView === "more" && (
           <MoreNavigation onSelect={selectMobileView} />
         )}
@@ -2396,6 +2448,11 @@ function App({
         />
         {mobileView === "games" && (
           <GamesWorkspace
+            onPlay={(s) => openPlay({ session: s })}
+            onNewGame={() => openPlay({ fen: DEFAULT_POSITION })}
+            onInvalidatePlay={(id) => {
+              if (id === activePlay?.id) setPlayRequest(null);
+            }}
             current={session}
             options={analysisOptions}
             running={running || latestBusy}

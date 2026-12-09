@@ -25,12 +25,10 @@ import {
 } from "./playClock";
 import {
   advancePlay,
-  deletePlaySession,
   describePlaySource,
   describePlayStrength,
   drawPlay,
   gameResult,
-  listPlaySessions,
   newPlaySession,
   playBoard,
   playPgn,
@@ -96,171 +94,6 @@ function PlayerClock({
     </span>
   );
 }
-export function PlayLibrary({
-  onOpen,
-  onOpenings,
-}: {
-  onOpen: (request: PlayRequest) => void;
-  onOpenings: () => void;
-}) {
-  const [sessions, setSessions] = useState<PlaySession[]>([]),
-    [filter, setFilter] = useState<"all" | "in-progress" | "finished">("all"),
-    [typeFilter, setTypeFilter] = useState<"all" | PlaySessionType>("all"),
-    [error, setError] = useState("");
-  useEffect(() => {
-    let live = true;
-    const refresh = () =>
-      void listPlaySessions()
-        .then((s) => {
-          if (live) {
-            setSessions(s);
-            setError("");
-          }
-        })
-        .catch((e) => {
-          if (live) setError(String(e));
-        });
-    refresh();
-    window.addEventListener("chesslens-play-updated", refresh);
-    return () => {
-      live = false;
-      window.removeEventListener("chesslens-play-updated", refresh);
-    };
-  }, []);
-  async function resume(id: string) {
-    try {
-      const latest = await listPlaySessions();
-      setSessions(latest);
-      const session = latest.find((s) => s.id === id);
-      if (!session) throw Error("This game is no longer on this device.");
-      onOpen({ session });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load this game.");
-    }
-  }
-  return (
-    <section className="panel play-library" aria-label="Play games">
-      <h1>Play Library</h1>
-      <ActionGroup aria-label="Start playing">
-        <ActionButton
-          variant="primary"
-          onClick={() => onOpen({ fen: DEFAULT_POSITION })}
-        >
-          Play against Stockfish
-        </ActionButton>
-        <ActionButton onClick={onOpenings}>Practice an opening</ActionButton>
-      </ActionGroup>
-      {error && <p role="alert">{error}</p>}
-      {sessions.length > 0 && (
-        <div className="play-library-filter-bar">
-          <div
-            className="play-library-filters"
-            role="group"
-            aria-label="Filter played games"
-          >
-            {(
-              [
-                ["all", "All"],
-                ["in-progress", "In progress"],
-                ["finished", "Finished"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                type="button"
-                key={id}
-                aria-pressed={filter === id}
-                onClick={() => setFilter(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div
-            className="play-library-filters"
-            role="group"
-            aria-label="Filter game types"
-          >
-            {(
-              [
-                ["all", "All"],
-                ["new-game", "New games"],
-                ["position-practice", "Position practice"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                type="button"
-                key={id}
-                aria-pressed={typeFilter === id}
-                onClick={() => setTypeFilter(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      {(["in-progress", "finished"] as const)
-        .filter((group) => filter === "all" || filter === group)
-        .map((group) => {
-          const groupSessions = sessions.filter(
-            (s) =>
-              (s.status === "in-progress") === (group === "in-progress") &&
-              (typeFilter === "all" ||
-                resolvePlaySessionType(s) === typeFilter),
-          );
-          return (
-            <div key={group}>
-              <h3>
-                {group === "in-progress" ? "In progress" : "Finished games"}
-              </h3>
-              {!groupSessions.length && <p>No games yet.</p>}
-              {groupSessions.map((s) => {
-                const isPractice =
-                  resolvePlaySessionType(s) === "position-practice";
-                const sourceLabel = describePlaySource(s);
-                const heading = isPractice
-                  ? sourceLabel && sourceLabel !== "Custom position"
-                    ? `Position practice · ${sourceLabel}`
-                    : "Position practice"
-                  : "New game";
-                return (
-                  <div className="play-library-row" key={s.id}>
-                    <span>
-                      {heading} · {describePlayStrength(s.options)} ·{" "}
-                      {s.moves.length} moves played · {s.status} ·{" "}
-                      {new Date(s.updatedAt).toLocaleString()}
-                    </span>
-                    <div className="play-library-row-actions">
-                      <button onClick={() => void resume(s.id)}>
-                        {s.status === "in-progress"
-                          ? "Resume game"
-                          : "Open played game"}
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Delete ${heading}`}
-                        onClick={() =>
-                          void deletePlaySession(s.id).catch((e) =>
-                            setError(
-                              e instanceof Error
-                                ? e.message
-                                : "Could not delete game.",
-                            ),
-                          )
-                        }
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
-    </section>
-  );
-}
 export function PlayGame({
   request,
   onClose,
@@ -269,11 +102,13 @@ export function PlayGame({
   onOpenings,
   active,
   onSafetyChange,
+  onSessionChange,
   appearance,
 }: {
   request: PlayRequest;
   active: boolean;
   appearance: React.ReactNode;
+  onSessionChange: (session: PlaySession | null) => void;
   onSafetyChange: (locked: boolean) => void;
   onReturnSource: (source?: PlayPracticeSource) => void;
   onOpenings: () => void;
@@ -286,6 +121,14 @@ export function PlayGame({
   const [session, setSession] = useState<PlaySession | null>(
     "session" in request ? request.session : null,
   );
+  useEffect(() => {
+    onSessionChange(session);
+    if (session?.status === "in-progress") {
+      try {
+        sessionStorage.setItem("chesslens-active-play", session.id);
+      } catch {}
+    }
+  }, [session, onSessionChange]);
   const [side, setSide] = useState<"w" | "b">(
     "fen" in request
       ? (request.preferredSide ?? new Chess(request.fen).turn())
@@ -415,7 +258,7 @@ export function PlayGame({
       if (!live.current) return;
       setSession(saved);
       setPending(null);
-      if (saved.status !== "in-progress" && saved.moves.length) {
+      if (saved.status !== "in-progress") {
         try {
           await archive(saved);
         } catch {
@@ -700,6 +543,9 @@ export function PlayGame({
                 : "Game setup"}
         </h2>
         <div className="play-heading-actions">
+          {!session && !isPractice && (
+            <button onClick={onOpenings}>Practice an opening</button>
+          )}
           {session && (
             <button
               type="button"
@@ -715,7 +561,7 @@ export function PlayGame({
             disabled={saving || !!pending}
             onClick={close}
           >
-            All play games
+            Games library
           </button>
         </div>
       </div>
