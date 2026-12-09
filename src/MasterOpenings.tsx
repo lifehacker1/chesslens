@@ -1,8 +1,8 @@
+import { TimedStudyBoard } from "./TimedStudyBoard";
 import { useEffect, useState } from "react";
 import { Chess, type Color, type Move } from "chess.js";
 import { masterOpenings } from "./openingCatalogue";
 import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
-import { StudyBoard } from "./StudyBoard";
 import { GameIcon } from "./GameIcon";
 import { LearnHeading } from "./LearnHeading";
 import { useHistoryBack } from "./appHistory";
@@ -174,7 +174,9 @@ function OpeningLesson({
               />
             </div>
           </div>
-          <StudyBoard
+          <TimedStudyBoard
+            key={side}
+            finished={completed}
             play
             fen={candidate?.after ?? drillFen}
             label="Opening drill board"

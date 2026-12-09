@@ -110,7 +110,7 @@ The screen captures use Chromium CSS viewports of 407 × 904, 360 × 640, 844 ×
 
 ## Unified Games library
 
-Games → Library now combines played sessions, PGN imports and saved Chess.com games. New Game opens setup or returns to active play. Starting a game creates its first row. Moves, renames and completion retain the play-session ID. Select a row's Details to inspect players, engine strength, clocks' time control, play dates and termination, or to export, rename or delete.
+Games → ChessLens now combines played sessions, PGN imports and saved Chess.com games. New Game opens setup or returns to active play. Starting a game creates its first row. Moves, renames and completion retain the play-session ID. Select a row's Details to inspect players, engine strength, clocks' time control, play dates and termination, or to export, rename or delete.
 
 The existing play store owns boards, clocks, practice origins and revisions. The review store owns analysis and review progress. A local PGN identity tag distinguishes separate new games with identical moves. Untagged legacy saves retain their existing PGNs and link to matching reviews. Games with missing dates or unknown results show that information explicitly. Date played sorts by recorded play time, independently of review activity.
 
@@ -118,7 +118,7 @@ The filter sheet combines source, play status, type, result, date, time control,
 
 The timed-game walkthrough verified that the same row resumed with its board and clocks, then opened Review after resignation. An untagged legacy save recovered its untimed board and moves. The opening-drill check recovered the practice session after reload and returned to the original lesson position.
 
-| Browser viewport | Library | Filters |
+| Browser viewport | ChessLens | Filters |
 | --- | --- | --- |
 | 407 × 904 | [Game list](audits/unified-games/library-407x904.png) | [Filter sheet](audits/unified-games/filters-407x904.png) |
 | 360 × 640 | [Game list](audits/unified-games/library-360x640.png) | [Filter sheet](audits/unified-games/filters-360x640.png) |

@@ -10,7 +10,7 @@ import cpuChipUrl from "./assets/stitch/cpu-chip.svg";
 import { GameIcon } from "./GameIcon";
 import { useHistoryBack } from "./appHistory";
 import { Chess, DEFAULT_POSITION } from "chess.js";
-import { analyse } from "./engine";
+import { analyse, bundledEngines, readCustomEngines } from "./engine";
 import { StudyBoard } from "./StudyBoard";
 import { downloadFile, newSession } from "./archiveLibrary";
 import { saveGame } from "./reviewStorage";
@@ -135,6 +135,24 @@ export function PlayGame({
       : request.session.side,
   );
   const [timeControl, setTimeControl] = useState("untimed");
+  const engines = [
+    ...bundledEngines,
+    ...readCustomEngines().filter(
+      (e) => !bundledEngines.some((b) => b.id === e.id),
+    ),
+  ];
+  const [engineId, setEngineId] = useState(bundledEngines[0].id);
+  const engine = engines.find((e) => e.id === engineId) ?? bundledEngines[0];
+  const categories: Record<string, string[]> = {
+    Untimed: ["untimed"],
+    Bullet: ["one", "two-one"],
+    Blitz: ["three", "three-two", "five"],
+    Rapid: ["ten", "fifteen-ten", "thirty"],
+    Daily: ["daily"],
+  };
+  const category =
+    Object.keys(categories).find((k) => categories[k].includes(timeControl)) ||
+    "Untimed";
   const [strength, setStrength] = useState<PlayStrengthId>("master");
   const preset = playTimeControls.find(({ id }) => id === timeControl);
   const [saving, setSaving] = useState(false),
@@ -508,7 +526,7 @@ export function PlayGame({
           setDrawNotice("");
           change(drawPlay(currentSession));
         } else {
-          setDrawNotice("Stockfish declines the draw and plays on.");
+          setDrawNotice("The engine declines the draw and plays on.");
         }
       })
       .catch(() => {
@@ -561,7 +579,7 @@ export function PlayGame({
             disabled={saving || !!pending}
             onClick={close}
           >
-            Games library
+            Saved games
           </button>
         </div>
       </div>
@@ -616,20 +634,46 @@ export function PlayGame({
               onSelect={setSide}
             />
           </div>
-          <label className="play-time-control">
-            Time control
+          <label>
+            Opponent engine
             <select
-              value={timeControl}
-              onChange={(event) => setTimeControl(event.target.value)}
+              aria-label="Opponent engine"
+              value={engine.id}
+              onChange={(e) => setEngineId(e.target.value)}
             >
-              <option value="untimed">Untimed</option>
-              {playTimeControls.map(({ id, label }) => (
-                <option key={id} value={id}>
-                  {label}
+              {engines.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
                 </option>
               ))}
             </select>
           </label>
+          <div className="play-clock-category">
+            <span>Time control</span>
+            <TabStrip
+              label="Clock category"
+              active={category}
+              items={Object.keys(categories).map((id) => ({ id, label: id }))}
+              onSelect={(id) => setTimeControl(categories[id][0])}
+            />
+          </div>
+          {category !== "Untimed" && (
+            <label className="play-time-control">
+              Time control
+              <select
+                value={timeControl}
+                onChange={(event) => setTimeControl(event.target.value)}
+              >
+                {playTimeControls
+                  .filter((p) => categories[category].includes(p.id))
+                  .map(({ id, label }) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
           <div className="play-strength-control">
             <span>Opponent strength</span>
             <TabStrip
@@ -649,7 +693,9 @@ export function PlayGame({
           )}
           {preset && (
             <small className="play-setup-note">
-              The clock keeps running when you leave.
+              {timeControl === "daily"
+                ? "Each player has one day per move, including time away."
+                : "The clock keeps running when you leave."}
             </small>
           )}
           <ActionButton
@@ -666,6 +712,7 @@ export function PlayGame({
                   strength,
                   "fen" in request
                     ? {
+                        engine,
                         sessionType: isPractice
                           ? "position-practice"
                           : "new-game",
@@ -673,7 +720,7 @@ export function PlayGame({
                         priorFen: request.priorFen,
                         priorMoves: request.priorMoves,
                       }
-                    : undefined,
+                    : { engine },
                 ),
               )
             }
@@ -710,7 +757,7 @@ export function PlayGame({
             aria-hidden="true"
           />
           <div className="play-player-info">
-            <strong>Stockfish Lite</strong>
+            <strong>{shown?.options.engine.name ?? engine.name}</strong>
             <span>
               {shown
                 ? describePlayStrength(shown.options)
@@ -924,7 +971,7 @@ export function PlayGame({
                 {confirmation === "restart"
                   ? "Restart this game? The current moves will be cleared."
                   : confirmation === "resign"
-                    ? "Resign this game? Stockfish will be awarded the win."
+                    ? "Resign this game? Your opponent will be awarded the win."
                     : "End this game? It will be kept in finished games."}
               </p>
               <button

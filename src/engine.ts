@@ -39,6 +39,24 @@ export const bundledEngines: EngineConfig[] = [
     url: "./engine/lozza/lozzaHCE.js",
   },
 ];
+export const readCustomEngines = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem("chesslens-engines") || "[]");
+    return Array.isArray(saved)
+      ? saved
+          .filter(
+            (item): item is EngineConfig =>
+              item &&
+              typeof item.id === "string" &&
+              typeof item.name === "string" &&
+              typeof item.url === "string",
+          )
+          .slice(0, 10)
+      : [];
+  } catch {
+    return [];
+  }
+};
 export const defaultOptions: AnalysisOptions = {
   depth: 12,
   movetime: 2000,

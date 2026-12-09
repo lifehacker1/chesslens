@@ -766,9 +766,6 @@ html:has(.review-layout[data-mobile-view="review"]) {
 .app.review-layout .show-alternatives .review-rail {
   display: none;
 }
-.app.review-layout:has(.show-alternatives) .board-move-badge em {
-  display: none;
-}
 /* Keep both ends legible on every board theme, including empty origin squares. */
 .board .square.move-origin {
   box-shadow: inset 0 0 0 3px #e8c35e;
@@ -915,3 +912,6 @@ html:has(.review-layout[data-mobile-view="review"]) {
 .app[data-mobile-view="insights"] > main > .learn-detail-heading,
 .app[data-mobile-view="patterns"] > main > .learn-detail-heading {margin-block:0 16px}
 .eval-graph-header h2.eyebrow {margin:0}
+/* Keep badges inside the clipped board on the top rank and right file. */
+.board > .square:nth-child(-n+8) .board-move-badge { top: 1px; }
+.board > .square:nth-child(8n) .board-move-badge { right: 1px; }

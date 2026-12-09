@@ -1,3 +1,5 @@
+import { TimedStudyBoard } from "./TimedStudyBoard";
+import { StarterSkills } from "./StarterSkills";
 import { REVIEW_MODEL } from "./review";
 import { DeepReview } from "./DeepReview";
 import { PracticeProgress } from "./PracticeProgress";
@@ -118,7 +120,11 @@ function MasterGamesSection({
   const point = pack?.turningPoints[pointIdx];
   const replay = useMemo(() => (pack ? parseGame(pack.pgn) : null), [pack]);
   useHistoryBack(visible && !!pack, () => setSelectedId(null), 4);
-  useHistoryBack(visible && !!pack && showingReplay, () => setReplayPly(null), 5);
+  useHistoryBack(
+    visible && !!pack && showingReplay,
+    () => setReplayPly(null),
+    5,
+  );
 
   function openPack(id: string) {
     setSelectedId(id);
@@ -246,8 +252,9 @@ function MasterGamesSection({
       ) : (
         <>
           <p>{point.prompt}</p>
-          <StudyBoard
-            key={`${pack.id}:${pointIdx}:${displayFen}`}
+          <TimedStudyBoard
+            finished={solved || revealed}
+            key={`${pack.id}:${pointIdx}`}
             fen={displayFen}
             flipped={point.side === "b"}
             label="Master game challenge board"
@@ -702,8 +709,8 @@ function Exercise({
       <p className="learn-turn">
         {new Chess(puzzle.fen).turn() === "w" ? "White" : "Black"} to move
       </p>
-      <StudyBoard
-        key={fen}
+      <TimedStudyBoard
+        finished={done}
         fen={fen}
         onMove={done || verifying ? undefined : submit}
         last={last}
@@ -829,6 +836,15 @@ function Endgames({
     const found = lessons.find((l) => l.id === restore.source.lessonId);
     if (!found) return;
     setId(found.id);
+    const steps = legalLine(found.fen, [
+      found.answer,
+      ...(found.continuation ?? []),
+    ]);
+    setStep(
+      restore.source.fen === found.fen
+        ? 0
+        : Math.max(1, steps.findIndex((m) => m.fen === restore.source.fen) + 1),
+    );
     try {
       setFen(new Chess(restore.source.fen).fen());
     } catch {
@@ -838,8 +854,11 @@ function Endgames({
     setHint(false);
   }, [restore?.nonce]);
   const lessonIdx = lessons.findIndex((l) => l.id === id);
+  const [step, setStep] = useState(0);
+  const line = [lesson.answer, ...(lesson.continuation ?? [])];
   const lessonTurn = new Chess(lesson.fen).turn();
   function selectLesson(nextLesson: (typeof lessons)[number]) {
+    setStep(0);
     setId(nextLesson.id);
     setFen(nextLesson.fen);
     setMessage("");
@@ -896,26 +915,38 @@ function Endgames({
         {lessonTurn === "w" ? "White" : "Black"} to move
         {data.completed.includes(lesson.id) ? " · Completed ✓" : ""}
       </p>
-      <StudyBoard
-        key={id + fen}
+      <TimedStudyBoard
+        key={id}
+        finished={step >= line.length}
         fen={fen}
         flipped={lessonTurn === "b"}
         onMove={
-          fen === lesson.fen
-            ? (move) => {
-                if (solvesLesson(lesson, move)) {
-                  setFen(legalLine(lesson.fen, [move])[0].fen);
+          step >= line.length
+            ? undefined
+            : (move) => {
+                if (
+                  step === 0 ? !solvesLesson(lesson, move) : line[step] !== move
+                ) {
+                  setMessage(
+                    "Try another legal move to achieve the objective.",
+                  );
+                  return;
+                }
+                const board = new Chess(fen);
+                board.move(move);
+                if (line[step + 1]) board.move(line[step + 1]);
+                setFen(board.fen());
+                const next = Math.min(step + 2, line.length);
+                setStep(next);
+                if (next === line.length) {
                   setMessage("Objective achieved. Try the next lesson.");
                   update({
                     ...data,
                     completed: [...new Set([...data.completed, id])],
                   });
                 } else
-                  setMessage(
-                    "Legal move, but it does not achieve this lesson’s objective. Try again.",
-                  );
+                  setMessage("Your opponent replied. Find the continuation.");
               }
-            : undefined
         }
       />
       <p role="status">{message}</p>
@@ -923,6 +954,7 @@ function Endgames({
         <button onClick={() => setHint(true)}>Lesson hint</button>
         <button
           onClick={() => {
+            setStep(0);
             setFen(lesson.fen);
             setMessage("");
             setHint(false);
@@ -1270,6 +1302,7 @@ export function LearningHub({
     openings: `${masterOpenings.length} openings`,
     endgames: `${data.completed.length} of ${lessons.length}`,
   };
+  const [skill, setSkill] = useState<string | null>(null);
   const puzzle = data.puzzles.find((p) => p.id === active);
   const opening = masterOpenings.find(({ id }) => id === selectedOpening);
   const screen =
@@ -1322,6 +1355,7 @@ export function LearningHub({
     setNotice("");
     setMasterOrigin(undefined);
     setComparing(false);
+    setSkill(null);
     if (next === "practice") setActive(null);
     if (next === "openings") setCatalogue(!resume);
   }
@@ -1334,6 +1368,11 @@ export function LearningHub({
   useHistoryBack(
     visible && tab === "coach" && comparing,
     () => setComparing(false),
+    3,
+  );
+  useHistoryBack(
+    visible && tab === "practice" && !!skill,
+    () => setSkill(null),
     3,
   );
   useHistoryBack(
@@ -1742,7 +1781,10 @@ export function LearningHub({
                 </ActionButton>
               </div>
             )}
-            <div hidden={!!puzzle}>
+            {skill && !puzzle && (
+              <StarterSkills selected={skill} onSelect={setSkill} />
+            )}
+            <div hidden={!!puzzle || !!skill}>
               <LearnHeading
                 title="Practice"
                 back="Back to Learn"
@@ -1752,22 +1794,25 @@ export function LearningHub({
                 <h2>
                   {duePuzzles.length
                     ? `${duePuzzles.length} ${duePuzzles.length === 1 ? "drill" : "drills"} due`
-                    : "Practice drills"}
+                    : data.puzzles.length
+                      ? "Practice drills"
+                      : "Start with a knight fork"}
                 </h2>
                 <p className="muted">
                   {warmupEndAt
                     ? `Warmup active · ${Math.max(0, Math.ceil((warmupEndAt - warmupNow) / 1000))}s left · Score ${warmupStats.solved}/${warmupStats.attempted}`
                     : !data.puzzles.length
-                      ? "Save a position or build drills from your library."
+                      ? "Find a double attack, then try the position from the other side."
                       : null}
                 </p>
                 <div className="learning-actions">
                   <button
                     className="primary"
                     type="button"
-                    disabled={!data.puzzles.length}
                     onClick={() =>
-                      startPuzzle((duePuzzles[0] ?? data.puzzles[0]).id)
+                      data.puzzles.length
+                        ? startPuzzle((duePuzzles[0] ?? data.puzzles[0]).id)
+                        : setSkill("Forks")
                     }
                   >
                     Start practice
@@ -1798,6 +1843,7 @@ export function LearningHub({
                   </button>
                 </div>
               </section>
+              <StarterSkills selected={null} onSelect={setSkill} />
               <section className="learning-card">
                 <h2>Practice from your games</h2>
                 <PracticeProgress data={data} />
@@ -1811,7 +1857,8 @@ export function LearningHub({
                 </label>
                 {!data.puzzles.length && (
                   <p>
-                    Save a position from Move coach to start your collection.
+                    Use Save for practice in Review’s Explain move to add a
+                    position here.
                   </p>
                 )}
                 <div className="practice-list">

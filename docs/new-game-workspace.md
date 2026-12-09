@@ -10,7 +10,7 @@ product scope is defined.
 ## Behavior
 
 - New game opens active play or setup. Start game creates the first library record.
-  Games → Library owns played sessions, imports and saved Chess.com games. Its New game action opens fresh setup even when another game is in progress.
+  Games → ChessLens owns played sessions, imports and saved Chess.com games. Its New game action opens fresh setup even when another game is in progress.
 - Play from this position opens setup using the displayed full FEN, including
   variation previews, without replacing the review. Terminal positions cannot start.
 - Active setup/play stays mounted while other destinations are visible. An active
@@ -21,7 +21,7 @@ product scope is defined.
 - Saves retain the existing revision-checked IndexedDB contract. While a save is
   pending or failed, navigation is guarded. A failure offers retry, unsaved PGN
   export and explicit leave without unsaved changes.
-- Restart and End game require confirmation. Games library returns to Games → Library. Source-position games also expose Back to review. Review this game
+- Restart and End game require confirmation. Games library returns to Games → ChessLens. Source-position games also expose Back to review. Review this game
   explicitly imports the played PGN.
 - Reload opens the persisted destination. New game restores the active session;
   Resume in Games opens the selected session. Unsaved setup selections are preserved across tabs, not across reload.

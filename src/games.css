@@ -611,3 +611,5 @@
 
 .library-row-title {display:flex; align-items:baseline; flex-wrap:wrap; gap:.35rem .65rem}
 .library-outcome {display:inline-block; font-size:.75rem; font-weight:600; padding:.2em .55em; border-radius:var(--ui-control-radius, 8px); background:var(--ui-soft, #203b2b); color:var(--ui-text, #e2eee7)}
+.review-badge {display:inline-flex;align-items:center;gap:.25rem;font-size:.75rem;color:var(--ui-muted)}
+.review-badge svg {width:1em;height:1em}

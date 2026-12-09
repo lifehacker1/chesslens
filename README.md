@@ -359,3 +359,9 @@ The [New Game audit](docs/ui-design/audits/new-game-2026-12-06/README.md) includ
 before/after captures, root causes and regression coverage. App appearance controls
 follow the play workspace; active turn status and save recovery precede the board
 on mobile. Review, Play and Learn share standard square colours (a1 dark, h1 light).
+
+### Google Drive backup
+
+ChessLens can store its version 1 JSON backup in the signed-in user's private Google Drive app-data folder. Local file backup and restore work independently. Under Settings → Backup and restore, open Google Drive backup, sign in, and choose Save or Restore. Restore shows the same local preview and merge controls as file import. The access token stays in memory until expiry, disconnect, or reload.
+
+For a deployment, enable the Google Drive API in Google Cloud, configure the OAuth consent screen for the `drive.appdata` scope, and create a **Web application** OAuth client with the site's exact HTTPS origin under Authorized JavaScript origins. Add the public client ID as the GitHub Actions repository variable `VITE_GOOGLE_CLIENT_ID` before building Pages. Local builds can set the same Vite environment variable. Settings accepts the public client ID when no deployment default is configured.

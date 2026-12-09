@@ -74,12 +74,14 @@ function libraryRow(pgn: string, saved?: SavedGame, play?: PlaySession) {
         : "Date unknown";
   const tc = h.TimeControl;
   const control =
-    (play && !play.clock) || tc === "-"
-      ? "Untimed"
-      : tc && /^\d+(\+\d+)?$/.test(tc)
-        ? Number(tc.split("+")[0]) / 60 +
-          (tc.includes("+") ? "+" + tc.split("+")[1] : " min")
-        : tc || saved?.timeClass || "Unknown";
+    tc === "1/86400"
+      ? "1 day/move"
+      : (play && !play.clock) || tc === "-"
+        ? "Untimed"
+        : tc && /^\d+(\+\d+)?$/.test(tc)
+          ? Number(tc.split("+")[0]) / 60 +
+            (tc.includes("+") ? "+" + tc.split("+")[1] : " min")
+          : tc || saved?.timeClass || "Unknown";
   return {
     id: play ? "play:" + play.id : saved!.id,
     title,

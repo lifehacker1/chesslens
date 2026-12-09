@@ -54,6 +54,8 @@ jobs:
           retention-days: 7
 
       - name: Build production bundle
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
         run: npm run build
 
       - name: Configure GitHub Pages

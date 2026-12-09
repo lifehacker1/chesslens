@@ -1,6 +1,9 @@
+export const dailyMoveMs = 24 * 60 * 60_000;
 export const fiveMinutes = 5 * 60_000;
 export const playTimeControls = [
   { id: "one", label: "1 min", initialMs: 60_000, incrementMs: 0 },
+  { id: "two-one", label: "2+1", initialMs: 120000, incrementMs: 1000 },
+  { id: "daily", label: "1 day per move", initialMs: dailyMoveMs, incrementMs: 0 },
   { id: "three", label: "3 min", initialMs: 180_000, incrementMs: 0 },
   {
     id: "three-two",

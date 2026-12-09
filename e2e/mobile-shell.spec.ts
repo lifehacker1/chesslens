@@ -25,7 +25,7 @@ test("mobile tabs organise screens, preserve the game and persist comfort prefer
     path: "test-results/mobile-games.png",
     fullPage: false,
   });
-  await source.getByRole("button", { name: "Library" }).click();
+  await source.getByRole("button", { name: "ChessLens" }).click();
   await page.getByRole("button", { name: "Import PGN", exact: true }).click();
   await page
     .getByLabel("Game PGN", { exact: true })

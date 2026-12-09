@@ -54,11 +54,11 @@ test("recent game filters control downloads, export and auto-saved analysis", as
     .getByRole("button", { name: "Analyse filtered games", exact: true })
     .click();
   await expect(
-    page.getByText("Filtered games analysed and saved in Library.", {
+    page.getByText("Filtered games analysed and saved in ChessLens.", {
       exact: true,
     }),
   ).toBeVisible({ timeout: 60000 });
-  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   await page.getByRole("button", { name: "Open review", exact: true }).click();
   await openMobileTab(page, "Insights");

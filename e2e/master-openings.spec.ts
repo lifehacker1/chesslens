@@ -102,6 +102,7 @@ test("opens an ECO lesson, studies a key move, and hands the model position to N
     play.getByRole("button", { name: "Black", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await play.getByRole("button", { name: "Casual", exact: true }).click();
+  await play.getByRole("button", { name: "Blitz", exact: true }).click();
   await play.getByLabel("Time control").selectOption({ index: 1 });
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(play.getByText(/Your turn.*Saved on this device/)).toBeVisible();
@@ -159,7 +160,7 @@ test("drills both colours, supports deviations, and recovers the previous active
   await expect(
     play.getByRole("button", { name: "Black", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await play.getByRole("button", { name: "Games library" }).click();
+  await play.getByRole("button", { name: "Saved games" }).click();
   await page.getByRole("button", { name: "Resume game", exact: true }).click();
   await expect(square(playBoard, "d4")).toHaveAccessibleName("d4 White p");
   await play.getByText("Game actions", { exact: true }).click();
@@ -247,7 +248,9 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
   await expect(played).toHaveCount(2);
   for (const type of ["Standard", "Position practice"]) {
     await library.getByRole("button", { name: "Filters" }).click();
-    await page.getByRole("combobox", { name: "Game type", exact: true }).selectOption(type);
+    await page
+      .getByRole("combobox", { name: "Game type", exact: true })
+      .selectOption(type);
     await page.getByRole("button", { name: "Show games" }).click();
     await expect(played).toHaveCount(1);
   }

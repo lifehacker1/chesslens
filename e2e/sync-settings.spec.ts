@@ -104,6 +104,6 @@ test("sync opt-out persists and explicit checks fetch newer games without enabli
   ).toBeEnabled();
   expect(calls).toBe(4);
   await openMobileTab(page, "Games");
-  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
   await expect(page.locator(".saved-game-card")).toHaveCount(2);
 });

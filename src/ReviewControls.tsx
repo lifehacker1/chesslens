@@ -10,6 +10,7 @@ import { pvToSan, type Evaluation } from "./game";
 import {
   builtinEngine,
   bundledEngines,
+  readCustomEngines,
   defaultOptions,
   clearAnalysisCache,
   presets,
@@ -30,26 +31,7 @@ export function EngineSettings({
   expanded?: boolean;
   positions?: number;
 }) {
-  const [extra, setExtra] = useState<EngineConfig[]>(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem("chesslens-engines") || "[]",
-      );
-      return Array.isArray(saved)
-        ? saved
-            .filter(
-              (item): item is EngineConfig =>
-                item &&
-                typeof item.id === "string" &&
-                typeof item.name === "string" &&
-                typeof item.url === "string",
-            )
-            .slice(0, 10)
-        : [];
-    } catch {
-      return [];
-    }
-  });
+  const [extra, setExtra] = useState<EngineConfig[]>(readCustomEngines);
   const [error, setError] = useState("");
   const [name, setName] = usePreference(
     "chesslens-engine-name-draft",
@@ -442,54 +424,61 @@ export function BetterMoves({
                   : (line.cp / 100).toFixed(2)}
               </b>
             </button>
-            {active === i && <div className="pv-line">
-              {line.moves.map((m, j) => {
-                const beforeFen = j ? line.moves[j - 1].fen : fen,
-                  before = evaluations[beforeFen],
-                  after = evaluations[m.fen];
-                const white = new Chess(beforeFen).turn() === "w",
-                  accuracy = moveAccuracy(before, after, white, m.uci);
-                const grade =
-                  before && after
-                    ? classify(before, after, m.uci, white)
-                    : null;
-                return (
-                  <button
-                    key={j}
-                    className={
-                      "pv-chip " +
-                      (active === i && step === j + 1 ? "selected" : "")
-                    }
-                    aria-current={
-                      active === i && step === j + 1 ? "step" : undefined
-                    }
-                    aria-label={
-                      "Alternative " +
-                      (i + 1) +
-                      " step " +
-                      (j + 1) +
-                      ": " +
-                      m.san
-                    }
-                    aria-description={grade && accuracy !== null ? `${grade}, ${accuracy}% accuracy` : "Accuracy pending"}
-                    onClick={() => onSelect(i, j + 1)}
-                  >
-                    <span>{m.san}</span>
-                    <small>
-                      {grade && <MoveGradeIcon grade={grade} />}
-                      {accuracy === null ? "Pending" : accuracy + "%"}
-                    </small>
-                  </button>
-                );
-              })}
-            </div>}
+            {active === i && (
+              <div className="pv-line">
+                {line.moves.map((m, j) => {
+                  const beforeFen = j ? line.moves[j - 1].fen : fen,
+                    before = evaluations[beforeFen],
+                    after = evaluations[m.fen];
+                  const white = new Chess(beforeFen).turn() === "w",
+                    accuracy = moveAccuracy(before, after, white, m.uci);
+                  const grade =
+                    before && after
+                      ? classify(before, after, m.uci, white)
+                      : null;
+                  return (
+                    <button
+                      key={j}
+                      className={
+                        "pv-chip " +
+                        (active === i && step === j + 1 ? "selected" : "")
+                      }
+                      aria-current={
+                        active === i && step === j + 1 ? "step" : undefined
+                      }
+                      aria-label={
+                        "Alternative " +
+                        (i + 1) +
+                        " step " +
+                        (j + 1) +
+                        ": " +
+                        m.san
+                      }
+                      aria-description={
+                        grade && accuracy !== null
+                          ? `${grade}, ${accuracy}% accuracy`
+                          : "Accuracy pending"
+                      }
+                      onClick={() => onSelect(i, j + 1)}
+                    >
+                      <span>{m.san}</span>
+                      <small>
+                        {grade && <MoveGradeIcon grade={grade} />}
+                        {accuracy === null ? "Pending" : accuracy + "%"}
+                      </small>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         ))}
       </div>
       <details className="alternative-details">
         <summary>Line details</summary>
         <small>
-          {played ? `Played: ${played}. ` : ""}Scores are from White’s perspective.
+          {played ? `Played: ${played}. ` : ""}Scores are from White’s
+          perspective.
           {lines[active] && ` Line depth ${lines[active].depth}.`}
         </small>
       </details>

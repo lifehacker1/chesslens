@@ -53,7 +53,7 @@ test("tab visits reuse results without archive requests; reload and Load remain 
     await expect(page.locator(".cc-game-card")).toHaveCount(1);
   }
   expect(requests).toBe(1);
-  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
   await page.getByRole("button", { name: "Chess.com", exact: true }).click();
   await expect(page.locator(".cc-game-card")).toHaveCount(1);
   expect(requests).toBe(1);

@@ -529,8 +529,8 @@ export function GamesWorkspace({
       );
       setNotice(
         analyseGames
-          ? "Filtered games analysed and saved in Library."
-          : "Filtered games saved in Library.",
+          ? "Filtered games analysed and saved in ChessLens."
+          : "Filtered games saved in ChessLens.",
       );
     } catch (e) {
       if (alive.current)
@@ -590,7 +590,7 @@ export function GamesWorkspace({
           setDownloads(await collections());
         } catch {
           failed = true;
-          setError("Could not refresh download records. Retry from Library.");
+          setError("Could not refresh download records. Retry from ChessLens.");
         }
         setJob("");
         setProgress(
@@ -638,7 +638,7 @@ export function GamesWorkspace({
         label="Games sections"
         active={section}
         items={[
-          { id: "library", label: "Library" },
+          { id: "library", label: "ChessLens" },
           { id: "chesscom", label: "Chess.com" },
         ]}
         onSelect={(id) => {
@@ -654,7 +654,7 @@ export function GamesWorkspace({
               window.dispatchEvent(new Event("chesslens-library-changed"))
             }
           >
-            Retry library
+            Retry saved games
           </button>
         </p>
       )}
@@ -664,7 +664,7 @@ export function GamesWorkspace({
           <div
             className="games-heading"
             role="group"
-            aria-label="Library review progress"
+            aria-label="ChessLens review progress"
           >
             <button onClick={onNewGame}>New game</button>
             <span>
@@ -688,6 +688,22 @@ export function GamesWorkspace({
               onChange={(e) => setQuery(e.target.value)}
             />
             <button onClick={() => setFiltersOpen(true)}>Filters</button>
+            <button
+              aria-pressed={filter === "analysed"}
+              onClick={() =>
+                setFilter(filter === "analysed" ? "all" : "analysed")
+              }
+            >
+              Analysed only
+            </button>
+            <button
+              aria-pressed={filter === "pending"}
+              onClick={() =>
+                setFilter(filter === "pending" ? "all" : "pending")
+              }
+            >
+              Pending
+            </button>
             {filtersOpen && (
               <Dialog title="Filters" onClose={() => setFiltersOpen(false)}>
                 <div className="library-filter-fields">
@@ -721,7 +737,7 @@ export function GamesWorkspace({
                     <label>
                       Collection
                       <select
-                        aria-label="Library collection"
+                        aria-label="ChessLens collection"
                         value={collectionFilter}
                         onChange={(e) => setCollectionFilter(e.target.value)}
                       >
@@ -807,7 +823,7 @@ export function GamesWorkspace({
             {" "}
             <p className="muted" role="status">
               {library.loading
-                ? "Loading library…"
+                ? "Loading games…"
                 : `${rows.length} of ${allRows.length} games`}
             </p>{" "}
             {(rows.length > 0 || selecting) && (
@@ -908,10 +924,14 @@ export function GamesWorkspace({
                           ? r.status
                           : r.result}
                     </span>
+                    <span className="review-badge">
+                      <GameIcon name="analyse" />
+                      {r.review}
+                    </span>
                   </strong>
                   {r.title !== r.players && <small>{r.title}</small>}
                   <small>
-                    {r.dateLabel} · {r.control} · {r.review}
+                    {r.dateLabel} · {r.control}
                     {r.saved?.id === currentId && (
                       <span className="current-game-label">Current review</span>
                     )}
@@ -919,7 +939,9 @@ export function GamesWorkspace({
                 </div>
                 <div className="library-card-actions">
                   <button
-                    className={r.status==="In progress" ? "primary" : undefined}
+                    className={
+                      r.status === "In progress" ? "primary" : undefined
+                    }
                     disabled={busy}
                     aria-label={
                       r.status === "In progress" ? "Resume game" : "Open review"
@@ -1139,7 +1161,7 @@ export function GamesWorkspace({
               <>
                 <button
                   aria-label="Download filtered games"
-                  title="Save matching games to Library"
+                  title="Save matching games to ChessLens"
                   disabled={
                     busy || !!job || onlineBusy || !visibleOnline.length
                   }
@@ -1436,8 +1458,10 @@ export function GamesWorkspace({
               "Game type": details.type,
               "Game status": details.status,
               Result: details.result === "*" ? "Undecided" : details.result,
-              "Review status": details.saved ? gameStatus(details.saved.session) : "Not analysed",
-              ...(details.play ? {} : {"Date played": details.dateLabel}),
+              "Review status": details.saved
+                ? gameStatus(details.saved.session)
+                : "Not analysed",
+              ...(details.play ? {} : { "Date played": details.dateLabel }),
               "Time control": details.control,
               ...(details.play ? playDetails(details.play) : {}),
             })
@@ -1492,7 +1516,14 @@ export function GamesWorkspace({
             disabled={busy}
             onClick={() =>
               void action(async () => {
-                if (deleting.saved && !allRows.some(other=>other.id!==deleting.id && other.saved?.id === deleting.saved?.id)) {
+                if (
+                  deleting.saved &&
+                  !allRows.some(
+                    (other) =>
+                      other.id !== deleting.id &&
+                      other.saved?.id === deleting.saved?.id,
+                  )
+                ) {
                   await deleteSavedGame(deleting.saved.id);
                   if (!deleting.play) setUndo(deleting.saved);
                 }

@@ -1,0 +1,91 @@
+import { useEffect, useState, type ComponentProps } from "react";
+import { StudyBoard } from "./StudyBoard";
+import { formatPlayTime } from "./playClock";
+
+export function TimedStudyBoard({
+  finished,
+  ...board
+}: ComponentProps<typeof StudyBoard> & { finished: boolean }) {
+  const [minutes, setMinutes] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem("chesslens-study-minutes"));
+      return [1,3,5,10].includes(saved) ? saved : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [start, setStart] = useState(Date.now),
+    [now, setNow] = useState(start),
+    [moves, setMoves] = useState(0);
+  const elapsed = Math.max(0, now - start);
+  const expired = minutes > 0 && elapsed >= minutes * 60000;
+  function reset() {
+    const time = Date.now();
+    setStart(time);
+    setNow(time);
+    setMoves(0);
+  }
+  useEffect(() => {
+    if (!minutes || finished || expired) return;
+    const t = window.setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, [finished, expired, minutes]);
+  useEffect(() => {
+    if (!finished) reset();
+    else setNow(Date.now());
+  }, [finished]);
+  return (
+    <>
+      <div className="study-clock">
+        <label>
+          Exercise timer{" "}
+          <select
+            disabled={finished}
+            value={minutes}
+            onChange={(e) => {
+              const value = Number(e.target.value);
+              setMinutes(value);
+              try {
+                localStorage.setItem("chesslens-study-minutes", String(value));
+              } catch {}
+              reset();
+            }}
+          >
+            {[0, 1, 3, 5, 10].map((n) => (
+              <option key={n} value={n}>
+                {n ? n + " min" : "Untimed"}
+              </option>
+            ))}
+          </select>
+        </label>
+        {minutes > 0 && !finished && (
+          <span role="timer">
+            {formatPlayTime(Math.max(0, minutes * 60000 - elapsed))}
+          </span>
+        )}
+        {(finished || expired) && (
+          <span role="status">
+            {finished ? "Completed" : "Time expired"} · {moves}{" "}
+            {moves === 1 ? "move" : "moves"} tried · {formatPlayTime(elapsed)}
+          </span>
+        )}
+        {expired && !finished && <button onClick={reset}>Restart timer</button>}
+      </div>
+      <StudyBoard
+        {...board}
+        onMove={
+          board.onMove && !expired
+            ? (move) => {
+                if (minutes && Date.now() - start >= minutes * 60000) {
+                  setNow(Date.now());
+                  return;
+                }
+                setMoves((n) => n + 1);
+                board.onMove?.(move);
+              }
+            : undefined
+        }
+      />
+    </>
+  );
+}

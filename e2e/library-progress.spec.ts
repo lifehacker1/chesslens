@@ -61,7 +61,7 @@ test("library shows accurate completion, one current card and selection-scoped e
   await page.goto("/");
   await openMobileTab(page, "Games");
   const progress = page.getByRole("group", {
-    name: "Library review progress",
+    name: "ChessLens review progress",
   });
   await expect(progress).toContainText("1 of 3 fully analysed");
   await expect(
@@ -85,7 +85,7 @@ test("library shows accurate completion, one current card and selection-scoped e
     .evaluateAll((items) => items.map((el) => el.getBoundingClientRect().top));
   expect(Math.max(...boxes) - Math.min(...boxes)).toBeLessThan(8);
   await expect(
-    complete.locator(".game-row-info small").filter({ hasText: " · Analysed" }),
+    complete.locator(".review-badge").filter({ hasText: "Analysed" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Select games", exact: true }).click();
   await page
@@ -100,14 +100,14 @@ test("library shows accurate completion, one current card and selection-scoped e
   ).toHaveCount(1);
   await page.getByText("Filters", { exact: true }).click();
   await page.getByLabel("Review status").selectOption("analysed");
-  await page.getByLabel("Library collection").selectOption("fixture");
+  await page.getByLabel("ChessLens collection").selectOption("fixture");
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   await expect(progress).toContainText("1 of 3 fully analysed");
   await page.getByRole("button", { name: "Show games", exact: true }).click();
   await page.reload();
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   await expect(page.getByLabel("Review status")).toHaveValue("analysed");
-  await expect(page.getByLabel("Library collection")).toHaveValue("fixture");
+  await expect(page.getByLabel("ChessLens collection")).toHaveValue("fixture");
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   await page.getByRole("button", { name: "Show games", exact: true }).click();
   await page.getByRole("button", { name: "Analysed ×", exact: true }).click();

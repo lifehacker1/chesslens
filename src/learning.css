@@ -570,3 +570,6 @@
 .learn-home-list {display:flex;flex-direction:column}
 .coach-studio .coach-copy-pane {order:-1}
 .learn-detail-heading button,.learn-disclosure summary {min-height:44px}
+.study-clock,.skill-packs {display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; margin-block:.7rem}
+.study-clock select,.skill-packs button {min-height:44px}
+.study-clock [role=timer] {font-variant-numeric:tabular-nums}

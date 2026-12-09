@@ -3,6 +3,7 @@ import { defaultOptions, engineUrl, type AnalysisOptions } from "./engine";
 import { sameOptions, validOptions } from "./reviewStorage";
 import {
   clockRemaining,
+  dailyMoveMs,
   playTimeControls,
   startPlayClock,
   updatePlayClock,
@@ -168,6 +169,7 @@ export function gameResult(board: Chess) {
 }
 
 export interface PlaySessionInit {
+  engine?: AnalysisOptions["engine"];
   sessionType?: PlaySessionType;
   practiceSource?: PlayPracticeSource;
   priorFen?: string;
@@ -237,6 +239,7 @@ export function newPlaySession(
     side,
     options: {
       ...defaultOptions,
+      engine: init?.engine ?? defaultOptions.engine,
       depth: preset.depth,
       movetime: preset.movetime,
       multiPV: 1,
@@ -313,7 +316,10 @@ export function advancePlay(
   const m = board.move(move);
   const clock =
     s.clock && updatePlayClock(s.clock, turn, now, !board.isGameOver());
-  if (clock) clock.remaining[turn] += clock.incrementMs ?? 0;
+  if (clock) {
+    if (clock.initialMs === dailyMoveMs) clock.remaining[turn] = clock.initialMs;
+    else clock.remaining[turn] += clock.incrementMs ?? 0;
+  }
   return {
     ...s,
     moves: [...s.moves, m.from + m.to + (m.promotion || "")],
@@ -360,9 +366,11 @@ export function playPgn(s: PlaySession) {
     const base = s.clock.initialMs / 1000;
     board.setHeader(
       "TimeControl",
-      s.clock.incrementMs
-        ? `${base}+${s.clock.incrementMs / 1000}`
-        : String(base),
+      s.clock.initialMs === dailyMoveMs
+        ? "1/86400"
+        : s.clock.incrementMs
+          ? `${base}+${s.clock.incrementMs / 1000}`
+          : String(base),
     );
   }
   if (s.endedBy === "timeout") board.setHeader("Termination", "time forfeit");

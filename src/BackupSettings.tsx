@@ -1,4 +1,10 @@
-import { useState } from "react";
+import {
+  downloadDriveBackup,
+  uploadDriveBackup,
+  loadGoogleIdentity,
+  signIn,
+} from "./driveBackup";
+import { useEffect, useState } from "react";
 import {
   BACKUP_LIMIT,
   createBackup,
@@ -24,6 +30,43 @@ export function BackupSettings({
     [preferences, setPreferences] = useState(false),
     [recovery, setRecovery] = useState(false),
     [done, setDone] = useState(false);
+  const configuredId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+  const [clientId, setClientId] = useState<string>(() => {
+    try {
+      return (
+        configuredId || localStorage.getItem("chesslens-google-client") || ""
+      );
+    } catch {
+      return configuredId;
+    }
+  });
+  const [driveOpen, setDriveOpen] = useState(false),
+    [googleReady, setGoogleReady] = useState(false),
+    [token, setToken] = useState("");
+  const [expiry, setExpiry] = useState(0),
+    [loadAttempt, setLoadAttempt] = useState(0);
+  useEffect(() => {
+    if (!driveOpen || !clientId.endsWith(".apps.googleusercontent.com")) return;
+    let live = true;
+    loadGoogleIdentity()
+      .then(() => {
+        if (live) setGoogleReady(true);
+      })
+      .catch((e) => {
+        if (live) setError(e.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [driveOpen, clientId, loadAttempt]);
+  useEffect(() => {
+    if (!token) return;
+    const timer = setTimeout(
+      () => setToken(""),
+      Math.max(0, expiry - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [token, expiry]);
   async function run(work: () => Promise<void>) {
     setBusy(true);
     onBusy(true);
@@ -89,6 +132,82 @@ export function BackupSettings({
             }}
           />
         </label>
+        <details onToggle={(e) => setDriveOpen(e.currentTarget.open)}>
+          <summary>Google Drive backup</summary>
+          {!configuredId && (
+            <label>
+              Google OAuth web client ID
+              <input
+                value={clientId}
+                disabled={!!token}
+                onChange={(e) => setClientId(e.target.value.trim())}
+                placeholder="…apps.googleusercontent.com"
+              />
+            </label>
+          )}
+          {!token ? (
+            <>
+              <button
+                disabled={
+                  !googleReady ||
+                  !clientId.endsWith(".apps.googleusercontent.com")
+                }
+                onClick={() =>
+                  void run(async () => {
+                    const auth = await signIn(clientId);
+                    setToken(auth.access_token);
+                    setExpiry(Date.now() + Number(auth.expires_in) * 1000);
+                    try {
+                      localStorage.setItem("chesslens-google-client", clientId);
+                    } catch {}
+                    setStatus("Connected to Google Drive.");
+                  })
+                }
+              >
+                Sign in with Google
+              </button>
+              {!googleReady && error && (
+                <button onClick={() => setLoadAttempt((n) => n + 1)}>
+                  Retry Google sign-in
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() =>
+                  void run(async () => {
+                    await uploadDriveBackup(token, await createBackup(current));
+                    setStatus("Backup saved to Google Drive.");
+                  })
+                }
+              >
+                Save backup to Google Drive
+              </button>
+              <button
+                onClick={() =>
+                  void run(async () => {
+                    setPreview(null);
+                    setDone(false);
+                    setRecovery(false);
+                    setPreview(await downloadDriveBackup(token));
+                    setStatus("Google Drive backup ready to review.");
+                  })
+                }
+              >
+                Restore from Google Drive
+              </button>
+              <button
+                onClick={() => {
+                  setToken("");
+                  setStatus("Disconnected from Google Drive.");
+                }}
+              >
+                Disconnect
+              </button>
+            </>
+          )}
+        </details>
         {preview && !done && (
           <div aria-label="Restore preview">
             <h3>Restore preview</h3>

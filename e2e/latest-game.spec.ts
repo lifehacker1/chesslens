@@ -93,6 +93,6 @@ test("remembered user automatically fetches latest, saves analysis and reuses it
   await expect(sync).toContainText("Latest game sync could not finish");
   expect(await saved()).toHaveLength(1);
   await openMobileTab(page, "Games");
-  await page.getByRole("button", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
 });

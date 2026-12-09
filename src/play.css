@@ -701,3 +701,6 @@
 .play-workspace .play-actions button {width:auto;min-width:44px;min-height:44px;display:inline-flex;gap:5px;align-items:center;justify-content:center}
 .play-workspace .play-context:empty {display:none}
 .play-actions button svg {flex-shrink:0}
+.play-clock-category {grid-column:1/-1; min-width:0}
+.play-clock-category .ui-tab-strip {display:flex; flex-wrap:wrap}
+.play-clock-category button {min-height:44px}

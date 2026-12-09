@@ -120,7 +120,7 @@ test("download refresh failure releases job controls and reports failure", async
     .getByRole("button", { name: "Resume download", exact: true })
     .click();
   await expect(
-    page.getByText("Could not refresh download records. Retry from Library.", {
+    page.getByText("Could not refresh download records. Retry from ChessLens.", {
       exact: false,
     }),
   ).toBeVisible();

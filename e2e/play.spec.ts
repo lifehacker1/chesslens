@@ -50,6 +50,7 @@ test("timed New Game switches sides and settles an expired saved game after relo
   await openMobileTab(page, "New game");
   const play = page.getByRole("region", { name: "Play chess" });
   await expect(play.getByRole("timer")).toHaveCount(0);
+  await play.getByRole("button", { name: "Blitz", exact: true }).click();
   await play.getByLabel("Time control").selectOption("five");
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   const white = play.getByRole("timer", { name: "White clock" });
@@ -115,7 +116,7 @@ test("plays a new game, resumes after reload, exports and ends in the library", 
     .click();
   await expect(dialog.getByRole("status")).toHaveText("Game ended");
   await dialog
-    .getByRole("button", { name: "Games library", exact: true })
+    .getByRole("button", { name: "Saved games", exact: true })
     .click();
   await openMobileTab(page, "Games");
   await expect(
@@ -172,7 +173,7 @@ test("backs up and restores a played session without overwriting local progress"
     "Saved on this device",
   );
   await dialog
-    .getByRole("button", { name: "Games library", exact: true })
+    .getByRole("button", { name: "Saved games", exact: true })
     .click();
   await openMobileTab(page, "Settings");
   const backup = page.getByRole("region", { name: "Backup and restore" });
@@ -629,9 +630,7 @@ test("supports strength presets, pointer drag-and-drop, untimed hint, resign, an
     .click();
   await expect(play.getByRole("status")).toContainText("Resigned · 0-1");
 
-  await play
-    .getByRole("button", { name: "Games library", exact: true })
-    .click();
+  await play.getByRole("button", { name: "Saved games", exact: true }).click();
   const lib = page.getByRole("region", { name: "Saved games" });
   await expect(lib.locator("[data-game-id^='play:']")).toHaveCount(1);
   await lib.getByRole("button", { name: "Details" }).click();
@@ -678,3 +677,42 @@ for (const input of ["pointer", "keyboard"] as const) {
     await expect(play.getByLabel("Played moves")).toContainText("d4");
   });
 }
+
+test("Start game receives the tap from direct setup and from Games with a selected opponent", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const route of ["direct", "games"]) {
+    if (route === "direct") await openMobileTab(page, "New game");
+    else {
+      await openMobileTab(page, "Games");
+      await page
+        .getByRole("region", { name: "Saved games" })
+        .getByRole("button", { name: "New game", exact: true })
+        .click();
+    }
+    const play = page.getByRole("region", { name: "Play chess" });
+    await play.getByLabel("Opponent engine").selectOption("lozza-12.1-hce");
+    const start = play.getByRole("button", { name: "Start game", exact: true });
+    await start.scrollIntoViewIfNeeded();
+    expect(
+      await start.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(
+          document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+        );
+      }),
+    ).toBe(true);
+    await start.click();
+    await expect(play.getByRole("status")).toContainText(
+      "Saved on this device",
+    );
+    await expect(play.locator(".play-player").first()).toContainText("Lozza");
+    await play
+      .getByRole("button", { name: "Saved games", exact: true })
+      .click();
+    await expect(page.locator("[data-game-id^='play:']")).toHaveCount(
+      route === "direct" ? 1 : 2,
+    );
+  }
+});
