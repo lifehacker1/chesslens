@@ -43,7 +43,6 @@ export function SavedGames({
   const game = parseGame(current.pgn);
   return (
     <section className="panel saved-games" aria-label="Saved games">
-      <p className="eyebrow">YOUR LIBRARY</p>
       <h2>Saved games</h2>
       <p className="muted">
         Stored on this device. Export PGN files for a portable backup.
@@ -87,8 +86,7 @@ export function SavedGames({
       <p role="status">{message}</p>
       {!games.length && (
         <p className="muted">
-          No saved games yet. Save your current review to keep it in this
-          library.
+          No saved games yet. Save your current review to find it in Games.
         </p>
       )}
       {games.map((g) => (

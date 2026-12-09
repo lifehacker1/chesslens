@@ -281,7 +281,7 @@ export function PlayGame({
           await archive(saved);
         } catch {
           setError(
-            "Game saved, but the review library copy failed. Retry adding it to the library.",
+            "Your game is saved. Its review copy could not be saved.",
           );
         }
       }
@@ -1067,12 +1067,12 @@ export function PlayGame({
                   .then(() => setError(""))
                   .catch(() =>
                     setError(
-                      "Could not add the saved game to the review library. Retry later.",
+                      "Could not save the review copy. Try again.",
                     ),
                   )
               }
             >
-              Retry library save
+              Retry review save
             </button>
           )}
           {error && !pending && session?.status === "in-progress" && (

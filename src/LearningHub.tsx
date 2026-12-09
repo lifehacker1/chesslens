@@ -1277,7 +1277,7 @@ export function LearningHub({
       }
       if (!harvested.length) {
         setNotice(
-          "No new analysed mistakes found in your saved library yet. Analyse games first or save a move from Move coach.",
+          "No new analysed mistakes in your saved games. Analyse a game or save a position from Explain move.",
         );
         return;
       }
@@ -1839,7 +1839,7 @@ export function LearningHub({
                     type="button"
                     onClick={() => void syncMistakesFromLibrary()}
                   >
-                    Build drills from library
+                    Build drills from saved games
                   </button>
                 </div>
               </section>

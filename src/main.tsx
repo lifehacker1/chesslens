@@ -1376,7 +1376,7 @@ function App({
         return;
       }
       selectMobileView("review");
-      setNotice("The source game is no longer in your library. Opened Review.");
+      setNotice("The source game is no longer saved. Opened Review.");
       return;
     }
     if (source.kind === "opening") {

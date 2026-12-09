@@ -9,7 +9,7 @@ export function TimedStudyBoard({
   const [minutes, setMinutes] = useState(() => {
     try {
       const saved = Number(localStorage.getItem("chesslens-study-minutes"));
-      return [1,3,5,10].includes(saved) ? saved : 0;
+      return [1, 3, 5, 10].includes(saved) ? saved : 0;
     } catch {
       return 0;
     }

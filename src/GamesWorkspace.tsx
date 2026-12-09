@@ -1304,10 +1304,7 @@ export function GamesWorkspace({
       {section === "library" && downloads.length > 0 && (
         <section aria-label="Download manager">
           <h2>Saved download collections</h2>
-          <p>
-            Your existing archives are part of this library. Resume or manage
-            them here.
-          </p>
+
           {job && (
             <button onClick={() => abort.current?.abort()}>Pause job</button>
           )}

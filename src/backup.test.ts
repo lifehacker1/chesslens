@@ -29,7 +29,12 @@ const data = () => ({
   preferences: {},
 });
 it("validates full backups and recalculates game identities", () => {
-  const backup = parseBackup(JSON.stringify(data()));
+  const preferences = {
+    "chesslens-study-minutes": "3",
+    "chesslens-game-facets": JSON.stringify({ Source: "ChessLens" }),
+  };
+  const backup = parseBackup(JSON.stringify({ ...data(), preferences }));
+  expect(backup.preferences).toEqual(preferences);
   expect(backup.games[0].id).not.toBe("untrusted-id");
   expect(backup.current?.ply).toBe(1);
   expect(backup.analyses[0].evaluations[0].depth).toBe(12);

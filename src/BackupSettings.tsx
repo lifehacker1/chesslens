@@ -223,8 +223,7 @@ export function BackupSettings({
               Played sessions with an existing ID keep the local copy. Other
               duplicates merge with existing games. Existing game names, engine
               choices and practice progress are kept. The backup's current
-              review is added to your library; your current board stays
-              unchanged.
+              review appears under Games → ChessLens.
             </p>
             <label>
               <input
