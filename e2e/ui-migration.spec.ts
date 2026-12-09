@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { openMobileTab } from "./mobile-helpers";
+import { openMobileTab, revealAppDock } from "./mobile-helpers";
 
 // Catch controls that look visible but are covered by glass layers/navigation.
 async function reachable(control: Locator) {
@@ -60,7 +60,7 @@ test("setup controls remain reachable through reflow and reduced motion", async 
     await reachable(
       play.getByRole("button", { name: "Start game", exact: true }),
     );
-    const nav = page.getByRole("navigation", { name: "App navigation" });
+    const nav = await revealAppDock(page);
     for (const control of await nav.getByRole("button").all())
       await reachable(control);
     expect(

@@ -1,16 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-export async function openMobileTab(
-  page: Page,
-  tab:
-    | "Review"
-    | "Games"
-    | "Insights"
-    | "My Patterns"
-    | "Learn"
-    | "Settings"
-    | "New game"
-    | "More",
-) {
+export async function revealAppDock(page: Page) {
   await page.locator(".app").waitFor({ state: "visible" });
   const nav = page.getByRole("navigation", { name: "App navigation" });
   if ((await nav.getAttribute("data-dock-hidden")) === "true") {
@@ -33,6 +22,21 @@ export async function openMobileTab(
     // Wait for the actual dock to reappear through Playwright's locator polling.
     await expect(nav).not.toHaveAttribute("data-dock-hidden", "true");
   }
+  return nav;
+}
+export async function openMobileTab(
+  page: Page,
+  tab:
+    | "Review"
+    | "Games"
+    | "Insights"
+    | "My Patterns"
+    | "Learn"
+    | "Settings"
+    | "New game"
+    | "More",
+) {
+  const nav = await revealAppDock(page);
   if (await nav.isVisible()) {
     if (tab === "Insights") {
       await nav.getByRole("button", { name: "Review", exact: true }).click();

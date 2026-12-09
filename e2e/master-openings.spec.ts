@@ -128,7 +128,10 @@ test("drills both colours, supports deviations, and recovers the previous active
   const playBoard = play.getByRole("group", { name: "Play board" });
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   await move(playBoard, "d2", "d4");
-  await expect(play.getByLabel("Played moves")).not.toBeEmpty();
+  await expect(play.getByRole("status")).toContainText(
+    "Your turn · Saved on this device",
+    { timeout: 30000 },
+  );
 
   await play.getByText("Game actions", { exact: true }).click();
   await play
