@@ -247,7 +247,7 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
   await expect(played).toHaveCount(2);
   for (const type of ["Standard", "Position practice"]) {
     await library.getByRole("button", { name: "Filters" }).click();
-    await page.getByLabel("Game type", { exact: true }).selectOption(type);
+    await page.getByRole("combobox", { name: "Game type", exact: true }).selectOption(type);
     await page.getByRole("button", { name: "Show games" }).click();
     await expect(played).toHaveCount(1);
   }

@@ -23,9 +23,9 @@ test("a timed game keeps its identity, clocks and moves through Library and Revi
   const id = await rows.getAttribute("data-game-id");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   const filters = page.getByRole("dialog", { name: "Filters" });
-  await filters.getByLabel("Source", { exact: true }).selectOption("ChessLens");
+  await filters.getByRole("combobox", { name: "Source", exact: true }).selectOption("ChessLens");
   await filters
-    .getByLabel("Game status", { exact: true })
+    .getByRole("combobox", { name: "Game status", exact: true })
     .selectOption("In progress");
   await expect(filters.getByRole("status")).toHaveText("1 matching game");
   await filters.getByRole("button", { name: "Show games" }).click();
