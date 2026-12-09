@@ -107,23 +107,22 @@ export function MobileNavigation({
 
   useEffect(() => {
     setHidden(false);
-  }, [view]);
-
-  useEffect(() => {
-    setHidden(false);
     if (!autoHide || typeof window === "undefined") return;
 
     const compactQuery = window.matchMedia("(max-width: 800px)");
     const lastScrollByTarget = new WeakMap<EventTarget, number>();
     let lastActiveTarget: EventTarget = window;
     let raf = 0;
-    let keyboardOpen = false;
-
     const isTextInput = (target: EventTarget | null) =>
       target instanceof HTMLElement &&
       target.matches(
         'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea',
       );
+
+    const keyboardOpen = () =>
+      isTextInput(document.activeElement) ||
+      window.innerHeight - (window.visualViewport?.height ?? window.innerHeight) >
+        120;
 
     const evaluateTarget = (target: EventTarget) => {
       if (!compactQuery.matches) {
@@ -134,7 +133,7 @@ export function MobileNavigation({
         setHidden(false);
         return;
       }
-      if (keyboardOpen) {
+      if (keyboardOpen()) {
         setHidden(true);
         return;
       }
@@ -210,35 +209,22 @@ export function MobileNavigation({
         setHidden(false);
         return;
       }
-      if (isTextInput(event.target)) {
-        keyboardOpen = true;
-        setHidden(true);
-      }
+      if (isTextInput(event.target)) setHidden(true);
     };
 
-    const onFocusOut = () => {
-      window.setTimeout(() => {
-        if (!isTextInput(document.activeElement)) {
-          keyboardOpen = false;
-          scheduleScroll();
-        }
+    let focusOutTimer = 0;
+    const onFocusOut = (event: FocusEvent) => {
+      if (!isTextInput(event.target)) return;
+      window.clearTimeout(focusOutTimer);
+      focusOutTimer = window.setTimeout(() => {
+        if (!keyboardOpen()) setHidden(false);
       }, 60);
     };
 
     const onViewportResize = () => {
-      if (!compactQuery.matches) {
-        keyboardOpen = false;
-        setHidden(false);
-        return;
-      }
-      const vv = window.visualViewport;
-      const shrunk = vv ? window.innerHeight - vv.height > 120 : false;
-      keyboardOpen = shrunk || isTextInput(document.activeElement);
-      if (keyboardOpen) {
-        setHidden(true);
-      } else {
-        scheduleScroll();
-      }
+      // Re-evaluate current focus rather than keeping the keyboard state of a
+      // field that may have unmounted when the view changed.
+      setHidden(compactQuery.matches && keyboardOpen());
     };
 
     window.addEventListener("scroll", scheduleScroll, { passive: true });
@@ -261,8 +247,9 @@ export function MobileNavigation({
       document.removeEventListener("focusout", onFocusOut);
       compactQuery.removeEventListener("change", onViewportResize);
       if (raf) window.cancelAnimationFrame(raf);
+      window.clearTimeout(focusOutTimer);
     };
-  }, [autoHide]);
+  }, [autoHide, view]);
 
   return (
     <nav

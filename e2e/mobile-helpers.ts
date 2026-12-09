@@ -15,9 +15,20 @@ export async function openMobileTab(
   const nav = page.getByRole("navigation", { name: "App navigation" });
   if ((await nav.getAttribute("data-dock-hidden")) === "true") {
     await page.evaluate(() => {
-      window.scrollBy(0, -60);
-      const rc = document.querySelector<HTMLElement>(".review-content");
-      if (rc && rc.scrollTop > 0) rc.scrollBy(0, -60);
+      const focused = document.activeElement;
+      if (
+        focused instanceof HTMLElement &&
+        focused.matches(
+          'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea',
+        )
+      ) {
+        // Dismiss the text field before attempting to tap the app dock.
+        focused.blur();
+        return;
+      }
+      const review = document.querySelector<HTMLElement>(".review-content");
+      if (review?.scrollTop) review.scrollBy({ top: -60, behavior: "instant" });
+      else window.scrollBy({ top: -60, behavior: "instant" });
     });
     await page.waitForFunction(
       () => !document.querySelector('[data-dock-hidden="true"]'),

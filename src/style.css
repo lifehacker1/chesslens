@@ -2331,7 +2331,7 @@ footer p {
     bottom: 0;
     left: 0;
     right: 0;
-    z-index: 60;
+    z-index: 65;
     min-height: calc(65px + env(safe-area-inset-bottom));
     padding: 5px max(8px, env(safe-area-inset-right))
       max(5px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
