@@ -129,7 +129,9 @@ export function MobileNavigation({
         setHidden(false);
         return;
       }
-      if (navRef.current?.contains(document.activeElement)) {
+      // A tap leaves its tab focused even while the player swipes the move list.
+      // Keep navigation on screen only when it has visible keyboard focus.
+      if (navRef.current?.querySelector(":focus-visible")) {
         setHidden(false);
         return;
       }

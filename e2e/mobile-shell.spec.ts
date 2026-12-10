@@ -171,12 +171,33 @@ test("bottom dock and title bar auto-hide on scroll / moves scroll / text input 
   const app = page.locator(".app");
   const nav = page.getByRole("navigation", { name: "App navigation" });
 
+  await page.setViewportSize({ width: 407, height: 904 });
+  await nav.getByRole("button", { name: "Games", exact: true }).tap();
+  await nav.getByRole("button", { name: "Review", exact: true }).tap();
+
   // 1. Scrolling the Moves list in Review hides both the bottom dock and ChessLens title bar AND expands the moves area to full height.
   const reviewContent = page.locator(".review-content");
   await expect(reviewContent).toBeVisible();
   const navBoxReview = await nav.boundingBox();
   const movesBefore = await reviewContent.boundingBox();
-  await reviewContent.evaluate((el) => el.scrollTo(0, 140));
+  const touch = await page.context().newCDPSession(page);
+  const x = movesBefore!.x + movesBefore!.width / 2;
+  const y = movesBefore!.y + 100;
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y }],
+  });
+  for (const distance of [10, 25, 40, 55, 70])
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: y - distance }],
+    });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await touch.detach();
+  await expect
+    .poll(() => reviewContent.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(24);
+  await expect(app).toHaveAttribute("data-current-ply", "0");
   await expect(nav).toHaveAttribute("data-dock-hidden", "true");
   await expect(app).toHaveAttribute("data-chrome-hidden", "true");
   await expect
