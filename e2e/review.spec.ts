@@ -306,7 +306,7 @@ test("renders visual board arrows, eval graph, critical filter, and transparent 
 
   // Blunder seek button navigation
   const nextBlunderBtn = page.getByRole("button", { name: "Next blunder" });
-  await page.locator(".replay-menu summary").click();
+  await page.locator(".replay-navigation .replay-menu summary").click();
   await expect(nextBlunderBtn).toBeVisible();
   await nextBlunderBtn.click();
   expect(

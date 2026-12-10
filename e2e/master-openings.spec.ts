@@ -367,10 +367,11 @@ test("blocks terminal practice positions and falls back gracefully when a saved 
   await page
     .getByRole("button", { name: "Back to practice list", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: /^Delete / })
-    .first()
-    .click();
+  const deleteDrill = page.getByRole("button", { name: /^Delete / });
+  await expect(deleteDrill).toHaveCount(1);
+  await deleteDrill.click();
+  // The drill disappears only after the storage update has completed.
+  await expect(deleteDrill).toHaveCount(0);
 
   await page.reload();
   await openMobileTab(page, "Games");

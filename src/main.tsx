@@ -263,7 +263,10 @@ function App({
     );
     document.body.style.overflow = "hidden";
     const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector(".replay-menu[open]"))
+      if (
+        e.key === "Escape" &&
+        !document.querySelector(".replay-navigation .replay-menu[open]")
+      )
         setBoardFocused(false);
     };
     document.addEventListener("keydown", escape);

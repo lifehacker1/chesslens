@@ -66,7 +66,7 @@ test("review display preferences survive reload and reset settings keeps the gam
   await expect(
     page.getByRole("button", { name: "Critical only", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await page.locator(".replay-menu summary").click();
+  await page.locator(".replay-navigation .replay-menu summary").click();
   await expect(
     page.getByRole("button", { name: "Toggle tactical arrows", exact: true }),
   ).toHaveAttribute("aria-pressed", "false");
