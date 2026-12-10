@@ -55,4 +55,47 @@ test("browses a player and championship, then studies a recorded game", async ({
   await expect(
     page.getByRole("heading", { name: "1972 World Chess Championship" }),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: /Fischer vs Spassky · Game 6/ })
+    .click();
+  await page.getByRole("button", { name: "Replay full game" }).click();
+  const replayBoard = page.getByRole("group", {
+    name: "Master game replay board",
+    exact: true,
+  });
+  await expect(replayBoard.locator("[data-square]").first()).toHaveAttribute(
+    "data-square",
+    "a8",
+  );
+  await navigation.getByRole("button", { name: "Flip board" }).click();
+  await expect(replayBoard.locator("[data-square]").first()).toHaveAttribute(
+    "data-square",
+    "h1",
+  );
+  await navigation.getByLabel("Jump to move").selectOption("39");
+  await navigation.getByRole("button", { name: "Open in Review" }).click();
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-mobile-view",
+    "review",
+  );
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "39");
+});
+
+test("opens the full model game in Review from an opening checkpoint", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Openings", exact: true }).click();
+  await page.getByRole("button", { name: /Italian Game/ }).click();
+  await page.getByLabel("Jump to key position").selectOption("5");
+  await page.getByRole("button", { name: "Open in Review" }).click();
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-mobile-view",
+    "review",
+  );
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "5");
+  await expect(
+    page.getByRole("button", { name: "Next move", exact: true }),
+  ).toBeEnabled();
 });

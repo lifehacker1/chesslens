@@ -1,6 +1,7 @@
 import { useEffect, useState, type ComponentProps } from "react";
 import { StudyBoard } from "./StudyBoard";
 import { formatPlayTime } from "./playClock";
+import { FlipStudyBoardAction } from "./LearnBoardActions";
 
 export function TimedStudyBoard({
   finished,
@@ -17,6 +18,8 @@ export function TimedStudyBoard({
   const [start, setStart] = useState(Date.now),
     [now, setNow] = useState(start),
     [moves, setMoves] = useState(0);
+  const [reversed, setReversed] = useState(false);
+  const flipped = Boolean(board.flipped) !== reversed;
   const elapsed = Math.max(0, now - start);
   const expired = minutes > 0 && elapsed >= minutes * 60000;
   function reset() {
@@ -70,9 +73,14 @@ export function TimedStudyBoard({
           </span>
         )}
         {expired && !finished && <button onClick={reset}>Restart timer</button>}
+        <FlipStudyBoardAction
+          flipped={flipped}
+          onFlip={() => setReversed(!reversed)}
+        />
       </div>
       <StudyBoard
         {...board}
+        flipped={flipped}
         onMove={
           board.onMove && !expired
             ? (move) => {

@@ -27,6 +27,17 @@ test("a timed game keeps its identity, clocks and moves through Library and Revi
   await play.getByRole("button", { name: "Saved games" }).click();
   await expect(rows).toHaveCount(1);
   const id = await rows.getAttribute("data-game-id");
+  await rows.getByRole("button", { name: "Open review", exact: true }).click();
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-mobile-view",
+    "review",
+  );
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+  await openMobileTab(page, "Games");
+  await expect(rows).toHaveAttribute("data-game-id", id!);
+  await expect(
+    rows.getByRole("button", { name: "Resume game", exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   const filters = page.getByRole("dialog", { name: "Filters" });
   await filters

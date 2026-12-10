@@ -159,6 +159,26 @@
   min-width: 44px;
   min-height: 44px;
 }
+.learn-replay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.learning-hub .learn-replay-actions select {
+  min-height: var(--ui-control-height, 44px);
+  width: min(100%, 126px);
+  max-width: 100%;
+}
+.learning-hub .learn-replay-actions > .ui-action,
+.learning-hub .study-clock > .ui-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+}
 .opening-checkpoint-chips {
   display: flex;
   flex-wrap: wrap;

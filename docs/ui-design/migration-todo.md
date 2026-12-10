@@ -126,3 +126,8 @@ The timed-game walkthrough verified that the same row resumed with its board and
 | 1280 × 800 | [Game list](audits/unified-games/library-1280x800.png) | [Filter sheet](audits/unified-games/filters-1280x800.png) |
 
 The follow-up review confirmed the ChessLens and Chess.com destinations and removed stale Library wording from play, Learn and backup screens. Backup restore retains the game filters and study timer preference. The [feature checklist](next-todo.md#implementation-and-verification) records the build, browser and unit test results. Device coverage used Chromium viewport emulation. Physical Android and live Google account verification remain open.
+### Learn and Games review handoff
+
+The Master Games replay baseline at `09ea668` had navigation buttons and a Stockfish handoff. The replay now has the shared icon controls, board flip, a move picker, and Open in Review. Opening lessons and game-derived drills open their original score at the selected position. Games can review the played moves of an active session from its card while retaining Resume.
+
+Captured the same Fischer–Spassky replay at 390 × 844 and 1280 × 900 before and after the change. Local captures are in `test-results/learn-review-audit/`. The focused UI checks covered theme reflow, the mobile dock, Review handoff, and session recovery. Physical-device verification remains open.

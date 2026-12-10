@@ -1,3 +1,4 @@
+import { ReviewGameAction } from "./LearnBoardActions";
 import { TimedStudyBoard } from "./TimedStudyBoard";
 import { useEffect, useState } from "react";
 import { Chess, type Color, type Move } from "chess.js";
@@ -42,6 +43,7 @@ function OpeningLesson({
   active,
   onBack,
   onPlay,
+  onReviewGame,
   onPreview,
   restore,
 }: {
@@ -49,6 +51,7 @@ function OpeningLesson({
   active: boolean;
   onBack: () => void;
   onPlay: (handoff: PlayHandoff) => void;
+  onReviewGame: (pgn: string, ply: number) => void;
   onPreview: (preview: OpeningPreview) => void;
   restore?: OpeningRestoreRequest;
 }) {
@@ -263,6 +266,10 @@ function OpeningLesson({
             <ActionButton onClick={() => resetDrill(side)}>
               Restart line
             </ActionButton>
+            <ReviewGameAction
+              label="Review model game"
+              onClick={() => onReviewGame(opening.model.pgn, drillPly)}
+            />
           </ActionGroup>
         </>
       ) : (
@@ -281,6 +288,7 @@ function OpeningLesson({
             fens={isModel ? replay.fens : fens}
             ply={ply}
             onPly={setPly}
+            onReview={() => onReviewGame(opening.model.pgn, ply)}
           />
           {checkpoint && (
             <p className="opening-checkpoint">{checkpoint.explanation}</p>
@@ -366,6 +374,7 @@ function OpeningLesson({
 
 export function MasterOpenings({
   onPlay,
+  onReviewGame,
   selected,
   onSelect,
   onPreview,
@@ -376,6 +385,7 @@ export function MasterOpenings({
   restore,
 }: {
   onPlay: (handoff: PlayHandoff) => void;
+  onReviewGame: (pgn: string, ply: number) => void;
   selected: string | undefined;
   onSelect: (id: string | undefined) => void;
   onPreview: (preview: OpeningPreview) => void;
@@ -401,6 +411,7 @@ export function MasterOpenings({
             opening={opening}
             active={visible && !catalogue}
             onPlay={onPlay}
+            onReviewGame={onReviewGame}
             onPreview={onPreview}
             restore={restore}
             onBack={() => onCatalogue(true)}

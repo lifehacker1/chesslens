@@ -304,6 +304,14 @@ test("practice verifies an unlisted legal alternative with the real engine", asy
   await expect(
     page.getByText(/Engine verified:|The new engine check prefers/),
   ).toBeVisible({ timeout: 30000 });
+  await page
+    .getByRole("button", { name: "Open in Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-mobile-view",
+    "review",
+  );
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "0");
 });
 
 test("learn 2.0 master games guess-the-move and play-vs-stockfish bridge work end-to-end", async ({

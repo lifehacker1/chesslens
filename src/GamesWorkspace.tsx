@@ -1059,6 +1059,40 @@ export function GamesWorkspace({
                     <GameIcon name="play" />{" "}
                     {r.status === "In progress" ? "Resume" : "Review"}
                   </button>
+                  {r.play && r.status === "In progress" && (
+                    <button
+                      aria-label="Open review"
+                      title={
+                        r.play.moves.length
+                          ? "Review played moves"
+                          : "Play a move to open Review"
+                      }
+                      disabled={busy || !r.play.moves.length}
+                      onClick={() =>
+                        void action(async () => {
+                          const played = await getPlaySession(r.play!.id);
+                          if (!played?.moves.length)
+                            throw Error(
+                              "No saved moves are available to review.",
+                            );
+                          const pgn = playPgn({ ...played, taggedPgn: true });
+                          const saved = await getSavedGame(pgn);
+                          onOpen({
+                            ...(saved?.session ?? {
+                              ...newSession(pgn, options),
+                              source: "pgn",
+                              sessionType: played.sessionType,
+                              practiceSourceLabel: played.practiceSource?.label,
+                              running: true,
+                            }),
+                            ply: played.moves.length,
+                          });
+                        }, "")
+                      }
+                    >
+                      <GameIcon name="analyse" /> Review
+                    </button>
+                  )}
                   <button onClick={() => setDetails(r)}>Details</button>
                 </div>
               </article>

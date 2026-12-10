@@ -699,6 +699,7 @@ function App({
       sessionType?: PlaySessionType;
       practiceSourceLabel?: string;
     },
+    initialPly = 0,
   ) => {
     try {
       const parsed = parseGame(value);
@@ -712,6 +713,7 @@ function App({
       setPgn(value);
       setEvaluations({});
       navigate(0);
+      setPly(Math.max(0, Math.min(initialPly, parsed.moves.length)));
       setError("");
       setMobileView("review");
       setNotice(`Game loaded · ${parsed.moves.length} moves`);
@@ -1113,6 +1115,36 @@ function App({
     setError("");
     setMobileView("review");
   };
+  async function reviewStudyGame(value: string, position: number) {
+    if (playLocked) return;
+    const parsed = parseGame(value);
+    const target = Math.max(0, Math.min(position, parsed.moves.length));
+    if (value === activePgn) {
+      navigate(target);
+      selectMobileView("review");
+      return;
+    }
+    const saved = await getSavedGame(canonicalPgn(value)).catch(
+      () => undefined,
+    );
+    if (!saved) {
+      setGameSource("pgn");
+      importPgn(value, undefined, target);
+      return;
+    }
+    openSavedReview({
+      ...saved.session,
+      ply: target,
+      running:
+        saved.session.running ||
+        Object.keys(saved.session.evaluations).length < parsed.fens.length,
+      branch: null,
+      branchMove: null,
+      branchCaptures: null,
+      betterMovesOpen: false,
+      alternativeCursor: undefined,
+    });
+  }
   const current = evaluations[ply],
     previous = evaluations[ply - 1];
   const move = game.moves[ply - 1];
@@ -2255,6 +2287,9 @@ function App({
               onSelectOpening={setSelectedOpening}
               restorePractice={learnRestore}
               onMissingSource={setNotice}
+              onReviewGame={(value, position) =>
+                void reviewStudyGame(value, position)
+              }
               onSelect={(next) => {
                 if (mobileView === "coach" && coachPosition) {
                   if (betterMovesOpen)

@@ -1,3 +1,4 @@
+import { FlipStudyBoardAction, ReviewGameAction } from "./LearnBoardActions";
 import { TimedStudyBoard } from "./TimedStudyBoard";
 import { StarterSkills } from "./StarterSkills";
 import { REVIEW_MODEL } from "./review";
@@ -64,6 +65,7 @@ export type LearnRestoreRequest = {
 
 function MasterGamesSection({
   onPlay,
+  onReviewGame,
   origin,
   restore,
   back,
@@ -72,6 +74,7 @@ function MasterGamesSection({
 }: {
   onPlay?: (handoff: PlayHandoff) => void;
   origin: "home" | "practice";
+  onReviewGame: (pgn: string, ply: number) => void;
   restore?: {
     nonce: number;
     source: Extract<PlayPracticeSource, { kind: "master-game" }>;
@@ -302,14 +305,19 @@ function MasterGamesSection({
           showingReplay ? () => setReplayPly(null) : () => setSelectedId(null)
         }
       />
-      <p className="eyebrow">
-        GUESS THE MOVE · {pointIdx + 1} OF {pack.turningPoints.length} · SCORE{" "}
-        {scoreCount}/{pack.turningPoints.length}
-      </p>
+      {!showingReplay && (
+        <p className="eyebrow">
+          GUESS THE MOVE · {pointIdx + 1} OF {pack.turningPoints.length} · SCORE{" "}
+          {scoreCount}/{pack.turningPoints.length}
+        </p>
+      )}
       {!showingReplay && (
         <ActionButton onClick={() => setReplayPly(point.ply)}>
           Replay full game
         </ActionButton>
+      )}
+      {!showingReplay && (
+        <ReviewGameAction onClick={() => onReviewGame(pack.pgn, point.ply)} />
       )}
       {pack.source && (
         <a
@@ -328,6 +336,7 @@ function MasterGamesSection({
             ply={replayPly}
             onPly={setReplayPly}
             label="Master game replay board"
+            onReview={() => onReviewGame(pack.pgn, replayPly)}
           />
           {onPlay && (
             <ActionButton
@@ -538,6 +547,7 @@ function Comparison({
 }) {
   const [step, setStep] = useState(0);
   const [line, setLine] = useState<"played" | "engine">("played");
+  const [reverseBoard, setReverseBoard] = useState(false);
   const move = game.moves[ply - 1],
     before = evaluations[ply - 1],
     after = evaluations[ply];
@@ -577,7 +587,7 @@ function Comparison({
           moves={played}
           step={step}
           evaluation={after}
-          flipped={move.color === "b"}
+          flipped={(move.color === "b") !== reverseBoard}
         />
         <Variation
           title="Engine recommendation"
@@ -585,7 +595,7 @@ function Comparison({
           moves={recommended}
           step={step}
           evaluation={before}
-          flipped={move.color === "b"}
+          flipped={(move.color === "b") !== reverseBoard}
         />
       </div>
       <div className="learning-actions">
@@ -607,6 +617,10 @@ function Comparison({
           <GameIcon name="next" />
         </button>
         <button onClick={() => setStep(0)}>Reset comparison</button>
+        <FlipStudyBoardAction
+          flipped={(move.color === "b") !== reverseBoard}
+          onFlip={() => setReverseBoard(!reverseBoard)}
+        />
         {onPlay && (
           <button
             type="button"
@@ -718,11 +732,13 @@ function Exercise({
   onRecord,
   onBack,
   onPlay,
+  onReviewGame,
 }: {
   puzzle: Puzzle;
   options: AnalysisOptions;
   analysisRunning: boolean;
   onRecord: (assisted: boolean) => void;
+  onReviewGame: (pgn: string, ply: number) => void;
   onBack: () => void;
   onPlay?: (handoff: PlayHandoff) => void;
 }) {
@@ -917,6 +933,9 @@ function Exercise({
           Try position again
         </button>
       )}
+      <ReviewGameAction
+        onClick={() => onReviewGame(puzzle.pgn, Math.max(0, puzzle.ply - 1))}
+      />
       <small>
         {puzzle.title} · {puzzle.attempts} attempts · Depth{" "}
         {puzzle.before.depth}
@@ -1124,6 +1143,7 @@ export function LearningHub({
   session,
   onSelect,
   onPlay,
+  onReviewGame,
   tab,
   setTab,
   selectedOpening,
@@ -1135,6 +1155,7 @@ export function LearningHub({
 }: {
   session: ReviewSession;
   onSelect: (ply: number) => void;
+  onReviewGame: (pgn: string, ply: number) => void;
   onPlay: (handoff: PlayHandoff) => void;
   tab: LearnTab;
   setTab: (tab: LearnTab) => void;
@@ -1153,6 +1174,7 @@ export function LearningHub({
     [notice, setNotice] = useState(""),
     [active, setActive] = useState<string | null>(null),
     [dueOnly, setDueOnly] = useState(false);
+  const [reverseCoachBoard, setReverseCoachBoard] = useState(false);
   const [warmupEndAt, setWarmupEndAt] = useState<number | null>(null);
   const [warmupStats, setWarmupStats] = useState({ solved: 0, attempted: 0 });
   const [warmupNow, setWarmupNow] = useState(Date.now);
@@ -1571,6 +1593,7 @@ export function LearningHub({
         <div hidden={tab !== "openings"}>
           <MasterOpenings
             onPlay={onPlay}
+            onReviewGame={onReviewGame}
             selected={selectedOpening}
             onSelect={onSelectOpening}
             onPreview={setOpeningPreview}
@@ -1605,7 +1628,7 @@ export function LearningHub({
                     <StudyBoard
                       fen={move ? move.after : game.fens[ply]}
                       last={move}
-                      flipped={move?.color === "b"}
+                      flipped={(move?.color === "b") !== reverseCoachBoard}
                       label="Coached move board"
                     />
                     <div
@@ -1637,6 +1660,10 @@ export function LearningHub({
                       >
                         <GameIcon name="next" />
                       </button>
+                      <FlipStudyBoardAction
+                        flipped={(move?.color === "b") !== reverseCoachBoard}
+                        onFlip={() => setReverseCoachBoard(!reverseCoachBoard)}
+                      />
                       {moments.length > 0 && (
                         <button
                           type="button"
@@ -1683,9 +1710,6 @@ export function LearningHub({
                             ))}
                           </select>
                         </label>
-                        <button onClick={() => onSelect(ply)}>
-                          Open in Review
-                        </button>
                       </div>
 
                       {explanation
@@ -1700,6 +1724,7 @@ export function LearningHub({
                       </small>
                     </details>
                     <div className="learning-actions">
+                      <ReviewGameAction onClick={() => onSelect(ply)} />
                       <ActionButton
                         variant="primary"
                         onClick={() => setComparing(true)}
@@ -1813,12 +1838,14 @@ export function LearningHub({
                 onPlay={onPlay}
                 restore={coachRestore}
               />
+              <ReviewGameAction onClick={() => onSelect(ply)} />
             </div>
           </>
         )}
         {tab === "practice" && masterOrigin && (
           <MasterGamesSection
             onPlay={onPlay}
+            onReviewGame={onReviewGame}
             origin={masterOrigin}
             restore={masterRestore}
             visible={visible}
@@ -1838,6 +1865,7 @@ export function LearningHub({
               <Exercise
                 key={puzzle.id}
                 puzzle={puzzle}
+                onReviewGame={onReviewGame}
                 options={session.options}
                 analysisRunning={session.running}
                 onPlay={onPlay}
