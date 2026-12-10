@@ -1,3 +1,4 @@
+import { openPlayMenu } from "./play-helpers";
 import { expect, test, type Locator } from "@playwright/test";
 import {
   explainReviewMove,
@@ -103,7 +104,9 @@ test("opens an ECO lesson, studies a key move, and hands the model position to N
   ).toHaveAttribute("aria-pressed", "true");
   await play.getByRole("button", { name: "Casual", exact: true }).click();
   await play.getByRole("button", { name: "Blitz", exact: true }).click();
-  await play.getByLabel("Time control").selectOption({ index: 1 });
+  await play
+    .getByRole("button", { name: "3 min + 2 sec", exact: true })
+    .click();
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(play.getByText(/Your turn.*Saved on this device/)).toBeVisible();
   await move(board, "f8", "c5");
@@ -133,9 +136,10 @@ test("drills both colours, supports deviations, and recovers the previous active
     { timeout: 30000 },
   );
 
-  await play.getByText("Game actions", { exact: true }).click();
-  await play
-    .getByRole("button", { name: "Practice an opening", exact: true })
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("navigation", { name: "Learning activities" })
+    .getByRole("button", { name: "Openings", exact: true })
     .click();
   await page.getByRole("button", { name: /Italian Game/ }).click();
   await page.getByRole("button", { name: "Drill", exact: true }).click();
@@ -163,13 +167,11 @@ test("drills both colours, supports deviations, and recovers the previous active
   await expect(
     play.getByRole("button", { name: "Black", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
+  await openPlayMenu(play);
   await play.getByRole("button", { name: "Saved games" }).click();
   await page.getByRole("button", { name: "Resume game", exact: true }).click();
   await expect(square(playBoard, "d4")).toHaveAccessibleName("d4 White p");
-  await play.getByText("Game actions", { exact: true }).click();
-  await play
-    .getByRole("button", { name: "Practice an opening", exact: true })
-    .click();
+  await openMobileTab(page, "Learn");
   await expect(page.getByText(/Nf6 is legal and leaves/)).toBeVisible();
 });
 
@@ -229,7 +231,7 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
   );
 
   // Restart returns to the 2...Nf6 practice position (and Stockfish plays White's first move again).
-  await play.getByText("Game actions", { exact: true }).click();
+  await openPlayMenu(play);
   await play
     .getByRole("button", {
       name: "Restart from starting position",
@@ -273,14 +275,18 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
 
   // 4. Finish the position-practice game and verify Insights excludes it by default.
   await openMobileTab(page, "New game");
-  await play.getByText("Game actions", { exact: true }).click();
+  await openPlayMenu(play);
   await play.getByRole("button", { name: "Resign", exact: true }).click();
   await play
     .getByRole("button", { name: "Confirm resign", exact: true })
     .click();
-  await expect(play.getByRole("status")).toContainText("Resigned · 1-0");
-  await play
-    .getByRole("button", { name: "Review this game", exact: true })
+  await expect(
+    play.getByRole("button", { name: "Start game", exact: true }),
+  ).toBeVisible();
+  await openPlayMenu(play);
+  await play.getByRole("button", { name: "Saved games", exact: true }).click();
+  await played
+    .getByRole("button", { name: "Open review", exact: true })
     .click();
   await expect(
     page.getByText("Analysis complete", { exact: true }),

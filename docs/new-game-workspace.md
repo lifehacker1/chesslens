@@ -11,6 +11,11 @@ product scope is defined.
 
 - New game opens active play or setup. Start game creates the first library record.
   Games → ChessLens owns played sessions, imports and saved Chess.com games. Its New game action opens fresh setup even when another game is in progress.
+- The three-dot Game actions menu below the board contains Saved games, Focused play, and game actions. Undo and Hint stay on the toolbar when applicable. Focused play keeps its exit in the sticky heading.
+- Practice an opening is available during standard game setup. Appearance is available in Settings.
+- Play later returns to fresh setup and leaves the game resumable in the library. Timed games keep counting. Resign saves the loss and returns to setup. Both choices leave setup selected after a reload in the same browser tab.
+- In setup, choose a clock category and tap a visible time preset. Timed games show both clocks on the board and keep counting when you leave. Untimed games show elapsed time since the game was created, including time away, without a deadline. The display stops when the game ends.
+- Use the move arrows or select notation to inspect earlier positions without changing the saved game. The live clock and engine keep running. Back to live restores board input. Final position returns to the end of a finished game.
 - Play from this position opens setup using the displayed full FEN, including
   variation previews, without replacing the review. Terminal positions cannot start.
 - Active setup/play stays mounted while other destinations are visible. An active

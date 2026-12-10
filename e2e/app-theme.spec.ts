@@ -1,3 +1,4 @@
+import { openPlayMenu } from "./play-helpers";
 import { test, expect } from "@playwright/test";
 import { openMobileTab } from "./mobile-helpers";
 const shot = async (
@@ -45,7 +46,7 @@ test("invalid appearance falls back and keyboard selection persists independentl
     await page.evaluate(() => localStorage.getItem("chesslens-board")),
   ).toBe(boardPrefs);
 });
-test("appearance changes preserve an in-flight engine search and the play component", async ({
+test("opening Game actions preserves an in-flight engine search and the play component", async ({
   page,
 }, info) => {
   await page.addInitScript(() => {
@@ -94,10 +95,11 @@ test("appearance changes preserve an in-flight engine search and the play compon
     (window as any).__playRoot = document.querySelector(".play-workspace");
     return (window as any).__workers;
   });
-  await play.getByText("Game actions", { exact: true }).click();
-  for (const theme of ["current", "ivory", "sky", "jade"])
-    await page.getByLabel("App appearance theme").selectOption(theme);
-  await page.getByLabel("Solid surfaces", { exact: true }).check();
+  await openPlayMenu(play);
+  await expect(
+    play.getByRole("button", { name: "Play later", exact: true }),
+  ).toBeVisible();
+  await expect(play.getByLabel("App appearance theme")).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__workers)).toBe(workers);
   expect(
     await page.evaluate(
@@ -116,11 +118,13 @@ test("appearance changes preserve an in-flight engine search and the play compon
   ).toHaveLength(1);
   expect(await page.evaluate(() => (window as any).__workers)).toBe(workers);
   await shot(page, "human-turn", info.project.name);
-  await play.getByRole("button", { name: "End game", exact: true }).click();
+  await play.getByRole("button", { name: "Resign", exact: true }).click();
   await play
-    .getByRole("button", { name: "Confirm end game", exact: true })
+    .getByRole("button", { name: "Confirm resign", exact: true })
     .click();
-  await expect(play.getByRole("status")).toContainText("Game ended");
+  await expect(
+    play.getByRole("button", { name: "Start game", exact: true }),
+  ).toBeVisible();
   await shot(page, "finished", info.project.name);
 });
 test("theme changes preserve review navigation and board identity", async ({
@@ -187,8 +191,6 @@ test("jade save errors remain recoverable without losing unsaved PGN", async ({
     .getByRole("button", { name: "Export unsaved PGN", exact: true })
     .click();
   expect((await download).suggestedFilename()).toContain("unsaved");
-  await play.getByText("Game actions", { exact: true }).click();
-  await page.getByLabel("App appearance theme").selectOption("current");
   await expect(play.getByRole("status")).toContainText("Not saved");
 });
 

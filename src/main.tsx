@@ -1248,7 +1248,9 @@ function App({
         const active =
           unfinished.find((s) => s.id === previous) || unfinished[0];
         setPlayRequest(
-          active ? { session: active } : { fen: DEFAULT_POSITION },
+          previous !== "setup" && active
+            ? { session: active }
+            : { fen: DEFAULT_POSITION },
         );
       })
       .catch(() => {
@@ -1743,13 +1745,6 @@ function App({
         {playRequest && (
           <div hidden={mobileView !== "play"}>
             <PlayGame
-              appearance={
-                <AppAppearanceSettings
-                  compact
-                  value={appAppearance}
-                  onChange={setAppAppearance}
-                />
-              }
               key={playInstance}
               onSessionChange={setActivePlay}
               onSafetyChange={setPlayLocked}
@@ -1758,6 +1753,14 @@ function App({
               onClose={() => {
                 setPlayRequest(null);
                 openGamesLibrary();
+              }}
+              onSetup={() => {
+                try {
+                  sessionStorage.setItem("chesslens-active-play", "setup");
+                } catch {}
+                setActivePlay(null);
+                setPlayInstance((value) => value + 1);
+                setPlayRequest({ fen: DEFAULT_POSITION });
               }}
               onReturnSource={(source) => void returnToPracticeSource(source)}
               onOpenings={openMasterOpenings}

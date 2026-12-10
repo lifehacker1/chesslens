@@ -176,6 +176,16 @@ export interface PlaySessionInit {
   priorMoves?: string[];
 }
 
+function newPlayId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  // getRandomValues is also available on a local HTTP address opened by a phone.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
 export function newPlaySession(
   fen = DEFAULT_POSITION,
   side: "w" | "b" = "w",
@@ -230,7 +240,7 @@ export function newPlaySession(
     playStrengthPresets[2];
   return {
     version: 1,
-    id: crypto.randomUUID(),
+    id: newPlayId(),
     revision: 0,
     taggedPgn: true,
     sessionType,

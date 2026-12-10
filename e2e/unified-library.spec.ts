@@ -1,3 +1,4 @@
+import { openPlayMenu } from "./play-helpers";
 import { expect, test } from "@playwright/test";
 import { openMobileTab } from "./mobile-helpers";
 
@@ -7,18 +8,22 @@ test("a timed game keeps its identity, clocks and moves through Library and Revi
   await page.goto("/");
   await openMobileTab(page, "New game");
   const play = page.getByRole("region", { name: "Play chess" });
+  await openPlayMenu(play);
   await play.getByRole("button", { name: "Saved games" }).click();
   const rows = page.locator("[data-game-id^='play:']");
   await expect(rows).toHaveCount(0);
   await openMobileTab(page, "New game");
   await play.getByRole("button", { name: "Casual", exact: true }).click();
   await play.getByRole("button", { name: "Blitz", exact: true }).click();
-  await play.getByLabel("Time control").selectOption("three-two");
+  await play
+    .getByRole("button", { name: "3 min + 2 sec", exact: true })
+    .click();
   await play.getByRole("button", { name: "Start game", exact: true }).click();
   await play.getByRole("button", { name: "e2 White p", exact: true }).click();
   await play.getByRole("button", { name: "e4 empty", exact: true }).click();
   await expect(play.getByLabel("Played moves")).toHaveText(/^e4 \S+$/);
   const moves = await play.getByLabel("Played moves").innerText();
+  await openPlayMenu(play);
   await play.getByRole("button", { name: "Saved games" }).click();
   await expect(rows).toHaveCount(1);
   const id = await rows.getAttribute("data-game-id");
@@ -65,9 +70,10 @@ test("a timed game keeps its identity, clocks and moves through Library and Revi
     play.getByRole("timer", { name: "White clock" }),
   ).toHaveAttribute("data-running", "true");
   await expect(play.getByRole("button", { name: "e4 White p" })).toBeVisible();
-  await play.getByText("Game actions", { exact: true }).click();
+  await openPlayMenu(play);
   await play.getByRole("button", { name: "Resign", exact: true }).click();
   await play.getByRole("button", { name: "Confirm resign" }).click();
+  await openPlayMenu(play);
   await play.getByRole("button", { name: "Saved games" }).click();
   await expect(rows).toHaveCount(0);
   await page.getByRole("button", { name: "In progress ×" }).click();
@@ -99,6 +105,7 @@ test("an untagged legacy save resumes its untimed board and keeps the review at 
   await play.getByRole("button", { name: "d4 empty", exact: true }).click();
   await expect(play.getByLabel("Played moves")).toHaveText(/^d4 \S+$/);
   const moves = await play.getByLabel("Played moves").innerText();
+  await openPlayMenu(play);
   await play.getByRole("button", { name: "Saved games" }).click();
   const id = await page.evaluate(
     () =>
@@ -131,10 +138,11 @@ test("an untagged legacy save resumes its untimed board and keeps the review at 
   await expect(row).toContainText("Untimed");
   await row.getByRole("button", { name: "Resume game" }).click();
   await expect(play.getByLabel("Played moves")).toHaveText(moves);
-  await expect(play.getByRole("timer")).toHaveCount(0);
-  await play.getByText("Game actions", { exact: true }).click();
+  await expect(play.getByRole("timer", { name: "Elapsed time" })).toBeVisible();
+  await openPlayMenu(play);
   await play.getByRole("button", { name: "Resign", exact: true }).click();
   await play.getByRole("button", { name: "Confirm resign" }).click();
+  await openPlayMenu(play);
   await play.getByRole("button", { name: "Saved games" }).click();
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   await row.getByRole("button", { name: "Open review" }).click();

@@ -65,6 +65,21 @@
   color: var(--ui-muted, #bbcec3);
   font-variant-numeric: tabular-nums;
 }
+.play-workspace .play-move-pair .play-history-move {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 4px 6px;
+}
+.play-workspace .play-history-move[aria-current="step"] {
+  border-color: var(--ui-accent, #a8eed0);
+  background: var(--ui-soft, #305a43);
+}
+.play-replay-position {
+  flex-basis: 100%;
+  color: var(--ui-muted, #bbcec3);
+  font-size: 0.8rem;
+}
 .app[data-mobile-view="play"] .intro,
 .app[data-mobile-view="more"] .intro {
   display: none;
@@ -128,11 +143,6 @@
   line-height: 1.15;
   letter-spacing: -0.025em;
   margin: 0;
-}
-.play-heading-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 .play-context {
   grid-area: context;
@@ -607,9 +617,6 @@
   .play-setup > p:not([role="alert"]) {
     display: none;
   }
-  .play-heading-actions {
-    margin-left: auto;
-  }
 }
 @media (min-width: 601px) and (max-height: 500px) {
   .play-workspace .play-setup > p:not([role="alert"]) {
@@ -694,10 +701,34 @@
 .play-setup .play-strength-control, .play-setup > button {grid-column:1/-1}
 .play-setup .ui-tab-strip {display:flex;gap:4px;margin-top:4px}
 .play-setup .ui-tab-strip button {flex:1;min-height:44px;padding-inline:4px}
-.play-actions .play-game-menu {flex:1 1 auto}
-.play-actions .play-game-menu summary {display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer}
-.play-game-menu summary::after {content:"⌄";margin-inline-start:6px}
-.play-game-menu > div {display:flex;flex-wrap:wrap;gap:6px}
+.play-actions .play-game-menu {
+  margin-inline-start: auto;
+  z-index: 46;
+}
+.play-control-panel {
+  padding: 8px;
+  gap: 6px;
+  border: 1px solid var(--ui-border-subtle, #446453);
+  border-radius: var(--ui-control-radius, 12px);
+  background: var(--ui-surface-raised, #182b22);
+}
+.play-game-menu .replay-menu-content {
+  box-sizing: border-box;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.play-workspace .play-game-menu .replay-menu-content button {
+  width: 100%;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 8px 10px;
+  text-align: start;
+  white-space: normal;
+}
+.play-setup .play-opening-shortcut {
+  min-height: 44px;
+}
+.play-time-control {grid-column:1/-1;min-width:0}
 .play-workspace .play-actions button {width:auto;min-width:44px;min-height:44px;display:inline-flex;gap:5px;align-items:center;justify-content:center}
 .play-workspace .play-context:empty {display:none}
 .play-actions button svg {flex-shrink:0}

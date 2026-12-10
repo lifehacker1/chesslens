@@ -221,7 +221,7 @@ export function ReplayNavigation(p: Props) {
   );
 }
 
-function ControlIcon({
+export function ControlIcon({
   kind,
 }: {
   kind: "previous" | "next" | "play" | "pause" | "compare" | "more";
