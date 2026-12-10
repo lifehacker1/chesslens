@@ -289,7 +289,10 @@ test("all light themes remain consistent across destinations and opaque mode", a
       ).toBe(true);
     }
     await openMobileTab(page, "Games");
-    await expect(page.locator(".games-tabs")).toHaveAttribute("role", "group");
+    await page
+      .getByRole("group", { name: "Games sections" })
+      .getByRole("button", { name: "PGN imports", exact: true })
+      .click();
     await expect(page.locator(".continue-card")).toHaveCSS(
       "border-radius",
       "18px",
