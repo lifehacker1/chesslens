@@ -17,11 +17,13 @@ import { downloadFile, newSession } from "./archiveLibrary";
 import { saveGame } from "./reviewStorage";
 import {
   clockRemaining,
+  elapsedPlayTime,
+  formatElapsedPlayTime,
+  startElapsedPlayClock,
   playTimeControls,
   formatPlayTime,
   startPlayClock,
   type ClockSide,
-  type PlayClock,
 } from "./playClock";
 import {
   advancePlay,
@@ -31,6 +33,7 @@ import {
   gameResult,
   newPlaySession,
   playBoard,
+  playElapsedClock,
   playPgn,
   playSessionBoard,
   playStrengthPresets,
@@ -66,23 +69,27 @@ export type PlayHandoff = {
 export type PlayRequest = PlayHandoff | { session: PlaySession };
 
 function PlayerClock({
-  clock,
+  session,
   side,
   turn,
 }: {
-  clock: PlayClock;
+  session: PlaySession;
   side: ClockSide;
   turn: ClockSide;
 }) {
   const [now, setNow] = useState(Date.now);
-  const running = clock.startedAt !== null && side === turn;
+  const running = session.status === "in-progress" && side === turn;
   useEffect(() => {
     if (!running) return;
     setNow(Date.now());
     const tick = window.setInterval(() => setNow(Date.now()), 200);
     return () => window.clearInterval(tick);
-  }, [clock, running]);
-  const remaining = clockRemaining(clock, turn, now)[side];
+  }, [session, running]);
+  const time = session.clock
+    ? formatPlayTime(clockRemaining(session.clock, turn, now)[side])
+    : formatElapsedPlayTime(
+        elapsedPlayTime(playElapsedClock(session), turn, now)[side],
+      );
   return (
     <span
       className="play-clock"
@@ -90,26 +97,7 @@ function PlayerClock({
       aria-label={side === "w" ? "White clock" : "Black clock"}
       data-running={running || undefined}
     >
-      {formatPlayTime(remaining)}
-    </span>
-  );
-}
-function ElapsedClock({ session }: { session: PlaySession }) {
-  const [now, setNow] = useState(Date.now);
-  const running = session.status === "in-progress";
-  useEffect(() => {
-    if (!running) return;
-    setNow(Date.now());
-    const tick = window.setInterval(() => setNow(Date.now()), 250);
-    return () => window.clearInterval(tick);
-  }, [running]);
-  const elapsed = Math.max(
-    0,
-    (running ? now : session.updatedAt) - session.createdAt,
-  );
-  return (
-    <span className="play-clock" role="timer" aria-label="Elapsed time">
-      Elapsed {formatPlayTime(Math.floor(elapsed / 1000) * 1000)}
+      {time}
     </span>
   );
 }
@@ -800,12 +788,9 @@ export function PlayGame({
                   "Local opponent")}
             </span>
           </div>
-          {shown && !shown.clock && (
-            <ElapsedClock key={shown.id} session={shown} />
-          )}
-          {shown?.clock && (
+          {shown && (
             <PlayerClock
-              clock={shown.clock}
+              session={shown}
               side={playerSide === "w" ? "b" : "w"}
               turn={board.turn()}
             />
@@ -854,9 +839,9 @@ export function PlayGame({
             <strong>You</strong>
             <span>{(shown?.side || side) === "w" ? "White" : "Black"}</span>
           </div>
-          {shown?.clock && (
+          {shown && (
             <PlayerClock
-              clock={shown.clock}
+              session={shown}
               side={playerSide}
               turn={board.turn()}
             />
@@ -864,123 +849,95 @@ export function PlayGame({
         </div>
       </div>
       <div className="play-details">
-        {playedMoves.length > 0 && (
-          <ActionGroup
-            className="play-actions play-replay"
-            aria-label="Played move navigation"
-          >
-            <ActionButton
-              disabled={currentPly === 0}
-              onClick={() => seekPlayedMove(0)}
-            >
-              First
-            </ActionButton>
-            <ActionButton
-              aria-label="Previous move"
-              disabled={currentPly === 0}
-              onClick={() => seekPlayedMove(currentPly - 1)}
-            >
-              <GameIcon name="previous" />
-            </ActionButton>
-            <ActionButton
-              aria-label="Next move"
-              disabled={!previewing}
-              onClick={() => seekPlayedMove(currentPly + 1)}
-            >
-              <GameIcon name="next" />
-            </ActionButton>
-            <ActionButton
-              disabled={!previewing}
-              onClick={() => seekPlayedMove(playedMoves.length)}
-            >
-              {shown?.status === "in-progress"
-                ? "Back to live"
-                : "Final position"}
-            </ActionButton>
-            <span className="play-replay-position" aria-live="polite">
-              {previewing ? "Replay" : "Move"} {currentPly}/{playedMoves.length}
-              {previewing && shown?.status === "in-progress" && shown.clock
-                ? " · Clock running"
-                : ""}
-            </span>
-          </ActionGroup>
-        )}
-        {shown && (
-          <p className="play-moves" aria-label="Played moves">
-            {movePairs.length
-              ? movePairs.map(({ label, moves }, index) => (
-                  <Fragment key={label}>
-                    <span className="play-move-pair">
-                      <span
-                        className="play-move-number"
-                        aria-hidden="true"
-                        data-number={label}
-                      />
-                      {moves.map(({ san, ply }, moveIndex) => (
-                        <Fragment key={ply}>
-                          {moveIndex > 0 && " "}
-                          <button
-                            type="button"
-                            className="play-history-move"
-                            aria-current={
-                              currentPly === ply ? "step" : undefined
-                            }
-                            onClick={() => seekPlayedMove(ply)}
-                          >
-                            {san}
-                          </button>
-                        </Fragment>
-                      ))}
-                    </span>
-                    {index < movePairs.length - 1 ? " " : ""}
-                  </Fragment>
-                ))
-              : "No moves played"}
-          </p>
-        )}
-        {(hintText || drawNotice) && (
-          <p className="play-hint-banner">{hintText || drawNotice}</p>
-        )}
         <ActionGroup
           className="play-actions play-control-panel"
           aria-label="Play controls"
         >
-          {shown && (
+          {playedMoves.length > 0 && (
+            <>
+              {previewing && (
+                <ActionButton
+                  aria-label="First"
+                  title="First position"
+                  disabled={currentPly === 0}
+                  onClick={() => seekPlayedMove(0)}
+                >
+                  <GameIcon name="first" />
+                </ActionButton>
+              )}
+              <ActionButton
+                aria-label="Previous move"
+                title="Previous move"
+                disabled={currentPly === 0}
+                onClick={() => seekPlayedMove(currentPly - 1)}
+              >
+                <GameIcon name="previous" />
+              </ActionButton>
+              <ActionButton
+                aria-label="Next move"
+                title="Next move"
+                disabled={!previewing}
+                onClick={() => seekPlayedMove(currentPly + 1)}
+              >
+                <GameIcon name="next" />
+              </ActionButton>
+              {previewing && (
+                <ActionButton
+                  aria-label={
+                    shown?.status === "in-progress"
+                      ? "Back to live"
+                      : "Final position"
+                  }
+                  title={
+                    shown?.status === "in-progress"
+                      ? "Back to live"
+                      : "Final position"
+                  }
+                  onClick={() => seekPlayedMove(playedMoves.length)}
+                >
+                  <GameIcon name="last" />
+                </ActionButton>
+              )}
+            </>
+          )}
+          {shown && !previewing && (
             <button
+              type="button"
               className="play-icon-action"
               aria-label="Undo turn"
               disabled={
-                previewing ||
-                saving ||
-                !!pending ||
-                !shown.moves.length ||
-                !!shown.clock
+                saving || !!pending || !shown.moves.length || !!shown.clock
               }
               title={
                 shown.clock ? "Undo is available in untimed games" : "Undo turn"
               }
               onClick={() => change(undoPlayTurn(shown))}
             >
-              <GameIcon name="undo" /> Undo
+              <GameIcon name="undo" />
             </button>
           )}
-          {shown && !shown.clock && shown.status === "in-progress" && (
-            <button
-              type="button"
-              className="primary play-hint-action"
-              disabled={
-                saving ||
-                previewing ||
-                !!pending ||
-                thinking ||
-                hinting ||
-                board.turn() !== shown.side
-              }
-              onClick={() => requestHint(shown)}
-            >
-              <GameIcon name="practice" /> {hinting ? "Thinking…" : "Hint"}
-            </button>
-          )}
+          {shown &&
+            !previewing &&
+            !shown.clock &&
+            shown.status === "in-progress" && (
+              <button
+                type="button"
+                className="primary play-hint-action"
+                aria-label="Hint"
+                title={hinting ? "Finding a hint…" : "Hint"}
+                aria-busy={hinting}
+                disabled={
+                  saving ||
+                  !!pending ||
+                  thinking ||
+                  hinting ||
+                  board.turn() !== shown.side
+                }
+                onClick={() => requestHint(shown)}
+              >
+                <GameIcon name="practice" />
+              </button>
+            )}
           <details
             className={`replay-menu play-game-menu ${menuPlacement}`}
             onToggle={(event) => {
@@ -1108,6 +1065,50 @@ export function PlayGame({
             </div>
           </details>
         </ActionGroup>
+        {playedMoves.length > 0 && (
+          <div className="play-replay-position" aria-live="polite">
+            {previewing ? "Replay" : "Move"} {currentPly}/{playedMoves.length}
+            {previewing && shown?.status === "in-progress" && shown.clock
+              ? " · Clock running"
+              : ""}
+          </div>
+        )}
+        {shown && (
+          <p className="play-moves" aria-label="Played moves">
+            {movePairs.length
+              ? movePairs.map(({ label, moves }, index) => (
+                  <Fragment key={label}>
+                    <span className="play-move-pair">
+                      <span
+                        className="play-move-number"
+                        aria-hidden="true"
+                        data-number={label}
+                      />
+                      {moves.map(({ san, ply }, moveIndex) => (
+                        <Fragment key={ply}>
+                          {moveIndex > 0 && " "}
+                          <button
+                            type="button"
+                            className="play-history-move"
+                            aria-current={
+                              currentPly === ply ? "step" : undefined
+                            }
+                            onClick={() => seekPlayedMove(ply)}
+                          >
+                            {san}
+                          </button>
+                        </Fragment>
+                      ))}
+                    </span>
+                    {index < movePairs.length - 1 ? " " : ""}
+                  </Fragment>
+                ))
+              : "No moves played"}
+          </p>
+        )}
+        {(hintText || drawNotice) && (
+          <p className="play-hint-banner">{hintText || drawNotice}</p>
+        )}
       </div>
       {(confirmation || error || pending) && (
         <div className="play-feedback">
@@ -1132,6 +1133,7 @@ export function PlayGame({
                       endedBy: undefined,
                     };
                     const restartBoard = playBoard(restarted);
+                    const now = Date.now();
                     change({
                       ...restarted,
                       status: restartBoard.isGameOver()
@@ -1142,10 +1144,15 @@ export function PlayGame({
                         shown.clock &&
                         startPlayClock(
                           shown.clock.initialMs,
-                          Date.now(),
+                          now,
                           shown.clock.incrementMs,
                         ),
-                      updatedAt: Date.now(),
+                      elapsedClock: shown.clock
+                        ? undefined
+                        : startElapsedPlayClock(
+                            restartBoard.isGameOver() ? null : now,
+                          ),
+                      updatedAt: now,
                     });
                   } else {
                     setupAfterSave.current = true;

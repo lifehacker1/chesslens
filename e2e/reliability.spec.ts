@@ -105,6 +105,7 @@ test("weakness export separates matching games from analysed games", async ({
     page.getByText("Analysis complete", { exact: true }),
   ).toBeVisible({ timeout: 30000 });
   await openMobileTab(page, "Games");
+  await page.getByRole("button", { name: "PGN imports", exact: true }).click();
   await page.getByRole("button", { name: "Save game", exact: true }).click();
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   // An unanalysed saved game must count in the library, not analysis coverage.

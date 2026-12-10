@@ -10,11 +10,11 @@ product scope is defined.
 ## Behavior
 
 - New game opens active play or setup. Start game creates the first library record.
-  Games → ChessLens owns played sessions, imports and saved Chess.com games. Its New game action opens fresh setup even when another game is in progress.
-- The three-dot Game actions menu below the board contains Saved games, Focused play, and game actions. Undo and Hint stay on the toolbar when applicable. Focused play keeps its exit in the sticky heading.
+  Games → ChessLens lists games played in ChessLens. Imported PGNs and Chess.com games have their own tabs. The ChessLens New game action opens fresh setup even when another game is in progress.
+- The three-dot Game actions menu below the board contains Saved games, Focused play, and game actions. Icon-only Undo and Hint share the toolbar with the move arrows. First and Back to live appear while replaying earlier positions. Focused play keeps its exit in the sticky heading.
 - Practice an opening is available during standard game setup. Appearance is available in Settings.
 - Play later returns to fresh setup and leaves the game resumable in the library. Timed games keep counting. Resign saves the loss and returns to setup. Both choices leave setup selected after a reload in the same browser tab.
-- In setup, choose a clock category and tap a visible time preset. Timed games show both clocks on the board and keep counting when you leave. Untimed games show elapsed time since the game was created, including time away, without a deadline. The display stops when the game ends.
+- Choose a time preset during setup. Timed games show two countdown clocks. Untimed games show two count-up clocks, with only the side to move accumulating time, including time away. Both clocks stop when the game ends. Older untimed saves resume timing from their last saved move because they have no historical per-side totals.
 - Use the move arrows or select notation to inspect earlier positions without changing the saved game. The live clock and engine keep running. Back to live restores board input. Final position returns to the end of a finished game.
 - Play from this position opens setup using the displayed full FEN, including
   variation previews, without replacing the review. Terminal positions cannot start.

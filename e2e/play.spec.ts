@@ -42,7 +42,7 @@ for (const [piece, symbol] of [
   });
 }
 
-test("untimed New Game shows elapsed time after reload with no deadline", async ({
+test("untimed New Game keeps both elapsed clocks after reload with no deadline", async ({
   page,
 }) => {
   const start = Date.parse("2026-12-06T12:00:00Z");
@@ -51,8 +51,11 @@ test("untimed New Game shows elapsed time after reload with no deadline", async 
   await openMobileTab(page, "New game");
   const play = page.getByRole("region", { name: "Play chess" });
   await play.getByRole("button", { name: "Start game", exact: true }).click();
-  const elapsed = play.getByRole("timer", { name: "Elapsed time" });
-  await expect(elapsed).toHaveText("Elapsed 0:00");
+  const white = play.getByRole("timer", { name: "White clock" });
+  const black = play.getByRole("timer", { name: "Black clock" });
+  await expect(white).toHaveText("0:00");
+  await expect(black).toHaveText("0:00");
+  await expect(white).toHaveAttribute("data-running", "true");
   await expect(
     play.getByRole("button", { name: "Saved games", exact: true }),
   ).toBeHidden();
@@ -62,8 +65,35 @@ test("untimed New Game shows elapsed time after reload with no deadline", async 
   await page.clock.setFixedTime(start + 610_000);
   await page.reload();
   await openMobileTab(page, "New game");
-  await expect(elapsed).toHaveText("Elapsed 10:10");
+  await expect(white).toHaveText("10:10");
+  await expect(black).toHaveText("0:00");
   await expect(play.getByRole("status")).toContainText("Your turn");
+  let releaseEngine!: () => void;
+  const waitForClock = new Promise<void>((resolve) => {
+    releaseEngine = resolve;
+  });
+  await page.route("**/engine/stockfish-19-lite-single.js", async (route) => {
+    await waitForClock;
+    await route.continue();
+  });
+  try {
+    await play.getByRole("button", { name: "e2 White p", exact: true }).click();
+    await play.getByRole("button", { name: "e4 empty", exact: true }).click();
+    await expect(black).toHaveAttribute("data-running", "true");
+    await page.clock.setFixedTime(start + 613_000);
+    await expect(black).toHaveText("0:03");
+    await expect(white).toHaveText("10:10");
+  } finally {
+    releaseEngine();
+  }
+  await expect(white).toHaveAttribute("data-running", "true", {
+    timeout: 30000,
+  });
+  await expect(black).toHaveText("0:03");
+  await page.reload();
+  await openMobileTab(page, "New game");
+  await expect(white).toHaveText("10:10");
+  await expect(black).toHaveText("0:03");
 });
 
 test("Play later returns to setup and leaves the saved game resumable", async ({
@@ -83,7 +113,7 @@ test("Play later returns to setup and leaves the saved game resumable", async ({
   await openPlayMenu(play);
   await play.getByRole("button", { name: "Saved games", exact: true }).click();
   await page.getByRole("button", { name: "Resume game", exact: true }).click();
-  await expect(play.getByRole("timer", { name: "Elapsed time" })).toBeVisible();
+  await expect(play.getByRole("timer")).toHaveCount(2);
   await expect(start).toBeHidden();
 });
 
@@ -143,8 +173,21 @@ test("plays a new game, resumes after reload, exports and ends in the library", 
   });
   const moves = await dialog.getByLabel("Played moves").innerText();
   expect(moves.split(" ")).toHaveLength(2);
-  const replay = dialog.getByRole("group", { name: "Played move navigation" });
-  await replay.getByRole("button", { name: "First", exact: true }).click();
+  const replay = dialog.getByRole("group", { name: "Play controls" });
+  const first = replay.getByRole("button", { name: "First", exact: true });
+  const live = replay.getByRole("button", { name: "Back to live" });
+  await expect(first).toBeHidden();
+  await expect(live).toBeHidden();
+  for (const name of ["Previous move", "Next move", "Undo turn", "Hint"]) {
+    await expect(
+      replay.getByRole("button", { name, exact: true }),
+    ).toBeVisible();
+  }
+  await expect(
+    replay.getByLabel("Game actions", { exact: true }),
+  ).toBeVisible();
+  await replay.getByRole("button", { name: "Previous move" }).click();
+  await first.click();
   await expect(pawn).toHaveAttribute("aria-disabled", "true");
   await replay.getByRole("button", { name: "Next move" }).click();
   const firstMove = dialog
@@ -155,7 +198,9 @@ test("plays a new game, resumes after reload, exports and ends in the library", 
     "data-play-last",
     "destination",
   );
-  await replay.getByRole("button", { name: "Back to live" }).click();
+  await live.click();
+  await expect(first).toBeHidden();
+  await expect(live).toBeHidden();
   await expect(
     replay.getByRole("button", { name: "Next move" }),
   ).toBeDisabled();

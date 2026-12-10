@@ -3,7 +3,12 @@ export const fiveMinutes = 5 * 60_000;
 export const playTimeControls = [
   { id: "one", label: "1 min", initialMs: 60_000, incrementMs: 0 },
   { id: "two-one", label: "2+1", initialMs: 120000, incrementMs: 1000 },
-  { id: "daily", label: "1 day per move", initialMs: dailyMoveMs, incrementMs: 0 },
+  {
+    id: "daily",
+    label: "1 day per move",
+    initialMs: dailyMoveMs,
+    incrementMs: 0,
+  },
   { id: "three", label: "3 min", initialMs: 180_000, incrementMs: 0 },
   {
     id: "three-two",
@@ -33,6 +38,32 @@ export type PlayClock = {
   remaining: Record<ClockSide, number>;
   startedAt: number | null;
 };
+
+export type ElapsedPlayClock = {
+  spent: Record<ClockSide, number>;
+  startedAt: number | null;
+};
+
+export function startElapsedPlayClock(
+  startedAt: number | null,
+): ElapsedPlayClock {
+  return { spent: { w: 0, b: 0 }, startedAt };
+}
+
+export function elapsedPlayTime(
+  clock: ElapsedPlayClock,
+  turn: ClockSide,
+  now: number,
+) {
+  const spent = { ...clock.spent };
+  if (clock.startedAt !== null)
+    spent[turn] += Math.max(0, now - clock.startedAt);
+  return spent;
+}
+
+export function formatElapsedPlayTime(ms: number) {
+  return formatPlayTime(Math.floor(ms / 1000) * 1000);
+}
 
 export function startPlayClock(
   initialMs: number,

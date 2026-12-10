@@ -30,9 +30,6 @@ test("a timed game keeps its identity, clocks and moves through Library and Revi
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   const filters = page.getByRole("dialog", { name: "Filters" });
   await filters
-    .getByRole("combobox", { name: "Source", exact: true })
-    .selectOption("ChessLens");
-  await filters
     .getByRole("combobox", { name: "Game status", exact: true })
     .selectOption("In progress");
   await expect(filters.getByRole("status")).toHaveText("1 matching game");
@@ -138,7 +135,7 @@ test("an untagged legacy save resumes its untimed board and keeps the review at 
   await expect(row).toContainText("Untimed");
   await row.getByRole("button", { name: "Resume game" }).click();
   await expect(play.getByLabel("Played moves")).toHaveText(moves);
-  await expect(play.getByRole("timer", { name: "Elapsed time" })).toBeVisible();
+  await expect(play.getByRole("timer")).toHaveCount(2);
   await openPlayMenu(play);
   await play.getByRole("button", { name: "Resign", exact: true }).click();
   await play.getByRole("button", { name: "Confirm resign" }).click();

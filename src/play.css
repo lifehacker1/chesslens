@@ -76,7 +76,6 @@
   background: var(--ui-soft, #305a43);
 }
 .play-replay-position {
-  flex-basis: 100%;
   color: var(--ui-muted, #bbcec3);
   font-size: 0.8rem;
 }
@@ -706,11 +705,18 @@
   z-index: 46;
 }
 .play-control-panel {
-  padding: 8px;
-  gap: 6px;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 4px;
+  gap: 2px;
   border: 1px solid var(--ui-border-subtle, #446453);
   border-radius: var(--ui-control-radius, 12px);
   background: var(--ui-surface-raised, #182b22);
+}
+.play-workspace .play-control-panel > button {
+  flex: 0 0 44px;
+  padding: 0;
 }
 .play-game-menu .replay-menu-content {
   box-sizing: border-box;

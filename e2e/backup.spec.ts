@@ -123,6 +123,9 @@ test("full backup restores games, analysis, preferences and learning without dup
       target.getByLabel("Piece design", { exact: true }),
     ).toHaveValue("minimal");
     await openMobileTab(target, "Games");
+    await target
+      .getByRole("button", { name: "PGN imports", exact: true })
+      .click();
     await expect(target.locator(".saved-game-card")).toHaveCount(1);
     await target
       .getByRole("button", { name: "Open review", exact: true })
@@ -161,6 +164,9 @@ test("full backup restores games, analysis, preferences and learning without dup
       panel.getByRole("button", { name: "Merge backup into this device" }),
     ).toHaveCount(0);
     await openMobileTab(target, "Games");
+    await target
+      .getByRole("button", { name: "PGN imports", exact: true })
+      .click();
     await expect(target.locator(".saved-game-card")).toHaveCount(1);
   } finally {
     await targetContext.close();

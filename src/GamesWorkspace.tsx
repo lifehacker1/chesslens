@@ -52,6 +52,7 @@ import {
 } from "./playStorage";
 import "./games.css";
 const Dialog = DialogShell;
+const pageSize = 30;
 const positionCounts = new Map<string, number>();
 function gameStatus(session: ReviewSession) {
   const count = Object.keys(session.evaluations).length,
@@ -92,7 +93,27 @@ export function GamesWorkspace({
     "chesslens-games-section",
     "library",
     (v): v is string =>
-      typeof v === "string" && ["library", "chesscom", "downloads"].includes(v),
+      typeof v === "string" &&
+      ["library", "chesscom", "imports", "downloads"].includes(v),
+    setError,
+  );
+  const [savedOnline, setSavedOnline] = usePreference(
+    "chesslens-chesscom-saved-view",
+    false,
+    (value): value is boolean => typeof value === "boolean",
+    setError,
+  );
+  const recentView = section === "chesscom" && !savedOnline;
+  const savedSource =
+    section === "chesscom"
+      ? "Chess.com"
+      : section === "imports"
+        ? "PGN import"
+        : "ChessLens";
+  const [onlineReview, setOnlineReview] = usePreference(
+    "chesslens-online-review",
+    "all",
+    isDraft,
     setError,
   );
   const [query, setQuery] = usePreference(
@@ -125,6 +146,7 @@ export function GamesWorkspace({
       setFilter("all");
     }
   }, [filter]);
+  const activeCollection = section === "chesscom" ? collectionFilter : "all";
   const [username, setUsername] = usePreference(
     "chesslens-games-username",
     readLegacyUsername(),
@@ -161,17 +183,9 @@ export function GamesWorkspace({
       isDraft,
       setError,
     );
-  const [limit, setLimit] = useState(() => {
-      try {
-        return Math.max(
-          30,
-          Number(sessionStorage.getItem("chesslens-library-limit")) || 30,
-        );
-      } catch {
-        return 30;
-      }
-    }),
-    [importOpen, setImportOpen] = useState(false),
+  const [page, setPage] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [importOpen, setImportOpen] = useState(false),
     [draft, setDraft] = useState(readPgnDraft),
     [importError, setImportError] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -206,13 +220,15 @@ export function GamesWorkspace({
     return () => clearTimeout(timer);
   }, [library.played, clockTick]);
   const allRows = useMemo(
-    () => libraryRows(library.games, library.played),
-    [library.games, library.played, clockTick],
+    () =>
+      libraryRows(library.games, library.played).filter(
+        (row) => row.source === savedSource,
+      ),
+    [library.games, library.played, clockTick, savedSource],
   );
   const selectedGames = allRows.filter((g) => selection.includes(g.id));
   const controls = [...new Set(allRows.map((r) => r.control))].sort();
   const choices: Record<string, string[]> = {
-    Source: ["ChessLens", "Chess.com", "PGN import"],
     "Game status": ["In progress", "Completed", "Unknown"],
     "Game type": ["Standard", "Position practice"],
     Result: ["1-0", "0-1", "1/2-1/2", "*"],
@@ -308,9 +324,12 @@ export function GamesWorkspace({
       onlineQuery,
       speed,
       outcome,
+      onlineReview,
+      profile,
+      savedOnline,
       section,
     ]);
-    if (lastCriteria.current && lastCriteria.current !== criteria) setLimit(30);
+    if (lastCriteria.current && lastCriteria.current !== criteria) setPage(0);
     lastCriteria.current = criteria;
   }, [
     query,
@@ -321,6 +340,9 @@ export function GamesWorkspace({
     onlineQuery,
     speed,
     outcome,
+    onlineReview,
+    profile,
+    savedOnline,
     section,
   ]);
   async function action(work: () => Promise<unknown>, message: string) {
@@ -359,7 +381,6 @@ export function GamesWorkspace({
             .join(" ")
             .toLowerCase()
             .includes(query.trim().toLowerCase()) &&
-          (!facets.Source || facets.Source === r.source) &&
           (!facets["Game status"] || facets["Game status"] === r.status) &&
           (!facets["Game type"] || facets["Game type"] === r.type) &&
           (!facets.Result || facets.Result === r.result) &&
@@ -367,8 +388,8 @@ export function GamesWorkspace({
           (!facets["Time control"] || facets["Time control"] === r.control) &&
           (filter === "all" ||
             (r.review === "Analysed") === (filter === "analysed")) &&
-          (collectionFilter === "all" ||
-            r.saved?.collections?.includes(collectionFilter)),
+          (activeCollection === "all" ||
+            r.saved?.collections?.includes(activeCollection)),
       )
       .sort((a, b) => {
         const recent = (r: LibraryRow) => r.saved?.session.updatedAt || r.date;
@@ -378,13 +399,23 @@ export function GamesWorkspace({
             ? recent(a) - recent(b)
             : recent(b) - recent(a);
       });
-  }, [allRows, query, facets, filter, collectionFilter, sort]);
+  }, [allRows, query, facets, filter, activeCollection, sort]);
   const reviewed = allRows.filter(
     (r) => r.saved && gameStatus(r.saved.session) === "Analysed",
   ).length;
   const onlineIds = useMemo(() => recentGameIdentities(online), [online]);
+  const savedById = useMemo(
+    () => new Map(library.games.map((game) => [game.id, game])),
+    [library.games],
+  );
+  function onlineAnalysed(g: ChessComGame) {
+    const saved = savedById.get(onlineIds.get(g.url) || "");
+    return !!saved && gameStatus(saved.session) === "Analysed";
+  }
   const visibleOnline = online.filter(
     (g) =>
+      (onlineReview === "all" ||
+        onlineAnalysed(g) === (onlineReview === "analysed")) &&
       (speed === "all" || g.time_class === speed) &&
       (outcome === "all" || formatResult(g, profile).outcome === outcome) &&
       (!onlineQuery ||
@@ -393,9 +424,39 @@ export function GamesWorkspace({
           .toLowerCase()
           .includes(onlineQuery.toLowerCase())),
   );
-  const savedById = useMemo(
-    () => new Map(library.games.map((game) => [game.id, game])),
-    [library.games],
+  const total = recentView ? visibleOnline.length : rows.length;
+  const activePage = Math.min(
+    page,
+    Math.max(0, Math.ceil(total / pageSize) - 1),
+  );
+  const pageStart = activePage * pageSize;
+  function changePage(next: number) {
+    locatedCurrent.current = true;
+    setPage(next);
+    listRef.current?.scrollIntoView({ block: "start" });
+  }
+  const pagination = total > pageSize && (
+    <nav className="games-pagination" aria-label="Games pagination">
+      <button
+        type="button"
+        aria-label="Previous page"
+        disabled={activePage === 0}
+        onClick={() => changePage(activePage - 1)}
+      >
+        <GameIcon name="previous" />
+      </button>
+      <span aria-live="polite">
+        {pageStart + 1}–{Math.min(pageStart + pageSize, total)} of {total}
+      </span>
+      <button
+        type="button"
+        aria-label="Next page"
+        disabled={pageStart + pageSize >= total}
+        onClick={() => changePage(activePage + 1)}
+      >
+        <GameIcon name="next" />
+      </button>
+    </nav>
   );
   function changeUsername(value: string) {
     onlineController.current?.abort();
@@ -457,8 +518,11 @@ export function GamesWorkspace({
     }
   }
   useEffect(() => {
-    if (section === "downloads") setSection("library");
-    if (section !== "chesscom" || !username) return;
+    if (section === "downloads") {
+      setSection("chesscom");
+      setSavedOnline(true);
+    }
+    if (!recentView || !username) return;
     const saved = readRecentSession(username);
     if (saved) {
       setOnline(saved.games);
@@ -468,26 +532,19 @@ export function GamesWorkspace({
       const timer = window.setTimeout(() => void fetchGames(), 0);
       return () => window.clearTimeout(timer);
     }
-  }, [section]);
+  }, [section, recentView]);
   useEffect(() => {
     locatedCurrent.current = false;
-  }, [section, currentId]);
+  }, [section, savedOnline, currentId]);
   useEffect(() => {
     if (library.loading || onlineBusy || locatedCurrent.current) return;
-    try {
-      if (
-        section === "library" &&
-        sessionStorage.getItem("chesslens-games-scroll-library") !== null
-      )
-        return;
-    } catch {}
-    const index =
-      section === "library"
-        ? rows.findIndex((r) => r.saved?.id === currentId)
-        : visibleOnline.findIndex((g) => onlineIds.get(g.url) === currentId);
+    const index = recentView
+      ? visibleOnline.findIndex((g) => onlineIds.get(g.url) === currentId)
+      : rows.findIndex((r) => r.saved?.id === currentId);
     if (index < 0) return;
-    if (index >= limit) {
-      setLimit(Math.ceil((index + 1) / 30) * 30);
+    const currentPage = Math.floor(index / pageSize);
+    if (currentPage !== activePage) {
+      setPage(currentPage);
       return;
     }
     const frame = requestAnimationFrame(() => {
@@ -505,7 +562,8 @@ export function GamesWorkspace({
     rows,
     visibleOnline,
     currentId,
-    limit,
+    recentView,
+    activePage,
   ]);
   async function filteredAction(analyseGames: boolean) {
     if (job || onlineBusy) return;
@@ -529,8 +587,8 @@ export function GamesWorkspace({
       );
       setNotice(
         analyseGames
-          ? "Filtered games analysed and saved in ChessLens."
-          : "Filtered games saved in ChessLens.",
+          ? "Filtered Chess.com games analysed and saved."
+          : "Filtered Chess.com games saved.",
       );
     } catch (e) {
       if (alive.current)
@@ -590,7 +648,7 @@ export function GamesWorkspace({
           setDownloads(await collections());
         } catch {
           failed = true;
-          setError("Could not refresh download records. Retry from ChessLens.");
+          setError("Could not refresh download records. Retry from Chess.com.");
         }
         setJob("");
         setProgress(
@@ -611,6 +669,7 @@ export function GamesWorkspace({
       changeDraft("");
       setImportError("");
       setImportOpen(false);
+      setSection("imports");
       onImport(text, "pgn");
     } catch (e) {
       setImportError(e instanceof Error ? e.message : "Invalid PGN.");
@@ -640,9 +699,13 @@ export function GamesWorkspace({
         items={[
           { id: "library", label: "ChessLens" },
           { id: "chesscom", label: "Chess.com" },
+          { id: "imports", label: "PGN imports" },
         ]}
         onSelect={(id) => {
           setSection(id);
+          setCollectionFilter("all");
+          setSelecting(false);
+          setSelection([]);
           setNotice("");
         }}
       />
@@ -659,14 +722,32 @@ export function GamesWorkspace({
         </p>
       )}
       {notice && <p role="status">{notice}</p>}
-      {section === "library" && (
+      {section === "chesscom" && (
+        <TabStrip
+          label="Chess.com views"
+          active={savedOnline ? "saved" : "recent"}
+          items={[
+            { id: "recent", label: "Recent games" },
+            { id: "saved", label: "Saved & downloads" },
+          ]}
+          onSelect={(id) => {
+            setSavedOnline(id === "saved");
+            setCollectionFilter("all");
+            setSelection([]);
+            setSelecting(false);
+          }}
+        />
+      )}
+      {!recentView && (
         <section aria-label="Saved games">
           <div
             className="games-heading"
             role="group"
-            aria-label="ChessLens review progress"
+            aria-label="Saved game analysis progress"
           >
-            <button onClick={onNewGame}>New game</button>
+            {section === "library" && (
+              <button onClick={onNewGame}>New game</button>
+            )}
             <span>
               {reviewed} of {allRows.length} fully analysed
             </span>
@@ -688,22 +769,6 @@ export function GamesWorkspace({
               onChange={(e) => setQuery(e.target.value)}
             />
             <button onClick={() => setFiltersOpen(true)}>Filters</button>
-            <button
-              aria-pressed={filter === "analysed"}
-              onClick={() =>
-                setFilter(filter === "analysed" ? "all" : "analysed")
-              }
-            >
-              Analysed only
-            </button>
-            <button
-              aria-pressed={filter === "pending"}
-              onClick={() =>
-                setFilter(filter === "pending" ? "all" : "pending")
-              }
-            >
-              Pending
-            </button>
             {filtersOpen && (
               <Dialog title="Filters" onClose={() => setFiltersOpen(false)}>
                 <div className="library-filter-fields">
@@ -730,10 +795,10 @@ export function GamesWorkspace({
                     >
                       <option value="all">All games</option>
                       <option value="analysed">Analysed</option>
-                      <option value="pending">Needs analysis</option>
+                      <option value="pending">Pending</option>
                     </select>
                   </label>
-                  {(downloads.length > 0 || collectionFilter !== "all") && (
+                  {section === "chesscom" && downloads.length > 0 && (
                     <label>
                       Collection
                       <select
@@ -777,24 +842,26 @@ export function GamesWorkspace({
               </Dialog>
             )}
           </div>
-          {(Object.keys(facets).length > 0 ||
+          {(Object.keys(choices).some((key) => !!facets[key]) ||
             query ||
             filter !== "all" ||
-            collectionFilter !== "all" ||
+            activeCollection !== "all" ||
             sort !== "played") && (
             <div className="library-filter-summary">
-              {Object.entries(facets).map(([k, v]) => (
-                <button key={k} onClick={() => applyFacet(k, "")}>
-                  {v} ×
-                </button>
-              ))}
+              {Object.entries(facets)
+                .filter(([key]) => key in choices)
+                .map(([k, v]) => (
+                  <button key={k} onClick={() => applyFacet(k, "")}>
+                    {v} ×
+                  </button>
+                ))}
               {query && <button onClick={() => setQuery("")}>{query} ×</button>}
               {filter !== "all" && (
                 <button onClick={() => setFilter("all")}>
-                  {filter === "pending" ? "Needs analysis" : "Analysed"} ×
+                  {filter === "pending" ? "Pending" : "Analysed"} ×
                 </button>
               )}
-              {collectionFilter !== "all" && (
+              {activeCollection !== "all" && (
                 <button onClick={() => setCollectionFilter("all")}>
                   {downloads.find((c) => c.id === collectionFilter)?.username ||
                     collectionFilter}{" "}
@@ -885,8 +952,8 @@ export function GamesWorkspace({
               )}
             </div>
           )}
-          <div className="games-list">
-            {rows.slice(0, limit).map((r) => (
+          <div className="games-list" ref={listRef}>
+            {rows.slice(pageStart, pageStart + pageSize).map((r) => (
               <article
                 className={
                   "game-row saved-game-card" +
@@ -924,10 +991,11 @@ export function GamesWorkspace({
                           ? r.status
                           : r.result}
                     </span>
-                    <span className="review-badge">
-                      <GameIcon name="analyse" />
-                      {r.review}
-                    </span>
+                    {r.review === "Analysed" && (
+                      <span className="review-badge">
+                        <GameIcon name="analyse" /> Analysed
+                      </span>
+                    )}
                   </strong>
                   {r.title !== r.players && <small>{r.title}</small>}
                   <small>
@@ -950,11 +1018,7 @@ export function GamesWorkspace({
                       void action(async () => {
                         try {
                           sessionStorage.setItem(
-                            "chesslens-library-limit",
-                            String(limit),
-                          );
-                          sessionStorage.setItem(
-                            "chesslens-games-scroll-library",
+                            "chesslens-games-scroll-" + section,
                             String(scrollY),
                           );
                         } catch {}
@@ -1000,49 +1064,47 @@ export function GamesWorkspace({
               </article>
             ))}
           </div>
-          {rows.length > limit && (
-            <button onClick={() => setLimit((n) => n + 30)}>
-              Load more saved games
-            </button>
-          )}
-          {!currentSaved && (
-            <div className="continue-card saved-game-current">
-              <div>
-                <small>
-                  {current.pgn.trim() === demo.trim()
-                    ? "Sample review"
-                    : currentSaved
-                      ? "Current review · Saved"
-                      : "Current review · Not saved"}
-                </small>
-                <strong>
-                  {currentHeaders.White || "White"} vs{" "}
-                  {currentHeaders.Black || "Black"}
-                </strong>
-                <small>
-                  {current.ply
-                    ? "Move " + Math.ceil(current.ply / 2)
-                    : "Starting position"}{" "}
-                  · {gameStatus(current)}
-                </small>
+          {pagination}
+          {section === "imports" &&
+            !currentSaved &&
+            current.source === "pgn" && (
+              <div className="continue-card saved-game-current">
+                <div>
+                  <small>
+                    {current.pgn.trim() === demo.trim()
+                      ? "Sample review"
+                      : currentSaved
+                        ? "Current review · Saved"
+                        : "Current review · Not saved"}
+                  </small>
+                  <strong>
+                    {currentHeaders.White || "White"} vs{" "}
+                    {currentHeaders.Black || "Black"}
+                  </strong>
+                  <small>
+                    {current.ply
+                      ? "Move " + Math.ceil(current.ply / 2)
+                      : "Starting position"}{" "}
+                    · {gameStatus(current)}
+                  </small>
+                </div>
+                <div className="games-actions">
+                  <button onClick={() => onOpen(current)}>
+                    Continue reviewing
+                  </button>
+                  <button
+                    aria-label="Save game"
+                    title="Save game"
+                    disabled={busy}
+                    onClick={() =>
+                      void action(() => saveGame(current), "Game saved.")
+                    }
+                  >
+                    <GameIcon name="save" />
+                  </button>
+                </div>
               </div>
-              <div className="games-actions">
-                <button onClick={() => onOpen(current)}>
-                  Continue reviewing
-                </button>
-                <button
-                  aria-label="Save game"
-                  title="Save game"
-                  disabled={busy}
-                  onClick={() =>
-                    void action(() => saveGame(current), "Game saved.")
-                  }
-                >
-                  <GameIcon name="save" />
-                </button>
-              </div>
-            </div>
-          )}
+            )}
           {undo && (
             <p role="status">
               Removed {undo.name}.{" "}
@@ -1060,7 +1122,7 @@ export function GamesWorkspace({
           )}
         </section>
       )}
-      {section === "chesscom" && (
+      {recentView && (
         <section className="games-online" aria-label="Chess.com import">
           <div className="games-toolbar">
             <form
@@ -1124,11 +1186,25 @@ export function GamesWorkspace({
                     ))}
                   </select>
                 </label>
+                <label>
+                  Review status
+                  <select
+                    value={onlineReview}
+                    onChange={(e) => setOnlineReview(e.target.value)}
+                  >
+                    <option value="all">All games</option>
+                    <option value="analysed">Analysed</option>
+                    <option value="pending">Pending</option>
+                  </select>
+                </label>
                 <button onClick={() => setFiltersOpen(false)}>Done</button>
               </Dialog>
             )}
           </div>
-          {(onlineQuery || speed !== "all" || outcome !== "all") && (
+          {(onlineQuery ||
+            speed !== "all" ||
+            outcome !== "all" ||
+            onlineReview !== "all") && (
             <div className="library-filter-summary">
               {onlineQuery && (
                 <button onClick={() => setOnlineQuery("")}>
@@ -1141,8 +1217,14 @@ export function GamesWorkspace({
               {outcome !== "all" && (
                 <button onClick={() => setOutcome("all")}>{outcome} ×</button>
               )}
+              {onlineReview !== "all" && (
+                <button onClick={() => setOnlineReview("all")}>
+                  {onlineReview === "analysed" ? "Analysed" : "Pending"} ×
+                </button>
+              )}
               <button
                 onClick={() => {
+                  setOnlineReview("all");
                   setOnlineQuery("");
                   setSpeed("all");
                   setOutcome("all");
@@ -1161,7 +1243,7 @@ export function GamesWorkspace({
               <>
                 <button
                   aria-label="Download filtered games"
-                  title="Save matching games to ChessLens"
+                  title="Save matching Chess.com games"
                   disabled={
                     busy || !!job || onlineBusy || !visibleOnline.length
                   }
@@ -1218,11 +1300,10 @@ export function GamesWorkspace({
               {online.length} recent games loaded for {profile}
             </small>
           )}
-          <div className="games-list">
-            {visibleOnline.slice(0, limit).map((g) => {
+          <div className="games-list" ref={listRef}>
+            {visibleOnline.slice(pageStart, pageStart + pageSize).map((g) => {
               const h = headers(g.pgn),
                 result = formatResult(g, profile);
-              const saved = savedById.get(onlineIds.get(g.url) || "");
               return (
                 <article
                   key={g.url}
@@ -1241,9 +1322,13 @@ export function GamesWorkspace({
                     </strong>
                     <small>
                       {formatTimeControl(g.time_control, g.time_class)} ·{" "}
-                      {new Date(g.end_time * 1000).toLocaleDateString()} ·{" "}
-                      {saved ? gameStatus(saved.session) : "Not reviewed"}
+                      {new Date(g.end_time * 1000).toLocaleDateString()}
                     </small>
+                    {onlineAnalysed(g) && (
+                      <span className="review-badge">
+                        <GameIcon name="analyse" /> Analysed
+                      </span>
+                    )}
                     {h.ECO && <small>{h.ECO}</small>}
                   </div>
                   <button
@@ -1261,12 +1346,19 @@ export function GamesWorkspace({
                       onClick={() =>
                         void action(
                           () =>
-                            saveGame(newSession(g.pgn, options), undefined, {
-                              sourceUrl: g.url,
-                              playedAt: g.end_time * 1000,
-                              timeClass: g.time_class,
-                              downloadOnly: false,
-                            }),
+                            saveGame(
+                              {
+                                ...newSession(g.pgn, options),
+                                source: "chesscom",
+                              },
+                              undefined,
+                              {
+                                sourceUrl: g.url,
+                                playedAt: g.end_time * 1000,
+                                timeClass: g.time_class,
+                                downloadOnly: false,
+                              },
+                            ),
                           "Game saved.",
                         )
                       }
@@ -1291,17 +1383,13 @@ export function GamesWorkspace({
               );
             })}
           </div>
-          {visibleOnline.length > limit && (
-            <button onClick={() => setLimit((n) => n + 30)}>
-              Load more games
-            </button>
-          )}
+          {pagination}
           {!onlineBusy && profile && !visibleOnline.length && (
             <p>No games match these filters.</p>
           )}
         </section>
       )}
-      {section === "library" && downloads.length > 0 && (
+      {section === "chesscom" && !recentView && downloads.length > 0 && (
         <section aria-label="Download manager">
           <h2>Saved download collections</h2>
 
@@ -1361,7 +1449,7 @@ export function GamesWorkspace({
                     onClick={() => {
                       setCollectionFilter(c.id);
                       setFilter("all");
-                      setSection("library");
+                      setSavedOnline(true);
                     }}
                   >
                     View games

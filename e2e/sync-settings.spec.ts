@@ -33,6 +33,9 @@ test("sync opt-out persists and explicit checks fetch newer games without enabli
             rules: "chess",
             end_time: latest,
             time_class: "blitz",
+            time_control: "180",
+            white: { username: "syncuser", result: "agreed" },
+            black: { username: "Opponent" + latest, result: "agreed" },
           },
         ],
       },
@@ -104,6 +107,9 @@ test("sync opt-out persists and explicit checks fetch newer games without enabli
   ).toBeEnabled();
   expect(calls).toBe(4);
   await openMobileTab(page, "Games");
-  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
+  await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Saved & downloads", exact: true })
+    .click();
   await expect(page.locator(".saved-game-card")).toHaveCount(2);
 });

@@ -56,7 +56,10 @@ test("one Load action refreshes results and card save/export need no menu", asyn
   const pending = page.waitForEvent("download");
   await card.getByRole("button", { name: "Export PGN", exact: true }).click();
   expect((await pending).suggestedFilename()).toBe("game.pgn");
-  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
+  await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Saved & downloads", exact: true })
+    .click();
   const saved = page
     .locator(".saved-game-card")
     .filter({ hasText: "Opponent2" });

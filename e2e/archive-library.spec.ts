@@ -35,6 +35,10 @@ test("archive download deduplicates, resumes after a rate limit, exports and per
     .getByLabel("Review speed", { exact: true })
     .selectOption("battery");
   await openMobileTab(page, "Games");
+  await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Saved & downloads", exact: true })
+    .click();
 
   await page
     .getByRole("button", { name: "Resume download", exact: true })
@@ -73,7 +77,7 @@ test("archive download deduplicates, resumes after a rate limit, exports and per
   ).toContainText("2 analysed moves across 2 games");
 
   await openMobileTab(page, "Games");
-  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
+  await page.getByRole("button", { name: "Chess.com", exact: true }).click();
   await page
     .getByRole("button", { name: "Open review", exact: true })
     .first()
@@ -81,7 +85,7 @@ test("archive download deduplicates, resumes after a rate limit, exports and per
   await openMobileTab(page, "Games");
   await expect(page.locator(".saved-game-card").first()).toBeVisible();
   await expect(page.locator(".saved-game-card.is-current")).toBeVisible();
-  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
+  await page.getByRole("button", { name: "Chess.com", exact: true }).click();
   await card.getByText("Export / manage", { exact: true }).click();
   await page
     .getByRole("button", { name: "Remove download", exact: true })
@@ -90,6 +94,6 @@ test("archive download deduplicates, resumes after a rate limit, exports and per
     .getByRole("button", { name: "Remove downloaded games", exact: true })
     .click();
   await expect(card).toHaveCount(0);
-  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
+  await page.getByRole("button", { name: "Chess.com", exact: true }).click();
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
 });

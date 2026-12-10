@@ -1,5 +1,66 @@
 import { test, expect } from "@playwright/test";
 import { openMobileTab } from "./mobile-helpers";
+
+test("game sources stay separate and Chess.com pages reset when filtering", async ({
+  page,
+}) => {
+  const base = "https://api.chess.com/pub/player/tabuser/games/";
+  await page.route(base + "archives", (route) =>
+    route.fulfill({ json: { archives: [base + "2026/11"] } }),
+  );
+  await page.route(base + "2026/11", (route) =>
+    route.fulfill({
+      json: {
+        games: Array.from({ length: 35 }, (_, index) => ({
+          url: "https://www.chess.com/game/live/" + (index + 1),
+          pgn: `[White "tabuser"]\n[Black "Opponent ${index}"]\n\n1. e4 e5 1-0`,
+          white: { username: "tabuser", result: "win" },
+          black: { username: "Opponent " + index, result: "resigned" },
+          end_time: 1700000000 + index,
+          time_control: "180",
+          time_class: "blitz",
+          rules: "chess",
+        })),
+      },
+    }),
+  );
+  await page.goto("/");
+  await openMobileTab(page, "New game");
+  await page.getByRole("button", { name: "Start game", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Play chess" }).getByRole("status"),
+  ).toContainText("Saved on this device");
+  await openMobileTab(page, "Games");
+  const tabs = page.getByRole("group", { name: "Games sections" });
+  await tabs.getByRole("button", { name: "Chess.com", exact: true }).click();
+  await page.getByLabel("Chess.com username").fill("tabuser");
+  await page.getByRole("button", { name: "Load games", exact: true }).click();
+  const cards = page.locator(".cc-game-card");
+  await expect(cards).toHaveCount(30);
+  const pagination = page.getByRole("navigation", { name: "Games pagination" });
+  await pagination.getByRole("button", { name: "Next page" }).click();
+  await expect(cards).toHaveCount(5);
+  await expect(pagination).toContainText("31–35 of 35");
+  await cards
+    .first()
+    .getByRole("button", { name: "Save game", exact: true })
+    .click();
+  await expect(page.getByText("Game saved.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const filters = page.getByRole("dialog", { name: "Filters" });
+  await filters.getByLabel("Review status").selectOption("analysed");
+  await filters.getByRole("button", { name: "Done" }).click();
+  await expect(cards).toHaveCount(0);
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(cards).toHaveCount(30);
+  await page.getByRole("button", { name: "Saved & downloads" }).click();
+  await expect(page.locator(".saved-game-card")).toHaveCount(1);
+  await expect(page.locator("[data-game-id^='play:']")).toHaveCount(0);
+  await tabs.getByRole("button", { name: "ChessLens", exact: true }).click();
+  await expect(page.locator(".saved-game-card")).toHaveCount(1);
+  await expect(page.locator("[data-game-id^='play:']")).toHaveCount(1);
+});
+
 test("tab visits reuse results without archive requests; reload and Load remain available", async ({
   page,
 }) => {

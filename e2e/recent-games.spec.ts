@@ -54,11 +54,14 @@ test("recent game filters control downloads, export and auto-saved analysis", as
     .getByRole("button", { name: "Analyse filtered games", exact: true })
     .click();
   await expect(
-    page.getByText("Filtered games analysed and saved in ChessLens.", {
+    page.getByText("Filtered Chess.com games analysed and saved.", {
       exact: true,
     }),
   ).toBeVisible({ timeout: 60000 });
-  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
+  await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Saved & downloads", exact: true })
+    .click();
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   await page.getByRole("button", { name: "Open review", exact: true }).click();
   await openMobileTab(page, "Insights");
@@ -76,7 +79,9 @@ test("recent game filters control downloads, export and auto-saved analysis", as
     exact: true,
   });
   await expect(scoring).toContainText("Full game review");
-  await expect(scoring.getByText("White accuracy", { exact: true })).toBeVisible();
+  await expect(
+    scoring.getByText("White accuracy", { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Advantage timeline", exact: true }),
   ).toBeVisible();

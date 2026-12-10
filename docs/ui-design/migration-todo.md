@@ -110,7 +110,7 @@ The screen captures use Chromium CSS viewports of 407 × 904, 360 × 640, 844 ×
 
 ## Unified Games library
 
-Games → ChessLens now combines played sessions, PGN imports and saved Chess.com games. New Game opens setup or returns to active play. Starting a game creates its first row. Moves, renames and completion retain the play-session ID. Select a row's Details to inspect players, engine strength, clocks' time control, play dates and termination, or to export, rename or delete.
+Games separates ChessLens play sessions, Chess.com games and PGN imports into their own tabs. Chess.com includes recent games and locally saved downloads. Lists show 30 games per page, with an Analysed badge for completed reviews and a review-status selector in Filters. New Game opens setup or returns to active play. Starting a game creates its first row. Moves, renames and completion retain the play-session ID. Select a row's Details to inspect players, engine strength, clocks' time control, play dates and termination, or to export, rename or delete.
 
 The existing play store owns boards, clocks, practice origins and revisions. The review store owns analysis and review progress. A local PGN identity tag distinguishes separate new games with identical moves. Untagged legacy saves retain their existing PGNs and link to matching reviews. Games with missing dates or unknown results show that information explicitly. Date played sorts by recorded play time, independently of review activity.
 

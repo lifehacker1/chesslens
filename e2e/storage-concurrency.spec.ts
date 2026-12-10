@@ -108,6 +108,7 @@ test("competing tabs preserve analysis, collections and manual saves", async ({
   const app = await context.newPage();
   await app.goto("/");
   await openMobileTab(app, "Games");
+  await app.getByRole("button", { name: "PGN imports", exact: true }).click();
   await expect(app.locator(".saved-game-card")).toContainText(
     "Concurrent Alice",
   );
@@ -279,6 +280,9 @@ for (const [gameCount, plies] of [
     await page.goto("/");
     const start = Date.now();
     await openMobileTab(page, "Games");
+    await page
+      .getByRole("button", { name: "PGN imports", exact: true })
+      .click();
     await expect(page.locator(".game-row.saved-game-card")).toHaveCount(30, {
       timeout: 30000,
     });

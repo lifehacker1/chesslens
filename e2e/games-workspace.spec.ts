@@ -115,14 +115,21 @@ test("download refresh failure releases job controls and reports failure", async
     .getByLabel("Review speed", { exact: true })
     .selectOption("battery");
   await openMobileTab(page, "Games");
+  await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Saved & downloads", exact: true })
+    .click();
 
   await page
     .getByRole("button", { name: "Resume download", exact: true })
     .click();
   await expect(
-    page.getByText("Could not refresh download records. Retry from ChessLens.", {
-      exact: false,
-    }),
+    page.getByText(
+      "Could not refresh download records. Retry from Chess.com.",
+      {
+        exact: false,
+      },
+    ),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Refresh downloads", exact: true }),

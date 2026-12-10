@@ -4,10 +4,14 @@ import { sameOptions, validOptions } from "./reviewStorage";
 import {
   clockRemaining,
   dailyMoveMs,
+  elapsedPlayTime,
   playTimeControls,
+  startElapsedPlayClock,
   startPlayClock,
   updatePlayClock,
   type PlayClock,
+  type ClockSide,
+  type ElapsedPlayClock,
 } from "./playClock";
 
 export const playStrengthPresets = [
@@ -105,6 +109,7 @@ export interface PlaySession {
   priorFen?: string;
   priorMoves?: string[];
   clock?: PlayClock;
+  elapsedClock?: ElapsedPlayClock;
   endedBy?: "timeout" | "resign" | "draw";
 }
 
@@ -182,8 +187,16 @@ function newPlayId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
 }
 
 export function newPlaySession(
@@ -270,6 +283,32 @@ export function newPlaySession(
   };
 }
 
+export function playElapsedClock(s: PlaySession): ElapsedPlayClock {
+  return (
+    s.elapsedClock ??
+    startElapsedPlayClock(
+      s.status === "in-progress"
+        ? s.moves.length
+          ? s.updatedAt
+          : s.createdAt
+        : null,
+    )
+  );
+}
+
+function advanceElapsedClock(
+  s: PlaySession,
+  turn: ClockSide,
+  now: number,
+  running: boolean,
+): ElapsedPlayClock | undefined {
+  if (s.clock) return undefined;
+  return {
+    spent: elapsedPlayTime(playElapsedClock(s), turn, now),
+    startedAt: running ? now : null,
+  };
+}
+
 export function settlePlayTimeout(
   s: PlaySession,
   now = Date.now(),
@@ -293,6 +332,7 @@ export function resignPlay(s: PlaySession, now = Date.now()): PlaySession {
   return {
     ...s,
     clock: s.clock && updatePlayClock(s.clock, turn, now, false),
+    elapsedClock: advanceElapsedClock(s, turn, now, false),
     status: "completed",
     result: s.side === "w" ? "0-1" : "1-0",
     endedBy: "resign",
@@ -306,6 +346,7 @@ export function drawPlay(s: PlaySession, now = Date.now()): PlaySession {
   return {
     ...s,
     clock: s.clock && updatePlayClock(s.clock, turn, now, false),
+    elapsedClock: advanceElapsedClock(s, turn, now, false),
     status: "completed",
     result: "1/2-1/2",
     endedBy: "draw",
@@ -327,7 +368,8 @@ export function advancePlay(
   const clock =
     s.clock && updatePlayClock(s.clock, turn, now, !board.isGameOver());
   if (clock) {
-    if (clock.initialMs === dailyMoveMs) clock.remaining[turn] = clock.initialMs;
+    if (clock.initialMs === dailyMoveMs)
+      clock.remaining[turn] = clock.initialMs;
     else clock.remaining[turn] += clock.incrementMs ?? 0;
   }
   return {
@@ -337,6 +379,7 @@ export function advancePlay(
     result: gameResult(board),
     updatedAt: now,
     clock,
+    elapsedClock: advanceElapsedClock(s, turn, now, !board.isGameOver()),
   };
 }
 
@@ -346,13 +389,20 @@ export function undoPlayTurn(s: PlaySession): PlaySession {
   if (moves.length) moves.pop();
   if (moves.length && playBoard({ ...s, moves }).turn() !== s.side) moves.pop();
   const board = playBoard({ ...s, moves });
+  const now = Date.now();
   return {
     ...s,
     moves,
     endedBy: undefined,
     status: board.isGameOver() ? "completed" : "in-progress",
     result: gameResult(board),
-    updatedAt: Date.now(),
+    updatedAt: now,
+    elapsedClock: advanceElapsedClock(
+      s,
+      playBoard(s).turn(),
+      now,
+      !board.isGameOver(),
+    ),
   };
 }
 
@@ -644,6 +694,19 @@ export function validatePlay(value: unknown): PlaySession {
         : s.clock.startedAt !== null))
   )
     throw Error("Invalid play clock.");
+  if (
+    s.elapsedClock !== undefined &&
+    (!s.elapsedClock ||
+      s.clock ||
+      !(["w", "b"] as const).every((side) => {
+        const ms = s.elapsedClock?.spent?.[side];
+        return typeof ms === "number" && Number.isFinite(ms) && ms >= 0;
+      }) ||
+      (s.status === "in-progress"
+        ? !Number.isFinite(s.elapsedClock.startedAt)
+        : s.elapsedClock.startedAt !== null))
+  )
+    throw Error("Invalid elapsed clock.");
   if (s.endedBy !== undefined) {
     if (!["timeout", "resign", "draw"].includes(s.endedBy))
       throw Error("Invalid endedBy reason.");

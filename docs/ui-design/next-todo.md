@@ -17,21 +17,28 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
   - Allow choosing among all bundled/configured engines (`Stockfish 19 · Lite`, `Stockfish 19 · Full`, `Lozza 12.1 · Neural`, `Lozza 12.1 · Classical`, plus custom engines) in `newPlaySession`, `validatePlay`, and setup UI.
 - [x] **Categorized Time Controls: Bullet / Blitz / Rapid / Daily / Untimed (`src/playClock.ts`, `src/PlayGame.tsx`)**
   - Group presets cleanly with category pills (`Untimed`, `Bullet`: `1+0`, `2+1`, `Blitz`: `3+0`, `3+2`, `5+0`, `Rapid`: `10+0`, `15+10`, `30+0`, `Daily`: `1 day/move`) and preserve backward compatibility in `validatePlay`.
+- [x] **Consolidate the play toolbar and replay controls**
+  - Keep the move arrows, icon-only Undo and Hint, and the three-dot Game actions menu above the move list. Show First and Back to live while replaying earlier positions. Saved games and Focused play are in the menu. Practice an opening is on setup, and Appearance is in Settings.
+- [x] **Return to setup after Play later or Resign**
+  - Play later keeps the session resumable in Games. Resign saves the result. Both actions return to setup.
+- [x] **Show two count-up clocks in untimed games**
+  - Persist elapsed time by side and advance only the clock of the side to move. Legacy saves resume from their saved position without reconstructing past turn durations.
 
 ## P2 · Games Tab ("ChessLens" + Analysis Badges)
 
-- [x] **Rename `Library` tab to `ChessLens` and show all ChessLens games (`src/GamesWorkspace.tsx`, `src/SavedGames.tsx`)**
-  - Display both Review-saved games and locally played ChessLens games under the **ChessLens** tab.
-  - Add a clear **Analysed / Partial / Not analysed** icon + badge next to each game title, plus keep the existing **Analysed only** / **Pending** filter chip so the previous Library workflow stays one tap away.
+- [x] **Separate Games by source**
+  - ChessLens lists games played in the app. Chess.com contains Recent games and Saved & downloads. PGN imports have their own tab.
+- [x] **Paginate Games and simplify review status**
+  - Show 30 matching games per page with Previous and Next controls. Show an **Analysed** badge for completed reviews. In Filters, **Pending** includes games with partial or absent analysis.
 
 ## P3 · Practice & Learn Redesign, Timers & Content Expansion
 
 - [x] **Add Timer / Time-Limit Option across Practice & Learn (`src/LearningHub.tsx`, `src/MasterOpenings.tsx`)**
-  - Add configurable session/move timers (e.g. `Untimed`, `1 min`, `3 min`, `5 min`, `10 min`) across **Practice**, **Opening Drills**, **Master Games**, and **Endgames**, with visible countdown & summary stats on completion.
+  - The shared exercise timer offers `Untimed`, `1 min`, `3 min`, `5 min`, and `10 min` in Practice, starter skills, Opening Drills, Master Games challenges, and Endgames. It shows the countdown during an exercise and elapsed time and moves tried on completion or expiry.
 - [x] **Redesign Practice Page + Starter Must-Learn & Popular Skills Packs (`src/LearningHub.tsx`, `src/learning.ts`)**
-  - Replace the empty/sparse default Practice screen with curated starter skill & tactical motif sets (**Forks**, **Pins & Skewers**, **Back-Rank Mates**, **Discovered Attacks**, **Removing the Defender**, **Classic Opening Traps**), paired with personal game mistakes, due streaks, and a quick-launch card.
+  - Practice includes six starter exercises (**Forks**, **Pins & Skewers**, **Back-Rank Mates**, **Discovered Attacks**, **Removing the Defender**, **Classic Opening Traps**), personal drills, due dates and a quick launch.
 - [x] **Expand Master Openings (`src/openingCatalogue.ts`)**
-  - Add high-frequency ECO repertoires (e.g. **French Defense C11**, **King's Indian Defense E97**, **London System D02**, **Slav Defense D15**, **Scotch Game C45**, **English Opening A20**) with plans, checkpoints, public-domain model games, and interactive drills.
+  - Added **French Defense C11**, **King's Indian Defense E97**, **London System D02**, **Slav Defense D15**, **Scotch Game C45**, and **English Opening A20** with plans, checkpoints, attributed historical game scores, and interactive drills. See the [opening data sources](../master-openings.md).
 - [x] **Expand Endgames (`src/learning.ts`)**
   - Add essential practical endgames (**Lucena & Philidor Rook Endgames**, **Bishop vs Knight**, **Queen vs Pawn on 7th**, **Triangulation & Distant Opposition**, **Pawn Breakthrough**, **Wrong-Colored Rook Pawn**) with multi-move responses where helpful.
 
@@ -42,10 +49,19 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
 
 ## Implementation and verification
 
-- Games has two destinations, **ChessLens** and **Chess.com**. The existing stored section key continues to work for returning players. Saved games in setup opens the ChessLens list. Both the dock and the list provide a route to setup.
+- Saved games from New Game opens Games → ChessLens. The Games lists keep existing saves and show each record under its source.
+- The local production build and 142 unit tests passed. The focused desktop and mobile browser runs covered Games source separation, pagination, analysis filters, archive downloads, and both untimed clocks across turns and reload. The Games and clock changes are local.
 - The Start game regression checks the centre hit target, starts games from both routes, selects Lozza Classical, and confirms that two distinct sessions reach Games. Both desktop and mobile passed. The reported unresponsive tap did not reproduce on the revised setup.
 - Clocks support nine timed presets and untimed play. Daily gives each side a fresh day for its next move. The shared practice timer covers personal puzzles, skill packs, opening drills, master challenges and endgame exercises.
 - Six starter packs have White and Black exercises. All six new ECO lessons use recorded game scores with source links and checked legal moves. The endgame classroom now has sixteen lessons, including multi-move triangulation and pawn breakthrough.
 - The production build and 142 unit tests passed. Ten desktop/mobile browser checks covered starting games, clocks, legacy saves, timed skills, and Drive backup and restore preview. [Responsive Games captures](audits/unified-games/)
 - The Drive integration check used simulated Google Identity and Drive responses. Live account verification needs a public OAuth web client registered for the deployment origin. The setup instructions are in the [README](../../README.md#google-drive-backup).
 - The broader UI run passed 126 checks. Three mobile-only cases skipped on desktop. The remaining desktop check tried to hit-test an auto-hidden dock. After updating the test to reveal it by scrolling up, the check passed on both desktop and mobile. The mobile study and game-management run passed 12 of 13 initially. The opening-recovery test now waits for the engine reply to be saved before navigating and passed on rerun.
+
+## Pending
+
+- [ ] Push the local Games and New Game changes, then verify the full browser suite and GitHub Pages deployment for that commit.
+- [ ] Test on a physical Android phone, including Learn flows, pawn taps for both colours, the engine reply, clock and board recovery after rotation or reload, dock safe-area clearance, and touch feedback.
+- [ ] Finish the remaining Review and Games styling checks and audit the other destinations against the shared UI styles. See the [migration checklist](migration-todo.md).
+- [ ] Show the practice streak in the Practice UI. The scheduling logic already stores it, and the list currently shows attempts and due dates.
+- [ ] Verify Google Drive backup and restore with a real Google account on the deployment origin using a registered OAuth web client.

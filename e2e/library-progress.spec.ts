@@ -60,13 +60,20 @@ test("library shows accurate completion, one current card and selection-scoped e
   });
   await page.goto("/");
   await openMobileTab(page, "Games");
+  await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Saved & downloads", exact: true })
+    .click();
   const progress = page.getByRole("group", {
-    name: "ChessLens review progress",
+    name: "Saved game analysis progress",
   });
   await expect(progress).toContainText("1 of 3 fully analysed");
   await expect(
-    page.locator(".saved-game-card").filter({ hasText: "Partial · 1/3" }),
-  ).toHaveCount(1);
+    page
+      .locator(".saved-game-card")
+      .filter({ hasText: "Partial vs Opponent" })
+      .locator(".review-badge"),
+  ).toHaveCount(0);
   const complete = page
     .locator(".saved-game-card")
     .filter({ hasText: "Complete vs Opponent" });

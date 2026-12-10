@@ -40,7 +40,8 @@ function libraryRow(pgn: string, saved?: SavedGame, play?: PlaySession) {
   const source =
     play || saved?.session.sessionType
       ? "ChessLens"
-      : saved?.session.source === "chesscom"
+      : saved?.session.source === "chesscom" ||
+          /^https?:\/\/(?:www\.)?chess\.com\//i.test(saved?.sourceUrl || "")
         ? "Chess.com"
         : "PGN import";
   const type =
