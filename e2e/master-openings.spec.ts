@@ -375,7 +375,17 @@ test("blocks terminal practice positions and falls back gracefully when a saved 
 
   await page.reload();
   await openMobileTab(page, "Games");
-  await page.getByRole("button", { name: "Resume game", exact: true }).click();
+  const sources = page.getByRole("group", { name: "Games sections" });
+  await expect(
+    sources.getByRole("button", { name: "PGN imports", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const played = page.locator('[data-game-id^="play:"]');
+  await expect(played).toHaveCount(0);
+  await sources.getByRole("button", { name: "ChessLens", exact: true }).click();
+  await expect(played).toHaveCount(1);
+  await played
+    .getByRole("button", { name: "Resume game", exact: true })
+    .click();
   await play
     .getByRole("button", { name: "Back to lesson", exact: true })
     .click();
