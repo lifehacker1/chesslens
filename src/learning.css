@@ -536,6 +536,24 @@
   gap: 8px;
   margin-top: 12px;
 }
+.master-archive-tools,
+.master-archive-profile {
+  display: grid;
+  gap: 10px;
+  margin-block: 12px;
+}
+.master-archive-tools input {
+  width: 100%;
+  min-height: 44px;
+}
+.master-archive-profile p {
+  margin: 0;
+}
+.master-archive-profile a,
+.master-game-source {
+  color: var(--ui-accent, #59d49d);
+  width: fit-content;
+}
 .master-game-row {
   display: flex;
   align-items: center;

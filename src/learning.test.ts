@@ -11,6 +11,7 @@ import {
 } from "./learning";
 import openings from "./openings.json";
 import { masterGames } from "./masterGames";
+import { championships, grandmasters } from "./masterArchive";
 const e = (cp: number, best: string): Evaluation => ({ cp, best, depth: 12 });
 describe("learning chess rules", () => {
   it("retains only the legal prefix of an engine variation", () => {
@@ -46,7 +47,16 @@ describe("learning chess rules", () => {
     expect(facts).not.toContain("engine prefers");
   });
   it("gives each curated lesson a legal working solution", () => {
-    const answers = ["e3e4", "e5e6", "a3e3", "g6g7", "a7a8", "c7c8n", "d4e5", "a3a7"];
+    const answers = [
+      "e3e4",
+      "e5e6",
+      "a3e3",
+      "g6g7",
+      "a7a8",
+      "c7c8n",
+      "d4e5",
+      "a3a7",
+    ];
     lessons.forEach((l, i) => {
       expect(solvesLesson(l, answers[i] ?? l.answer), l.name).toBe(true);
       expect(solvesLesson(l, "a1a8")).toBe(false);
@@ -55,7 +65,7 @@ describe("learning chess rules", () => {
   it("validates every curated master game turning point with legal chess moves", () => {
     expect(masterGames.length).toBeGreaterThanOrEqual(4);
     for (const pack of masterGames) {
-      expect(pack.turningPoints.length).toBeGreaterThanOrEqual(4);
+      expect(pack.turningPoints.length).toBeGreaterThan(0);
       for (const tp of pack.turningPoints) {
         const board = new Chess(tp.fen);
         expect(board.turn(), `${pack.id} ply ${tp.ply}`).toBe(tp.side);
@@ -66,6 +76,28 @@ describe("learning chess rules", () => {
         });
         expect(move.san, `${pack.id} ply ${tp.ply}`).toBe(tp.playedSan);
       }
+    }
+  });
+  it("links archive profiles and championships to complete, legal game records", () => {
+    const records = new Map(masterGames.map((game) => [game.id, game]));
+    for (const entry of [...grandmasters, ...championships]) {
+      expect(entry.gameIds.length).toBeGreaterThan(0);
+      for (const id of entry.gameIds) expect(records.has(id), id).toBe(true);
+    }
+    const expected = [
+      ["capablanca-lasker-1921-game-10", 136, "0-1", ["a4", "Ra2"]],
+      ["tal-botvinnik-1960-game-6", 93, "0-1", ["Nf4", "f3"]],
+      ["fischer-spassky-1972-game-6", 81, "1-0", ["e4", "Rcf1"]],
+    ] as const;
+    for (const [id, plies, result, moves] of expected) {
+      const record = records.get(id)!;
+      const game = parseGame(record.pgn);
+      expect(game.moves).toHaveLength(plies);
+      expect(game.headers.Result).toBe(result);
+      expect(record.source).toMatch(/^https:/);
+      expect(record.turningPoints.map((point) => point.playedSan)).toEqual(
+        moves,
+      );
     }
   });
   it("schedules assisted practice sooner and increases successful intervals", () => {

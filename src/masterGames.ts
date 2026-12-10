@@ -21,6 +21,7 @@ export interface MasterGamePack {
   side: "w" | "b";
   pgn: string;
   turningPoints: MasterTurningPoint[];
+  source?: string;
 }
 
 interface RawTurningPoint {
@@ -40,6 +41,8 @@ interface RawMasterGame {
   white: string;
   black: string;
   event: string;
+  date?: string;
+  source?: string;
   result: string;
   startingFen?: string;
   sans: string[];
@@ -63,7 +66,7 @@ function buildMasterGame(raw: RawMasterGame): MasterGamePack {
     "Black",
     raw.black,
     "Date",
-    `${raw.year}.01.01`,
+    raw.date ?? `${raw.year}.01.01`,
     "Result",
     raw.result,
   );
@@ -95,10 +98,109 @@ function buildMasterGame(raw: RawMasterGame): MasterGamePack {
     side: raw.side,
     pgn: replay.pgn(),
     turningPoints,
+    source: raw.source,
   };
 }
 
 const rawGames: RawMasterGame[] = [
+  {
+    id: "capablanca-lasker-1921-game-10",
+    title: "Lasker vs Capablanca · Game 10",
+    subtitle: "Transform a queenside majority into an active rook endgame",
+    year: 1921,
+    date: "1921.04.08",
+    event: "World Chess Championship, Havana, game 10",
+    source:
+      "https://en.chessbase.com/newsroom/post/lasker-capablanca-solved?page=0",
+    side: "b",
+    white: "Emanuel Lasker",
+    black: "José Raúl Capablanca",
+    result: "0-1",
+    sans: "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7 Qc2 c5 Rd1 Qa5 Bd3 h6 Bh4 cxd4 exd4 dxc4 Bxc4 Nb6 Bb3 Bd7 O-O Rac8 Ne5 Bb5 Rfe1 Nbd5 Bxd5 Nxd5 Bxe7 Nxe7 Qb3 Bc6 Nxc6 bxc6 Re5 Qb6 Qc2 Rfd8 Ne2 Rd5 Rxd5 cxd5 Qd2 Nf5 b3 h5 h3 h4 Qd3 Rc6 Kf1 g6 Qb1 Qb4 Kg1 a5 Qb2 a4 Qd2 Qxd2 Rxd2 axb3 axb3 Rb6 Rd3 Ra6 g4 hxg3 fxg3 Ra2 Nc3 Rc2 Nd1 Ne7 Nc3 Rc1+ Kf2 Nc6 Nd1 Rb1 Ke2 Rxb3 Ke3 Rb4 Nc3 Ne7 Ne2 Nf5+ Kf2 g5 g4 Nd6 Ng1 Ne4+ Kf1 Rb1+ Kg2 Rb2+ Kf1 Rf2+ Ke1 Ra2 Kf1 Kg7 Re3 Kg6 Rd3 f6 Re3 Kf7 Rd3 Ke7 Re3 Kd6 Rd3 Rf2+ Ke1 Rg2 Kf1 Ra2 Re3 e5 Rd3 exd4 Rxd4 Kc5 Rd1 d4 Rc1+ Kd5".split(
+      " ",
+    ),
+    points: [
+      {
+        ply: 63,
+        prompt: "How does Capablanca put immediate pressure on b3?",
+        hint: "Advance the a-pawn one more square.",
+        explanation:
+          "32…a4 attacks b3. After the queen exchange, the pawn trade opens the a-file for Black’s rook.",
+      },
+      {
+        ply: 75,
+        prompt: "Where can Black’s rook invade?",
+        hint: "Look for an entry square on the second rank.",
+        explanation:
+          "38…Ra2 activates the rook on the second rank, where it can attack White’s pawns from the side.",
+      },
+    ],
+  },
+  {
+    id: "tal-botvinnik-1960-game-6",
+    title: "Botvinnik vs Tal · Game 6",
+    subtitle: "An attacking sacrifice and a dangerous passed pawn",
+    year: 1960,
+    date: "1960.03.26",
+    event: "World Chess Championship, Moscow, game 6",
+    source: "https://chesskage.com/en/games/botvinnik-tal-1960-game-6",
+    side: "b",
+    white: "Mikhail Botvinnik",
+    black: "Mikhail Tal",
+    result: "0-1",
+    sans: "c4 Nf6 Nf3 g6 g3 Bg7 Bg2 O-O d4 d6 Nc3 Nbd7 O-O e5 e4 c6 h3 Qb6 d5 cxd5 cxd5 Nc5 Ne1 Bd7 Nd3 Nxd3 Qxd3 Rfc8 Rb1 Nh5 Be3 Qb4 Qe2 Rc4 Rfc1 Rac8 Kh2 f5 exf5 Bxf5 Ra1 Nf4 gxf4 exf4 Bd2 Qxb2 Rab1 f3 Rxb2 fxe2 Rb3 Rd4 Be1 Be5+ Kg1 Bf4 Nxe2 Rxc1 Nxd4 Rxe1+ Bf1 Be4 Ne2 Be5 f4 Bf6 Rxb7 Bxd5 Rc7 Bxa2 Rxa7 Bc4 Ra8+ Kf7 Ra7+ Ke6 Ra3 d5 Kf2 Bh4+ Kg2 Kd6 Ng3 Bxg3 Bxc4 dxc4 Kxg3 Kd5 Ra7 c3 Rc7 Kd4 Rd7+".split(
+      " ",
+    ),
+    points: [
+      {
+        ply: 41,
+        prompt: "What practical sacrifice did Tal choose here?",
+        hint: "The knight can jump to a square defended by the g-pawn.",
+        explanation:
+          "21…Nf4 invites gxf4. The recapture …exf4 frees the g7-bishop’s diagonal and opens lines toward White’s king.",
+      },
+      {
+        ply: 47,
+        prompt: "Your queen is attacked. How did Tal create a counterthreat?",
+        hint: "Advance the f-pawn with an attack on White’s queen.",
+        explanation:
+          "24…f3 threatens Qe2. After both queens disappear, Black has a passed pawn on e2.",
+      },
+    ],
+  },
+  {
+    id: "fischer-spassky-1972-game-6",
+    title: "Fischer vs Spassky · Game 6",
+    subtitle: "A central pawn break followed by pressure on the f-file",
+    year: 1972,
+    date: "1972.07.23",
+    event: "World Chess Championship, Reykjavík, game 6",
+    source:
+      "https://en.chessbase.com/newsroom/post/50-years-ago-today-fischer-spassky-game-six?page=0",
+    side: "w",
+    white: "Bobby Fischer",
+    black: "Boris Spassky",
+    result: "1-0",
+    sans: "c4 e6 Nf3 d5 d4 Nf6 Nc3 Be7 Bg5 O-O e3 h6 Bh4 b6 cxd5 Nxd5 Bxe7 Qxe7 Nxd5 exd5 Rc1 Be6 Qa4 c5 Qa3 Rc8 Bb5 a6 dxc5 bxc5 O-O Ra7 Be2 Nd7 Nd4 Qf8 Nxe6 fxe6 e4 d4 f4 Qe7 e5 Rb8 Bc4 Kh8 Qh3 Nf8 b3 a5 f5 exf5 Rxf5 Nh7 Rcf1 Qd8 Qg3 Re7 h4 Rbb7 e6 Rbc7 Qe5 Qe8 a4 Qd8 R1f2 Qe8 R2f3 Qd8 Bd3 Qe8 Qe4 Nf6 Rxf6 gxf6 Rxf6 Kg8 Bc4 Kh8 Qf4".split(
+      " ",
+    ),
+    points: [
+      {
+        ply: 38,
+        prompt: "How did Fischer challenge Black’s central pawns?",
+        hint: "Push the e-pawn two squares.",
+        explanation:
+          "20.e4 contests d5 and prepares to advance the e-pawn. After …d4, White uses f4 to support the next advance.",
+      },
+      {
+        ply: 54,
+        prompt: "How can the second rook join the attack?",
+        hint: "Bring the c-file rook to the f-file.",
+        explanation:
+          "28.Rcf1 doubles the rooks on the f-file. Black has to defend the kingside while White can improve the queen and advance e5.",
+      },
+    ],
+  },
   {
     id: "morphy-opera-1858",
     title: "Paul Morphy · Opera Game (1858)",

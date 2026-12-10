@@ -40,6 +40,7 @@ import {
 } from "./reviewStorage";
 import { StudyBoard } from "./StudyBoard";
 import { masterGames, type MasterGamePack } from "./masterGames";
+import { championships, grandmasters } from "./masterArchive";
 import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
 import {
   MasterOpenings,
@@ -80,6 +81,11 @@ function MasterGamesSection({
   visible?: boolean;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [archiveView, setArchiveView] = useState<
+    "games" | "players" | "events"
+  >("games");
+  const [archiveEntry, setArchiveEntry] = useState<string | null>(null);
+  const [archiveQuery, setArchiveQuery] = useState("");
   const [pointIdx, setPointIdx] = useState(0);
   const [hintShown, setHintShown] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -112,13 +118,18 @@ function MasterGamesSection({
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
     trainerRef.current?.querySelector("h1")?.focus({ preventScroll: true });
-  }, [selectedId, showingReplay]);
+  }, [selectedId, showingReplay, archiveEntry]);
 
   const pack: MasterGamePack | undefined = masterGames.find(
     (g) => g.id === selectedId,
   );
   const point = pack?.turningPoints[pointIdx];
   const replay = useMemo(() => (pack ? parseGame(pack.pgn) : null), [pack]);
+  useHistoryBack(
+    visible && !pack && !!archiveEntry,
+    () => setArchiveEntry(null),
+    4,
+  );
   useHistoryBack(visible && !!pack, () => setSelectedId(null), 4);
   useHistoryBack(
     visible && !!pack && showingReplay,
@@ -151,28 +162,113 @@ function MasterGamesSection({
   }
 
   if (!pack || !point) {
+    const entries = archiveView === "players" ? grandmasters : championships;
+    const entry = archiveEntry
+      ? entries.find((item) => item.id === archiveEntry)
+      : undefined;
+    const normalize = (text: string) =>
+      text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const query = normalize(archiveQuery.trim());
+    const matches = (text: string) => normalize(text).includes(query);
+    const games = entry
+      ? masterGames.filter((game) => entry.gameIds.includes(game.id))
+      : masterGames.filter((game) =>
+          matches(`${game.title} ${game.year} ${game.subtitle}`),
+        );
+    const filteredEntries = entries.filter((item) =>
+      matches(`${item.title} ${item.subtitle}`),
+    );
     return (
       <section className="learning-card master-games-card" ref={trainerRef}>
-        <LearnHeading title="Master Games" back={back} onBack={onBack} />
+        <LearnHeading
+          title={entry?.title ?? "Master Games"}
+          back={entry ? "Back to catalogue" : back}
+          onBack={entry ? () => setArchiveEntry(null) : onBack}
+        />
+        {entry ? (
+          <div className="master-archive-profile">
+            <p className="muted">{entry.subtitle}</p>
+            <p>{entry.achievement}</p>
+            <p>
+              <strong>What to study</strong> {entry.studyFocus}
+            </p>
+            <a href={entry.source} target="_blank" rel="noreferrer">
+              Historical source
+            </a>
+          </div>
+        ) : (
+          <div className="master-archive-tools">
+            <TabStrip
+              label="Master Games catalogue"
+              active={archiveView}
+              items={[
+                { id: "games", label: "Games" },
+                { id: "players", label: "Players" },
+                { id: "events", label: "Championships" },
+              ]}
+              onSelect={(view) => {
+                setArchiveView(view);
+                setArchiveQuery("");
+              }}
+            />
+            <input
+              type="search"
+              aria-label="Search Master Games catalogue"
+              placeholder={
+                archiveView === "players"
+                  ? "Search players"
+                  : archiveView === "events"
+                    ? "Search by match or year"
+                    : "Search games"
+              }
+              value={archiveQuery}
+              onChange={(event) => setArchiveQuery(event.target.value)}
+            />
+          </div>
+        )}
+        {entry && <h2>Study a game</h2>}
         <div className="master-games-list">
-          {masterGames.map((g) => (
-            <button
-              type="button"
-              key={g.id}
-              className="master-game-row"
-              onClick={() => openPack(g.id)}
-            >
-              <span className="master-game-row-text">
-                <strong>{g.title}</strong>
-                <small>
-                  {g.turningPoints.length} turning points · {g.subtitle}
-                </small>
-              </span>
-              <span className="master-game-chevron" aria-hidden="true">
-                ›
-              </span>
-            </button>
-          ))}
+          {entry || archiveView === "games"
+            ? games.map((g) => (
+                <button
+                  type="button"
+                  key={g.id}
+                  className="master-game-row"
+                  onClick={() => openPack(g.id)}
+                >
+                  <span className="master-game-row-text">
+                    <strong>{g.title}</strong>
+                    <small>
+                      {g.turningPoints.length} turning points · {g.subtitle}
+                    </small>
+                  </span>
+                  <span className="master-game-chevron" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+              ))
+            : filteredEntries.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  className="master-game-row"
+                  onClick={() => setArchiveEntry(item.id)}
+                >
+                  <span className="master-game-row-text">
+                    <strong>{item.title}</strong>
+                    <small>{item.subtitle}</small>
+                  </span>
+                  <span className="master-game-chevron" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+              ))}
+          {!entry &&
+            !(archiveView === "games"
+              ? games.length
+              : filteredEntries.length) && (
+              <p role="status">No matches. Try another search.</p>
+            )}
         </div>
       </section>
     );
@@ -195,7 +291,13 @@ function MasterGamesSection({
     <section className="learning-card master-games-card" ref={trainerRef}>
       <LearnHeading
         title={pack.title}
-        back={showingReplay ? "Back to challenge" : "All master games"}
+        back={
+          showingReplay
+            ? "Back to challenge"
+            : archiveEntry
+              ? "Back to profile or championship"
+              : "All master games"
+        }
         onBack={
           showingReplay ? () => setReplayPly(null) : () => setSelectedId(null)
         }
@@ -208,6 +310,16 @@ function MasterGamesSection({
         <ActionButton onClick={() => setReplayPly(point.ply)}>
           Replay full game
         </ActionButton>
+      )}
+      {pack.source && (
+        <a
+          className="master-game-source"
+          href={pack.source}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Game record
+        </a>
       )}
       {replayPly !== null && replay ? (
         <>
@@ -1297,7 +1409,7 @@ export function LearningHub({
   }
   const duePuzzles = data.puzzles.filter((p) => p.due <= Date.now());
   const activityDetails = {
-    master: `${masterGames.length} classics`,
+    master: "Players & championships",
     practice: `${duePuzzles.length} due`,
     openings: `${masterOpenings.length} openings`,
     endgames: `${data.completed.length} of ${lessons.length}`,
