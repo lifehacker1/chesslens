@@ -45,6 +45,8 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
   - Browse six world champion profiles and three championship matches. Search Games, Players, or Championships, then study key positions and replay a full game. The [feature brief and historical sources](../master-games-archive.md) document the starter collection.
 - [x] **Make Review available from Learn and Games**
   - Open recorded games in Review from the selected move in Learn, or review the moves already played in an active game. Use shared study board controls for move jumps and flipping. The [UI behavior contract](behavior-contract.md#reviewing-a-game-from-another-screen) applies to future screens.
+- [x] **Add a static Current players catalogue**
+  - Bundle 20 grandmaster profiles and 100 games. Fetch game scores by event when a player opens one, and reuse the Learn replay and Review controls. See the [catalogue data and refresh process](../master-games-archive.md#current-players).
 
 ## P4 · Google Sign-In & Google Drive Backup
 

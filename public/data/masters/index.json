@@ -1,0 +1,1439 @@
+{
+  "ratingMonth": "2026-12",
+  "ratingSource": "https://ratings.fide.com/top_lists.phtml",
+  "players": [
+    {
+      "id": "8608059",
+      "name": "Zhu, Jiner",
+      "country": "CHN",
+      "rating": 2559
+    },
+    {
+      "id": "8605114",
+      "name": "Lei, Tingjie",
+      "country": "CHN",
+      "rating": 2540
+    },
+    {
+      "id": "13708694",
+      "name": "Assaubayeva, Bibisara",
+      "country": "KAZ",
+      "rating": 2537
+    },
+    {
+      "id": "8603642",
+      "name": "Tan, Zhongyi",
+      "country": "CHN",
+      "rating": 2531
+    },
+    {
+      "id": "14111330",
+      "name": "Muzychuk, Anna",
+      "country": "UKR",
+      "rating": 2524
+    },
+    {
+      "id": "14109336",
+      "name": "Lagno, Kateryna",
+      "country": "RUS",
+      "rating": 2499
+    },
+    {
+      "id": "13601903",
+      "name": "Dzagnidze, Nana",
+      "country": "GEO",
+      "rating": 2467
+    },
+    {
+      "id": "13602993",
+      "name": "Batsiashvili, Nino",
+      "country": "GEO",
+      "rating": 2463
+    },
+    {
+      "id": "5091756",
+      "name": "Vaishali, Rameshbabu",
+      "country": "IND",
+      "rating": 2456
+    },
+    {
+      "id": "5015197",
+      "name": "Dronavalli, Harika",
+      "country": "IND",
+      "rating": 2444
+    },
+    {
+      "id": "1503014",
+      "name": "Carlsen, Magnus",
+      "country": "NOR",
+      "rating": 2804
+    },
+    {
+      "id": "2020009",
+      "name": "Caruana, Fabiano",
+      "country": "USA",
+      "rating": 2792
+    },
+    {
+      "id": "14205483",
+      "name": "Sindarov, Javokhir",
+      "country": "UZB",
+      "rating": 2782
+    },
+    {
+      "id": "5202213",
+      "name": "So, Wesley",
+      "country": "USA",
+      "rating": 2757
+    },
+    {
+      "id": "12573981",
+      "name": "Firouzja, Alireza",
+      "country": "FRA",
+      "rating": 2756
+    },
+    {
+      "id": "24116068",
+      "name": "Giri, Anish",
+      "country": "NED",
+      "rating": 2756
+    },
+    {
+      "id": "14204118",
+      "name": "Abdusattorov, Nodirbek",
+      "country": "UZB",
+      "rating": 2751
+    },
+    {
+      "id": "25059530",
+      "name": "Praggnanandhaa R",
+      "country": "IND",
+      "rating": 2751
+    },
+    {
+      "id": "12940690",
+      "name": "Keymer, Vincent",
+      "country": "GER",
+      "rating": 2750
+    },
+    {
+      "id": "1170546",
+      "name": "Duda, Jan-Krzysztof",
+      "country": "POL",
+      "rating": 2740
+    }
+  ],
+  "games": [
+    {
+      "id": "lV5VXpmq",
+      "white": "Ding, Yixin",
+      "black": "Lei, Tingjie",
+      "players": [
+        "8605114"
+      ],
+      "event": "2026-chinese-chess-league-division-a-finals",
+      "eventName": "2026 Chinese Chess League Division A | Finals",
+      "date": "2026-11-30",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/finals-game-2/z3Me1x7F/lV5VXpmq"
+    },
+    {
+      "id": "K9XT23HX",
+      "white": "Tan, Zhongyi",
+      "black": "Bai, Xue",
+      "players": [
+        "8603642"
+      ],
+      "event": "2026-chinese-chess-league-division-a-finals",
+      "eventName": "2026 Chinese Chess League Division A | Finals",
+      "date": "2026-11-30",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/finals-game-2/z3Me1x7F/K9XT23HX"
+    },
+    {
+      "id": "v2IqkbmM",
+      "white": "Lei, Tingjie",
+      "black": "Ding, Yixin",
+      "players": [
+        "8605114"
+      ],
+      "event": "2026-chinese-chess-league-division-a-finals",
+      "eventName": "2026 Chinese Chess League Division A | Finals",
+      "date": "2026-11-29",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/final-game-1/K6jR1zks/v2IqkbmM"
+    },
+    {
+      "id": "PyOsPjLk",
+      "white": "Bai, Xue",
+      "black": "Tan, Zhongyi",
+      "players": [
+        "8603642"
+      ],
+      "event": "2026-chinese-chess-league-division-a-finals",
+      "eventName": "2026 Chinese Chess League Division A | Finals",
+      "date": "2026-11-29",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/final-game-1/K6jR1zks/PyOsPjLk"
+    },
+    {
+      "id": "igT4ynBD",
+      "white": "Dronavalli, Harika",
+      "black": "Jumabayev, Rinat",
+      "players": [
+        "5015197"
+      ],
+      "event": "london-chess-classic-2026-challengers",
+      "eventName": "London Chess Classic 2026: Challengers",
+      "date": "2026-11-29",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-5/VvbLkpQ1/igT4ynBD"
+    },
+    {
+      "id": "dADH5wWy",
+      "white": "Hou, Yifan",
+      "black": "Lei, Tingjie",
+      "players": [
+        "8605114"
+      ],
+      "event": "2026-chinese-chess-league-division-a-finals",
+      "eventName": "2026 Chinese Chess League Division A | Finals",
+      "date": "2026-11-28",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/semifinals-game-2/TGhCw18n/dADH5wWy"
+    },
+    {
+      "id": "eQqHhTU8",
+      "white": "Tan, Zhongyi",
+      "black": "Zhai, Mo",
+      "players": [
+        "8603642"
+      ],
+      "event": "2026-chinese-chess-league-division-a-finals",
+      "eventName": "2026 Chinese Chess League Division A | Finals",
+      "date": "2026-11-28",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/semifinals-game-2/TGhCw18n/eQqHhTU8"
+    },
+    {
+      "id": "Q9n8LnAv",
+      "white": "Yip, Carissa",
+      "black": "Dronavalli, Harika",
+      "players": [
+        "5015197"
+      ],
+      "event": "london-chess-classic-2026-challengers",
+      "eventName": "London Chess Classic 2026: Challengers",
+      "date": "2026-11-28",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-4/N0zmPr4G/Q9n8LnAv"
+    },
+    {
+      "id": "nWLhf5e5",
+      "white": "Maroroa Jones, Gawain C B",
+      "black": "Abdusattorov, Nodirbek",
+      "players": [
+        "14204118"
+      ],
+      "event": "london-chess-classic-2026-masters",
+      "eventName": "London Chess Classic 2026: Masters",
+      "date": "2026-11-28",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-4/Ev2wRjJG/nWLhf5e5"
+    },
+    {
+      "id": "qNuFxjAS",
+      "white": "Lei, Tingjie",
+      "black": "Song, Yuxin",
+      "players": [
+        "8605114"
+      ],
+      "event": "2026-chinese-chess-league-division-a-finals",
+      "eventName": "2026 Chinese Chess League Division A | Finals",
+      "date": "2026-11-27",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/semifinals-game-1/8E8fYFLJ/qNuFxjAS"
+    },
+    {
+      "id": "VRwFeZG8",
+      "white": "Zhai, Mo",
+      "black": "Tan, Zhongyi",
+      "players": [
+        "8603642"
+      ],
+      "event": "2026-chinese-chess-league-division-a-finals",
+      "eventName": "2026 Chinese Chess League Division A | Finals",
+      "date": "2026-11-27",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/semifinals-game-1/8E8fYFLJ/VRwFeZG8"
+    },
+    {
+      "id": "KPBgkKUw",
+      "white": "Dronavalli, Harika",
+      "black": "Svane, Rasmus",
+      "players": [
+        "5015197"
+      ],
+      "event": "london-chess-classic-2026-challengers",
+      "eventName": "London Chess Classic 2026: Challengers",
+      "date": "2026-11-27",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-3/SNh8DDhH/KPBgkKUw"
+    },
+    {
+      "id": "CAINW7yd",
+      "white": "Abdusattorov, Nodirbek",
+      "black": "Ivanchuk, Vasyl",
+      "players": [
+        "14204118"
+      ],
+      "event": "london-chess-classic-2026-masters",
+      "eventName": "London Chess Classic 2026: Masters",
+      "date": "2026-11-27",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-3/EuUwFT5O/CAINW7yd"
+    },
+    {
+      "id": "32YCGwVi",
+      "white": "Zhao, Xue",
+      "black": "Lei, Tingjie",
+      "players": [
+        "8605114"
+      ],
+      "event": "2026-chinese-chess-league-division-a-finals",
+      "eventName": "2026 Chinese Chess League Division A | Finals",
+      "date": "2026-11-26",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/round-2-game-2/ynjlasfq/32YCGwVi"
+    },
+    {
+      "id": "BBfd1JzY",
+      "white": "Tan, Zhongyi",
+      "black": "Yu, Jennifer",
+      "players": [
+        "8603642"
+      ],
+      "event": "2026-chinese-chess-league-division-a-finals",
+      "eventName": "2026 Chinese Chess League Division A | Finals",
+      "date": "2026-11-26",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/round-2-game-2/ynjlasfq/BBfd1JzY"
+    },
+    {
+      "id": "rLP8NfRg",
+      "white": "Dzagnidze, Nana",
+      "black": "Fataliyeva, Ulviyya",
+      "players": [
+        "13601903"
+      ],
+      "event": "campeonato-de-espana-por-equipos-de-club-division-de-honor",
+      "eventName": "Campeonato de España por Equipos de Club División de Honor",
+      "date": "2026-11-26",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-7/N9iUpe7T/rLP8NfRg"
+    },
+    {
+      "id": "b8KMfSC0",
+      "white": "Moreno Tejera, Emilio",
+      "black": "Batsiashvili, Nino",
+      "players": [
+        "13602993"
+      ],
+      "event": "campeonato-de-espana-por-equipos-de-club-division-de-honor",
+      "eventName": "Campeonato de España por Equipos de Club División de Honor",
+      "date": "2026-11-26",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-7/N9iUpe7T/b8KMfSC0"
+    },
+    {
+      "id": "o3PVfI2u",
+      "white": "Bartel, Mateusz",
+      "black": "Dronavalli, Harika",
+      "players": [
+        "5015197"
+      ],
+      "event": "london-chess-classic-2026-challengers",
+      "eventName": "London Chess Classic 2026: Challengers",
+      "date": "2026-11-26",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-2/e9QH1cVl/o3PVfI2u"
+    },
+    {
+      "id": "0wop8mKf",
+      "white": "Sarana, Alexey",
+      "black": "So, Wesley",
+      "players": [
+        "5202213"
+      ],
+      "event": "jerusalem-masters-2026-finals-and-third-place-match",
+      "eventName": "Jerusalem Masters 2026 | Finals and third-place match",
+      "date": "2026-11-26",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-finals-and-third-place-match/round-1/TsfQBbPC/0wop8mKf"
+    },
+    {
+      "id": "HHKCIJKI",
+      "white": "Adams, Michael",
+      "black": "Abdusattorov, Nodirbek",
+      "players": [
+        "14204118"
+      ],
+      "event": "london-chess-classic-2026-masters",
+      "eventName": "London Chess Classic 2026: Masters",
+      "date": "2026-11-26",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-2/VFLLL2lK/HHKCIJKI"
+    },
+    {
+      "id": "YE0DYLPr",
+      "white": "Batsiashvili, Nino",
+      "black": "Dzagnidze, Nana",
+      "players": [
+        "13602993",
+        "13601903"
+      ],
+      "event": "campeonato-de-espana-por-equipos-de-club-division-de-honor",
+      "eventName": "Campeonato de España por Equipos de Club División de Honor",
+      "date": "2026-11-25",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-6/NZBBDgNp/YE0DYLPr"
+    },
+    {
+      "id": "wgNrGjBz",
+      "white": "Dronavalli, Harika",
+      "black": "Dehtiarov, Roman",
+      "players": [
+        "5015197"
+      ],
+      "event": "london-chess-classic-2026-challengers",
+      "eventName": "London Chess Classic 2026: Challengers",
+      "date": "2026-11-25",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-1/YB3bnsyR/wgNrGjBz"
+    },
+    {
+      "id": "b1qydhm0",
+      "white": "Le, Quang Liem",
+      "black": "So, Wesley",
+      "players": [
+        "5202213"
+      ],
+      "event": "jerusalem-masters-2026-round-robin",
+      "eventName": "Jerusalem Masters 2026 | Round Robin",
+      "date": "2026-11-25",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-round-robin/round-8/j4j26cXv/b1qydhm0"
+    },
+    {
+      "id": "siROVmUB",
+      "white": "So, Wesley",
+      "black": "Sokolovsky, Yahli",
+      "players": [
+        "5202213"
+      ],
+      "event": "jerusalem-masters-2026-round-robin",
+      "eventName": "Jerusalem Masters 2026 | Round Robin",
+      "date": "2026-11-25",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-round-robin/round-9/2ocTgkED/siROVmUB"
+    },
+    {
+      "id": "ov0JykSY",
+      "white": "Smirin, Ilia",
+      "black": "So, Wesley",
+      "players": [
+        "5202213"
+      ],
+      "event": "jerusalem-masters-2026-round-robin",
+      "eventName": "Jerusalem Masters 2026 | Round Robin",
+      "date": "2026-11-25",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-round-robin/round-10/gvNv6kQ3/ov0JykSY"
+    },
+    {
+      "id": "QFtTOvlT",
+      "white": "So, Wesley",
+      "black": "Boruchovsky, Avital",
+      "players": [
+        "5202213"
+      ],
+      "event": "jerusalem-masters-2026-round-robin",
+      "eventName": "Jerusalem Masters 2026 | Round Robin",
+      "date": "2026-11-25",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-round-robin/round-11/5oYp4Dsm/QFtTOvlT"
+    },
+    {
+      "id": "hDjdPFxP",
+      "white": "Abdusattorov, Nodirbek",
+      "black": "Royal, Shreyas",
+      "players": [
+        "14204118"
+      ],
+      "event": "london-chess-classic-2026-masters",
+      "eventName": "London Chess Classic 2026: Masters",
+      "date": "2026-11-25",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-1/UammWeOl/hDjdPFxP"
+    },
+    {
+      "id": "cINsw4Yj",
+      "white": "Dzagnidze, Nana",
+      "black": "Khademalsharieh, Sarasadat",
+      "players": [
+        "13601903"
+      ],
+      "event": "campeonato-de-espana-por-equipos-de-club-division-de-honor",
+      "eventName": "Campeonato de España por Equipos de Club División de Honor",
+      "date": "2026-11-24",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-5/ekKocLMZ/cINsw4Yj"
+    },
+    {
+      "id": "FR2g2knj",
+      "white": "Vega Gutierrez, Sabrina",
+      "black": "Batsiashvili, Nino",
+      "players": [
+        "13602993"
+      ],
+      "event": "campeonato-de-espana-por-equipos-de-club-division-de-honor",
+      "eventName": "Campeonato de España por Equipos de Club División de Honor",
+      "date": "2026-11-24",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-5/ekKocLMZ/FR2g2knj"
+    },
+    {
+      "id": "nt2tvWdS",
+      "white": "Zhu, Jiner",
+      "black": "Yip, Carissa",
+      "players": [
+        "8608059"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-rapid",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
+      "date": "2026-11-23",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-armageddon/KjFECCeD/nt2tvWdS"
+    },
+    {
+      "id": "uqHzRKNz",
+      "white": "Narva, Mai",
+      "black": "Muzychuk, Anna",
+      "players": [
+        "14111330"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-rapid",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
+      "date": "2026-11-23",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-1/CY39vwTg/uqHzRKNz"
+    },
+    {
+      "id": "3t78W0TG",
+      "white": "Muzychuk, Anna",
+      "black": "Narva, Mai",
+      "players": [
+        "14111330"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-rapid",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
+      "date": "2026-11-23",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-2/pB3bZOyR/3t78W0TG"
+    },
+    {
+      "id": "z5e2iUIj",
+      "white": "Garifullina, Leya",
+      "black": "Lagno, Kateryna",
+      "players": [
+        "14109336"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-rapid",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
+      "date": "2026-11-23",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-1/CY39vwTg/z5e2iUIj"
+    },
+    {
+      "id": "unBbbW7i",
+      "white": "Lagno, Kateryna",
+      "black": "Garifullina, Leya",
+      "players": [
+        "14109336"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-rapid",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
+      "date": "2026-11-23",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-2/pB3bZOyR/unBbbW7i"
+    },
+    {
+      "id": "wGRHoTl0",
+      "white": "Lagno, Kateryna",
+      "black": "Muzychuk, Mariya",
+      "players": [
+        "14109336"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-rapid",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
+      "date": "2026-11-23",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/semifinals-game-1/kKDRMmOs/wGRHoTl0"
+    },
+    {
+      "id": "OxJ9kZYE",
+      "white": "Muzychuk, Mariya",
+      "black": "Lagno, Kateryna",
+      "players": [
+        "14109336"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-rapid",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
+      "date": "2026-11-23",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/semifinals-game-2/djuPp6AS/OxJ9kZYE"
+    },
+    {
+      "id": "H2IPi8Xn",
+      "white": "Moreno Tejera, Emilio",
+      "black": "Dzagnidze, Nana",
+      "players": [
+        "13601903"
+      ],
+      "event": "campeonato-de-espana-por-equipos-de-club-division-de-honor",
+      "eventName": "Campeonato de España por Equipos de Club División de Honor",
+      "date": "2026-11-23",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-4/Twdo2Zok/H2IPi8Xn"
+    },
+    {
+      "id": "Nne3jSFa",
+      "white": "Batsiashvili, Nino",
+      "black": "Matnadze Bujiashvili, Ann",
+      "players": [
+        "13602993"
+      ],
+      "event": "campeonato-de-espana-por-equipos-de-club-division-de-honor",
+      "eventName": "Campeonato de España por Equipos de Club División de Honor",
+      "date": "2026-11-23",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-4/Twdo2Zok/Nne3jSFa"
+    },
+    {
+      "id": "xxaPJ9K2",
+      "white": "Muzychuk, Mariya",
+      "black": "Vaishali, Rameshbabu",
+      "players": [
+        "5091756"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-rapid",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
+      "date": "2026-11-23",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-1/CY39vwTg/xxaPJ9K2"
+    },
+    {
+      "id": "1xxux59v",
+      "white": "Vaishali, Rameshbabu",
+      "black": "Muzychuk, Mariya",
+      "players": [
+        "5091756"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-rapid",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
+      "date": "2026-11-23",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-2/pB3bZOyR/1xxux59v"
+    },
+    {
+      "id": "Ao1sYD4J",
+      "white": "Zhu, Jiner",
+      "black": "Yip, Carissa",
+      "players": [
+        "8608059"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-blitz",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
+      "date": "2026-11-22",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-1/HN33rn6i/Ao1sYD4J"
+    },
+    {
+      "id": "H5qMhKdQ",
+      "white": "Yip, Carissa",
+      "black": "Zhu, Jiner",
+      "players": [
+        "8608059"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-blitz",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
+      "date": "2026-11-22",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-2/7aSs7a09/H5qMhKdQ"
+    },
+    {
+      "id": "uIbEtQOp",
+      "white": "Zhu, Jiner",
+      "black": "Yip, Carissa",
+      "players": [
+        "8608059"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-blitz",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
+      "date": "2026-11-22",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-3/9Dbg7F5e/uIbEtQOp"
+    },
+    {
+      "id": "Ljc0qu8f",
+      "white": "Yip, Carissa",
+      "black": "Zhu, Jiner",
+      "players": [
+        "8608059"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-blitz",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
+      "date": "2026-11-22",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-4/FmHpBMKr/Ljc0qu8f"
+    },
+    {
+      "id": "HECuB0Vk",
+      "white": "Vaishali, Rameshbabu",
+      "black": "Lagno, Kateryna",
+      "players": [
+        "5091756",
+        "14109336"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-blitz",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
+      "date": "2026-11-22",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-1/HN33rn6i/HECuB0Vk"
+    },
+    {
+      "id": "hiwuZTyH",
+      "white": "Garcia Martin, Marta",
+      "black": "Dzagnidze, Nana",
+      "players": [
+        "13601903"
+      ],
+      "event": "campeonato-de-espana-por-equipos-de-club-division-de-honor",
+      "eventName": "Campeonato de España por Equipos de Club División de Honor",
+      "date": "2026-11-22",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-3/dnGoAY3L/hiwuZTyH"
+    },
+    {
+      "id": "TKTbo16T",
+      "white": "Fataliyeva, Ulviyya",
+      "black": "Batsiashvili, Nino",
+      "players": [
+        "13602993"
+      ],
+      "event": "campeonato-de-espana-por-equipos-de-club-division-de-honor",
+      "eventName": "Campeonato de España por Equipos de Club División de Honor",
+      "date": "2026-11-22",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-3/dnGoAY3L/TKTbo16T"
+    },
+    {
+      "id": "mx6l71Lf",
+      "white": "Lagno, Kateryna",
+      "black": "Vaishali, Rameshbabu",
+      "players": [
+        "14109336",
+        "5091756"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-blitz",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
+      "date": "2026-11-22",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-2/7aSs7a09/mx6l71Lf"
+    },
+    {
+      "id": "jiGmahUJ",
+      "white": "Vaishali, Rameshbabu",
+      "black": "Lagno, Kateryna",
+      "players": [
+        "5091756",
+        "14109336"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-blitz",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
+      "date": "2026-11-22",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-3/9Dbg7F5e/jiGmahUJ"
+    },
+    {
+      "id": "gUyyjsDf",
+      "white": "Muzychuk, Mariya",
+      "black": "Muzychuk, Anna",
+      "players": [
+        "14111330"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-blitz",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
+      "date": "2026-11-21",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-1/HN33rn6i/gUyyjsDf"
+    },
+    {
+      "id": "UcEcnQmq",
+      "white": "Muzychuk, Anna",
+      "black": "Muzychuk, Mariya",
+      "players": [
+        "14111330"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-blitz",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
+      "date": "2026-11-21",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-2/7aSs7a09/UcEcnQmq"
+    },
+    {
+      "id": "gaogt567",
+      "white": "Muzychuk, Mariya",
+      "black": "Muzychuk, Anna",
+      "players": [
+        "14111330"
+      ],
+      "event": "wr-womens-chess-tour-2026-grand-final-blitz",
+      "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
+      "date": "2026-11-21",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-3/9Dbg7F5e/gaogt567"
+    },
+    {
+      "id": "C550MmFO",
+      "white": "Batsiashvili, Nino",
+      "black": "Garcia Martin, Marta",
+      "players": [
+        "13602993"
+      ],
+      "event": "campeonato-de-espana-por-equipos-de-club-division-de-honor",
+      "eventName": "Campeonato de España por Equipos de Club División de Honor",
+      "date": "2026-11-21",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-2/a7870t4d/C550MmFO"
+    },
+    {
+      "id": "xEBTZPuQ",
+      "white": "Artemiev, Vladislav",
+      "black": "Carlsen, Magnus",
+      "players": [
+        "1503014"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-20",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/armageddon/NP95wvlW/xEBTZPuQ"
+    },
+    {
+      "id": "oYkfPVM7",
+      "white": "Giri, Anish",
+      "black": "Firouzja, Alireza",
+      "players": [
+        "24116068",
+        "12573981"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-20",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/armageddon/NP95wvlW/oYkfPVM7"
+    },
+    {
+      "id": "MYRoVH0n",
+      "white": "Duda, Jan-Krzysztof",
+      "black": "Niemann, Hans Moke",
+      "players": [
+        "1170546"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-20",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/armageddon/NP95wvlW/MYRoVH0n"
+    },
+    {
+      "id": "g8Z9nZXH",
+      "white": "Hong, Andrew",
+      "black": "Assaubayeva, Bibisara",
+      "players": [
+        "13708694"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/g8Z9nZXH"
+    },
+    {
+      "id": "0Yrv4nAC",
+      "white": "Assaubayeva, Bibisara",
+      "black": "Hong, Andrew",
+      "players": [
+        "13708694"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/0Yrv4nAC"
+    },
+    {
+      "id": "nzOiYbIo",
+      "white": "Hong, Andrew",
+      "black": "Assaubayeva, Bibisara",
+      "players": [
+        "13708694"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/nzOiYbIo"
+    },
+    {
+      "id": "cclmza4X",
+      "white": "Assaubayeva, Bibisara",
+      "black": "Hong, Andrew",
+      "players": [
+        "13708694"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/cclmza4X"
+    },
+    {
+      "id": "NtAbogDb",
+      "white": "Hong, Andrew",
+      "black": "Assaubayeva, Bibisara",
+      "players": [
+        "13708694"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-5-rapid/OLkWRjOE/NtAbogDb"
+    },
+    {
+      "id": "UUfgdeTF",
+      "white": "Vaishali, Rameshbabu",
+      "black": "Abdusattorov, Nodirbek",
+      "players": [
+        "5091756",
+        "14204118"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/UUfgdeTF"
+    },
+    {
+      "id": "RayHyfxU",
+      "white": "Carlsen, Magnus",
+      "black": "Artemiev, Vladislav",
+      "players": [
+        "1503014"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/RayHyfxU"
+    },
+    {
+      "id": "2pQVfnrK",
+      "white": "Artemiev, Vladislav",
+      "black": "Carlsen, Magnus",
+      "players": [
+        "1503014"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/2pQVfnrK"
+    },
+    {
+      "id": "hEuT02RP",
+      "white": "Carlsen, Magnus",
+      "black": "Artemiev, Vladislav",
+      "players": [
+        "1503014"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/hEuT02RP"
+    },
+    {
+      "id": "iwEcJOOj",
+      "white": "Artemiev, Vladislav",
+      "black": "Carlsen, Magnus",
+      "players": [
+        "1503014"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/iwEcJOOj"
+    },
+    {
+      "id": "We58gZwN",
+      "white": "Vachier-Lagrave, Maxime",
+      "black": "Caruana, Fabiano",
+      "players": [
+        "2020009"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/We58gZwN"
+    },
+    {
+      "id": "AOWa7iNu",
+      "white": "Caruana, Fabiano",
+      "black": "Vachier-Lagrave, Maxime",
+      "players": [
+        "2020009"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/AOWa7iNu"
+    },
+    {
+      "id": "pK0qQALO",
+      "white": "Vachier-Lagrave, Maxime",
+      "black": "Caruana, Fabiano",
+      "players": [
+        "2020009"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/pK0qQALO"
+    },
+    {
+      "id": "OUa593WR",
+      "white": "Caruana, Fabiano",
+      "black": "Vachier-Lagrave, Maxime",
+      "players": [
+        "2020009"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/OUa593WR"
+    },
+    {
+      "id": "pWJHYEcz",
+      "white": "Vachier-Lagrave, Maxime",
+      "black": "Caruana, Fabiano",
+      "players": [
+        "2020009"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-5-rapid/OLkWRjOE/pWJHYEcz"
+    },
+    {
+      "id": "gVMYQDtf",
+      "white": "Abdusattorov, Nodirbek",
+      "black": "Vaishali, Rameshbabu",
+      "players": [
+        "14204118",
+        "5091756"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/gVMYQDtf"
+    },
+    {
+      "id": "gliIutDe",
+      "white": "Praggnanandhaa R",
+      "black": "Mishra, Abhimanyu",
+      "players": [
+        "25059530"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/gliIutDe"
+    },
+    {
+      "id": "dlCmrc4S",
+      "white": "Mishra, Abhimanyu",
+      "black": "Praggnanandhaa R",
+      "players": [
+        "25059530"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/dlCmrc4S"
+    },
+    {
+      "id": "OVLuy9OS",
+      "white": "Praggnanandhaa R",
+      "black": "Mishra, Abhimanyu",
+      "players": [
+        "25059530"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/OVLuy9OS"
+    },
+    {
+      "id": "iGyxd5Ea",
+      "white": "Mishra, Abhimanyu",
+      "black": "Praggnanandhaa R",
+      "players": [
+        "25059530"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/iGyxd5Ea"
+    },
+    {
+      "id": "pRu999UG",
+      "white": "Praggnanandhaa R",
+      "black": "Mishra, Abhimanyu",
+      "players": [
+        "25059530"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-5-rapid/OLkWRjOE/pRu999UG"
+    },
+    {
+      "id": "cVEmxhq4",
+      "white": "Keymer, Vincent",
+      "black": "Mamedyarov, Shakhriyar",
+      "players": [
+        "12940690"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/cVEmxhq4"
+    },
+    {
+      "id": "XoTCwD68",
+      "white": "Mamedyarov, Shakhriyar",
+      "black": "Keymer, Vincent",
+      "players": [
+        "12940690"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/XoTCwD68"
+    },
+    {
+      "id": "GGAvYpp4",
+      "white": "Keymer, Vincent",
+      "black": "Mamedyarov, Shakhriyar",
+      "players": [
+        "12940690"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/GGAvYpp4"
+    },
+    {
+      "id": "QXGLRDRd",
+      "white": "Mamedyarov, Shakhriyar",
+      "black": "Keymer, Vincent",
+      "players": [
+        "12940690"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/QXGLRDRd"
+    },
+    {
+      "id": "1lIndxhv",
+      "white": "Keymer, Vincent",
+      "black": "Mamedyarov, Shakhriyar",
+      "players": [
+        "12940690"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-5-rapid/OLkWRjOE/1lIndxhv"
+    },
+    {
+      "id": "Rl1xjunn",
+      "white": "Niemann, Hans Moke",
+      "black": "Duda, Jan-Krzysztof",
+      "players": [
+        "1170546"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/Rl1xjunn"
+    },
+    {
+      "id": "G8JJLceH",
+      "white": "Duda, Jan-Krzysztof",
+      "black": "Niemann, Hans Moke",
+      "players": [
+        "1170546"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/G8JJLceH"
+    },
+    {
+      "id": "7FS3u25g",
+      "white": "Niemann, Hans Moke",
+      "black": "Duda, Jan-Krzysztof",
+      "players": [
+        "1170546"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/7FS3u25g"
+    },
+    {
+      "id": "RhnzXrYp",
+      "white": "Duda, Jan-Krzysztof",
+      "black": "Niemann, Hans Moke",
+      "players": [
+        "1170546"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-finals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
+      "date": "2026-11-19",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/RhnzXrYp"
+    },
+    {
+      "id": "i5ZyLvkB",
+      "white": "Firouzja, Alireza",
+      "black": "Caruana, Fabiano",
+      "players": [
+        "12573981",
+        "2020009"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-semifinals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
+      "date": "2026-11-18",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/armageddon/o7LXkpXS/i5ZyLvkB"
+    },
+    {
+      "id": "9H1ywbDN",
+      "white": "Firouzja, Alireza",
+      "black": "Caruana, Fabiano",
+      "players": [
+        "12573981",
+        "2020009"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-semifinals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
+      "date": "2026-11-17",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-1-blitz/y9lgfuAm/9H1ywbDN"
+    },
+    {
+      "id": "tfbJz2Fh",
+      "white": "Caruana, Fabiano",
+      "black": "Firouzja, Alireza",
+      "players": [
+        "2020009",
+        "12573981"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-semifinals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
+      "date": "2026-11-17",
+      "result": "0-1",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-2-blitz/7i3RrzzY/tfbJz2Fh"
+    },
+    {
+      "id": "fUi97vtH",
+      "white": "Firouzja, Alireza",
+      "black": "Caruana, Fabiano",
+      "players": [
+        "12573981",
+        "2020009"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-semifinals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
+      "date": "2026-11-17",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-3-blitz/M965QsFx/fUi97vtH"
+    },
+    {
+      "id": "vDj2IMfX",
+      "white": "Giri, Anish",
+      "black": "Vachier-Lagrave, Maxime",
+      "players": [
+        "24116068"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-semifinals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
+      "date": "2026-11-17",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-1-blitz/y9lgfuAm/vDj2IMfX"
+    },
+    {
+      "id": "XvukwbO2",
+      "white": "Vachier-Lagrave, Maxime",
+      "black": "Giri, Anish",
+      "players": [
+        "24116068"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-semifinals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
+      "date": "2026-11-15",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-2-blitz/7i3RrzzY/XvukwbO2"
+    },
+    {
+      "id": "Ou6X1Ckj",
+      "white": "Giri, Anish",
+      "black": "Vachier-Lagrave, Maxime",
+      "players": [
+        "24116068"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-semifinals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
+      "date": "2026-11-15",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-3-blitz/M965QsFx/Ou6X1Ckj"
+    },
+    {
+      "id": "yzNbiNYW",
+      "white": "Vachier-Lagrave, Maxime",
+      "black": "Giri, Anish",
+      "players": [
+        "24116068"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-semifinals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
+      "date": "2026-11-15",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-4-blitz/MlzaWZ8A/yzNbiNYW"
+    },
+    {
+      "id": "mhn6Xpwt",
+      "white": "Giri, Anish",
+      "black": "Vachier-Lagrave, Maxime",
+      "players": [
+        "24116068"
+      ],
+      "event": "total-chess-world-championship-tour-pilot-2026-semifinals",
+      "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
+      "date": "2026-11-15",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-5-rapid/6xJnfY26/mhn6Xpwt"
+    },
+    {
+      "id": "j7pdr7s2",
+      "white": "Sindarov, Javokhir",
+      "black": "Gukesh D",
+      "players": [
+        "14205483"
+      ],
+      "event": "fide-world-chess-championship-2026",
+      "eventName": "FIDE World Chess Championship 2026",
+      "date": "2026-11-11",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-1/xLgOJ6cb/j7pdr7s2"
+    },
+    {
+      "id": "p6HX9bPF",
+      "white": "Gukesh D",
+      "black": "Sindarov, Javokhir",
+      "players": [
+        "14205483"
+      ],
+      "event": "fide-world-chess-championship-2026",
+      "eventName": "FIDE World Chess Championship 2026",
+      "date": "2026-11-11",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-2/L3j03TZq/p6HX9bPF"
+    },
+    {
+      "id": "RD8sbYw1",
+      "white": "Sindarov, Javokhir",
+      "black": "Gukesh D",
+      "players": [
+        "14205483"
+      ],
+      "event": "fide-world-chess-championship-2026",
+      "eventName": "FIDE World Chess Championship 2026",
+      "date": "2026-11-11",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-3/fnmEB1kH/RD8sbYw1"
+    },
+    {
+      "id": "IriXvwPw",
+      "white": "Gukesh D",
+      "black": "Sindarov, Javokhir",
+      "players": [
+        "14205483"
+      ],
+      "event": "fide-world-chess-championship-2026",
+      "eventName": "FIDE World Chess Championship 2026",
+      "date": "2026-11-11",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-4/wIwJtPqz/IriXvwPw"
+    },
+    {
+      "id": "qF0qEop5",
+      "white": "Sindarov, Javokhir",
+      "black": "Gukesh D",
+      "players": [
+        "14205483"
+      ],
+      "event": "fide-world-chess-championship-2026",
+      "eventName": "FIDE World Chess Championship 2026",
+      "date": "2026-11-11",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-5/ueVpeXxW/qF0qEop5"
+    }
+  ]
+}

@@ -23,3 +23,17 @@ Profiles use the [FIDE World Champions timeline](https://worldchesschampionship2
 
 - The production build and all 143 unit tests passed. The archive tests check linked records, move legality, complete game lengths, final results, and the recorded challenge moves.
 - Four Playwright tests passed across desktop and mobile. The tests covered searching for a player, returning to the same catalogue search, opening a championship, solving a key move, replaying to the final position, and using the existing Stockfish handoff.
+
+## Current players
+
+The **Current players** tab uses the December 2026 FIDE classical rating snapshot and the November 2026 Lichess broadcast export. The starter catalogue includes 20 grandmasters (10 women and 10 men), selected by rating among players with enough usable games in that export. It includes 100 complete scores from 11 event sections. Each profile links to FIDE, and each game links to its original broadcast.
+
+GitHub Pages serves `public/data/masters/index.json` and the per-event JSON files containing PGN scores. Opening Current players loads only the index. Selecting a game loads its event file. The replay uses the shared study board and can hand off to Review at the selected ply. The public catalogue needs no server database.
+
+For a refresh, download the [Lichess broadcast export](https://database.lichess.org/#broadcasts) and extract the text file from the [FIDE standard rating download](https://ratings.fide.com/download/standard_dec26frl.zip). Run the generator with the paths and rating month, then review the output and commit the refreshed files. Review obsolete event files when publishing a new snapshot.
+
+```sh
+node scripts/build-current-masters.mjs /path/to/broadcast.pgn.zst /path/to/ratings.txt 2026-12
+```
+
+The generator uses Node 24 and checks that all chosen scores can be replayed legally. It selects records, removes PGN comments and normalizes notation. Broadcast data is licensed CC BY-SA 4.0. See the [dataset notice](../public/data/masters/NOTICE.txt) for attribution and licensing.

@@ -1,4 +1,5 @@
 import { FlipStudyBoardAction, ReviewGameAction } from "./LearnBoardActions";
+import { CurrentMasters } from "./CurrentMasters";
 import { TimedStudyBoard } from "./TimedStudyBoard";
 import { StarterSkills } from "./StarterSkills";
 import { REVIEW_MODEL } from "./review";
@@ -85,7 +86,7 @@ function MasterGamesSection({
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [archiveView, setArchiveView] = useState<
-    "games" | "players" | "events"
+    "games" | "players" | "events" | "current"
   >("games");
   const [archiveEntry, setArchiveEntry] = useState<string | null>(null);
   const [archiveQuery, setArchiveQuery] = useState("");
@@ -208,71 +209,78 @@ function MasterGamesSection({
                 { id: "games", label: "Games" },
                 { id: "players", label: "Players" },
                 { id: "events", label: "Championships" },
+                { id: "current", label: "Current players" },
               ]}
               onSelect={(view) => {
                 setArchiveView(view);
                 setArchiveQuery("");
               }}
             />
-            <input
-              type="search"
-              aria-label="Search Master Games catalogue"
-              placeholder={
-                archiveView === "players"
-                  ? "Search players"
-                  : archiveView === "events"
-                    ? "Search by match or year"
-                    : "Search games"
-              }
-              value={archiveQuery}
-              onChange={(event) => setArchiveQuery(event.target.value)}
-            />
+            {archiveView !== "current" && (
+              <input
+                type="search"
+                aria-label="Search Master Games catalogue"
+                placeholder={
+                  archiveView === "players"
+                    ? "Search players"
+                    : archiveView === "events"
+                      ? "Search by match or year"
+                      : "Search games"
+                }
+                value={archiveQuery}
+                onChange={(event) => setArchiveQuery(event.target.value)}
+              />
+            )}
           </div>
         )}
         {entry && <h2>Study a game</h2>}
-        <div className="master-games-list">
-          {entry || archiveView === "games"
-            ? games.map((g) => (
-                <button
-                  type="button"
-                  key={g.id}
-                  className="master-game-row"
-                  onClick={() => openPack(g.id)}
-                >
-                  <span className="master-game-row-text">
-                    <strong>{g.title}</strong>
-                    <small>
-                      {g.turningPoints.length} turning points · {g.subtitle}
-                    </small>
-                  </span>
-                  <span className="master-game-chevron" aria-hidden="true">
-                    ›
-                  </span>
-                </button>
-              ))
-            : filteredEntries.map((item) => (
-                <button
-                  type="button"
-                  key={item.id}
-                  className="master-game-row"
-                  onClick={() => setArchiveEntry(item.id)}
-                >
-                  <span className="master-game-row-text">
-                    <strong>{item.title}</strong>
-                    <small>{item.subtitle}</small>
-                  </span>
-                  <span className="master-game-chevron" aria-hidden="true">
-                    ›
-                  </span>
-                </button>
-              ))}
-          {!entry &&
-            !(archiveView === "games"
-              ? games.length
-              : filteredEntries.length) && (
-              <p role="status">No matches. Try another search.</p>
-            )}
-        </div>
+        {archiveView === "current" ? (
+          <CurrentMasters active={visible} onReviewGame={onReviewGame} />
+        ) : (
+          <div className="master-games-list">
+            {entry || archiveView === "games"
+              ? games.map((g) => (
+                  <button
+                    type="button"
+                    key={g.id}
+                    className="master-game-row"
+                    onClick={() => openPack(g.id)}
+                  >
+                    <span className="master-game-row-text">
+                      <strong>{g.title}</strong>
+                      <small>
+                        {g.turningPoints.length} turning points · {g.subtitle}
+                      </small>
+                    </span>
+                    <span className="master-game-chevron" aria-hidden="true">
+                      ›
+                    </span>
+                  </button>
+                ))
+              : filteredEntries.map((item) => (
+                  <button
+                    type="button"
+                    key={item.id}
+                    className="master-game-row"
+                    onClick={() => setArchiveEntry(item.id)}
+                  >
+                    <span className="master-game-row-text">
+                      <strong>{item.title}</strong>
+                      <small>{item.subtitle}</small>
+                    </span>
+                    <span className="master-game-chevron" aria-hidden="true">
+                      ›
+                    </span>
+                  </button>
+                ))}
+            {!entry &&
+              !(archiveView === "games"
+                ? games.length
+                : filteredEntries.length) && (
+                <p role="status">No matches. Try another search.</p>
+              )}
+          </div>
+        )}
       </section>
     );
   }

@@ -1,6 +1,46 @@
 import { expect, test } from "@playwright/test";
 import { openMobileTab } from "./mobile-helpers";
 
+test("current masters load the selected event on demand and open its score in Review", async ({
+  page,
+}) => {
+  const eventRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/data/masters/events/"))
+      eventRequests.push(request.url());
+  });
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Master Games", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Current players", exact: true })
+    .click();
+  const search = page.getByRole("searchbox", {
+    name: "Search current players",
+  });
+  await search.fill("Magnus Carlsen");
+  await page.getByRole("button", { name: /Magnus Carlsen/ }).click();
+  await expect(
+    page.getByRole("link", { name: "FIDE profile and achievements" }),
+  ).toHaveAttribute("href", "https://ratings.fide.com/profile/1503014");
+  expect(eventRequests).toHaveLength(0);
+  await page.locator(".master-games-list .master-game-row").first().click();
+  const navigation = page.getByRole("group", {
+    name: "Tournament game board navigation",
+  });
+  await navigation.getByLabel("Jump to move").selectOption("2");
+  expect(eventRequests).toHaveLength(1);
+  await expect(
+    page.getByRole("link", { name: "Lichess broadcast" }),
+  ).toHaveAttribute("href", /https:\/\/lichess\.org\/broadcast\//);
+  await navigation.getByRole("button", { name: "Open in Review" }).click();
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-mobile-view",
+    "review",
+  );
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+});
+
 test("browses a player and championship, then studies a recorded game", async ({
   page,
 }) => {

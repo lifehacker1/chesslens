@@ -566,6 +566,9 @@
   width: 100%;
   min-height: 44px;
 }
+.master-archive-tools .ui-tab-strip {
+  flex-wrap: wrap;
+}
 .master-archive-profile p {
   margin: 0;
 }

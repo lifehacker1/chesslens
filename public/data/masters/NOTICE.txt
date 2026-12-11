@@ -1,0 +1,13 @@
+Tournament game scores are adapted from the official Lichess broadcast database export for November 2026.
+Source: https://database.lichess.org/#broadcasts
+Export: https://database.lichess.org/broadcast/lichess_db_broadcast_2026-11.pgn.zst
+License: Creative Commons Attribution-ShareAlike 4.0 International
+License text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+ChessLens selected games, removed PGN comments, normalized the notation, and grouped the records by event.
+The games, their catalogue metadata, and adapted game files retain CC BY-SA 4.0.
+Each record links to the original Lichess broadcast.
+
+Profile rating facts are from FIDE's December 2026 standard rating list.
+Source: https://ratings.fide.com/download/standard_dec26frl.zip
+FIDE profiles are linked by their official IDs. No portraits or biographies are bundled.
