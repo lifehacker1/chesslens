@@ -139,3 +139,48 @@ test("opens the full model game in Review from an opening checkpoint", async ({
     page.getByRole("button", { name: "Next move", exact: true }),
   ).toBeEnabled();
 });
+
+test("the current World Championship games use the official round dates", async ({
+  page,
+}) => {
+  const roundDates = [
+    ["j7pdr7s2", "2026-11-24"],
+    ["p6HX9bPF", "2026-11-25"],
+    ["RD8sbYw1", "2026-11-26"],
+    ["IriXvwPw", "2026-11-28"],
+    ["qF0qEop5", "2026-11-29"],
+  ] as const;
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Master Games", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Current players", exact: true })
+    .click();
+  await page
+    .getByRole("searchbox", { name: "Search current players" })
+    .fill("Sindarov");
+  await page.getByRole("button", { name: /Javokhir Sindarov/ }).click();
+  const games = page
+    .locator(".master-games-list .master-game-row")
+    .filter({ hasText: "FIDE World Chess Championship 2026" });
+  for (const [, date] of roundDates)
+    await expect(games.filter({ hasText: date })).toHaveCount(1);
+
+  const event = page.waitForResponse(
+    (response) =>
+      response.ok() &&
+      new URL(response.url()).pathname.endsWith(
+        "/data/masters/events/fide-world-chess-championship-2026.json",
+      ),
+  );
+  await games.filter({ hasText: "2026-11-24" }).click();
+  const scores: Record<string, string> = await (await event).json();
+  for (const [id, date] of roundDates) {
+    const pgnDate = date.replaceAll("-", ".");
+    expect(scores[id]).toContain(`[Date "${pgnDate}"]`);
+    expect(scores[id]).toContain(`[UTCDate "${pgnDate}"]`);
+  }
+  await expect(
+    page.getByText(/FIDE World Chess Championship 2026 · 2026-11-24/),
+  ).toBeVisible();
+});

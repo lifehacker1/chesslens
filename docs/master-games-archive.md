@@ -37,3 +37,5 @@ node scripts/build-current-masters.mjs /path/to/broadcast.pgn.zst /path/to/ratin
 ```
 
 The generator uses Node 24 and checks that all chosen scores can be replayed legally. It selects records, removes PGN comments and normalizes notation. Broadcast data is licensed CC BY-SA 4.0. See the [dataset notice](../public/data/masters/NOTICE.txt) for attribution and licensing.
+
+For rounds 1–5 of the 2026 FIDE World Championship, the catalogue and PGN date tags use the [official round dates](https://worldchampionship.fide.com/games). The November export repeats an incorrect date across those rounds; the generator corrects these games by broadcast ID and omits the unverified UTC time. The move scores and original broadcast links are unchanged.

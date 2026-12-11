@@ -190,6 +190,19 @@
       "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-5/VvbLkpQ1/igT4ynBD"
     },
     {
+      "id": "qF0qEop5",
+      "white": "Sindarov, Javokhir",
+      "black": "Gukesh D",
+      "players": [
+        "14205483"
+      ],
+      "event": "fide-world-chess-championship-2026",
+      "eventName": "FIDE World Chess Championship 2026",
+      "date": "2026-11-29",
+      "result": "1-0",
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-5/ueVpeXxW/qF0qEop5"
+    },
+    {
       "id": "dADH5wWy",
       "white": "Hou, Yifan",
       "black": "Lei, Tingjie",
@@ -240,6 +253,19 @@
       "date": "2026-11-28",
       "result": "0-1",
       "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-4/Ev2wRjJG/nWLhf5e5"
+    },
+    {
+      "id": "IriXvwPw",
+      "white": "Gukesh D",
+      "black": "Sindarov, Javokhir",
+      "players": [
+        "14205483"
+      ],
+      "event": "fide-world-chess-championship-2026",
+      "eventName": "FIDE World Chess Championship 2026",
+      "date": "2026-11-28",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-4/wIwJtPqz/IriXvwPw"
     },
     {
       "id": "qNuFxjAS",
@@ -385,6 +411,19 @@
       "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-2/VFLLL2lK/HHKCIJKI"
     },
     {
+      "id": "RD8sbYw1",
+      "white": "Sindarov, Javokhir",
+      "black": "Gukesh D",
+      "players": [
+        "14205483"
+      ],
+      "event": "fide-world-chess-championship-2026",
+      "eventName": "FIDE World Chess Championship 2026",
+      "date": "2026-11-26",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-3/fnmEB1kH/RD8sbYw1"
+    },
+    {
       "id": "YE0DYLPr",
       "white": "Batsiashvili, Nino",
       "black": "Dzagnidze, Nana",
@@ -477,6 +516,19 @@
       "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-1/UammWeOl/hDjdPFxP"
     },
     {
+      "id": "p6HX9bPF",
+      "white": "Gukesh D",
+      "black": "Sindarov, Javokhir",
+      "players": [
+        "14205483"
+      ],
+      "event": "fide-world-chess-championship-2026",
+      "eventName": "FIDE World Chess Championship 2026",
+      "date": "2026-11-25",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-2/L3j03TZq/p6HX9bPF"
+    },
+    {
       "id": "cINsw4Yj",
       "white": "Dzagnidze, Nana",
       "black": "Khademalsharieh, Sarasadat",
@@ -501,6 +553,19 @@
       "date": "2026-11-24",
       "result": "1/2-1/2",
       "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-5/ekKocLMZ/FR2g2knj"
+    },
+    {
+      "id": "j7pdr7s2",
+      "white": "Sindarov, Javokhir",
+      "black": "Gukesh D",
+      "players": [
+        "14205483"
+      ],
+      "event": "fide-world-chess-championship-2026",
+      "eventName": "FIDE World Chess Championship 2026",
+      "date": "2026-11-24",
+      "result": "1/2-1/2",
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-1/xLgOJ6cb/j7pdr7s2"
     },
     {
       "id": "nt2tvWdS",
@@ -1369,71 +1434,6 @@
       "date": "2026-11-15",
       "result": "1/2-1/2",
       "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-5-rapid/6xJnfY26/mhn6Xpwt"
-    },
-    {
-      "id": "j7pdr7s2",
-      "white": "Sindarov, Javokhir",
-      "black": "Gukesh D",
-      "players": [
-        "14205483"
-      ],
-      "event": "fide-world-chess-championship-2026",
-      "eventName": "FIDE World Chess Championship 2026",
-      "date": "2026-11-11",
-      "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-1/xLgOJ6cb/j7pdr7s2"
-    },
-    {
-      "id": "p6HX9bPF",
-      "white": "Gukesh D",
-      "black": "Sindarov, Javokhir",
-      "players": [
-        "14205483"
-      ],
-      "event": "fide-world-chess-championship-2026",
-      "eventName": "FIDE World Chess Championship 2026",
-      "date": "2026-11-11",
-      "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-2/L3j03TZq/p6HX9bPF"
-    },
-    {
-      "id": "RD8sbYw1",
-      "white": "Sindarov, Javokhir",
-      "black": "Gukesh D",
-      "players": [
-        "14205483"
-      ],
-      "event": "fide-world-chess-championship-2026",
-      "eventName": "FIDE World Chess Championship 2026",
-      "date": "2026-11-11",
-      "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-3/fnmEB1kH/RD8sbYw1"
-    },
-    {
-      "id": "IriXvwPw",
-      "white": "Gukesh D",
-      "black": "Sindarov, Javokhir",
-      "players": [
-        "14205483"
-      ],
-      "event": "fide-world-chess-championship-2026",
-      "eventName": "FIDE World Chess Championship 2026",
-      "date": "2026-11-11",
-      "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-4/wIwJtPqz/IriXvwPw"
-    },
-    {
-      "id": "qF0qEop5",
-      "white": "Sindarov, Javokhir",
-      "black": "Gukesh D",
-      "players": [
-        "14205483"
-      ],
-      "event": "fide-world-chess-championship-2026",
-      "eventName": "FIDE World Chess Championship 2026",
-      "date": "2026-11-11",
-      "result": "1-0",
-      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-5/ueVpeXxW/qF0qEop5"
     }
   ]
 }

@@ -45,6 +45,16 @@ for (let start = 0; start < archive.length;) {
   start = end;
 }
 
+// The November broadcast export repeats an incorrect date for these five games.
+// Use the official match dates: https://worldchampionship.fide.com/games
+const fideMatchDates = new Map([
+  ["j7pdr7s2", "2026.11.24"],
+  ["p6HX9bPF", "2026.11.25"],
+  ["RD8sbYw1", "2026.11.26"],
+  ["IriXvwPw", "2026.11.28"],
+  ["qF0qEop5", "2026.11.29"],
+]);
+
 const knownIds = new Set();
 for (const score of Buffer.concat(blocks)
   .toString("utf8")
@@ -74,6 +84,14 @@ for (const score of Buffer.concat(blocks)
   if (!participants.some((id) => players.has(id))) continue;
   knownIds.add(url[2]);
   const event = url[1];
+  const correctedDate =
+    event === "fide-world-chess-championship-2026"
+      ? fideMatchDates.get(url[2])
+      : undefined;
+  const hasIncorrectDate =
+    correctedDate &&
+    (tags.Date !== correctedDate ||
+      (tags.UTCDate && tags.UTCDate !== correctedDate));
   const game = {
     id: url[2],
     white: tags.White,
@@ -81,10 +99,17 @@ for (const score of Buffer.concat(blocks)
     players: participants,
     event,
     eventName: tags.BroadcastName || tags.Event,
-    date: tags.Date.replaceAll(".", "-"),
+    date: (correctedDate ?? tags.Date).replaceAll(".", "-"),
     result: tags.Result,
     source,
-    score,
+    score: hasIncorrectDate
+      ? score
+          .replace(
+            /^\[(Date|UTCDate) "[^"]*"\]$/gm,
+            (_, tag) => `[${tag} "${correctedDate}"]`,
+          )
+          .replace(/^\[UTCTime "[^"]*"\]\r?\n/m, "")
+      : score,
   };
   for (const [i, id] of participants.entries()) {
     const profile = players.get(id);
