@@ -51,7 +51,7 @@ Android feedback, 6 December 2026, on the initial Jade Glass deployment
 | --- | --- | --- |
 | 1 | Board glitches during play | Board remains mounted and sized consistently through a move, promotion, engine turn and undo. Legal moves, turn state and saves are unchanged. |
 | 1 | Choppy piece movement | Adjacent moves glide without blinking. Capture, castling and promotion settle on the correct square. Reduced motion snaps immediately. |
-| 1 | Board coordinates | Verify edge-only file and rank labels in both orientations, including on a small phone. Preserve accessible square names and keyboard operation. |
+| 1 | Board coordinates | Hide visual labels in Focused Play. Keep edge-only file and rank labels in regular Play, with accessible square names and keyboard operation in both modes. |
 | 1 | Focused play mode | Show the board, turn, essential actions and a visible exit. Entering, rotating and exiting preserve the game and engine search. |
 | 2 | Inconsistent colors, controls and surfaces | Share semantic styling across Review, Games, New game, Learn, Insights, Settings and More. Support Jade, Ivory, Sky and opaque surfaces independently of board/piece preferences. |
 | 3 | Release checks | Verify existing behavior and accessibility in desktop/mobile browser tests. Repeat the Android check in portrait and landscape before changing the default. |
@@ -60,7 +60,7 @@ Android feedback, 6 December 2026, on the initial Jade Glass deployment
 
 - Keep the Play board mounted through moves and stop shrinking it at game start. Exit Review focus before entering Play.
 - Animate adjacent human and engine moves, including the rook in castling. Respect the app setting and the OS reduced-motion preference. Undo and other position jumps settle directly.
-- Use edge-only coordinate labels in Play, with the correct order for either orientation. Preserve screen-reader names and keyboard access.
+- Use edge-only coordinate labels in regular Play, with the correct order for either orientation. Hide visual labels in Focused Play while preserving screen-reader names and keyboard access.
 - Add Focused play with a sticky exit, turn status and essential actions. Play state, saves and the active engine job are not replaced by Focus.
 - Apply shared theme colors across the seven destinations and turn off navigation blur in Solid surfaces mode. The preference remains device-local; board and piece preferences stay separate.
 - Add Dark Glass app themes (`obsidian-jade`, `smoked-espresso`, `abyssal-sapphire`), independent low-glare dark board palettes (`obsidian-jade`, `smoked-walnut`, `abyssal-slate`), shared `TabStrip` / `DialogShell` / `StatusBanner` / `SurfacePanel` primitives (`src/uiPrimitives.tsx`), and `--ui-*` token coverage across `Games`, `Learn`, `Insights` (`EvalGraph`), `Settings`, and `Review` (`docs/ui-design/component-guide.md`).
@@ -131,3 +131,8 @@ The follow-up review confirmed the ChessLens and Chess.com destinations and remo
 The Master Games replay baseline at `09ea668` had navigation buttons and a Stockfish handoff. The replay now has the shared icon controls, board flip, a move picker, and Open in Review. Opening lessons and game-derived drills open their original score at the selected position. Games can review the played moves of an active session from its card while retaining Resume.
 
 Captured the same Fischer–Spassky replay at 390 × 844 and 1280 × 900 before and after the change. Local captures are in `test-results/learn-review-audit/`. The focused UI checks covered theme reflow, the mobile dock, Review handoff, and session recovery. Physical-device verification remains open.
+
+## Focused Play and touch input
+
+- At baseline `fcfb00b`, Focused Play showed all 16 visual coordinate labels. Matched Chromium captures at 407 × 904 and 844 × 390 show that hiding them leaves the board dimensions unchanged (353 and 248 CSS pixels, respectively). Exiting Focused Play restores the edge labels; the board and accessible square names remain intact.
+- Browser coverage now uses touch gestures for mobile rejected drags and checks cancellation, release outside the board, slight tap drift and the first tap after the engine replies. Existing mouse and keyboard checks remain. These checks do not reproduce or close the intermittent physical Android report.

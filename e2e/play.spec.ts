@@ -1,5 +1,5 @@
 import { openPlayMenu } from "./play-helpers";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { openMobileTab, clickReviewTool } from "./mobile-helpers";
 
 for (const [piece, symbol] of [
@@ -583,6 +583,8 @@ test("play board stays square and mounted; focused play preserves the engine tur
   const board = play.getByRole("group", { name: "Play board" });
   const square = (name: string) => board.locator(`[data-square="${name}"]`);
   await expect(board.locator("small")).toHaveCount(0);
+  const coordinates = board.locator(".board-coordinate:visible");
+  await expect(coordinates).toHaveCount(16);
   await expect(square("e2")).toHaveAccessibleName("e2 White p");
   const setupWidth = (await board.boundingBox())!.width;
 
@@ -633,6 +635,7 @@ test("play board stays square and mounted; focused play preserves the engine tur
   await openPlayMenu(play);
   await play.getByRole("button", { name: "Focused play", exact: true }).click();
   await expect(play).toHaveAttribute("data-play-focus", "true");
+  await expect(coordinates).toHaveCount(0);
   const exit = play.getByRole("button", {
     name: "Exit focused play",
     exact: true,
@@ -656,6 +659,8 @@ test("play board stays square and mounted; focused play preserves the engine tur
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await expect(coordinates).toHaveCount(0);
+    await expect(square("e2")).toHaveAccessibleName("e2 empty");
     await exit.click({ trial: true });
   }
   expect((await state()).workers).toBe(thinking.workers);
@@ -668,6 +673,7 @@ test("play board stays square and mounted; focused play preserves the engine tur
   expect((await state()).workers).toBe(thinking.workers);
   await page.keyboard.press("Escape");
   await expect(exit).toBeHidden();
+  await expect(coordinates).toHaveCount(16);
   await expect(
     page.getByRole("navigation", { name: "App navigation" }),
   ).toBeVisible();
@@ -759,6 +765,40 @@ test("supports strength presets, pointer drag-and-drop, untimed hint, resign, an
   await expect(lib.locator("[data-game-id^='play:']")).toHaveCount(0);
 });
 
+type TouchPoint = { x: number; y: number };
+
+async function touchStream(
+  page: Page,
+  from: TouchPoint,
+  to: TouchPoint,
+  end: "touchEnd" | "touchCancel" = "touchEnd",
+) {
+  const touch = await page.context().newCDPSession(page);
+  try {
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [from],
+    });
+    for (let step = 1; step <= 6; step++) {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [
+          {
+            x: from.x + ((to.x - from.x) * step) / 6,
+            y: from.y + ((to.y - from.y) * step) / 6,
+          },
+        ],
+      });
+    }
+    await touch.send("Input.dispatchTouchEvent", {
+      type: end,
+      touchPoints: [],
+    });
+  } finally {
+    await touch.detach();
+  }
+}
+
 for (const input of ["pointer", "keyboard"] as const) {
   test(`first ${input} selection works after a rejected pawn drag`, async ({
     page,
@@ -779,10 +819,13 @@ for (const input of ["pointer", "keyboard"] as const) {
     };
     const from = await center("e2");
     const to = await center("e5"); // Illegal three-square pawn advance.
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(to.x, to.y, { steps: 6 });
-    await page.mouse.up();
+    if (info.project.use.hasTouch) await touchStream(page, from, to);
+    else {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 6 });
+      await page.mouse.up();
+    }
     await expect(square("e2")).toHaveAccessibleName("e2 White p");
     await expect(square("d2")).toHaveAttribute("aria-pressed", "false");
 
@@ -798,6 +841,58 @@ for (const input of ["pointer", "keyboard"] as const) {
     await expect(play.getByLabel("Played moves")).toContainText("d4");
   });
 }
+
+test.describe("touch-enabled Focused Play", () => {
+  test.use({ hasTouch: true, viewport: { width: 407, height: 904 } });
+  test("recovers after touch cancellation and release outside the board", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await openMobileTab(page, "New game");
+    const play = page.getByRole("region", { name: "Play chess" });
+    await play.getByRole("button", { name: "Casual", exact: true }).click();
+    await play.getByRole("button", { name: "Start game", exact: true }).click();
+    await openPlayMenu(play);
+    await play.getByRole("button", { name: "Focused play", exact: true }).tap();
+    const board = play.getByRole("group", { name: "Play board" });
+    const square = (name: string) => board.locator(`[data-square="${name}"]`);
+    const moves = play.getByLabel("Played moves");
+    const center = async (name: string) => {
+      const box = (await square(name).boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const from = await center("e2");
+    const e5 = await center("e5");
+    const bounds = (await board.boundingBox())!;
+    const outside = { x: from.x, y: bounds.y - 4 };
+
+    for (const [gesture, destination, end] of [
+      ["cancel", e5, "touchCancel"],
+      ["release outside", outside, "touchEnd"],
+    ] as const) {
+      await test.step(gesture, async () => {
+        await touchStream(page, from, destination, end);
+        await expect(square("e2")).toHaveAccessibleName("e2 White p");
+        await expect(square("e4")).toHaveAccessibleName("e4 empty");
+        await square("d2").tap();
+        await expect(square("d2")).toHaveAttribute("aria-pressed", "true");
+        await expect(square("d4")).toHaveClass(/\bstudy-legal-target\b/);
+        await square("d2").tap();
+        await expect(square("d2")).toHaveAttribute("aria-pressed", "false");
+      });
+    }
+
+    const d2 = await center("d2");
+    await touchStream(page, d2, { x: d2.x + 3, y: d2.y + 3 });
+    await expect(square("d2")).toHaveAttribute("aria-pressed", "true");
+    await square("d4").tap();
+    await expect(moves).toHaveText(/^d4 \S+$/);
+    await square("c2").tap();
+    await expect(square("c2")).toHaveAttribute("aria-pressed", "true");
+    await square("c4").tap();
+    await expect(moves).toHaveText(/^d4 \S+ c4 \S+$/);
+  });
+});
 
 test("Start game receives the tap from direct setup and from Games with a selected opponent", async ({
   page,

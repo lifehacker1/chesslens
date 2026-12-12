@@ -349,8 +349,9 @@ JSON backups. Current remains the default pending physical Android validation.
 After starting a game, choose **Focused play** to keep the full board, turn
 status and game actions on screen without app navigation. Use **Exit focused
 play** or Escape to return to the regular layout without restarting the game.
-Play hides visual coordinates while keeping accessible square names. Adjacent
-moves animate unless the app or operating system requests reduced motion.
+Focused play hides visual coordinates while keeping accessible square names.
+Regular Play keeps rank and file labels on the board edges. Adjacent moves
+animate unless the app or operating system requests reduced motion.
 
 See the [migration to-do and acceptance checks](docs/ui-design/migration-todo.md).
 

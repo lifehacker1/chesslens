@@ -481,6 +481,9 @@
   font-weight: 700;
   pointer-events: none;
 }
+.play-workspace[data-play-focus="true"] .board-coordinate {
+  display: none;
+}
 .rank-coordinate {
   left: 2px;
   top: 2px;
