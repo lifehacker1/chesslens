@@ -57,6 +57,31 @@ test("compare cycles candidates and navigation stays within predicted line", asy
     .locator(".board .square")
     .first()
     .getAttribute("data-square");
+  const squares = page.locator(".board-section .board .square");
+  const position = () =>
+    squares.evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute("aria-label")),
+    );
+  const variationPosition = await position();
+  expect(variationPosition).toHaveLength(64);
+  const variationLabel = await page.locator(".variation-label").innerText();
+  await openMobileTab(page, "Settings");
+  await page.getByLabel("App appearance theme").selectOption("ivory");
+  await openMobileTab(page, "Review");
+  await expect(page.locator(".app")).toHaveAttribute("data-app-theme", "ivory");
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "1");
+  await expect(page.locator(".variation-counter")).toHaveText("2/" + count);
+  await expect(
+    page.getByRole("button", { name: /Alternative 2 step 2:/ }),
+  ).toHaveAttribute("aria-current", "step");
+  // The ordered accessible labels cover both the piece locations and orientation.
+  expect(await position()).toEqual(variationPosition);
+  await expect(page.locator(".variation-label")).toHaveText(variationLabel, {
+    useInnerText: true,
+  });
+  await expect(
+    page.getByText("Analysis complete", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Game Insights" }).click();
   await page.getByRole("button", { name: "Back to Review" }).click();
   await expect(page.locator(".board .square").first()).toHaveAttribute(

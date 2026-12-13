@@ -38,7 +38,8 @@ Master Openings is tracked in the [delivery roadmap](../delivery-roadmap.md#mast
 - [x] Keep the next click, tap or keyboard selection responsive after a rejected drag. Reproduced with Chromium; not yet linked to the reported physical Android issue.
 - [x] Check New Game pressed, focus and disabled states in Obsidian Jade using Edge.
 - [ ] Check dock safe-area clearance and touch feedback on physical Android.
-- [ ] Apply the verified styles to Review. Verify the selected move, alternate line, and saved analysis survive theme changes.
+- [ ] Complete the Review styling audit.
+- [x] Verify desktop and mobile Chromium retain the move, alternate line, board orientation and completed analysis when switching to Frosted Ivory in Settings. Return to game restores the original move. This is browser evidence, not physical Android acceptance.
 - [ ] Apply the verified styles to Games, then audit the remaining destinations.
 - [ ] Complete Android acceptance before considering a default theme change.
 
@@ -62,14 +63,15 @@ Android feedback, 6 December 2026, on the initial Jade Glass deployment
 - Animate adjacent human and engine moves, including the rook in castling. Respect the app setting and the OS reduced-motion preference. Undo and other position jumps settle directly.
 - Use edge-only coordinate labels in regular Play, with the correct order for either orientation. Hide visual labels in Focused Play while preserving screen-reader names and keyboard access.
 - Add Focused play with a sticky exit, turn status and essential actions. Play state, saves and the active engine job are not replaced by Focus.
-- Apply shared theme colors across the seven destinations and turn off navigation blur in Solid surfaces mode. The preference remains device-local; board and piece preferences stay separate.
+- Apply shared theme colors across the seven destinations and turn off navigation blur in Solid surfaces mode. Appearance is stored locally and included in JSON backups; board and piece preferences stay separate.
 - Add Dark Glass app themes (`obsidian-jade`, `smoked-espresso`, `abyssal-sapphire`), independent low-glare dark board palettes (`obsidian-jade`, `smoked-walnut`, `abyssal-slate`), shared `TabStrip` / `DialogShell` / `StatusBanner` / `SurfacePanel` primitives (`src/uiPrimitives.tsx`), and `--ui-*` token coverage across `Games`, `Learn`, `Insights` (`EvalGraph`), `Settings`, and `Review` (`docs/ui-design/component-guide.md`).
 - Whitelist `chesslens-app-appearance-v1` and dark board palettes in `src/backup.ts` with validation coverage (`src/backup.test.ts`).
 - Verified locally on 6 December 2026: `npm test` (24 files / 124 tests passed), `npm run build` passed, and `npm run test:ui -- --workers=2` (84 passed, 2 existing desktop skips of mobile-only `mobile-shell.spec.ts` checks).
 
 ## Rollout
 
-- Keep Current selectable and default. Do not clear installed-app storage to fix a style issue.
+- Current remains selectable. The shipped fallback is Obsidian Jade for new profiles, invalid preferences and settings reset; existing valid choices take precedence. This describes the release, not approval of the default or physical Android sign-off.
+- Do not change the default again before physical Android acceptance. Do not clear installed-app storage to fix a style issue.
 - Review docs/ui-design/behavior-contract.md and release-checklist.md before accepting the rollout.
 - On Android: play several moves including a capture, enter/exit Focus, rotate the phone, toggle blur and switch themes. Check reachability, board stability, motion and session restoration after reload. Report what failed and which view was open.
 
@@ -135,4 +137,5 @@ Captured the same Fischer–Spassky replay at 390 × 844 and 1280 × 900 before 
 ## Focused Play and touch input
 
 - At baseline `fcfb00b`, Focused Play showed all 16 visual coordinate labels. Matched Chromium captures at 407 × 904 and 844 × 390 show that hiding them leaves the board dimensions unchanged (353 and 248 CSS pixels, respectively). Exiting Focused Play restores the edge labels; the board and accessible square names remain intact.
+- [Pages release 48985817304](https://github.com/lifehacker1/chesslens/actions/runs/48985817304) published `2e80885` after 143 unit and 253 browser checks (3 existing skips). The live mobile browser check verified the focused board in portrait and landscape, a touch move and state preservation on exit.
 - Browser coverage now uses touch gestures for mobile rejected drags and checks cancellation, release outside the board, slight tap drift and the first tap after the engine replies. Existing mouse and keyboard checks remain. These checks do not reproduce or close the intermittent physical Android report.

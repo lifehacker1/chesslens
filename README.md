@@ -340,11 +340,12 @@ Existing saved review destinations and play-session backups remain compatible.
 
 ## App appearance and Focused play
 
-Settings → App appearance offers Current, Jade Glass, Frosted Ivory and Sky Glass
-across the app. New game has the same selector. Theme changes keep chess engines,
-saved games, board palettes and piece preferences independent. Solid surfaces
-turns off glass blur. The preference is local to this browser and excluded from
-JSON backups. Current remains the default pending physical Android validation.
+Settings → App appearance offers Current and light and dark glass themes.
+Obsidian Jade is the fallback for new profiles and invalid preferences, and the
+default after resetting settings. Existing valid choices are kept. App appearance
+is saved in this browser and included in JSON backups. Solid surfaces turns off
+glass blur. Changing appearance does not change chess engines, saved games,
+board palettes or piece preferences.
 
 After starting a game, choose **Focused play** to keep the full board, turn
 status and game actions on screen without app navigation. Use **Exit focused
