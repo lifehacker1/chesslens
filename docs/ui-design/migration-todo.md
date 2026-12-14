@@ -139,3 +139,9 @@ Captured the same Fischer–Spassky replay at 390 × 844 and 1280 × 900 before 
 - At baseline `fcfb00b`, Focused Play showed all 16 visual coordinate labels. Matched Chromium captures at 407 × 904 and 844 × 390 show that hiding them leaves the board dimensions unchanged (353 and 248 CSS pixels, respectively). Exiting Focused Play restores the edge labels; the board and accessible square names remain intact.
 - [Pages release 48985817304](https://github.com/lifehacker1/chesslens/actions/runs/48985817304) published `2e80885` after 143 unit and 253 browser checks (3 existing skips). The live mobile browser check verified the focused board in portrait and landscape, a touch move and state preservation on exit.
 - Browser coverage now uses touch gestures for mobile rejected drags and checks cancellation, release outside the board, slight tap drift and the first tap after the engine replies. Existing mouse and keyboard checks remain. These checks do not reproduce or close the intermittent physical Android report.
+
+### Current players replay labels
+
+Baseline `c4a5fcd`: eight pairs in the bundled catalogue share player names, event, date and result but have different scoresheets. Add the broadcast's numbered game, round and speed when present in its source link, in both the picker and replay. Keep IDs, scores, results, on-demand loading and exact-ply Review handoff unchanged. Verify a cross-format pair and a same-format pair; do not infer labels from unrecognized source slugs.
+
+Confirmed the identical Hong–Assaubayeva labels on live mobile Chromium before the change. The updated replay distinguishes Game 3 · Blitz and Game 5 · Rapid, and the Vaishali–Lagno picker distinguishes Quarterfinals Games 1 and 3. The 10 desktop/mobile Master Games browser checks and 143 unit tests passed locally. These are browser results, not physical Android acceptance.

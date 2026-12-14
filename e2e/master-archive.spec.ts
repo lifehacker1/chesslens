@@ -184,3 +184,67 @@ test("the current World Championship games use the official round dates", async 
     page.getByText(/FIDE World Chess Championship 2026 · 2026-11-24/),
   ).toBeVisible();
 });
+
+test("tournament labels distinguish matching scores and open the chosen move in Review", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Master Games", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Current players", exact: true })
+    .click();
+  const search = page.getByRole("searchbox", {
+    name: "Search current players",
+  });
+  await search.fill("Vaishali");
+  await page.getByRole("button", { name: /Rameshbabu Vaishali/ }).click();
+  const blitz = page.getByRole("button", {
+    name: /^Vaishali, Rameshbabu vs Lagno, Kateryna.*2026-11-22.*0-1/,
+  });
+  await expect(blitz).toHaveCount(2);
+  await expect(blitz.filter({ hasText: "Quarterfinals · Game 1" })).toHaveCount(
+    1,
+  );
+  await expect(blitz.filter({ hasText: "Quarterfinals · Game 3" })).toHaveCount(
+    1,
+  );
+  await page.getByRole("button", { name: "Back to current players" }).click();
+  await search.fill("Assaubayeva");
+  await page.getByRole("button", { name: /Bibisara Assaubayeva/ }).click();
+  const navigation = page.getByRole("group", {
+    name: "Tournament game board navigation",
+  });
+  const rows = page.getByRole("button", {
+    name: /^Hong, Andrew vs Assaubayeva, Bibisara.*2026-11-19.*1-0/,
+  });
+  await expect(rows).toHaveCount(2);
+  for (const [label, sourceId, move] of [
+    ["Game 3 · Blitz", "nzOiYbIo", "3… Bd7"],
+    ["Game 5 · Rapid", "NtAbogDb", "3… Nc6"],
+  ] as const) {
+    await rows.filter({ hasText: label }).click();
+    await expect(
+      page.locator(".master-archive-profile > p.muted"),
+    ).toContainText(label);
+    await expect(
+      page.getByRole("link", { name: "Lichess broadcast" }),
+    ).toHaveAttribute("href", new RegExp("/" + sourceId + "$"));
+    await navigation.getByLabel("Jump to move").selectOption("6");
+    await expect(navigation.locator(".learn-replay-status")).toContainText(
+      move,
+    );
+    if (sourceId === "nzOiYbIo") {
+      await page.getByRole("button", { name: "Back to player" }).click();
+    }
+  }
+  await navigation.getByRole("button", { name: "Open in Review" }).click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "6");
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-mobile-view",
+    "review",
+  );
+  await expect(
+    page.locator('.board [data-square="c6"].move-destination'),
+  ).toHaveCount(1);
+});

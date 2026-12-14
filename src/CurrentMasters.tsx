@@ -53,6 +53,23 @@ function displayName(name: string) {
   return given ? `${given} ${family}` : name;
 }
 
+function broadcastRound(source: string) {
+  // PGN Round can be a feed-wide index, not the number advertised to viewers.
+  const slug = source.match(
+    /^https:\/\/lichess\.org\/broadcast\/[\w-]+\/([\w-]+)\/[\w]+\/[\w]+$/,
+  )?.[1];
+  if (!slug) return undefined;
+  const round = slug.match(
+    /^(?:(quarterfinals|semifinals|finals?|round-\d+)-)?(game-\d+|round-\d+|armageddon)(?:-(blitz|rapid|classical))?$/,
+  );
+  if (!round) return undefined;
+  return round
+    .slice(1)
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1).replaceAll("-", " "))
+    .join(" · ");
+}
+
 export function CurrentMasters({
   active,
   onReviewGame,
@@ -128,6 +145,7 @@ export function CurrentMasters({
     );
   if (!index) return <p role="status">Loading current players…</p>;
   if (game) {
+    const round = broadcastRound(game.source);
     return (
       <section className="master-archive-profile">
         <ActionButton onClick={back}>
@@ -138,6 +156,7 @@ export function CurrentMasters({
         </h2>
         <p className="muted">
           {game.eventName} · {game.date} · {game.result}
+          {round && <> · {round}</>}
         </p>
         {!replay ? (
           <p role="status">Loading game…</p>
@@ -185,27 +204,31 @@ export function CurrentMasters({
           FIDE profile and achievements
         </a>
         <div className="master-games-list">
-          {games.map((entry) => (
-            <button
-              type="button"
-              className="master-game-row"
-              key={entry.id}
-              onClick={() => {
-                setPly(0);
-                setGame(entry);
-              }}
-            >
-              <span className="master-game-row-text">
-                <strong>
-                  {entry.white} vs {entry.black}
-                </strong>
-                <small>
-                  {entry.eventName} · {entry.date} · {entry.result}
-                </small>
-              </span>
-              <GameIcon name="next" />
-            </button>
-          ))}
+          {games.map((entry) => {
+            const round = broadcastRound(entry.source);
+            return (
+              <button
+                type="button"
+                className="master-game-row"
+                key={entry.id}
+                onClick={() => {
+                  setPly(0);
+                  setGame(entry);
+                }}
+              >
+                <span className="master-game-row-text">
+                  <strong>
+                    {entry.white} vs {entry.black}
+                  </strong>
+                  <small>
+                    {entry.eventName} · {entry.date} · {entry.result}
+                  </small>
+                  {round && <small>{round}</small>}
+                </span>
+                <GameIcon name="next" />
+              </button>
+            );
+          })}
         </div>
       </section>
     );
