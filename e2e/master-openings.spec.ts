@@ -14,8 +14,8 @@ test("Learn Home lists each activity once and resumes the current opening checkp
   const activities = page.getByRole("navigation", {
     name: "Learning activities",
   });
-  await expect(activities.getByRole("button")).toHaveCount(4);
-  for (const name of ["Practice", "Openings", "Endgames", "Master Games"]) {
+  await expect(activities.getByRole("button")).toHaveCount(5);
+  for (const name of ["Practice", "Openings", "Middlegames", "Endgames", "Master Games"]) {
     await expect(
       page.locator(".learn-home").getByRole("button", { name, exact: true }),
     ).toHaveCount(1);

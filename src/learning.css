@@ -614,3 +614,24 @@
 .study-clock,.skill-packs {display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; margin-block:.7rem}
 .study-clock select,.skill-packs button {min-height:44px}
 .study-clock [role=timer] {font-variant-numeric:tabular-nums}
+
+.learn-lesson-frame {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.learn-lesson-frame .ui-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.learn-lesson-frame .ui-tab-strip {
+  flex-wrap: wrap;
+}
+.learn-lesson-frame .study-board {
+  width: min(100%, var(--learn-study-board-max, 420px));
+}
+.learn-lesson-frame .learn-training-copy h3,
+.learn-lesson-frame .learn-training-copy p {
+  margin-block: 0.25rem;
+}

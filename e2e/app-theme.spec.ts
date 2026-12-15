@@ -351,7 +351,7 @@ test("unified control radii, card padding, and single-line tab strips stay consi
       await page.getByRole("button", { name: "Back to Learn" }).click();
     }
     const activities = home.getByRole("button");
-    await expect(activities).toHaveCount(4);
+    await expect(activities).toHaveCount(5);
     for (const activity of await activities.all()) {
       const box = await activity.boundingBox();
       expect(

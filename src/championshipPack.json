@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "havana-1921-game-10-v1",
+  "gameId": "capablanca-lasker-1921-game-10",
+  "title": "Capablanca’s rook activity",
+  "difficulty": "Intermediate to advanced",
+  "checkpoints": [
+    {
+      "id": "the-pawn-break",
+      "phase": "Opening",
+      "ply": 13,
+      "move": "c5",
+      "title": "Challenge the centre",
+      "prompt": "White has developed the queen to c2. Which pawn break did Capablanca choose?",
+      "explanation": "7…c5 attacks d4. Instead of waiting behind the e6 pawn, Black challenges White’s centre while development is nearly complete."
+    },
+    {
+      "id": "open-lines",
+      "phase": "Middlegame",
+      "ply": 19,
+      "move": "cxd4",
+      "title": "Open the centre",
+      "prompt": "White’s bishop has retreated to h4. How did Black change the centre?",
+      "explanation": "10…cxd4 makes White choose how to recapture. After exd4 and …dxc4, the central pawns are exchanged and the open lines become important."
+    },
+    {
+      "id": "use-the-file",
+      "phase": "Middlegame",
+      "ply": 27,
+      "move": "Rac8",
+      "title": "Claim the open file",
+      "prompt": "With the central pawns exchanged, where did Black put the queenside rook?",
+      "explanation": "14…Rac8 puts the a8 rook on the open c-file. An open file is useful when it gives the rook access to useful squares, not just because the file is empty."
+    },
+    {
+      "id": "fix-the-target",
+      "phase": "Middlegame",
+      "ply": 63,
+      "move": "a4",
+      "title": "Create a target before trading",
+      "prompt": "What did Capablanca play to pressure b3 before the queens came off?",
+      "explanation": "32…a4 attacks b3. After the queen trade and the pawn exchange on b3, the a-file becomes an entry route for Black’s rook."
+    },
+    {
+      "id": "second-rank",
+      "phase": "Endgame",
+      "ply": 75,
+      "move": "Ra2",
+      "title": "Invade the second rank",
+      "prompt": "Where did Black put the rook to attack pawns from the side?",
+      "explanation": "38…Ra2 reaches the second rank. With the queens gone, rook activity and access to targets matter more than guarding pawns passively."
+    },
+    {
+      "id": "rook-behind-passer",
+      "phase": "Endgame",
+      "ply": 133,
+      "move": "d4",
+      "title": "Advance the passed pawn",
+      "prompt": "Black’s king has reached c5. What did Capablanca play next?",
+      "explanation": "67…d4 advances the passed pawn with the king already active. The pawn draws White’s rook into checking duty, while Black can bring the king forward."
+    }
+  ]
+}

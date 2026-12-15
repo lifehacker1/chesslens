@@ -1,4 +1,5 @@
 import { FlipStudyBoardAction, ReviewGameAction } from "./LearnBoardActions";
+import { ChampionshipTraining } from "./ChampionshipTraining";
 import { CurrentMasters } from "./CurrentMasters";
 import { TimedStudyBoard } from "./TimedStudyBoard";
 import { StarterSkills } from "./StarterSkills";
@@ -1138,11 +1139,13 @@ function Endgames({
     </section>
   );
 }
-export type LearnTab = "home" | "coach" | "practice" | "endgames" | "openings";
+export type LearnTab =
+  "home" | "coach" | "practice" | "endgames" | "openings" | "middlegames";
 
 const learnActivities = [
   { id: "practice", label: "Practice" },
   { id: "openings", label: "Openings" },
+  { id: "middlegames", label: "Middlegames" },
   { id: "master", label: "Master Games" },
   { id: "endgames", label: "Endgames" },
 ] as const;
@@ -1442,6 +1445,7 @@ export function LearningHub({
     master: "Players & championships",
     practice: `${duePuzzles.length} due`,
     openings: `${masterOpenings.length} openings`,
+    middlegames: "Championship training",
     endgames: `${data.completed.length} of ${lessons.length}`,
   };
   const [skill, setSkill] = useState<string | null>(null);
@@ -1587,7 +1591,11 @@ export function LearningHub({
                 }}
               >
                 <span className="learn-row-icon" aria-hidden="true">
-                  <GameIcon name={id === "master" ? "coach" : id} />
+                  <GameIcon
+                    name={
+                      id === "master" || id === "middlegames" ? "coach" : id
+                    }
+                  />
                 </span>
                 <strong id={`learn-label-${id}`}>{label}</strong>
                 <small id={`learn-detail-${id}`}>{activityDetails[id]}</small>
@@ -1612,6 +1620,12 @@ export function LearningHub({
             onHome={() => openActivity("home")}
           />
         </div>
+      )}
+      {tab === "middlegames" && (
+        <ChampionshipTraining
+          onBack={() => openActivity("home")}
+          onReviewGame={onReviewGame}
+        />
       )}
       {error && <p role="alert">{error}</p>}
       {unsaved && (

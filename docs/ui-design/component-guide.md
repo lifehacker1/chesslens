@@ -25,3 +25,7 @@ Use these primitives and semantic CSS variables for all new UI work (New Game po
   - Feedback: `--ui-danger`, `--ui-danger-surface`, `--ui-warning`, `--ui-warning-surface`, `--ui-info`, `--ui-info-surface`
 - **Board & piece independence**: Keep `--board-light`, `--board-dark`, `--board-last-light`, and `--board-last-dark` in `BoardAppearance.tsx` / `style.css` independent from `[data-app-theme]`.
 - **Blur & motion guardrails**: Apply `backdrop-filter` only to macro shells in `app-appearance.css` under `[data-solid-surfaces="false"]` and `@media not (prefers-reduced-transparency: reduce)`—never on individual `.move-row` or `.game-row` items.
+
+## New Learn lessons
+
+Use [LearnLessonFrame](../../src/LearnLessonFrame.tsx) with the existing `StudyBoard`, `TabStrip`, `ActionGroup`, and `StatusBanner`. Keep the board immediately after the prompt and put navigation and explanation below it. Enrol the new route in the focused browser gate and check an accessible heading, narrow portrait and landscape fit, touch targets, saved checkpoints, and the position passed into Review. Reuse semantic theme tokens and leave board preferences independent.

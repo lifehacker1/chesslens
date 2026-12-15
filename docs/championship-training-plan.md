@@ -33,3 +33,9 @@ The existing [component and token guide](ui-design/component-guide.md), [behavio
 ## First slice
 
 Build the shell and its checks before adding the tab. Pilot three middlegame plans, one opening expansion and two rook endings with the existing board and engine. Include one coherent tournament game linking its opening plan, middlegame decision and endgame conversion. Acceptance: each exercise can be played, explained, opened in Review at its source ply, and resumed where promised; packs stay small and work offline after caching. Expand only after the slice meets the UI and chess gates.
+
+### Pilot implementation
+
+Learn → Middlegames opens the first pack, **Capablanca’s rook activity**. It uses a single score already in Master Games (Lasker–Capablanca, Havana 1921, Game 10). The six annotated checkpoints cover one opening decision, three middlegame plans, and two rook-ending positions. The drill asks for the recorded move; a different legal move is not labelled a blunder. Revealing the continuation does not credit a solve. The versioned pack is small and bundled with the app, with no new engine download or login. The current checkpoint and correctly solved positions are stored on this browser; they are not synced or exported in this pilot.
+
+Use [LearnLessonFrame](../src/LearnLessonFrame.tsx) for new lesson screens. The pilot reuses the normal board, heading, tab switcher, status, actions and Review handoff. The focused CI gate explicitly includes the championship and opening-recovery browser specs. Catalogue expansion, spaced repetition, timed training, tablebase lessons, and physical Android acceptance remain separate increments.
