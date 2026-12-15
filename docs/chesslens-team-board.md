@@ -1,0 +1,34 @@
+# ChessLens team board
+
+One place for priorities, acceptance criteria and decisions. The [product plan](championship-training-plan.md) describes the curriculum and UI contract. Git is the source of truth for implementation; use Activity for current status and release links, not a second backlog.
+
+## Delivery queue
+
+| ID | Status | Work | Acceptance and review |
+| --- | --- | --- | --- |
+| CL-01 | Release verification | Shared Learn layout and Capablanca training pack | CI passes; mobile Pages walkthrough verifies the six checkpoints, reload recovery and exact-ply Review handoff. |
+| CL-02 | In progress | Anand-inspired coach and sparring pilot | One coach lesson with an original explanation, candidate lines and a handoff to a sparring match from the learner's position. The opponent's move preferences must be measured, not inferred from difficulty or a theme label. |
+| CL-03 | Next | Skill levels and connected 15+10 challenge | Retain the player's actual line into the endgame. Unlock a level on unseen live decisions, not lesson completion. |
+| CL-04 | Next | Before-and-after scorecard | Separate training from unseen assessments by game; compare first-try results and conversion/defence with matched difficulty and clocks. Report counts, not a rating claim. |
+| CL-05 | Later | Magnus and Tal coach/bot pairs | Repeat coach quality, style evidence, latency and phone UI gates independently for each. |
+
+## CL-02 implementation
+
+1. **Evidence first.** Inventory an approved collection of Anand scores with stable IDs, exact sides, event, date, time class and provenance. Use only scores with a clear reuse basis and our own notes. Split whole games before feature fitting; keep events together for the final split and remove shared transpositions and duplicate positions across splits. Exclude forced moves and report opening-book hits separately. Freeze the held-out set before tuning. No claim of resemblance if the available sample is too small.
+2. **Coach.** In Review use the existing Learn lesson frame and board. Ask for a candidate and the opponent's reply before revealing them; accept verified alternatives and explain why they work. Start from one annotated reference game and one user-selected position, with a separate unseen exercise to test transfer. Keep review use local; no user game uploads.
+3. **Sparring.** Keep strength, style and clock separate. Use one Stockfish MultiPV search per turn; apply a versioned style score only within a fixed evaluation-loss budget. Protect mates and sole defences; fall back to the strongest verified legal move when evidence is weak. A generic profile or test fixture must never appear in UI as Anand. The first benchmark compares the style policy and best-candidate baseline on identical candidate sets, reporting eligible coverage, exact matches and move quality. Then run equal-clock games against a calibrated ordinary bot; equal candidate budget is not proof of equal playing strength.
+4. **Ship criteria.** Preregister a reasonable held-out sample and threshold before fitting. Require a positive per-game paired match-rate lift with a game-level confidence interval, no systematic quality loss beyond the agreed band, a bounded engine latency, and playable desktop/mobile and offline-after-cache paths. Show the candidate and limitation clearly in the review. Until then it is an experimental policy, not a claimed imitation.
+
+## Operating rhythm
+
+- **Queue → building → ready for your review → release verification → live.** Each item has one outcome, an acceptance test and a linked change or evidence. A failing check stays visible.
+- At each milestone send a short **shipped / testing / next / decision** update. For UI and coaching review, show an actual screen or demo, make a recommendation, and ask one concrete question. Record the answer and what changed. Don't ask for approval on ordinary reversible implementation details or repeat an unresolved Android prompt.
+- Use the existing UI and chess regression gates. No new custom board or engine worker just for a profile. Test reload/recovery, real engine response, small portrait and landscape, keyboard/touch, and explicit app-vs-board settings separation. Full release CI and public verification are separate from local passes.
+- Keep the backlog and source technical. Never put private PGNs or personal progress in public GitHub. Move to GitHub Issues/Projects only if a shared board is wanted; keep one authoritative queue rather than syncing parallel copies.
+
+## Decisions
+
+- 16 Dec 2026: Mohan asked for both grandmaster-inspired teaching and sparring, beginning with Anand. Player identity, strength and style are distinct. Keep coach and bot local and use evidence from recorded games; no endorsement or impersonation claims.
+- 16 Dec 2026: Start with the benchmark foundation and a small reviewable pilot. Keep the Capablanca release check independent.
+
+Run the benchmark coordinator with Node 22+: `npm run benchmark:sparring -- held-out.json 15`. Each row supplies `gameId`, `fen`, `played` (UCI), and ranked `candidates` with `uci`, root-mover `cp`, optional `mate`, and a separate fitted `affinity`. Freeze that input before comparing policies. The current test fixtures are synthetic and validate plumbing only. No Anand model or UI is shipped by this increment.
