@@ -37,9 +37,9 @@ Run the benchmark coordinator with Node 22+: `npm run benchmark:sparring -- held
 
 ### CL-02 dataset checkpoint
 
-- [Anand seed corpus](../data/anand/README.md): 55 unique scores from verified
-  Lichess broadcast exports; eight confirmed classical scores from one
-  tournament. Importer, source checksums and tests are versioned. This is
+- [Anand seed corpus](../data/anand/README.md): 96 unique scores from verified
+  Lichess broadcast exports; 13 confirmed classical scores from two
+  tournaments. Importer, source checksums and tests are versioned. This is
   enough to exercise data preparation, not enough to validate a style policy.
 - Next: expand classical coverage across independent events before freezing
   the blind test. Don't fit or release an Anand-branded opponent on this seed.

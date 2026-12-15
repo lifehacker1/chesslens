@@ -70,6 +70,11 @@ def source_speed(tags, block):
     label = speed(tags)
     if label != "unknown":
         return label
+    # The ECU confirms 90 minutes for 40 moves plus 30 minutes and increment.
+    if (tags.get("Event") == "European Chess Club Cup 2023"
+        and tags.get("GameURL", "").startswith(
+            "https://lichess.org/broadcast/european-chess-club-cup-2023--open/")):
+        return "classical"
     # This broadcast mixes classical and Armageddon in the same rounds.
     # Compare the recorded first clocks to the published event format.
     if tags.get("BroadcastName") == "2022 Norway Chess":
@@ -132,20 +137,34 @@ def scan_archive(path):
     return dict(month=month, sha256=digest, counts=dict(stats), games=out)
 
 
-def merged(scans):
+def merged(scans, previous=None):
     stats, games, manifests = collections.Counter(), {}, []
+    if previous is not None:
+        if previous["license"] != LICENSE or previous["source"] != SOURCE:
+            raise ValueError("Only Lichess broadcast snapshots can be extended")
+        manifests = list(previous["files"])
+        games = {row["id"]: row for row in previous["games"]}
+        for manifest in manifests:
+            stats.update(manifest["counts"])
+    by_month = {row["month"]: row["sha256"] for row in manifests}
     for scan in sorted(scans, key=lambda x: x["month"]):
-        manifests.append({k:v for k,v in scan.items() if k != "games"})
+        month, digest = scan["month"], scan["sha256"]
+        if month in by_month:
+            if by_month[month] != digest:
+                raise ValueError(f"Archive changed for {month}; rebuild from original archives")
+            continue
+        by_month[month] = digest
+        manifests.append({k: v for k, v in scan.items() if k != "games"})
         stats.update(scan["counts"])
         for row in scan["games"]:
             old = games.get(row["id"])
-            if old is not None:
-                stats["duplicates"] += 1
             # Prefer the copy with a known speed; otherwise retain first source.
             if old is None or (old["speed"] == "unknown" and row["speed"] != "unknown"):
                 games[row["id"]] = row
     out = sorted(games.values(), key=lambda x: (x["month"], x["date"], x["source"]))
-    return dict(source=SOURCE, license=LICENSE, files=manifests, counts=dict(stats),
+    if duplicate_count := stats["accepted"] - len(out):
+        stats["duplicates"] = duplicate_count
+    return dict(source=SOURCE, license=LICENSE, files=sorted(manifests, key=lambda x: x["month"]), counts=dict(stats),
                 bySpeed=dict(collections.Counter(r["speed"] for r in out)), games=out)
 
 
@@ -153,8 +172,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("input", nargs="+", type=Path)
     p.add_argument("--output", required=True, type=Path)
+    p.add_argument("--extend", type=Path, help="Extend an earlier Lichess snapshot without redownloading it")
     args = p.parse_args()
-    result = merged([scan_archive(path) for path in sorted(set(args.input))])
+    previous = json.loads(args.extend.read_text(encoding="utf-8")) if args.extend else None
+    result = merged([scan_archive(path) for path in sorted(set(args.input))], previous)
     args.output.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(json.dumps({k: result[k] for k in ("counts", "bySpeed")}, sort_keys=True))
 

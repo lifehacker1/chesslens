@@ -50,6 +50,27 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(m.source_speed(tags, "[%clk 0:09:58] [%clk 0:06:52]"), "armageddon")
         self.assertEqual(m.source_speed(tags, "[%clk 0:09:59]"), "unknown")
 
+    def test_european_club_cup_is_classical_only_for_confirmed_broadcast(self):
+        tags = {"Event": "European Chess Club Cup 2023",
+                "GameURL": "https://lichess.org/broadcast/european-chess-club-cup-2023--open/round-6/aaa/bbb"}
+        self.assertEqual(m.source_speed(tags, ""), "classical")
+        tags["GameURL"] = "https://lichess.org/broadcast/different/round-6/aaa/bbb"
+        self.assertEqual(m.source_speed(tags, ""), "unknown")
+
+    def test_extend_preserves_seed_and_counts_unique_archives(self):
+        _, row = m.read_record(GAME, "2024-01")
+        first = dict(month="2024-01", sha256="one", counts={"accepted": 1}, games=[row])
+        old = m.merged([first])
+        again = dict(month="2024-02", sha256="two", counts={"accepted": 1},
+                     games=[dict(row, month="2024-02")])
+        result = m.merged([first, again], old)
+        self.assertEqual(len(result["files"]), 2)
+        self.assertEqual(result["games"], [row])
+        self.assertEqual(result["counts"], {"accepted": 2, "duplicates": 1})
+        self.assertEqual(old["counts"], {"accepted": 1})
+        with self.assertRaisesRegex(ValueError, "Archive changed"):
+            m.merged([dict(first, sha256="changed")], old)
+
     def test_compressed_archive_split_and_dedup(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "lichess_db_broadcast_2024-01.pgn.zst"

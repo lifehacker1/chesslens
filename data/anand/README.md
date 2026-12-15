@@ -26,6 +26,10 @@ python3 -m venv /tmp/chesslens-anand
   /path/to/verified-broadcasts/*.pgn.zst --output /tmp/anand-corpus.json
 ```
 
+To add verified exports without downloading the seed archives again, pass
+`--extend data/anand/seed.json`. A changed checksum for an existing month
+requires a full rebuild rather than replacing games silently.
+
 Before running the importer, compare the source files with the official
 [Lichess checksums](https://database.lichess.org/broadcast/sha256sums.txt).
 Keep the raw archives and engine analysis outside Git and outside the web
@@ -37,24 +41,27 @@ Keep rapid and blitz separate.
 
 ## Seed snapshot
 
-[`seed.json`](seed.json) contains **55 unique games from 13 verified monthly
-archives** (15,401 total broadcast records screened). It is a partial inventory,
+[`seed.json`](seed.json) contains **96 unique games from 15 verified monthly
+archives** (39,109 total broadcast records screened). It is a partial inventory,
 not a count of all Anand games available from Lichess:
 
 | Classification | Games |
 | --- | ---: |
-| Classical | 8 |
+| Classical | 13 |
+| Blitz | 9 |
 | Armageddon | 6 |
-| Unclassified | 41 |
+| Unclassified | 68 |
 
-The classical games come from a single tournament, 2022 Norway Chess. Its
-broadcast mixes regular rounds and tiebreaks; the importer distinguishes them
-using the recorded opening clocks and the
-[2022 event format](https://www.europechess.org/norway-chess-2022-kicks-off/).
-The 41 unclassified games are from two 2020 online events; none counts
-toward the classical target. Other archive downloads returned rate limits or
-timed out, so they were not included without a verified checksum.
-Do not use this snapshot as a style test: 105 non-forced Anand decisions from
-moves 12–25 in the classical games are still only eight games at one event.
-The next import prioritizes confirmed classical events and requires a
-separate tournament-level holdout before fitting.
+The 13 confirmed classical games are nine from 2022 Norway Chess and four
+from the 2023 European Chess Club Cup. Norway mixes classical and tiebreak
+games; the importer distinguishes them using recorded opening clocks and
+the [event format](https://www.europechess.org/norway-chess-2022-kicks-off/).
+The European Chess Union [confirms the Club Cup's classical time control](https://www.europechess.org/european-open-womens-club-cup-2023-official-invitation/).
+No unclassified game counts toward the classical target.
+
+Two events are useful for pipeline checks but too few to tune and judge
+a player-style policy. The historical [Chess Database on Figshare](https://doi.org/10.6084/m9.figshare.4276523.v1)
+is a separate candidate source. [DataCite lists CC BY 4.0 for that exact deposit](https://api.datacite.org/dois/10.6084/m9.figshare.4276523.v1).
+Use the original dataset, not a mixed third-party mirror; keep its
+attribution and checksums separate from the Lichess data. Verify classical
+event formats and freeze a whole-tournament test before fitting.
