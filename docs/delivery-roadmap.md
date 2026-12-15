@@ -60,7 +60,8 @@ Implemented transparent game performance profiles and removed the uncalibrated E
 - [x] Add a searchable five-opening catalogue with plans for both sides and a full historical model game per opening.
 - [x] Provide annotated replay, key-position jumps, and line drills for either colour with hints and deviation recovery.
 - [x] Hand the selected position to New Game and preserve the previously autosaved game and the current lesson while moving between Learn and Play.
-- [ ] Verify on physical Android and confirm the feature on a published Pages build.
+- [x] Verify the published Pages build in mobile Chromium, including resuming saved opening practice and returning to the recorded lesson step after reload.
+- [ ] Verify on physical Android.
 
 See [Master Openings](master-openings.md) for game attribution, reuse scope and verification.
 
