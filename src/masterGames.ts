@@ -104,6 +104,50 @@ function buildMasterGame(raw: RawMasterGame): MasterGamePack {
 
 const rawGames: RawMasterGame[] = [
   {
+    id: "aronian-anand-wijk-2013",
+    title: "Aronian vs Anand · Wijk aan Zee 2013",
+    subtitle:
+      "Anand calculation study: checks, counterthreats and the final mate threat",
+    year: 2013,
+    date: "2013.01.15",
+    event: "Tata Steel Chess, Wijk aan Zee, round 4",
+    source:
+      "https://theweekinchess.com/chessnews/events/75th-tata-steel-wijk-aan-zee-2013/anand-crushes-aronian-to-join-carlsen-and-karjakin-in-tata-steel-lead-after-round-4",
+    side: "b",
+    white: "Levon Aronian",
+    black: "Viswanathan Anand",
+    result: "0-1",
+    sans: "d4 d5 c4 c6 Nf3 Nf6 Nc3 e6 e3 Nbd7 Bd3 dxc4 Bxc4 b5 Bd3 Bd6 O-O O-O Qc2 Bb7 a3 Rc8 Ng5 c5 Nxh7 Ng4 f4 cxd4 exd4 Bc5 Be2 Nde5 Bxg4 Bxd4+ Kh1 Nxg4 Nxf8 f5 Ng6 Qf6 h3 Qxg6 Qe2 Qh5 Qd3 Be3".split(
+      " ",
+    ),
+    points: [
+      {
+        ply: 31,
+        prompt:
+          "Coach task: before you move, name the white piece that can take the knight on g4. How did Anand prepare a countercheck instead of moving that knight away?",
+        hint: "Try the d7 knight. Then ask what Black can capture with check if White takes on g4.",
+        explanation:
+          "16…Nde5 adds pressure while leaving the g4 knight attacked. In the game, 17.Bxg4 allowed 17…Bxd4+; Black got the next forcing move rather than spending a tempo saving the knight.",
+      },
+      {
+        ply: 33,
+        prompt:
+          "White has taken the knight on g4. Find Anand’s check, and calculate what happens if the king moves to h1.",
+        hint: "The bishop on c5 can take on d4 with check.",
+        explanation:
+          "17…Bxd4+ forces White to deal with check. In the game 18.Kh1 Nxg4 let the e5 knight recapture on g4. Calculate the order: check first, then recapture.",
+      },
+      {
+        ply: 45,
+        prompt:
+          "White’s king is on h1. Where did Anand put the bishop to threaten mate?",
+        hint: "Look at the diagonal toward g1, then find the queen capture on h3.",
+        explanation:
+          "23…Be3 controls g1 and threatens …Qxh3 mate if White does nothing about it. White resigned. The mate threat is the lesson; no checkmate move was played.",
+      },
+    ],
+  },
+  {
     id: "capablanca-lasker-1921-game-10",
     title: "Lasker vs Capablanca · Game 10",
     subtitle: "Transform a queenside majority into an active rook endgame",

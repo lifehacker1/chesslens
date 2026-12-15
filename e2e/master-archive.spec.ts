@@ -248,3 +248,64 @@ test("tournament labels distinguish matching scores and open the chosen move in 
     page.locator('.board [data-square="c6"].move-destination'),
   ).toHaveCount(1);
 });
+
+test("Anand calculation study preserves the exact position through coaching and Stockfish practice", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Master Games", exact: true }).click();
+  const catalogue = page.getByRole("group", { name: "Master Games catalogue" });
+  await catalogue.getByRole("button", { name: "Players", exact: true }).click();
+  await page
+    .getByRole("searchbox", { name: "Search Master Games catalogue" })
+    .fill("Anand");
+  await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
+  await page
+    .getByRole("button", { name: /Aronian vs Anand · Wijk aan Zee 2013/ })
+    .click();
+  const board = page.getByRole("group", {
+    name: "Master game challenge board",
+  });
+  await expect(page.getByText(/name the white piece/)).toBeVisible();
+  await expect(board.locator('[data-square="d7"]')).toHaveAccessibleName(
+    "d7 Black n",
+  );
+  await board.locator('[data-square="d7"]').click();
+  await board.locator('[data-square="e5"]').click();
+  await expect(page.getByText(/Correct — 16… Nde5/)).toBeVisible();
+  await expect(board.locator('[data-square="e5"]')).toHaveAccessibleName(
+    "e5 Black n",
+  );
+  await page
+    .getByRole("button", { name: "Next turning point", exact: true })
+    .click();
+  await expect(
+    page.getByText(/White has taken the knight on g4/),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Play vs Stockfish", exact: true })
+    .click();
+  const play = page.getByRole("region", { name: "Play chess" });
+  await expect(
+    play.getByRole("heading", { name: "Position practice" }),
+  ).toBeVisible();
+  await expect(
+    play.getByRole("button", { name: "Black", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(play).toContainText(/Aronian vs Anand.*move 17…/);
+  await play
+    .getByRole("button", { name: "Back to lesson", exact: true })
+    .click();
+  await expect(
+    page.getByText(/White has taken the knight on g4/),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Open in Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-mobile-view",
+    "review",
+  );
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "33");
+});

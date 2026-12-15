@@ -16,6 +16,17 @@ const reykjavik = "fischer-spassky-1972-game-6";
 
 export const grandmasters: MasterArchiveEntry[] = [
   {
+    id: "anand",
+    title: "Viswanathan Anand",
+    subtitle: "World champion · calculation study",
+    achievement:
+      "Study Anand’s win with Black against Levon Aronian at Wijk aan Zee in 2013.",
+    studyFocus:
+      "Calculate an opponent’s capture, find the intermediate check, then identify the mate threat.",
+    gameIds: ["aronian-anand-wijk-2013"],
+    source: timeline,
+  },
+  {
     id: "lasker",
     title: "Emanuel Lasker",
     subtitle: "World champion · 1894–1921",

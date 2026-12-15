@@ -85,6 +85,7 @@ describe("learning chess rules", () => {
       for (const id of entry.gameIds) expect(records.has(id), id).toBe(true);
     }
     const expected = [
+      ["aronian-anand-wijk-2013", 46, "0-1", ["Nde5", "Bxd4+", "Be3"]],
       ["capablanca-lasker-1921-game-10", 136, "0-1", ["a4", "Ra2"]],
       ["tal-botvinnik-1960-game-6", 93, "0-1", ["Nf4", "f3"]],
       ["fischer-spassky-1972-game-6", 81, "1-0", ["e4", "Rcf1"]],
