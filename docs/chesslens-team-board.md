@@ -49,3 +49,8 @@ Run the benchmark coordinator with Node 22+: `npm run benchmark:sparring -- held
   The sample is weighted toward match play. Before fitting, freeze unsampled
   events and report how much of the held-out set actually offered a meaningful
   choice among Stockfish candidates.
+
+- [Measured a fixed Stockfish baseline](../data/anand/README.md#baseline-v1-observed-results):
+  66/119 top-choice agreements; 33 additional recorded moves were available
+  within the safety budget. That is headroom, not a model result. Next, fit
+  on development events only and compare the locked model on unseen games.

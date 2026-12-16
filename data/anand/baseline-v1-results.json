@@ -1,0 +1,1055 @@
+{
+  "engine": {
+    "author": "the Stockfish developers (see AUTHORS file)",
+    "name": "Stockfish 19 Lite WASM"
+  },
+  "manifestSha256": "3ef00d28c596af871c8520f5d219e875b5e85d5030c2bc0c8c8668e929c88bfa",
+  "smoke": false,
+  "splits": {
+    "development": {
+      "events": {
+        "Norway Chess": {
+          "budgetEligible": 37,
+          "budgetHeadroom": 14,
+          "mateGuard": 0,
+          "positions": 43,
+          "rerankable": 28,
+          "shortlist": 38,
+          "top1": 23
+        },
+        "World Chess Championship 2008": {
+          "budgetEligible": 43,
+          "budgetHeadroom": 16,
+          "mateGuard": 0,
+          "positions": 53,
+          "rerankable": 31,
+          "shortlist": 50,
+          "top1": 27
+        },
+        "World Chess Championship 2010": {
+          "budgetEligible": 42,
+          "budgetHeadroom": 9,
+          "mateGuard": 0,
+          "positions": 57,
+          "rerankable": 30,
+          "shortlist": 48,
+          "top1": 33
+        },
+        "World Chess Championship 2012": {
+          "budgetEligible": 40,
+          "budgetHeadroom": 17,
+          "mateGuard": 1,
+          "positions": 50,
+          "rerankable": 32,
+          "shortlist": 45,
+          "top1": 23
+        }
+      },
+      "games": {
+        "0ae89c9b6d6f20ed98cfc0e8": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 2,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "Norway Chess",
+          "round": "7"
+        },
+        "0d7d8a78fbbd31e52e3624a4": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 1,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "World Chess Championship 2010",
+          "round": 1
+        },
+        "0de9c418b4f0f18d45a19aba": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 2,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2008",
+          "round": 9
+        },
+        "1604edc36c351aaef3e4ac6e": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 4,
+            "rerankable": 3,
+            "shortlist": 4,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2012",
+          "round": 10
+        },
+        "172870a268db410fc9a17d35": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 2,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2008",
+          "round": 11
+        },
+        "27345faca27acfaec33c09f6": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "Norway Chess",
+          "round": "9"
+        },
+        "2bbff7f13cde3b675dd7658c": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 5,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2008",
+          "round": 7
+        },
+        "2e561f50278f49c2417b4f83": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 4,
+            "top1": 4
+          },
+          "event": "World Chess Championship 2010",
+          "round": 4
+        },
+        "2e79f94c2bb79a28dc08f172": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "Norway Chess",
+          "round": "11"
+        },
+        "2ee45d72d476169014d443b5": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 4,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2012",
+          "round": 9
+        },
+        "2f293790d6b4c33bff79bfe7": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 4,
+            "top1": 3
+          },
+          "event": "Norway Chess",
+          "round": "5"
+        },
+        "2fe538a1f933e6ea03538fbb": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 2,
+            "shortlist": 4,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2012",
+          "round": 5
+        },
+        "3095ccf04d22062c4f2ac737": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 1,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 3,
+            "rerankable": 2,
+            "shortlist": 2,
+            "top1": 1
+          },
+          "event": "World Chess Championship 2008",
+          "round": 5
+        },
+        "324ac0dd9f462c9312f3fe75": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 5,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2012",
+          "round": 4
+        },
+        "3c902429c84083bd502e5bf7": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 0,
+            "mateGuard": 1,
+            "positions": 5,
+            "rerankable": 2,
+            "shortlist": 5,
+            "top1": 5
+          },
+          "event": "World Chess Championship 2012",
+          "round": 3
+        },
+        "41e5b8ecf27298f80e02c0df": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "World Chess Championship 2008",
+          "round": 1
+        },
+        "421a661336af131f23a10600": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 3,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 4,
+            "top1": 1
+          },
+          "event": "World Chess Championship 2008",
+          "round": 8
+        },
+        "429ded9a499ac03c6a5310f2": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 5,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2012",
+          "round": 11
+        },
+        "443a3d386625d04e02bfd1e7": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 4,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2010",
+          "round": 2
+        },
+        "4cda9ecd77c6d6941368309a": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 4,
+            "rerankable": 1,
+            "shortlist": 3,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2010",
+          "round": 8
+        },
+        "4faf0f2c0d2a0e2bd3fed151": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2012",
+          "round": 2
+        },
+        "5ab7a3f6a3737acd5b483d3a": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 2,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 5,
+            "shortlist": 2,
+            "top1": 1
+          },
+          "event": "World Chess Championship 2010",
+          "round": 11
+        },
+        "639524cf33b55b5483b08b0e": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 4,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 5,
+            "top1": 1
+          },
+          "event": "World Chess Championship 2008",
+          "round": 10
+        },
+        "6502a145778dd156f17294b4": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 4,
+            "top1": 2
+          },
+          "event": "Norway Chess",
+          "round": "1"
+        },
+        "6573ecfd54135b7fae1260a4": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 4,
+            "rerankable": 3,
+            "shortlist": 3,
+            "top1": 1
+          },
+          "event": "Norway Chess",
+          "round": "15"
+        },
+        "8bb5dfb7a217c2ce584381a8": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 1,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2008",
+          "round": 2
+        },
+        "8c12541d023cface1fdc9049": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 2,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 1,
+            "shortlist": 4,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2008",
+          "round": 3
+        },
+        "8cc5f2bf5f907c5b8954db24": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2008",
+          "round": 4
+        },
+        "96963237d43810c47c5b59b1": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 2,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2010",
+          "round": 3
+        },
+        "9fb827371025dd6cf78a950c": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 4,
+            "rerankable": 1,
+            "shortlist": 3,
+            "top1": 3
+          },
+          "event": "Norway Chess",
+          "round": "17"
+        },
+        "a1b7e9a757c18206782af091": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 3,
+            "mateGuard": 0,
+            "positions": 4,
+            "rerankable": 4,
+            "shortlist": 4,
+            "top1": 1
+          },
+          "event": "World Chess Championship 2012",
+          "round": 12
+        },
+        "b0df1d24bde7fd6dc35799ee": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "World Chess Championship 2008",
+          "round": 6
+        },
+        "b55b33dda64b6492b17a3eb8": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 2,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2010",
+          "round": 6
+        },
+        "ba04f554cc8de641ae2d5d2b": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 4,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2010",
+          "round": 9
+        },
+        "baa301245f7fef64e1cd2c3a": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 3,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 4,
+            "top1": 1
+          },
+          "event": "Norway Chess",
+          "round": "13"
+        },
+        "c6ede277a05bc7b31d3ac5e1": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 2,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 2,
+            "shortlist": 4,
+            "top1": 1
+          },
+          "event": "World Chess Championship 2012",
+          "round": 7
+        },
+        "d3064f429c40b53d44437979": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 4,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2012",
+          "round": 6
+        },
+        "d722c6db5ddaec1bcfd99adf": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 3,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 5,
+            "top1": 2
+          },
+          "event": "Norway Chess",
+          "round": "3"
+        },
+        "dfda0f6d1cc4c09317b93de2": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 1,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 2,
+            "rerankable": 2,
+            "shortlist": 1,
+            "top1": 0
+          },
+          "event": "World Chess Championship 2012",
+          "round": 8
+        },
+        "e929ee1a2a6eb8d4fb920dd7": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 2,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 3,
+            "top1": 1
+          },
+          "event": "World Chess Championship 2010",
+          "round": 10
+        },
+        "e99f04eb2ffbe7b8edbd8439": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "World Chess Championship 2010",
+          "round": 12
+        },
+        "f10157c99fa121e3478b8a1a": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 3,
+            "rerankable": 2,
+            "shortlist": 3,
+            "top1": 1
+          },
+          "event": "World Chess Championship 2010",
+          "round": 5
+        },
+        "f5e818df6ef72a139c889348": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 1,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "World Chess Championship 2010",
+          "round": 7
+        }
+      },
+      "total": {
+        "budgetEligible": 162,
+        "budgetHeadroom": 56,
+        "mateGuard": 1,
+        "positions": 203,
+        "rerankable": 121,
+        "shortlist": 181,
+        "top1": 106
+      }
+    },
+    "holdout": {
+      "events": {
+        "European Chess Club Cup 2023": {
+          "budgetEligible": 16,
+          "budgetHeadroom": 2,
+          "mateGuard": 0,
+          "positions": 20,
+          "rerankable": 6,
+          "shortlist": 19,
+          "top1": 14
+        },
+        "World Chess Championship 2013": {
+          "budgetEligible": 41,
+          "budgetHeadroom": 17,
+          "mateGuard": 0,
+          "positions": 46,
+          "rerankable": 33,
+          "shortlist": 45,
+          "top1": 24
+        },
+        "World Chess Championship 2014": {
+          "budgetEligible": 42,
+          "budgetHeadroom": 14,
+          "mateGuard": 0,
+          "positions": 53,
+          "rerankable": 30,
+          "shortlist": 52,
+          "top1": 28
+        }
+      },
+      "games": {
+        "03d466aa682f50bef9e13411": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 3,
+            "rerankable": 2,
+            "shortlist": 3,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2014",
+          "round": 9
+        },
+        "2fe2d208e550e458ab2cb844": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 3,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 5,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2013",
+          "round": 7
+        },
+        "400a5ff6e44eaf9adb50e376": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 2,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "World Chess Championship 2013",
+          "round": 8
+        },
+        "447b7bb5b3a9c7afd944028f": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2014",
+          "round": 11
+        },
+        "4e4f557601398c8f2db13b24": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2013",
+          "round": 9
+        },
+        "5816c5c90adc034bde01e4dd": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 1,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 2,
+            "rerankable": 0,
+            "shortlist": 2,
+            "top1": 1
+          },
+          "event": "World Chess Championship 2013",
+          "round": 1
+        },
+        "5ce6eb239b81f13a51e66dc0": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 3,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 5,
+            "shortlist": 5,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2013",
+          "round": 10
+        },
+        "631e7df510085608f90054d7": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 1,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "European Chess Club Cup 2023",
+          "round": "7.2"
+        },
+        "6f65dd578617b502e64a6e8e": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2013",
+          "round": 3
+        },
+        "7033c03b85d5280a0a1d5ec2": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2014",
+          "round": 4
+        },
+        "7dcb8bd416b2dab330b41702": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 2,
+            "shortlist": 4,
+            "top1": 2
+          },
+          "event": "European Chess Club Cup 2023",
+          "round": "5.2"
+        },
+        "7e99bc47068ec8db9f63f993": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 1,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2014",
+          "round": 7
+        },
+        "92f78c233e77342aef7a328a": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 2,
+            "shortlist": 5,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2014",
+          "round": 2
+        },
+        "9f25d1b0087980beb35bf2d1": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 5,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2014",
+          "round": 10
+        },
+        "b26e91309ae2efb7ba2873ac": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 4,
+            "rerankable": 3,
+            "shortlist": 4,
+            "top1": 1
+          },
+          "event": "World Chess Championship 2013",
+          "round": 5
+        },
+        "b354ee3afa5cf758acb9f345": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 3,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 5,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2013",
+          "round": 4
+        },
+        "cc5c32beff56ad4366c3b230": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 5,
+            "top1": 2
+          },
+          "event": "World Chess Championship 2014",
+          "round": 1
+        },
+        "d327177b9b3e80cd435842d5": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 3,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 5,
+            "top1": 1
+          },
+          "event": "World Chess Championship 2014",
+          "round": 6
+        },
+        "d600f685ed5ce68e7cd5d622": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "European Chess Club Cup 2023",
+          "round": "3.2"
+        },
+        "d90111a618b03f6bf5b1e658": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 2,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 4,
+            "shortlist": 4,
+            "top1": 1
+          },
+          "event": "World Chess Championship 2014",
+          "round": 5
+        },
+        "dc6ef6fa4fbae7cf1ef7777b": {
+          "color": "black",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 0,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "European Chess Club Cup 2023",
+          "round": "6.8"
+        },
+        "e1d7906db96aaa4ba751a628": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 1,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "World Chess Championship 2014",
+          "round": 8
+        },
+        "e28f88174ff02095e3d825a3": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 4,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 3,
+            "shortlist": 5,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2013",
+          "round": 6
+        },
+        "e96ac927a30ca3089787118e": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 3,
+            "budgetHeadroom": 0,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 5,
+            "shortlist": 4,
+            "top1": 3
+          },
+          "event": "World Chess Championship 2013",
+          "round": 2
+        },
+        "eddb5ef97e61aa004d75a02c": {
+          "color": "white",
+          "counts": {
+            "budgetEligible": 5,
+            "budgetHeadroom": 1,
+            "mateGuard": 0,
+            "positions": 5,
+            "rerankable": 1,
+            "shortlist": 5,
+            "top1": 4
+          },
+          "event": "World Chess Championship 2014",
+          "round": 3
+        }
+      },
+      "total": {
+        "budgetEligible": 99,
+        "budgetHeadroom": 33,
+        "mateGuard": 0,
+        "positions": 119,
+        "rerankable": 69,
+        "shortlist": 116,
+        "top1": 66
+      }
+    }
+  }
+}

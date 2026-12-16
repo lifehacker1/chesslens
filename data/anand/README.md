@@ -99,3 +99,52 @@ The pool is championship-heavy; don't treat it as a representative Anand
 profile. Preserve match boundaries, check repeated positions across both
 sources, and report results separately for championships and open/team
 events. No model was trained and no gameplay assets changed.
+
+## Offline Stockfish shortlist baseline
+
+The [frozen manifest](baseline-split-v1.json) binds the two data files, the
+engine bytes and settings, and the event split. Both Carlsen matches and the
+European Club Cup are held out as whole events. Sample Anand's decisions
+before moves 12, 15, 18, 21 and 24 where he has at least two legal moves.
+Use full game history in Stockfish. Remove the published Anand lesson's
+positions, duplicate board states, and any holdout position found anywhere
+in a development game. The comparison uses position identity including side
+to move, castling rights and legal en passant, excluding move counters.
+
+```sh
+npm ci
+/tmp/chesslens-anand/bin/python -m unittest discover -s scripts/anand -v
+/tmp/chesslens-anand/bin/python scripts/anand/stockfish-baseline.py \
+  --smoke --output /tmp/anand-baseline-smoke.json
+/tmp/chesslens-anand/bin/python scripts/anand/stockfish-baseline.py \
+  --output /tmp/anand-baseline-v1.json
+```
+
+Stockfish 19 Lite WASM, one thread, 16 MB hash, fresh search per position,
+at most five candidate lines, and a requested budget of 24,000 nodes per
+position. To avoid mixing scores from different depths when the node
+budget interrupts MultiPV, use the last complete ranked iteration. If any
+candidate has a forced mate score, retain only the top choice. Otherwise,
+the style gate allows candidates within 15 centipawns of that search's top
+choice. These scores are shallow search estimates, not a strength guarantee.
+
+`top1` counts exact agreement with that top choice; `shortlist` counts
+Anand's move anywhere in the shortlist. `budgetHeadroom` counts **possible**
+extra matches (not top choice, but allowed by the gate). Even a perfect
+reranker could add only those matches at these exact settings. Real
+reranking can also lose matches. Do not tune on the holdout; model evidence
+still needs a fixed decision rule and event-level uncertainty.
+
+### Baseline v1 observed results
+
+[Per-event and per-game output](baseline-v1-results.json):
+
+| Split | Games | Positions | Exact top choice | In top five | Possible extra matches within cap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Development | 43 | 203 | 106 | 181 | 56 |
+| Holdout | 25 | 119 | 66 | 116 | 33 |
+
+The holdout's 33 possible additions are not predicted gains. They include
+31 from the Carlsen matches and just two from the Club Cup, so the held-out
+evidence is heavily match-weighted. The historical game scores are not
+general samples of what Anand would play against other ratings or in blitz.
