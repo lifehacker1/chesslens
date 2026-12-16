@@ -1,0 +1,193 @@
+{
+  "organizer": "https://www.schachbundesliga.de/spieler/5000017",
+  "clockSource": "https://www.schachbundesliga.de/die-liga/format",
+  "minimumControlRating": 2650,
+  "maxRatingDifference": 125,
+  "controlsPerAnchor": 2,
+  "seasons": {
+    "the-german-bundesliga-20192020": "2019/21",
+    "bundesliga-202324": "2023/24",
+    "german-bundesliga-202425--bundesliga": "2024/25",
+    "german-bundesliga-202526": "2025/26"
+  },
+  "expected": [
+    {
+      "season": "2019/21",
+      "round": 3,
+      "date": "2019.12.07",
+      "color": "black",
+      "result": "1/2-1/2",
+      "oppId": "1610856",
+      "names": [
+        "Ragger, Markus"
+      ]
+    },
+    {
+      "season": "2019/21",
+      "round": 4,
+      "date": "2019.12.08",
+      "color": "white",
+      "result": "1-0",
+      "oppId": "1030108",
+      "names": [
+        "Beerdsen, Thomas"
+      ]
+    },
+    {
+      "season": "2019/21",
+      "round": 8,
+      "date": "2020.02.23",
+      "color": "black",
+      "result": "1/2-1/2",
+      "oppId": "608742",
+      "names": [
+        "Fressinet, Laurent"
+      ]
+    },
+    {
+      "season": "2019/21",
+      "round": 9,
+      "date": "2021.10.14",
+      "color": "black",
+      "result": "1/2-1/2",
+      "oppId": "4120787",
+      "names": [
+        "Malakhov, Vladimir"
+      ]
+    },
+    {
+      "season": "2019/21",
+      "round": 11,
+      "date": "2021.10.15",
+      "color": "white",
+      "result": "1-0",
+      "oppId": "934526",
+      "names": [
+        "Nestorovic, Nikola"
+      ]
+    },
+    {
+      "season": "2019/21",
+      "round": 13,
+      "date": "2021.10.16",
+      "color": "white",
+      "result": "1-0",
+      "oppId": "24624632",
+      "names": [
+        "Heimann, Andreas"
+      ]
+    },
+    {
+      "season": "2019/21",
+      "round": 14,
+      "date": "2021.10.16",
+      "color": "white",
+      "result": "1/2-1/2",
+      "oppId": "14103320",
+      "names": [
+        "Ponomariov, Ruslan"
+      ]
+    },
+    {
+      "season": "2019/21",
+      "round": 15,
+      "date": "2021.10.17",
+      "color": "black",
+      "result": "1/2-1/2",
+      "oppId": "11602945",
+      "names": [
+        "Kantans, Toms"
+      ]
+    },
+    {
+      "season": "2023/24",
+      "round": 9,
+      "date": "2024.02.23",
+      "color": "white",
+      "result": "1-0",
+      "oppId": "13402960",
+      "names": [
+        "Abasov, Nijat"
+      ]
+    },
+    {
+      "season": "2023/24",
+      "round": 10,
+      "date": "2024.02.24",
+      "color": "black",
+      "result": "1/2-1/2",
+      "oppId": "2016192",
+      "names": [
+        "Nakamura, Hikaru"
+      ]
+    },
+    {
+      "season": "2023/24",
+      "round": 11,
+      "date": "2024.02.25",
+      "color": "white",
+      "result": "1/2-1/2",
+      "oppId": "24651516",
+      "names": [
+        "Bluebaum, Matthias",
+        "Blübaum, Matthias"
+      ]
+    },
+    {
+      "season": "2024/25",
+      "round": 7,
+      "date": "2025.02.01",
+      "color": "black",
+      "result": "1-0",
+      "oppId": "5202213",
+      "names": [
+        "So, Wesley"
+      ]
+    },
+    {
+      "season": "2024/25",
+      "round": 8,
+      "date": "2025.02.02",
+      "color": "white",
+      "result": "1/2-1/2",
+      "oppId": "1413864",
+      "names": [
+        "Andersen, Mads"
+      ]
+    },
+    {
+      "season": "2025/26",
+      "round": 13,
+      "date": "2026.04.24",
+      "color": "white",
+      "result": "1/2-1/2",
+      "oppId": "14531534",
+      "names": [
+        "Livaic, Leon"
+      ]
+    },
+    {
+      "season": "2025/26",
+      "round": 14,
+      "date": "2026.04.25",
+      "color": "black",
+      "result": "1/2-1/2",
+      "oppId": "13401319",
+      "names": [
+        "Mamedyarov, Shakhriyar"
+      ]
+    },
+    {
+      "season": "2025/26",
+      "round": 15,
+      "date": "2026.04.26",
+      "color": "white",
+      "result": "1/2-1/2",
+      "oppId": "14107090",
+      "names": [
+        "Volokitin, Andrei",
+        "Volokitin, Andreij"
+      ]
+    }
+  ]
+}

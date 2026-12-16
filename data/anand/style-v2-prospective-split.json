@@ -1,0 +1,24 @@
+{
+  "development": "Only the original v1 development events are currently approved for Anand fitting.",
+  "requiredBeforeScoring": [
+    "Add independently organized classical event families outside this league and outside the consumed v1 holdout.",
+    "Train a comparison policy on a separate licensed non-Anand development cohort; do not train on the Bundesliga controls.",
+    "Exclude transpositions shared with any training game or with the current guided lesson; use legal board keys.",
+    "Freeze model features, test sampling, and thresholds before running engine scoring."
+  ],
+  "retiredEvaluation": "All original v1 holdout events are consumed by v1; none qualifies as fresh.",
+  "sealedCandidate": {
+    "controlGames": 30,
+    "family": "German Bundesliga",
+    "matchedCohort": "controls",
+    "targetGames": 15,
+    "targets": "targets",
+    "trainingUse": false
+  },
+  "sha256": {
+    "baseline-split-v1.json": "3ef00d28c596af871c8520f5d219e875b5e85d5030c2bc0c8c8668e929c88bfa",
+    "bundesliga-v2-candidate.json": "754ac4e82ffb9a292fbdd093214499b0e8a036f9192faaa29424b8e3cc7fb2e5",
+    "bundesliga-v2-sources.json": "72e70f77010e7ee2fc8bd35b283b971e5f11d4ad549305e484f73367ba46c203"
+  },
+  "status": "prospective; insufficient independent event families to open an evaluation"
+}

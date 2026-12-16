@@ -59,3 +59,8 @@ Run the benchmark coordinator with Node 22+: `npm run benchmark:sparring -- held
   64/119 exact choices vs 66/119 for ordinary Stockfish. Carlsen matches
   dominate the holdout. Do not release this model or tune on the same test.
   Next requirement: independent classical events and a non-Anand control.
+
+- [Reserved a new classical Bundesliga cohort](../data/anand/README.md#prospective-v2-bundesliga-holdout-candidate):
+  15 verified Anand games and 30 same-round controls. All four seasons
+  count as one event family. Do not open the new test yet: add independent
+  events and train the non-Anand comparison on a separate source.

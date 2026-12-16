@@ -201,3 +201,43 @@ Keep ordinary Stockfish in Play. The next evaluation needs more
 independent classical events and a new untouched test set. A useful control
 is whether a model trained on a different grandmaster (or a pooled set)
 matches Anand just as often. Do not adjust v1 on the published holdout.
+
+## Prospective v2: Bundesliga holdout candidate
+
+[Checklist and source roster](bundesliga-v2-sources.json) and
+[research snapshot](bundesliga-v2-candidate.json): **15 additional Anand
+classical games** over four Bundesliga seasons and **30 same-round control
+games**. This gives 83 verified classical Anand scores in the research pool.
+Keep the whole Bundesliga together as **one** event family, not four
+independent events. The snapshot is separate from v1 and is reserved, not
+used for training, tuning, or scoring.
+
+Anand's round, date, side, opponent and result are checked against
+[the league’s player record](https://www.schachbundesliga.de/spieler/5000017).
+The [organizer’s format](https://www.schachbundesliga.de/die-liga/format)
+specifies classical time (90 minutes for 40 moves, 30 minutes thereafter,
+with a 30-second increment from move one). The 2021 Anand–Ponomariov score
+is excluded because the organizer date and broadcast header date disagree.
+Other incomplete or illegal broadcast records are discarded, not repaired.
+
+Moves come only from four checksum-verified
+[Lichess broadcast exports](https://database.lichess.org/#broadcasts)
+(CC BY-SA 4.0); the 2021-10 archive also contains earlier rounds from that
+season. Attribution and the source game link are retained. Results are not
+part of control selection: for each Anand game we select up to two separate
+games from the same broadcast round and date, same focal color, focal
+rating at least 2650 and both players within 125 points of their respective
+ratings in the anchor game. Ties use the fixed broadcast URL. There is no
+Anand game, shared full game score, or reused control in the comparison cohort.
+
+```sh
+/tmp/chesslens-anand/bin/python scripts/anand/import-bundesliga-pilot.py \
+  /path/to/verified/{lichess_db_broadcast_2021-10,lichess_db_broadcast_2024-02,lichess_db_broadcast_2025-02,lichess_db_broadcast_2026-04}.pgn.zst \
+  --checksums /path/to/verified/sha256sums.txt --output /tmp/bundesliga-candidate.json
+```
+
+[Prospective split](style-v2-prospective-split.json) pins this new candidate
+cohort. These controls are for evaluation, **not** a training set for the
+comparison model. Another independently organized classical family and a
+separate non-Anand training pool are still required. Use the same checks
+against repeated positions before generating any scored test input.
