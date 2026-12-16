@@ -6,8 +6,8 @@ One place for priorities, acceptance criteria and decisions. The [product plan](
 
 | ID | Status | Work | Acceptance and review |
 | --- | --- | --- | --- |
-| CL-01 | Release verification | Shared Learn layout and Capablanca training pack | CI passes; mobile Pages walkthrough verifies the six checkpoints, reload recovery and exact-ply Review handoff. |
-| CL-02 | In progress | Anand-inspired coach and sparring pilot | One coach lesson with an original explanation, candidate lines and a handoff to a sparring match from the learner's position. The opponent's move preferences must be measured, not inferred from difficulty or a theme label. |
+| CL-01 | Live | Shared Learn layout and Capablanca training pack | CI passes; mobile Pages walkthrough verifies the six checkpoints, reload recovery and exact-ply Review handoff. |
+| CL-02 | Coach live; bot offline | Anand-inspired coach and sparring pilot | One coach lesson with an original explanation, candidate lines and a handoff to a sparring match from the learner's position. The opponent's move preferences must be measured, not inferred from difficulty or a theme label. |
 | CL-03 | Next | Skill levels and connected 15+10 challenge | Retain the player's actual line into the endgame. Unlock a level on unseen live decisions, not lesson completion. |
 | CL-04 | Next | Before-and-after scorecard | Separate training from unseen assessments by game; compare first-try results and conversion/defence with matched difficulty and clocks. Report counts, not a rating claim. |
 | CL-05 | Later | Magnus and Tal coach/bot pairs | Repeat coach quality, style evidence, latency and phone UI gates independently for each. |
@@ -64,3 +64,8 @@ Run the benchmark coordinator with Node 22+: `npm run benchmark:sparring -- held
   15 verified Anand games and 30 same-round controls. All four seasons
   count as one event family. Do not open the new test yet: add independent
   events and train the non-Anand comparison on a separate source.
+
+- Reserved [Wijk 2020 and separate Candidates development](../data/anand/README.md#prospective-v2-wijk-test-and-candidates-comparison-development):
+  13 additional Anand games, 26 matched test controls, and 56 non-Anand
+  comparison training games. The two new test families are pinned. No model
+  changes; the next experiment must exclude shared positions and report by family.

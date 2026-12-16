@@ -238,6 +238,44 @@ Anand game, shared full game score, or reused control in the comparison cohort.
 
 [Prospective split](style-v2-prospective-split.json) pins this new candidate
 cohort. These controls are for evaluation, **not** a training set for the
-comparison model. Another independently organized classical family and a
+comparison model. At this checkpoint, another independently organized classical family and a
 separate non-Anand training pool are still required. Use the same checks
 against repeated positions before generating any scored test input.
+
+## Prospective v2: Wijk test and Candidates comparison development
+
+The [Tata Steel Masters cohort](wijk-v2-candidate.json) adds **13 classical
+Anand games and 26 matched controls** from Wijk aan Zee in 2020. Together,
+the Bundesliga and Wijk cohorts have **28 new Anand test games and 56
+controls**. Total verified classical Anand scores are now 96. Compare the
+two event families separately and keep the Wijk family entirely out of
+model fitting; the guided lesson is from the 2013 edition.
+
+For all 13 Anand games, round dates, color, opponent, result, and score
+length agree with [the contemporary final cross-table](https://theweekinchess.com/html/twic1316.html).
+The [Russian Chess Federation's event preview](https://ruchess.ru/en/news/all/tata_steel_chess_tournament_2020_starts_in_wijk_aan_zee/)
+confirms the classical time control and lists the entry ratings used for
+the matched controls. The organizer's archive was unavailable when checked.
+All move scores come from Lichess's [licensed broadcast exports](https://database.lichess.org/#broadcasts);
+the January 2020 archive was pinned and checked against its published
+SHA-256. Invalid records were excluded.
+
+The separate [Candidates development pool](candidates-v2-candidate.json)
+contains 56 classical games with four per round. The eight-player
+[FIDE roster](https://www.fide.com/fide-candidates-2020-2/),
+[classical time control](https://www.fide.com/FIDE/handbook/Regulations_for_the_FIDE_Candidates_Tournament_2020.pdf)
+and [actual 2021 resumption schedule](https://www.fide.com/fide-resumes-the-candidates-tournament/)
+identify the scope. The published opening ratings are entry ratings, not
+updated round ratings. None of these Candidates games is a test game.
+
+```sh
+/tmp/chesslens-anand/bin/python scripts/anand/import-wijk-candidates.py \
+  /path/to/verified/{lichess_db_broadcast_2020-01,lichess_db_broadcast_2020-03,lichess_db_broadcast_2021-04}.pgn.zst \
+  --checksums /path/to/verified/sha256sums.txt --output-dir /tmp
+```
+
+The [prospective split](style-v2-prospective-split.json) now pins separate
+score files for both test families and the Candidates comparison training
+pool. No v2 fitting or scoring has run. Before scoring, freeze sampling
+and remove positional overlap across development, the old v1 test, and
+the lesson. Two test families are exploratory, not a basis for shipping.

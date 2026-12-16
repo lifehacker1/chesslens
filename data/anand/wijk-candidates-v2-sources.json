@@ -1,0 +1,163 @@
+{
+  "wijk": {
+    "eventFamily": "Wijk aan Zee / Tata Steel Masters",
+    "season": "2020",
+    "verification": "https://theweekinchess.com/html/twic1316.html",
+    "entryRatings": "https://ruchess.ru/en/news/all/tata_steel_chess_tournament_2020_starts_in_wijk_aan_zee/",
+    "roundDates": [
+      "2020.01.11",
+      "2020.01.12",
+      "2020.01.13",
+      "2020.01.14",
+      "2020.01.16",
+      "2020.01.17",
+      "2020.01.18",
+      "2020.01.19",
+      "2020.01.21",
+      "2020.01.22",
+      "2020.01.24",
+      "2020.01.25",
+      "2020.01.26"
+    ],
+    "ratings": {
+      "Carlsen, Magnus": 2872,
+      "Caruana, Fabiano": 2822,
+      "Giri, Anish": 2768,
+      "So, Wesley": 2765,
+      "Anand, Viswanathan": 2757,
+      "Duda, Jan-Krzysztof": 2758,
+      "Vitiugov, Nikita": 2747,
+      "Artemiev, Vladislav": 2731,
+      "Yu, Yangyi": 2726,
+      "Firouzja, Alireza": 2723,
+      "Xiong, Jeffery": 2712,
+      "Dubov, Daniil": 2683,
+      "Kovalev, Vladislav": 2660,
+      "Van Foreest, Jorden": 2644
+    },
+    "anandRounds": [
+      [
+        "Artemiev, Vladislav",
+        "white",
+        "1/2-1/2",
+        31
+      ],
+      [
+        "So, Wesley",
+        "black",
+        "1-0",
+        26
+      ],
+      [
+        "Giri, Anish",
+        "white",
+        "1/2-1/2",
+        21
+      ],
+      [
+        "Yu, Yangyi",
+        "black",
+        "1/2-1/2",
+        32
+      ],
+      [
+        "Xiong, Jeffery",
+        "white",
+        "1-0",
+        43
+      ],
+      [
+        "Van Foreest, Jorden",
+        "black",
+        "1/2-1/2",
+        34
+      ],
+      [
+        "Carlsen, Magnus",
+        "white",
+        "1/2-1/2",
+        54
+      ],
+      [
+        "Caruana, Fabiano",
+        "black",
+        "1-0",
+        61
+      ],
+      [
+        "Dubov, Daniil",
+        "white",
+        "1/2-1/2",
+        19
+      ],
+      [
+        "Vitiugov, Nikita",
+        "white",
+        "1/2-1/2",
+        30
+      ],
+      [
+        "Firouzja, Alireza",
+        "black",
+        "0-1",
+        47
+      ],
+      [
+        "Kovalev, Vladislav",
+        "white",
+        "1/2-1/2",
+        20
+      ],
+      [
+        "Duda, Jan-Krzysztof",
+        "black",
+        "1/2-1/2",
+        23
+      ]
+    ]
+  },
+  "candidates": {
+    "eventFamily": "FIDE Candidates Tournament",
+    "season": "2020–21",
+    "entryRatings": "https://www.fide.com/fide-candidates-2020-2/",
+    "timeControl": "https://www.fide.com/FIDE/handbook/Regulations_for_the_FIDE_Candidates_Tournament_2020.pdf",
+    "roundDates": [
+      "2020.03.17",
+      "2020.03.18",
+      "2020.03.19",
+      "2020.03.21",
+      "2020.03.22",
+      "2020.03.23",
+      "2020.03.25",
+      "2021.04.19",
+      "2021.04.20",
+      "2021.04.21",
+      "2021.04.23",
+      "2021.04.24",
+      "2021.04.26",
+      "2021.04.27"
+    ],
+    "ratings": {
+      "Caruana, Fabiano": 2842,
+      "Ding, Liren": 2805,
+      "Wang, Hao": 2758,
+      "Grischuk, Alexander": 2777,
+      "Nepomniachtchi, Ian": 2774,
+      "Giri, Anish": 2763,
+      "Alekseenko, Kirill": 2704,
+      "Vachier-Lagrave, Maxime": 2767
+    },
+    "pairings": "https://www.fide.com/fide-candidates-tournament-2020-full-pairings-announced/",
+    "resumption": "https://www.fide.com/fide-resumes-the-candidates-tournament/"
+  },
+  "controlMatch": {
+    "minimumControlRating": 2650,
+    "maxRatingDifference": 125,
+    "controlsPerAnchor": 2
+  },
+  "archives": {
+    "lichess_db_broadcast_2021-04.pgn.zst": "ca86c70aff854377423a6cfedd17290e377b47a594bf5f263211441d4f23a42b",
+    "lichess_db_broadcast_2020-03.pgn.zst": "51adf1be8b7dc69cb317093ab06aba50131e056d1aa69f849a3c2ca9e1e3babc",
+    "lichess_db_broadcast_2020-01.pgn.zst": "9461382d6933dedfbe7bb3de2ac139066d8d8657f2070cb11d59c7686f00f47e"
+  }
+}
