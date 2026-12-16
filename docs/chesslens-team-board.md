@@ -43,3 +43,9 @@ Run the benchmark coordinator with Node 22+: `npm run benchmark:sparring -- held
   enough to exercise data preparation, not enough to validate a style policy.
 - Next: expand classical coverage across independent events before freezing
   the blind test. Don't fit or release an Anand-branded opponent on this seed.
+
+- Historical sample: [55 classical World Championship games](../data/anand/README.md#historical-championship-scores)
+  verified against independent scores; 68 confirmed classical games in total.
+  The sample is weighted toward match play. Before fitting, freeze unsampled
+  events and report how much of the held-out set actually offered a meaningful
+  choice among Stockfish candidates.

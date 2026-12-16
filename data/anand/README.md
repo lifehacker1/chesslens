@@ -65,3 +65,37 @@ is a separate candidate source. [DataCite lists CC BY 4.0 for that exact deposit
 Use the original dataset, not a mixed third-party mirror; keep its
 attribution and checksums separate from the Lichess data. Verify classical
 event formats and freeze a whole-tournament test before fitting.
+
+## Historical championship scores
+
+[`championships.json`](championships.json) adds **55 classical games**:
+2008 (11), 2010 (12), 2012 (11), 2013 (10), and 2014 (11). With the
+Lichess seed this gives **151 unique games**, **68 confirmed classical**
+across seven events. Source: the [English Wikipedia championship articles](https://en.wikipedia.org/wiki/World_Chess_Championship_2008)
+and their contributors, with exact article revisions and round anchors
+recorded in the dataset. This adaptation uses factual scores only
+(converted to UCI), not article annotations. See [Wikimedia's content terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content)
+and [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The Wikipedia and Lichess files retain separate attribution.
+
+Round colors, dates, results and legal mainlines were checked against the
+corresponding [PGN Mentor event files](https://pgnmentor.com/files.html#events);
+they are verification inputs, not mirrored or used to fill missing move
+scores. The 2012 rapid tiebreaks are excluded. Game 1 of 2012 is also
+excluded: both scores reach the same position but disagree on the opening
+move order, which matters for a style dataset.
+
+To reproduce, save the Wikipedia HTML at the revisions in the manifest as
+`wiki-YYYY.html` and the matching PGN Mentor verification inputs as
+`check-YYYY.pgn` in one directory. The snapshot records the verification-file
+checksums. Run:
+
+```sh
+/tmp/chesslens-anand/bin/python scripts/anand/import-anand-championships.py \
+  /path/to/inputs --output /tmp/anand-championships.json
+```
+
+The pool is championship-heavy; don't treat it as a representative Anand
+profile. Preserve match boundaries, check repeated positions across both
+sources, and report results separately for championships and open/team
+events. No model was trained and no gameplay assets changed.
