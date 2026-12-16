@@ -148,3 +148,56 @@ The holdout's 33 possible additions are not predicted gains. They include
 31 from the Carlsen matches and just two from the Club Cup, so the held-out
 evidence is heavily match-weighted. The historical game scores are not
 general samples of what Anand would play against other ratings or in blitz.
+
+## First fitted policy (offline only)
+
+[Protocol](style-experiment-v1.json) and [fixed weights](style-model-v1.json)
+define a small conditional-choice model. It gives each candidate a fixed
+penalty for evaluation loss plus learned effects for captures, checks,
+pawn advances, centralization, the moving piece's mobility and pressure on
+the enemy king's ring, and passed pawn advances. No event, player, board
+hash, or opening identifier is a feature. It fits only on development
+positions where Anand chose one of at least two eligible moves.
+The engine's 15-centipawn budget and mate guard are unchanged.
+
+The two commands use the same published engine and split as the baseline.
+Run from the repository root after installing the dependencies above:
+
+```sh
+/tmp/chesslens-anand/bin/python scripts/anand/stockfish-style-experiment.py train \
+  --model /tmp/anand-style-v1.json
+sha=$(sha256sum /tmp/anand-style-v1.json | cut -d ' ' -f 1)
+/tmp/chesslens-anand/bin/python scripts/anand/stockfish-style-experiment.py evaluate \
+  --model /tmp/anand-style-v1.json --model-sha256 "$sha" \
+  --output /tmp/anand-style-v1-results.json
+```
+
+Fit and evaluation must reproduce the frozen engine agreement and coverage
+counts for each game before producing an output. The model checksum is
+fixed before the engine visits held-out positions for experimental scoring.
+
+### Held-out result: no lift, do not ship
+
+[Full result](style-v1-results.json): trained on 97 eligible development
+decisions, then evaluated once on the 119 locked holdout positions.
+
+| Event | Positions | Stockfish hits | Model hits | Gains | Losses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| European Chess Club Cup 2023 | 20 | 14 | 14 | 0 | 0 |
+| World Chess Championship 2013 | 46 | 24 | 23 | 2 | 3 |
+| World Chess Championship 2014 | 53 | 28 | 27 | 0 | 1 |
+| Total | 119 | 66 | 64 | 2 | 4 |
+
+The model changed seven choices. Total shallow evaluation cost was 8
+centipawns over all 119 positions (about 0.07 per position, 1.14 per
+changed choice). That is an engine estimate, not a playing-strength test.
+The two Carlsen matches are kept together in the uncertainty check:
+dropping that cluster leaves zero lift; dropping Club Cup leaves
+−2/99. With only two clusters, the descriptive two-sided sign-flip
+value is 1.0 and this experiment cannot support an uncertainty claim
+about Anand's wider style.
+
+Keep ordinary Stockfish in Play. The next evaluation needs more
+independent classical events and a new untouched test set. A useful control
+is whether a model trained on a different grandmaster (or a pooled set)
+matches Anand just as often. Do not adjust v1 on the published holdout.

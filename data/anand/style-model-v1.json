@@ -1,0 +1,15 @@
+{
+  "fitPositions": 97,
+  "manifestSha256": "3ef00d28c596af871c8520f5d219e875b5e85d5030c2bc0c8c8668e929c88bfa",
+  "protocolSha256": "351517253f2d9ac242e922460f15ade286b2ad0921118345ddc75dc23fcd0393",
+  "source": "development only; never used by ChessLens Play",
+  "weights": [
+    0.285731408012,
+    -0.101682371801,
+    -0.047892090635,
+    0.226840273678,
+    0.048329524264,
+    -0.009622720931,
+    0.025614496657
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "comparison": "fixed developmental conditional choice model, eval penalty plus seven bounded move features",
+  "engineLossScaleCp": 15,
+  "features": [
+    "capture",
+    "check",
+    "pawnAdvance",
+    "centralizationChange",
+    "mobilityChange",
+    "enemyKingRingAttackChange",
+    "passedPawnAdvance"
+  ],
+  "iterations": 300,
+  "l2": 0.1,
+  "learningRate": 0.15,
+  "manifestSha256": "3ef00d28c596af871c8520f5d219e875b5e85d5030c2bc0c8c8668e929c88bfa",
+  "tieEpsilon": 1e-09,
+  "version": 1
+}

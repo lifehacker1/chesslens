@@ -1,0 +1,73 @@
+{
+  "byCluster": {
+    "Carlsen title matches": {
+      "baselineHits": 52,
+      "changed": 6,
+      "gains": 2,
+      "lossCpTotal": 8,
+      "losses": 4,
+      "modelHits": 50,
+      "positions": 99
+    },
+    "European Chess Club Cup 2023": {
+      "baselineHits": 14,
+      "changed": 1,
+      "gains": 0,
+      "lossCpTotal": 0,
+      "losses": 0,
+      "modelHits": 14,
+      "positions": 20
+    }
+  },
+  "byEvent": {
+    "European Chess Club Cup 2023": {
+      "baselineHits": 14,
+      "changed": 1,
+      "gains": 0,
+      "lossCpTotal": 0,
+      "losses": 0,
+      "modelHits": 14,
+      "positions": 20
+    },
+    "World Chess Championship 2013": {
+      "baselineHits": 24,
+      "changed": 5,
+      "gains": 2,
+      "lossCpTotal": 8,
+      "losses": 3,
+      "modelHits": 23,
+      "positions": 46
+    },
+    "World Chess Championship 2014": {
+      "baselineHits": 28,
+      "changed": 1,
+      "gains": 0,
+      "lossCpTotal": 0,
+      "losses": 1,
+      "modelHits": 27,
+      "positions": 53
+    }
+  },
+  "manifestSha256": "3ef00d28c596af871c8520f5d219e875b5e85d5030c2bc0c8c8668e929c88bfa",
+  "meanLossCp": 0.06722689075630252,
+  "modelSha256": "3fea5153292450c884ae2a8880a9f458095c04379719838db5e9d5efc27bbfad",
+  "protocolSha256": "351517253f2d9ac242e922460f15ade286b2ad0921118345ddc75dc23fcd0393",
+  "total": {
+    "baselineHits": 66,
+    "changed": 7,
+    "gains": 2,
+    "lossCpTotal": 8,
+    "losses": 4,
+    "modelHits": 64,
+    "positions": 119
+  },
+  "uncertainty": {
+    "clusters": 2,
+    "leaveOneClusterOutNetRate": {
+      "Carlsen title matches": 0.0,
+      "European Chess Club Cup 2023": -0.020202020202020204
+    },
+    "note": "Descriptive sign-flip sensitivity; two clusters are inadequate for inference.",
+    "pairedTwoSidedSignFlipP": 1.0
+  }
+}

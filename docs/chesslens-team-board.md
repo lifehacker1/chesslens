@@ -54,3 +54,8 @@ Run the benchmark coordinator with Node 22+: `npm run benchmark:sparring -- held
   66/119 top-choice agreements; 33 additional recorded moves were available
   within the safety budget. That is headroom, not a model result. Next, fit
   on development events only and compare the locked model on unseen games.
+
+- [Anand v1 style experiment stayed offline](../data/anand/README.md#held-out-result-no-lift-do-not-ship):
+  64/119 exact choices vs 66/119 for ordinary Stockfish. Carlsen matches
+  dominate the holdout. Do not release this model or tune on the same test.
+  Next requirement: independent classical events and a non-Anand control.
