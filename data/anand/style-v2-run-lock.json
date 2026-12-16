@@ -1,0 +1,42 @@
+{
+  "anandModelSha256": "3fea5153292450c884ae2a8880a9f458095c04379719838db5e9d5efc27bbfad",
+  "baseCodeSha256": "6917c4da7c0f458fbe1624c881dd3794d774989a0ade350f4d69057124c25e19",
+  "candidateConfigSha256": "3ef00d28c596af871c8520f5d219e875b5e85d5030c2bc0c8c8668e929c88bfa",
+  "codeSha256": "7c9d1a73f4371486a2abdcda2e6580fb76881d1df054ad4dbec472b60126847a",
+  "comparisonFit": "same total as Anand, fixed white/black quotas in stable hash order",
+  "controlFitPositions": 97,
+  "developmentPositions": 540,
+  "developmentRowsSha256": "dae2764f8cdebf3769b5be94538a7ae66958457ebdbcf3df15b6849e55ccabcf",
+  "inputsSha256": "20ed2dae3f702216d3825ce4fcb42c093fc8346f9a5b567e3243a839b929bb28",
+  "originalProtocolSha256": "351517253f2d9ac242e922460f15ade286b2ad0921118345ddc75dc23fcd0393",
+  "policyCodeSha256": "26e963cba351c699f1d4e9fc572b30edc944140c321ae9cac98fb65fc651cbbe",
+  "rollout": "disabled; report descriptive matches and cp cost only",
+  "sampling": "v1 fullmove indices; dedup full-board key; prioritize Anand first",
+  "testCounts": {
+    "bundesliga/anand": {
+      "excluded": {},
+      "games": 15,
+      "positions": 69
+    },
+    "bundesliga/control": {
+      "excluded": {
+        "overlap": 1
+      },
+      "games": 30,
+      "positions": 142
+    },
+    "wijk/anand": {
+      "excluded": {},
+      "games": 13,
+      "positions": 59
+    },
+    "wijk/control": {
+      "excluded": {
+        "overlap": 1
+      },
+      "games": 26,
+      "positions": 124
+    }
+  },
+  "testRowsSha256": "f01cb3b6c6cce31faf499de320b0e173cb46e943e029189b03612ab20232228f"
+}

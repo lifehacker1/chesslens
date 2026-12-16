@@ -69,3 +69,8 @@ Run the benchmark coordinator with Node 22+: `npm run benchmark:sparring -- held
   13 additional Anand games, 26 matched test controls, and 56 non-Anand
   comparison training games. The two new test families are pinned. No model
   changes; the next experiment must exclude shared positions and report by family.
+
+- [Fresh Anand-versus-peer identity result](../data/anand/README.md#v2-result-no-anand-specific-lift):
+  76/128 Anand moves matched, vs 78 for Stockfish and 77 for the other-GM
+  control. Relative gains were on matched peers, not Anand. Keep the
+  coach live, the style bot offline, and v2 events retired for testing.

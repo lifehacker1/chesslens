@@ -1,0 +1,1581 @@
+{
+  "byFamilyAndCohort": {
+    "bundesliga/anand": {
+      "anand_changed": 4,
+      "anand_gains": 0,
+      "anand_lossCpTotal": 2,
+      "anand_losses": 2,
+      "anand_modelHits": 41,
+      "control_changed": 3,
+      "control_gains": 0,
+      "control_lossCpTotal": 0,
+      "control_losses": 1,
+      "control_modelHits": 42,
+      "positions": 69,
+      "stockfish": 43
+    },
+    "bundesliga/control": {
+      "anand_changed": 6,
+      "anand_gains": 4,
+      "anand_lossCpTotal": 5,
+      "anand_losses": 1,
+      "anand_modelHits": 74,
+      "control_changed": 6,
+      "control_gains": 4,
+      "control_lossCpTotal": 2,
+      "control_losses": 2,
+      "control_modelHits": 73,
+      "positions": 142,
+      "stockfish": 71
+    },
+    "wijk/anand": {
+      "anand_changed": 1,
+      "anand_gains": 0,
+      "anand_lossCpTotal": 0,
+      "anand_losses": 0,
+      "anand_modelHits": 35,
+      "control_changed": 1,
+      "control_gains": 0,
+      "control_lossCpTotal": 1,
+      "control_losses": 0,
+      "control_modelHits": 35,
+      "positions": 59,
+      "stockfish": 35
+    },
+    "wijk/control": {
+      "anand_changed": 4,
+      "anand_gains": 1,
+      "anand_lossCpTotal": 4,
+      "anand_losses": 0,
+      "anand_modelHits": 75,
+      "control_changed": 3,
+      "control_gains": 1,
+      "control_lossCpTotal": 3,
+      "control_losses": 0,
+      "control_modelHits": 75,
+      "positions": 124,
+      "stockfish": 74
+    }
+  },
+  "byGame": {
+    "01b0113bf28cf6da6bac53cf": {
+      "anchor": "01b0113bf28cf6da6bac53cf",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "050b44eaec9937dddb8b7ffc": {
+      "anchor": "01b0113bf28cf6da6bac53cf",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "078b5bb724c6ce37a7a720e0": {
+      "anchor": "078b5bb724c6ce37a7a720e0",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "07ed73ec43c047b32e04adbe": {
+      "anchor": "b684f7cd3c13c687934705ea",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 1,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 1,
+        "positions": 5,
+        "stockfish": 1
+      }
+    },
+    "0e0d50676295242cdae3952f": {
+      "anchor": "9d9e0b5f9e73a6b1939909b4",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 4,
+        "stockfish": 2
+      }
+    },
+    "0eefe9dfa192e449b8b059ca": {
+      "anchor": "536c9463a395bd237b069ec7",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "1064db9802983b54aba7fc00": {
+      "anchor": "cdbe6065895c83de5081220a",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "19616c9f402a862a2eb81a86": {
+      "anchor": "ad8ade772aaa15b691bcf77a",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 3,
+        "stockfish": 2
+      }
+    },
+    "1b82e6151f2817158267c015": {
+      "anchor": "dfbe8dc731e71e964a99ed34",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 1,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 1,
+        "positions": 5,
+        "stockfish": 1
+      }
+    },
+    "2ba82bf21355d28ccb185382": {
+      "anchor": "dfbe8dc731e71e964a99ed34",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "2f78bba0a9eca836a708ef80": {
+      "anchor": "2f78bba0a9eca836a708ef80",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "31f8bc323117d301f12a9667": {
+      "anchor": "c02abba63830cad9c7cf0d0f",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "336a051b998704c51335ac54": {
+      "anchor": "61ba725cb1bc641810309ed6",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 1,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 1,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "3cf529ba2258f807ef059320": {
+      "anchor": "b684f7cd3c13c687934705ea",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "3e372db7748f603bb277124b": {
+      "anchor": "2f78bba0a9eca836a708ef80",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "4142984a28d885850ad28d8d": {
+      "anchor": "4142984a28d885850ad28d8d",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "416d6c56f7974eed15b8fbd2": {
+      "anchor": "b9ff2f72276881ccbcebabce",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "41de0ca7d6846e12c81a58ed": {
+      "anchor": "7bd5e8628d7a9968097168a1",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 1,
+        "anand_gains": 1,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 1,
+        "control_gains": 1,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "4429824eb75c3f239d810a44": {
+      "anchor": "aaa150ef3aa5cf72b3a2046f",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 3,
+        "stockfish": 3
+      }
+    },
+    "4620fee041347b1d3070e21d": {
+      "anchor": "4620fee041347b1d3070e21d",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "468edb5580f034c63625bc64": {
+      "anchor": "468edb5580f034c63625bc64",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 1,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 1,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 5,
+        "positions": 5,
+        "stockfish": 5
+      }
+    },
+    "477761378e82c91b889b7910": {
+      "anchor": "468edb5580f034c63625bc64",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 1,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 1,
+        "positions": 3,
+        "stockfish": 1
+      }
+    },
+    "487a2865fe6fb436c84b043d": {
+      "anchor": "2f78bba0a9eca836a708ef80",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 4,
+        "stockfish": 3
+      }
+    },
+    "49b00b160b8bae4a8bd3ae0d": {
+      "anchor": "536c9463a395bd237b069ec7",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "49df1ac4c50d7d27ac964aa3": {
+      "anchor": "49df1ac4c50d7d27ac964aa3",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "4a4b08f97078ded08a00b907": {
+      "anchor": "49df1ac4c50d7d27ac964aa3",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "4a8b97100e1ffb5539d7c2a3": {
+      "anchor": "b287a8adbd8b3e3088afc4e2",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 1,
+        "anand_gains": 1,
+        "anand_lossCpTotal": 1,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 1,
+        "control_gains": 1,
+        "control_lossCpTotal": 1,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 4,
+        "stockfish": 3
+      }
+    },
+    "4ce53c309930c83485a15e1c": {
+      "anchor": "4620fee041347b1d3070e21d",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "4ddd76f1444f235f0f83a57f": {
+      "anchor": "4142984a28d885850ad28d8d",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "4e7c8ba057d43129ccdf8fec": {
+      "anchor": "69df09372c59ab1f6252d4ea",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "536c9463a395bd237b069ec7": {
+      "anchor": "536c9463a395bd237b069ec7",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "58f634529462f84d56fdd761": {
+      "anchor": "01b0113bf28cf6da6bac53cf",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "5939527c3399aa6ca671606f": {
+      "anchor": "5939527c3399aa6ca671606f",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 5,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 5,
+        "positions": 5,
+        "stockfish": 5
+      }
+    },
+    "59fd99e585d86ed59870f46d": {
+      "anchor": "a64099ddec470269533954e1",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "5a5ce6139b15944d3f8855df": {
+      "anchor": "5a5ce6139b15944d3f8855df",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "5f771b9d34f88b391526c5c2": {
+      "anchor": "5f771b9d34f88b391526c5c2",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 1,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 4,
+        "stockfish": 2
+      }
+    },
+    "61ba725cb1bc641810309ed6": {
+      "anchor": "61ba725cb1bc641810309ed6",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "649c87cc1ad39bb83ec60206": {
+      "anchor": "9d9e0b5f9e73a6b1939909b4",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 1,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 1,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 1,
+        "control_gains": 0,
+        "control_lossCpTotal": 1,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "6708f326677df2e852e9c970": {
+      "anchor": "078b5bb724c6ce37a7a720e0",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "69df09372c59ab1f6252d4ea": {
+      "anchor": "69df09372c59ab1f6252d4ea",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 0,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 0,
+        "positions": 3,
+        "stockfish": 0
+      }
+    },
+    "6ae8e8bf71b8eabad46be734": {
+      "anchor": "aaa150ef3aa5cf72b3a2046f",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 1,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 1,
+        "anand_modelHits": 3,
+        "control_changed": 1,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 1,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "6b639d1522a45c3dff66fe37": {
+      "anchor": "078b5bb724c6ce37a7a720e0",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 1,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 1,
+        "positions": 5,
+        "stockfish": 1
+      }
+    },
+    "6e25414f14fb29532d3850b7": {
+      "anchor": "7bd5e8628d7a9968097168a1",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 1,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 1,
+        "positions": 5,
+        "stockfish": 1
+      }
+    },
+    "6f969b763464635bbe40b735": {
+      "anchor": "6f969b763464635bbe40b735",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 1,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 4,
+        "stockfish": 3
+      }
+    },
+    "71a0cec8786db60c11a904d3": {
+      "anchor": "e1af798e791a53489547debe",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 4,
+        "stockfish": 2
+      }
+    },
+    "72e763103e3e4085fd45d164": {
+      "anchor": "6f969b763464635bbe40b735",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "7bd5e8628d7a9968097168a1": {
+      "anchor": "7bd5e8628d7a9968097168a1",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 1,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 1,
+        "control_modelHits": 1,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "7edbe2c38a1e183b4014621b": {
+      "anchor": "cdbe6065895c83de5081220a",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "92e5b0df44e9dfcad9a9b8d7": {
+      "anchor": "4142984a28d885850ad28d8d",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "958ba9ff6d4873bf406207dc": {
+      "anchor": "958ba9ff6d4873bf406207dc",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 4,
+        "stockfish": 2
+      }
+    },
+    "978f65b50d2d29bc10ee0d93": {
+      "anchor": "61ba725cb1bc641810309ed6",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 5,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 5,
+        "positions": 5,
+        "stockfish": 5
+      }
+    },
+    "99bd4a46c7c1044fe3745090": {
+      "anchor": "958ba9ff6d4873bf406207dc",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "9bfdcd4d73b4648906b2def2": {
+      "anchor": "49df1ac4c50d7d27ac964aa3",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 0,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 0,
+        "positions": 1,
+        "stockfish": 0
+      }
+    },
+    "9c0ad02c01cc56d00ea3b121": {
+      "anchor": "b287a8adbd8b3e3088afc4e2",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "9d9e0b5f9e73a6b1939909b4": {
+      "anchor": "9d9e0b5f9e73a6b1939909b4",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 0,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 0,
+        "positions": 5,
+        "stockfish": 0
+      }
+    },
+    "9ea4381be992488ee0cddb53": {
+      "anchor": "c02abba63830cad9c7cf0d0f",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "9f2a8985e49bb0f6b5d67d56": {
+      "anchor": "5a5ce6139b15944d3f8855df",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 1,
+        "anand_gains": 1,
+        "anand_lossCpTotal": 1,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 1,
+        "control_gains": 1,
+        "control_lossCpTotal": 1,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "a2848843baa9dbe390c70e42": {
+      "anchor": "e12620936729fbbc9603d67a",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "a3d31961f5cf23e56b9e6208": {
+      "anchor": "69df09372c59ab1f6252d4ea",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "a64099ddec470269533954e1": {
+      "anchor": "a64099ddec470269533954e1",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "aaa150ef3aa5cf72b3a2046f": {
+      "anchor": "aaa150ef3aa5cf72b3a2046f",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 1,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 1,
+        "anand_modelHits": 0,
+        "control_changed": 1,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 1,
+        "positions": 5,
+        "stockfish": 1
+      }
+    },
+    "ad8ade772aaa15b691bcf77a": {
+      "anchor": "ad8ade772aaa15b691bcf77a",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "aeb1f59c383cc67f214b412a": {
+      "anchor": "b9ff2f72276881ccbcebabce",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "b12d4e0486596dda306d6334": {
+      "anchor": "5f771b9d34f88b391526c5c2",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 0,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 0,
+        "positions": 5,
+        "stockfish": 0
+      }
+    },
+    "b287a8adbd8b3e3088afc4e2": {
+      "anchor": "b287a8adbd8b3e3088afc4e2",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 2,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 2,
+        "anand_losses": 0,
+        "anand_modelHits": 1,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 1,
+        "positions": 5,
+        "stockfish": 1
+      }
+    },
+    "b684f7cd3c13c687934705ea": {
+      "anchor": "b684f7cd3c13c687934705ea",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 1,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 1,
+        "positions": 1,
+        "stockfish": 1
+      }
+    },
+    "b8bfdf86bf3b4526b5ffe1e5": {
+      "anchor": "958ba9ff6d4873bf406207dc",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "b9ff2f72276881ccbcebabce": {
+      "anchor": "b9ff2f72276881ccbcebabce",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 5,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 5,
+        "positions": 5,
+        "stockfish": 5
+      }
+    },
+    "c02abba63830cad9c7cf0d0f": {
+      "anchor": "c02abba63830cad9c7cf0d0f",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 4,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 4
+      }
+    },
+    "cbee3af6f567f01b7d8a7d50": {
+      "anchor": "5939527c3399aa6ca671606f",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "ccc4e2ebe1546bd25dd140b8": {
+      "anchor": "5939527c3399aa6ca671606f",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 2,
+        "anand_gains": 1,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 2,
+        "control_gains": 2,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "cdbe6065895c83de5081220a": {
+      "anchor": "cdbe6065895c83de5081220a",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 4,
+        "stockfish": 2
+      }
+    },
+    "cec5bfa2e81c42cf2f527735": {
+      "anchor": "4620fee041347b1d3070e21d",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 1,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 1,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 1,
+        "control_gains": 0,
+        "control_lossCpTotal": 1,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "d35459d3fd739d1b98c27ebc": {
+      "anchor": "5f771b9d34f88b391526c5c2",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "d452be1e64e077d3af3b4a20": {
+      "anchor": "e12620936729fbbc9603d67a",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 5,
+        "control_changed": 1,
+        "control_gains": 0,
+        "control_lossCpTotal": 1,
+        "control_losses": 1,
+        "control_modelHits": 4,
+        "positions": 5,
+        "stockfish": 5
+      }
+    },
+    "d6e8f1457b98f628a7b7c3ba": {
+      "anchor": "6f969b763464635bbe40b735",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "dfbe8dc731e71e964a99ed34": {
+      "anchor": "dfbe8dc731e71e964a99ed34",
+      "bucket": "wijk/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 1,
+        "control_gains": 0,
+        "control_lossCpTotal": 1,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 3,
+        "stockfish": 2
+      }
+    },
+    "e12620936729fbbc9603d67a": {
+      "anchor": "e12620936729fbbc9603d67a",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 5,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 5,
+        "positions": 5,
+        "stockfish": 5
+      }
+    },
+    "e1af798e791a53489547debe": {
+      "anchor": "e1af798e791a53489547debe",
+      "bucket": "bundesliga/anand",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 5,
+        "stockfish": 2
+      }
+    },
+    "e5a0bfa052dbf6e7036716b5": {
+      "anchor": "a64099ddec470269533954e1",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "e91367cf3db3dafa113b07e5": {
+      "anchor": "468edb5580f034c63625bc64",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 1,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 1,
+        "positions": 5,
+        "stockfish": 1
+      }
+    },
+    "f23b11cb119f9c2eb353a9a7": {
+      "anchor": "e1af798e791a53489547debe",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 3,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 3,
+        "positions": 5,
+        "stockfish": 3
+      }
+    },
+    "f2cca60d6528e067b808ed6e": {
+      "anchor": "ad8ade772aaa15b691bcf77a",
+      "bucket": "bundesliga/control",
+      "counts": {
+        "anand_changed": 1,
+        "anand_gains": 1,
+        "anand_lossCpTotal": 4,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 1,
+        "positions": 5,
+        "stockfish": 1
+      }
+    },
+    "fdb978a8c7739d7a8714eb7e": {
+      "anchor": "5a5ce6139b15944d3f8855df",
+      "bucket": "wijk/control",
+      "counts": {
+        "anand_changed": 0,
+        "anand_gains": 0,
+        "anand_lossCpTotal": 0,
+        "anand_losses": 0,
+        "anand_modelHits": 2,
+        "control_changed": 0,
+        "control_gains": 0,
+        "control_lossCpTotal": 0,
+        "control_losses": 0,
+        "control_modelHits": 2,
+        "positions": 5,
+        "stockfish": 2
+      }
+    }
+  },
+  "controlSha256": "1bdebed9dfe2877197bb43781429cf9c99a2df8be7b722df4badccb3153bddbf",
+  "identityGapByFamily": {
+    "bundesliga": -0.021535007144315166,
+    "wijk": 0.0
+  },
+  "lockSha256": "f431cc1f524adcf748ae789e62c094a5b1324dcddd993a8c60b5d8cdf78c4fc3",
+  "note": "Two event families; exploratory paired results, no strength or identity claim."
+}

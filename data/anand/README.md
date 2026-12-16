@@ -279,3 +279,63 @@ score files for both test families and the Candidates comparison training
 pool. No v2 fitting or scoring has run. Before scoring, freeze sampling
 and remove positional overlap across development, the old v1 test, and
 the lesson. Two test families are exploratory, not a basis for shipping.
+
+## V2 comparison on fresh events
+
+The [run lock](style-v2-run-lock.json) pins the code, the dataset,
+the previous model and protocol, and the ordered decision samples. This
+reuses the v1 features, coefficients for Anand, Stockfish bytes, node budget,
+and 15-centipawn and mate protections. The comparison policy uses the same
+training procedure and 97 eligible decisions from Candidates games,
+with fixed color quotas in hash order. It has no access to either test
+event. Training sources differ in event mix and era, so this is a useful
+control, not a proof that the policy identifies a particular player.
+
+Both test families stay separate from all training. A decision was excluded
+if it shared a position with any original game, the Candidates games, the
+Aronian lesson, or a previous test sample. The baseline and both policies
+see identical candidate moves. Each game has paired gained/lost match
+counts, and each family has a descriptive identification contrast: the
+Anand-minus-comparison agreement rate on Anand games, minus the same rate
+difference on the matched control games. This is not a rating or match win
+estimate. Nothing is connected to Play.
+
+```sh
+p=/tmp/chesslens-anand/bin/python
+script=scripts/anand/stockfish-identity-v2.py
+$p "$script" lock --lock /tmp/style-v2-run-lock.json
+$p "$script" fit-control --lock /tmp/style-v2-run-lock.json \
+  --control-model /tmp/style-v2-control-model.json
+sha=$(sha256sum /tmp/style-v2-control-model.json | cut -d ' ' -f 1)
+$p "$script" evaluate --lock /tmp/style-v2-run-lock.json \
+  --control-model /tmp/style-v2-control-model.json --control-sha256 "$sha" \
+  --output /tmp/style-v2-results.json
+```
+
+### V2 result: no Anand-specific lift
+
+[Full paired report](style-v2-results.json), with the [control weights](style-v2-control-model.json):
+
+| Event and player group | Positions | Plain Stockfish | Anand policy | Other-GM policy |
+| --- | ---: | ---: | ---: | ---: |
+| Bundesliga, Anand | 69 | 43 | 41 | 42 |
+| Wijk, Anand | 59 | 35 | 35 | 35 |
+| **Anand total** | **128** | **78** | **76** | **77** |
+| Bundesliga, matched peers | 142 | 71 | 74 | 73 |
+| Wijk, matched peers | 124 | 74 | 75 | 75 |
+| **Matched peers total** | **266** | **145** | **149** | **148** |
+
+On Anand's turns the policy made five changes, gained no matches, and lost
+two. Its total engine evaluation loss was 2 centipawns over all Anand
+positions, about 0.016 per position. On the matched peers it gained five
+and lost one, with total evaluation loss of 9 centipawns across 266
+positions. Both are small, shallow engine estimates, not playing-strength
+measurements. The Anand-versus-comparison identification contrast is
+about −2.15 percentage points in Bundesliga and zero at Wijk. With two
+families, these are descriptive; don't extrapolate to style or strength.
+
+Reject release. Wijk and Bundesliga results are now consumed, as are
+the v1 test results. A materially different future model would need a
+fresh test beyond both rounds of evaluation; do not optimize on these
+published results. The guided Anand lesson remains available with
+ordinary Stockfish for practice.
