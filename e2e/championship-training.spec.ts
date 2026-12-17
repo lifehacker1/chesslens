@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { clickReviewTool, openMobileTab } from "./mobile-helpers";
+import { openMobileTab } from "./mobile-helpers";
 import { openPlayMenu } from "./play-helpers";
 
 test("championship lesson uses shared controls and resumes the source position", async ({
@@ -124,17 +124,32 @@ test("Rapid 15+10 preserves a divergent training line through Games and Review",
   const pack = page.getByRole("region", { name: "Capablanca’s rook activity" });
   await pack.getByRole("button", { name: "Opening", exact: true }).click();
   await pack
-    .getByRole("button", { name: "Open in Review", exact: true })
+    .getByRole("button", { name: "Show game move", exact: true })
     .click();
+  await expect(pack.getByRole("status")).toContainText("7…c5");
+  const launch = pack.getByRole("button", { name: "Play 15+10", exact: true });
+  await launch.click();
 
   const app = page.locator(".app");
-  await expect(app).toHaveAttribute("data-current-ply", "13");
-  await clickReviewTool(page, "Play from this position");
+  await expect(app).toHaveAttribute("data-mobile-view", "play");
   const play = page.getByRole("region", { name: "Play chess" });
   const button = (name: string) =>
     play.getByRole("button", { name, exact: true });
-  await button("Rapid").click();
-  await button("15 min + 10 sec").click();
+  await expect(button("Rapid")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("15 min + 10 sec")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(button("Black")).toHaveAttribute("aria-pressed", "true");
+  await expect(play.locator('[data-square="c7"]')).toHaveAttribute(
+    "aria-label",
+    "c7 Black p",
+  );
+  await button("Back to lesson").click();
+  await expect(
+    pack.getByRole("heading", { name: "Challenge the centre" }),
+  ).toBeVisible();
+  await launch.click();
   await button("Start game").click();
   const black = play.getByRole("timer", { name: "Black clock" });
   const white = play.getByRole("timer", { name: "White clock" });
@@ -176,11 +191,9 @@ test("Rapid 15+10 preserves a divergent training line through Games and Review",
       .click();
   };
   await games("In progress");
-  const initialRow = page
-    .locator("[data-game-id]")
-    .filter({
-      has: page.getByRole("button", { name: "Resume game", exact: true }),
-    });
+  const initialRow = page.locator("[data-game-id]").filter({
+    has: page.getByRole("button", { name: "Resume game", exact: true }),
+  });
   await expect(initialRow).toHaveCount(1);
   const id = await initialRow.getAttribute("data-game-id");
   expect(id).toMatch(/^play:/);

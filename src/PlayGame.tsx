@@ -64,6 +64,7 @@ export type PlayHandoff = {
   preferredSide?: "w" | "b";
   priorFen?: string;
   priorMoves?: string[];
+  initialTimeControl?: (typeof playTimeControls)[number]["id"];
 };
 
 export type PlayRequest = PlayHandoff | { session: PlaySession };
@@ -141,7 +142,9 @@ export function PlayGame({
       ? (request.preferredSide ?? new Chess(request.fen).turn())
       : request.session.side,
   );
-  const [timeControl, setTimeControl] = useState("untimed");
+  const [timeControl, setTimeControl] = useState<string>(
+    "fen" in request ? (request.initialTimeControl ?? "untimed") : "untimed",
+  );
   const engines = [
     ...bundledEngines,
     ...readCustomEngines().filter(

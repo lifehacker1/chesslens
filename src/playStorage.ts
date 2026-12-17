@@ -83,6 +83,12 @@ export type PlayPracticeSource =
       hintShown?: boolean;
     }
   | {
+      kind: "championship";
+      label: string;
+      packId: string;
+      checkpointId: string;
+    }
+  | {
       kind: "endgame";
       label: string;
       lessonId: string;
@@ -584,6 +590,23 @@ function validatePracticeSource(value: unknown): PlayPracticeSource {
         ...(src.solved !== undefined ? { solved: src.solved } : {}),
         ...(src.revealed !== undefined ? { revealed: src.revealed } : {}),
         ...(src.hintShown !== undefined ? { hintShown: src.hintShown } : {}),
+      };
+    }
+    case "championship": {
+      if (
+        typeof src.packId !== "string" ||
+        !src.packId ||
+        src.packId.length > 120 ||
+        typeof src.checkpointId !== "string" ||
+        !src.checkpointId ||
+        src.checkpointId.length > 120
+      )
+        throw Error("Invalid championship practice source.");
+      return {
+        kind: "championship",
+        label: src.label,
+        packId: src.packId,
+        checkpointId: src.checkpointId,
       };
     }
     case "endgame": {

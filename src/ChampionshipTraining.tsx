@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   buildChampionshipPack,
   trainingPhases,
@@ -6,6 +6,7 @@ import {
 } from "./championshipPack";
 import { LearnLessonFrame } from "./LearnLessonFrame";
 import { FlipStudyBoardAction, ReviewGameAction } from "./LearnBoardActions";
+import type { PlayHandoff } from "./PlayGame";
 import { usePreference } from "./preferences";
 import { StudyBoard } from "./StudyBoard";
 import {
@@ -17,14 +18,21 @@ import {
 
 type Pack = ReturnType<typeof buildChampionshipPack>;
 type Checkpoint = Pack["checkpoints"][number];
+type Restore = { packId: string; checkpointId: string };
 type Progress = { active: string; solved: string[] };
 
 export function ChampionshipTraining({
   onBack,
   onReviewGame,
+  onPlay,
+  restore,
+  onRestoreHandled,
 }: {
   onBack: () => void;
   onReviewGame: (pgn: string, ply: number) => void;
+  onPlay: (request: PlayHandoff) => void;
+  restore?: Restore;
+  onRestoreHandled: () => void;
 }) {
   const pack = useMemo(() => {
     try {
@@ -40,7 +48,13 @@ export function ChampionshipTraining({
       onBack={onBack}
     >
       {pack ? (
-        <TrainingLesson pack={pack} onReviewGame={onReviewGame} />
+        <TrainingLesson
+          pack={pack}
+          onReviewGame={onReviewGame}
+          onPlay={onPlay}
+          restore={restore}
+          onRestoreHandled={onRestoreHandled}
+        />
       ) : (
         <StatusBanner tone="alert">
           This training pack could not be loaded. You can return to Learn and
@@ -54,9 +68,15 @@ export function ChampionshipTraining({
 function TrainingLesson({
   pack,
   onReviewGame,
+  onPlay,
+  restore,
+  onRestoreHandled,
 }: {
   pack: Pack;
   onReviewGame: (pgn: string, ply: number) => void;
+  onPlay: (request: PlayHandoff) => void;
+  restore?: Restore;
+  onRestoreHandled: () => void;
 }) {
   const [error, setError] = useState("");
   const [progress, setProgress] = usePreference<Progress>(
@@ -93,6 +113,18 @@ function TrainingLesson({
     setShown(false);
     setProgress({ ...progress, active: next.id });
   }
+  useEffect(() => {
+    if (!restore) return;
+    if (
+      restore.packId === pack.id &&
+      pack.checkpoints.some((p) => p.id === restore.checkpointId)
+    ) {
+      setProgress({ ...progress, active: restore.checkpointId });
+      setShown(false);
+      setFeedback("");
+    }
+    onRestoreHandled();
+  }, [restore, pack, progress, setProgress, onRestoreHandled]);
   function selectPhase(phase: TrainingPhase) {
     const first = pack.checkpoints.find((p) => p.phase === phase);
     if (phase !== point.phase && first) open(first);
@@ -157,6 +189,28 @@ function TrainingLesson({
             Retry position
           </ActionButton>
         )}
+        <ActionButton
+          variant="primary"
+          onClick={() =>
+            onPlay({
+              fen: point.fen,
+              sessionType: "position-practice",
+              initialTimeControl: "fifteen-ten",
+              priorFen: pack.game.fens[0],
+              priorMoves: pack.game.moves
+                .slice(0, point.ply)
+                .map((move) => move.from + move.to + (move.promotion ?? "")),
+              practiceSource: {
+                kind: "championship",
+                label: point.title,
+                packId: pack.id,
+                checkpointId: point.id,
+              },
+            })
+          }
+        >
+          Play 15+10
+        </ActionButton>
         <ReviewGameAction
           onClick={() => onReviewGame(pack.source.pgn, reviewPly)}
         />

@@ -1420,6 +1420,8 @@ function App({
       const exists = masterOpenings.some((o) => o.id === source.openingId);
       setSelectedOpening(exists ? source.openingId : undefined);
       setLearnTab("openings");
+    } else if (source.kind === "championship") {
+      setLearnTab("middlegames");
     } else if (source.kind === "endgame") {
       setLearnTab("endgames");
     } else if (source.kind === "coach") {

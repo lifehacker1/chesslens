@@ -1193,6 +1193,8 @@ export function LearningHub({
   const [masterOrigin, setMasterOrigin] = useState<"home" | "practice">();
   const [comparing, setComparing] = useState(false);
   const [catalogue, setCatalogue] = useState(false);
+  const [championshipRestore, setChampionshipRestore] =
+    useState<Extract<PlayPracticeSource, { kind: "championship" }>>();
   const [openingRestore, setOpeningRestore] = useState<OpeningRestoreRequest>();
   const [masterRestore, setMasterRestore] = useState<{
     nonce: number;
@@ -1249,6 +1251,10 @@ export function LearningHub({
     const src = restorePractice.source;
     if (src.kind === "puzzle" && !ready) return;
     handledRestore.current = restorePractice.nonce;
+    if (src.kind === "championship") {
+      setChampionshipRestore(src);
+      return;
+    }
     if (src.kind === "opening") {
       const found = masterOpenings.find((o) => o.id === src.openingId);
       setMasterOrigin(undefined);
@@ -1625,6 +1631,9 @@ export function LearningHub({
         <ChampionshipTraining
           onBack={() => openActivity("home")}
           onReviewGame={onReviewGame}
+          onPlay={onPlay}
+          restore={championshipRestore}
+          onRestoreHandled={() => setChampionshipRestore(undefined)}
         />
       )}
       {error && <p role="alert">{error}</p>}

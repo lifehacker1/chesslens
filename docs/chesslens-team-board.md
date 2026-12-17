@@ -15,9 +15,10 @@ One place for priorities, acceptance criteria and decisions. The [product plan](
 ## CL-03 playable pilot
 
 In Learn, select **Middlegames → Opening** under *Capablanca’s rook activity*.
-Before choosing or revealing the recorded move, use **Open in Review → Play
-from this position → Rapid → 15 min + 10 sec → Start game**. Play as Black
-against Stockfish. The clocks keep running when you leave. Use **Games →
+Select **Play 15+10 → Start game** to start from the original checkpoint,
+even if you revealed the historical move. The 15+10 preset and the side to
+move are selected in the existing game setup. **Open in Review** is still
+available separately for studying the recorded game. The default opponent is Stockfish. The clocks keep running when you leave. Use **Games →
 ChessLens → Filters → Game status → In progress** to resume the same game.
 Use **Completed → Review** after finishing; the replay starts at the practice
 checkpoint and shows your line rather than Capablanca’s continuation.

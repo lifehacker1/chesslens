@@ -50,5 +50,5 @@ export function buildChampionshipPack() {
     !trainingPhases.every(({ id }) => checkpoints.some((p) => p.phase === id))
   )
     throw Error("Invalid championship pack.");
-  return { ...pack, checkpoints, source };
+  return { ...pack, checkpoints, source, game };
 }
