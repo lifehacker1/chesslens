@@ -1,12 +1,21 @@
 import { useEffect, useState, type ComponentProps } from "react";
 import { StudyBoard } from "./StudyBoard";
 import { formatPlayTime } from "./playClock";
-import { FlipStudyBoardAction } from "./LearnBoardActions";
+import {
+  LearnBoardControls,
+  type LearnBoardNavigation,
+} from "./LearnBoardActions";
 
 export function TimedStudyBoard({
   finished,
+  onReview,
+  navigation,
   ...board
-}: ComponentProps<typeof StudyBoard> & { finished: boolean }) {
+}: ComponentProps<typeof StudyBoard> & {
+  finished: boolean;
+  onReview?: () => void;
+  navigation?: LearnBoardNavigation;
+}) {
   const [minutes, setMinutes] = useState(() => {
     try {
       const saved = Number(localStorage.getItem("chesslens-study-minutes"));
@@ -73,10 +82,6 @@ export function TimedStudyBoard({
           </span>
         )}
         {expired && !finished && <button onClick={reset}>Restart timer</button>}
-        <FlipStudyBoardAction
-          flipped={flipped}
-          onFlip={() => setReversed(!reversed)}
-        />
       </div>
       <StudyBoard
         {...board}
@@ -93,6 +98,12 @@ export function TimedStudyBoard({
               }
             : undefined
         }
+      />
+      <LearnBoardControls
+        flipped={flipped}
+        onFlip={() => setReversed(!reversed)}
+        onReview={onReview}
+        navigation={navigation}
       />
     </>
   );

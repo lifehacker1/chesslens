@@ -1,6 +1,6 @@
 import { GameIcon } from "./GameIcon";
 import { touchTick } from "./MobileShell";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 interface Props {
   ply: number;
   moves: string[];
@@ -31,34 +31,9 @@ interface Props {
   onBetter: () => void;
 }
 export function ReplayNavigation(p: Props) {
-  const menu = useRef<HTMLDetailsElement>(null);
-  const [placement, setPlacement] = useState<"above" | "below">("above");
-  const [menuHeight, setMenuHeight] = useState(320);
-  useEffect(() => {
-    const outside = (event: PointerEvent) => {
-      if (menu.current && !menu.current.contains(event.target as Node))
-        menu.current.open = false;
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && menu.current?.open) {
-        menu.current.open = false;
-        menu.current.querySelector("summary")?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, []);
   const feedback = (action: () => void) => {
     touchTick(p.haptics);
     action();
-  };
-  const run = (action: () => void) => {
-    feedback(action);
-    if (menu.current) menu.current.open = false;
   };
   return (
     <div
@@ -66,16 +41,11 @@ export function ReplayNavigation(p: Props) {
       role="group"
       aria-label="Move navigation"
     >
-      <button
-        type="button"
-        className="replay-step"
-        aria-label="Previous move"
-        title="Previous move (←)"
+      <BoardStep
+        direction="previous"
         disabled={!p.ply && (!p.branch || !!p.variationLabel)}
-        onClick={() => feedback(() => p.onNavigate(p.ply - 1))}
-      >
-        <ControlIcon kind="previous" />
-      </button>
+        onStep={() => feedback(() => p.onNavigate(p.ply - 1))}
+      />
       <button
         aria-label={p.playing ? "Pause review" : "Auto-play review"}
         title={p.playing ? "Pause review" : "Auto-play review"}
@@ -83,16 +53,11 @@ export function ReplayNavigation(p: Props) {
       >
         <ControlIcon kind={p.playing ? "pause" : "play"} />
       </button>
-      <button
-        type="button"
-        className="replay-step replay-next"
-        aria-label="Next move"
-        title="Next move (→)"
+      <BoardStep
+        direction="next"
         disabled={p.ply === p.moves.length && (!p.branch || !!p.variationLabel)}
-        onClick={() => feedback(() => p.onNavigate(p.ply + 1))}
-      >
-        <ControlIcon kind="next" />
-      </button>
+        onStep={() => feedback(() => p.onNavigate(p.ply + 1))}
+      />
       <button
         className="replay-better"
         aria-label="Better move"
@@ -121,103 +86,186 @@ export function ReplayNavigation(p: Props) {
       >
         <GameIcon name="analyse" /> Insights
       </button>
-      <details
-        className={`replay-menu ${placement}`}
-        ref={menu}
-        onToggle={() => {
-          if (!menu.current?.open) return;
-          const rect = menu.current.getBoundingClientRect();
-          const mobile = matchMedia("(max-width:800px)").matches;
-          const headerBottom = mobile
-            ? 0
-            : Math.max(
-                0,
-                document.querySelector(".app > header")?.getBoundingClientRect()
-                  .bottom || 0,
-              );
-          const above = rect.top - headerBottom - 12,
-            below = innerHeight - rect.bottom - (mobile ? 85 : 16);
-          setPlacement(above >= below ? "above" : "below");
-          setMenuHeight(Math.max(48, Math.max(above, below)));
-        }}
-      >
-        <summary aria-label="Review tools" title="Review tools">
-          <ControlIcon kind="more" />
-        </summary>
-        <div className="replay-menu-content" style={{ maxHeight: menuHeight }}>
-          {p.focused && p.branch && (
-            <button onClick={() => run(p.onReturn)}>Return to game</button>
-          )}
-          <button onClick={() => run(p.onPractice)}>
-            Play from this position
-          </button>
-          <button disabled={!p.explainAvailable} onClick={() => run(p.onLearn)}>
-            Explain move
-          </button>
-          <button
-            onClick={() => run(p.onDetails)}
-            aria-label="Position details"
-          >
-            Position details
-          </button>
-          <button
-            onClick={() => run(p.onAnalyse)}
-            aria-label={p.complete ? "Analyse again" : "Start engine analysis"}
-            disabled={p.running}
-          >
-            {p.running
-              ? "Analysis in progress"
-              : p.complete
-                ? "↗ Analyse again"
-                : "↗ Analyse game"}
-          </button>
-          <button
-            disabled={!p.ply && !p.branch}
-            onClick={() => run(() => p.onNavigate(0))}
-            aria-label="First position"
-          >
-            ⇤ First position
-          </button>
-          <button
-            disabled={p.ply === p.moves.length && !p.branch}
-            onClick={() => run(() => p.onNavigate(p.moves.length))}
-            aria-label="Last position"
-          >
-            ⇥ Last position
-          </button>
-          <button
-            onClick={() => run(p.onFocus)}
-            aria-label={p.focused ? "Exit focus view" : "Expand board"}
-          >
-            {p.focused ? "↙ Exit focus" : "⛶ Expand board"}
-          </button>
-          <button onClick={() => run(p.onFlip)} aria-label="Flip board">
-            ↻ Flip board
-          </button>
-          <button
-            onClick={() => run(p.onArrows)}
-            aria-label="Toggle tactical arrows"
-            aria-pressed={p.arrows}
-          >
-            Arrows {p.arrows ? "on" : "off"}
-          </button>
-          <button
-            disabled={!p.ply || p.branch}
-            onClick={() => run(() => p.onSeek(-1))}
-            aria-label="Previous blunder"
-          >
-            ← Previous key move
-          </button>
-          <button
-            disabled={p.ply >= p.moves.length || p.branch}
-            onClick={() => run(() => p.onSeek(1))}
-            aria-label="Next blunder"
-          >
-            Next key move →
-          </button>
-        </div>
-      </details>
+      <BoardTools label="Review tools" haptics={p.haptics}>
+        {(run) => (
+          <>
+            {p.focused && p.branch && (
+              <button onClick={() => run(p.onReturn)}>Return to game</button>
+            )}
+            <button onClick={() => run(p.onPractice)}>
+              Play from this position
+            </button>
+            <button
+              disabled={!p.explainAvailable}
+              onClick={() => run(p.onLearn)}
+            >
+              Explain move
+            </button>
+            <button
+              onClick={() => run(p.onDetails)}
+              aria-label="Position details"
+            >
+              Position details
+            </button>
+            <button
+              onClick={() => run(p.onAnalyse)}
+              aria-label={
+                p.complete ? "Analyse again" : "Start engine analysis"
+              }
+              disabled={p.running}
+            >
+              {p.running
+                ? "Analysis in progress"
+                : p.complete
+                  ? "↗ Analyse again"
+                  : "↗ Analyse game"}
+            </button>
+            <button
+              disabled={!p.ply && !p.branch}
+              onClick={() => run(() => p.onNavigate(0))}
+              aria-label="First position"
+            >
+              ⇤ First position
+            </button>
+            <button
+              disabled={p.ply === p.moves.length && !p.branch}
+              onClick={() => run(() => p.onNavigate(p.moves.length))}
+              aria-label="Last position"
+            >
+              ⇥ Last position
+            </button>
+            <button
+              onClick={() => run(p.onFocus)}
+              aria-label={p.focused ? "Exit focus view" : "Expand board"}
+            >
+              {p.focused ? "↙ Exit focus" : "⛶ Expand board"}
+            </button>
+            <button onClick={() => run(p.onFlip)} aria-label="Flip board">
+              ↻ Flip board
+            </button>
+            <button
+              onClick={() => run(p.onArrows)}
+              aria-label="Toggle tactical arrows"
+              aria-pressed={p.arrows}
+            >
+              Arrows {p.arrows ? "on" : "off"}
+            </button>
+            <button
+              disabled={!p.ply || p.branch}
+              onClick={() => run(() => p.onSeek(-1))}
+              aria-label="Previous blunder"
+            >
+              ← Previous key move
+            </button>
+            <button
+              disabled={p.ply >= p.moves.length || p.branch}
+              onClick={() => run(() => p.onSeek(1))}
+              aria-label="Next blunder"
+            >
+              Next key move →
+            </button>
+          </>
+        )}
+      </BoardTools>
     </div>
+  );
+}
+
+export function BoardTools({
+  label = "Board tools",
+  haptics = false,
+  children,
+}: {
+  label?: string;
+  haptics?: boolean;
+  children: (run: (action: () => void) => void) => ReactNode;
+}) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const [placement, setPlacement] = useState<"above" | "below">("above");
+  const [menuHeight, setMenuHeight] = useState(320);
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (menu.current && !menu.current.contains(event.target as Node))
+        menu.current.open = false;
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && menu.current?.open) {
+        menu.current.open = false;
+        menu.current.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
+  const run = (action: () => void) => {
+    touchTick(haptics);
+    action();
+    if (menu.current) menu.current.open = false;
+  };
+  return (
+    <details
+      className={`replay-menu ${placement}`}
+      ref={menu}
+      onToggle={() => {
+        if (!menu.current?.open) return;
+        const rect = menu.current.getBoundingClientRect();
+        const mobile = matchMedia("(max-width:800px)").matches;
+        const headerBottom = mobile
+          ? 0
+          : Math.max(
+              0,
+              document.querySelector(".app > header")?.getBoundingClientRect()
+                .bottom || 0,
+            );
+        const above = rect.top - headerBottom - 12,
+          below = innerHeight - rect.bottom - (mobile ? 85 : 16);
+        setPlacement(above >= below ? "above" : "below");
+        setMenuHeight(Math.max(48, Math.max(above, below)));
+      }}
+    >
+      <summary aria-label={label} title={label}>
+        <ControlIcon kind="more" />
+      </summary>
+      <div className="replay-menu-content" style={{ maxHeight: menuHeight }}>
+        {children(run)}
+      </div>
+    </details>
+  );
+}
+
+export function BoardStep({
+  direction,
+  disabled,
+  onStep,
+  label,
+}: {
+  direction: "previous" | "next";
+  disabled?: boolean;
+  onStep: () => void;
+  label?: string;
+}) {
+  const name =
+    label ?? (direction === "previous" ? "Previous move" : "Next move");
+  return (
+    <button
+      type="button"
+      className={
+        direction === "next" ? "replay-step replay-next" : "replay-step"
+      }
+      aria-label={name}
+      title={
+        label ??
+        (direction === "previous" ? "Previous move (←)" : "Next move (→)")
+      }
+      disabled={disabled}
+      onClick={onStep}
+    >
+      <ControlIcon kind={direction} />
+    </button>
   );
 }
 

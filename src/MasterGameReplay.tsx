@@ -1,9 +1,8 @@
 import type { Move } from "chess.js";
 import { useState } from "react";
 import { StudyBoard } from "./StudyBoard";
-import { GameIcon } from "./GameIcon";
-import { ActionButton, ActionGroup } from "./uiPrimitives";
-import { FlipStudyBoardAction, ReviewGameAction } from "./LearnBoardActions";
+import { ActionGroup } from "./uiPrimitives";
+import { LearnBoardControls } from "./LearnBoardActions";
 
 export function moveLabel(move: Move) {
   return `${move.before.split(" ")[5]}${move.color === "w" ? "." : "…"} ${move.san}`;
@@ -37,42 +36,12 @@ export function MasterGameReplay({
           {move ? moveLabel(move) : "Starting position"} · {ply}/{moves.length}{" "}
           plies
         </span>
-        <div className="learn-replay-buttons">
-          <ActionButton
-            aria-label="First"
-            title="First position"
-            onClick={() => onPly(0)}
-            disabled={ply === 0}
-          >
-            <GameIcon name="first" />
-          </ActionButton>
-          <ActionButton
-            aria-label="Previous"
-            onClick={() => onPly(ply - 1)}
-            disabled={ply === 0}
-          >
-            <GameIcon name="previous" />
-          </ActionButton>
-          <ActionButton
-            aria-label="Next"
-            onClick={() => onPly(ply + 1)}
-            disabled={ply === moves.length}
-          >
-            <GameIcon name="next" />
-          </ActionButton>
-          <ActionButton
-            aria-label="Last"
-            title="Final position"
-            onClick={() => onPly(moves.length)}
-            disabled={ply === moves.length}
-          >
-            <GameIcon name="last" />
-          </ActionButton>
-          <FlipStudyBoardAction
-            flipped={flipped}
-            onFlip={() => setFlipped(!flipped)}
-          />
-        </div>
+        <LearnBoardControls
+          flipped={flipped}
+          onFlip={() => setFlipped(!flipped)}
+          onReview={onReview}
+          navigation={{ index: ply, last: moves.length, onNavigate: onPly }}
+        />
         <div className="learn-replay-actions">
           <select
             aria-label="Jump to move"
@@ -86,7 +55,6 @@ export function MasterGameReplay({
               </option>
             ))}
           </select>
-          <ReviewGameAction onClick={onReview} />
         </div>
       </ActionGroup>
     </>

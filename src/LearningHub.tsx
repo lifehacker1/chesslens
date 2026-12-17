@@ -1,4 +1,4 @@
-import { FlipStudyBoardAction, ReviewGameAction } from "./LearnBoardActions";
+import { LearnBoardControls } from "./LearnBoardActions";
 import { ChampionshipTraining } from "./ChampionshipTraining";
 import { CurrentMasters } from "./CurrentMasters";
 import { TimedStudyBoard } from "./TimedStudyBoard";
@@ -57,7 +57,13 @@ import { GameIcon } from "./GameIcon";
 import { LearnHeading } from "./LearnHeading";
 import { useHistoryBack } from "./appHistory";
 import { MoveGradeIcon } from "./MoveGradeIcon";
-import { ActionButton, SurfacePanel, TabStrip } from "./uiPrimitives";
+import {
+  ActionButton,
+  ActionGroup,
+  StatusBanner,
+  SurfacePanel,
+  TabStrip,
+} from "./uiPrimitives";
 import "./learning.css";
 
 export type LearnRestoreRequest = {
@@ -325,9 +331,6 @@ function MasterGamesSection({
           Replay full game
         </ActionButton>
       )}
-      {!showingReplay && (
-        <ReviewGameAction onClick={() => onReviewGame(pack.pgn, point.ply)} />
-      )}
       {pack.source && (
         <a
           className="master-game-source"
@@ -388,6 +391,7 @@ function MasterGamesSection({
             fen={displayFen}
             flipped={point.side === "b"}
             label="Master game challenge board"
+            onReview={() => onReviewGame(pack.pgn, point.ply)}
             last={
               solved || revealed
                 ? {
@@ -541,6 +545,7 @@ function Comparison({
   pgn,
   fromReview,
   onPlay,
+  onReview,
   restore,
 }: {
   game: Game;
@@ -548,6 +553,7 @@ function Comparison({
   evaluations: Record<number, Evaluation>;
   pgn: string;
   fromReview?: boolean;
+  onReview: () => void;
   onPlay?: (handoff: PlayHandoff) => void;
   restore?: {
     nonce: number;
@@ -607,29 +613,17 @@ function Comparison({
           flipped={(move.color === "b") !== reverseBoard}
         />
       </div>
+      <LearnBoardControls
+        flipped={(move.color === "b") !== reverseBoard}
+        onFlip={() => setReverseBoard(!reverseBoard)}
+        onReview={onReview}
+        navigation={{ index: step, last: max, onNavigate: setStep }}
+      />
       <div className="learning-actions">
-        <button
-          aria-label="Previous"
-          disabled={!step}
-          onClick={() => setStep(step - 1)}
-        >
-          <GameIcon name="previous" />
-        </button>
         <strong>
           {step === 0 ? "Same starting position" : `Continuation ply ${step}`}
         </strong>
-        <button
-          aria-label="Next"
-          disabled={step >= max}
-          onClick={() => setStep(step + 1)}
-        >
-          <GameIcon name="next" />
-        </button>
         <button onClick={() => setStep(0)}>Reset comparison</button>
-        <FlipStudyBoardAction
-          flipped={(move.color === "b") !== reverseBoard}
-          onFlip={() => setReverseBoard(!reverseBoard)}
-        />
         {onPlay && (
           <button
             type="button"
@@ -848,19 +842,22 @@ function Exercise({
       </p>
       <TimedStudyBoard
         finished={done}
+        onReview={() => onReviewGame(puzzle.pgn, Math.max(0, puzzle.ply - 1))}
         fen={fen}
         onMove={done || verifying ? undefined : submit}
         last={last}
         flipped={new Chess(puzzle.fen).turn() === "b"}
       />
-      <p role="status">{message || "Choose a piece, then its destination."}</p>
+      <StatusBanner className="learn-practice-feedback">
+        {message || "Choose a piece, then its destination."}
+      </StatusBanner>
       {candidate && !done && (
-        <button
+        <ActionButton
           disabled={verifying || analysisRunning}
           onClick={() => void verify()}
         >
           Verify this move with {options.engine.name}
-        </button>
+        </ActionButton>
       )}
       {candidate && analysisRunning && (
         <p>
@@ -868,7 +865,7 @@ function Exercise({
         </p>
       )}
       {verifying && (
-        <button
+        <ActionButton
           onClick={() => {
             controller.current?.abort();
             setVerifying(false);
@@ -876,7 +873,7 @@ function Exercise({
           }}
         >
           Cancel verification
-        </button>
+        </ActionButton>
       )}
       {hint > 0 && (
         <p>
@@ -887,14 +884,17 @@ function Exercise({
               : `Saved solution: ${line.map((m) => m.san).join(" ")}`}
         </p>
       )}
-      <div className="learning-actions">
-        <button
+      <ActionGroup
+        className="learn-practice-actions"
+        aria-label="Exercise actions"
+      >
+        <ActionButton
           disabled={done || verifying || hint >= 3}
           onClick={() => setHint((h) => h + 1)}
         >
           Hint
-        </button>
-        <button
+        </ActionButton>
+        <ActionButton
           disabled={done || verifying}
           onClick={() => {
             setHint(3);
@@ -904,9 +904,9 @@ function Exercise({
           }}
         >
           Reveal solution
-        </button>
+        </ActionButton>
         {onPlay && (
-          <button
+          <ActionButton
             type="button"
             disabled={verifying || new Chess(fen).isGameOver()}
             onClick={() =>
@@ -924,11 +924,11 @@ function Exercise({
             }
           >
             Play vs Stockfish
-          </button>
+          </ActionButton>
         )}
-      </div>
+      </ActionGroup>
       {done && (
-        <button
+        <ActionButton
           onClick={() => {
             setDone(false);
             setHint(0);
@@ -940,11 +940,8 @@ function Exercise({
           }}
         >
           Try position again
-        </button>
+        </ActionButton>
       )}
-      <ReviewGameAction
-        onClick={() => onReviewGame(puzzle.pgn, Math.max(0, puzzle.ply - 1))}
-      />
       <small>
         {puzzle.title} · {puzzle.attempts} attempts · Depth{" "}
         {puzzle.before.depth}
@@ -1024,31 +1021,9 @@ function Endgames({
             ))}
           </select>
         </label>
-        <div
-          className="endgame-stepper"
-          role="group"
-          aria-label="Lesson navigation"
-        >
-          <button
-            type="button"
-            aria-label="Previous lesson"
-            disabled={lessonIdx <= 0}
-            onClick={() => selectLesson(lessons[lessonIdx - 1])}
-          >
-            <GameIcon name="previous" />
-          </button>
-          <span>
-            {lessonIdx + 1}/{lessons.length}
-          </span>
-          <button
-            type="button"
-            aria-label="Next lesson"
-            disabled={lessonIdx >= lessons.length - 1}
-            onClick={() => selectLesson(lessons[lessonIdx + 1])}
-          >
-            <GameIcon name="next" />
-          </button>
-        </div>
+        <span>
+          {lessonIdx + 1}/{lessons.length}
+        </span>
       </div>
       <p>{lesson.text}</p>
       <p className="learn-turn">
@@ -1057,6 +1032,12 @@ function Endgames({
       </p>
       <TimedStudyBoard
         key={id}
+        navigation={{
+          index: lessonIdx,
+          last: lessons.length - 1,
+          unit: "lesson",
+          onNavigate: (index) => selectLesson(lessons[index]),
+        }}
         finished={step >= line.length}
         fen={fen}
         flipped={lessonTurn === "b"}
@@ -1662,39 +1643,24 @@ export function LearningHub({
                       flipped={(move?.color === "b") !== reverseCoachBoard}
                       label="Coached move board"
                     />
-                    <div
-                      className="coach-move-stepper"
-                      role="group"
-                      aria-label="Coached move navigation"
-                    >
-                      <button
-                        type="button"
-                        aria-label="Previous coached move"
-                        disabled={ply <= 1}
-                        onClick={() => setSelected(Math.max(1, ply - 1))}
-                      >
-                        <GameIcon name="previous" />
-                      </button>
+                    <LearnBoardControls
+                      flipped={(move?.color === "b") !== reverseCoachBoard}
+                      onFlip={() => setReverseCoachBoard(!reverseCoachBoard)}
+                      onReview={() => onSelect(ply)}
+                      navigation={{
+                        index: ply,
+                        first: 1,
+                        last: game.moves.length,
+                        onNavigate: setSelected,
+                      }}
+                    />
+                    <div className="coach-move-stepper">
                       <span className="coach-step-caption" aria-live="polite">
                         {move
                           ? `${Math.ceil(ply / 2)}${move.color === "w" ? "." : "…"} ${move.san}`
                           : "Start"}{" "}
                         · {ply}/{game.moves.length}
                       </span>
-                      <button
-                        type="button"
-                        aria-label="Next coached move"
-                        disabled={ply >= game.moves.length}
-                        onClick={() =>
-                          setSelected(Math.min(game.moves.length, ply + 1))
-                        }
-                      >
-                        <GameIcon name="next" />
-                      </button>
-                      <FlipStudyBoardAction
-                        flipped={(move?.color === "b") !== reverseCoachBoard}
-                        onFlip={() => setReverseCoachBoard(!reverseCoachBoard)}
-                      />
                       {moments.length > 0 && (
                         <button
                           type="button"
@@ -1755,7 +1721,6 @@ export function LearningHub({
                       </small>
                     </details>
                     <div className="learning-actions">
-                      <ReviewGameAction onClick={() => onSelect(ply)} />
                       <ActionButton
                         variant="primary"
                         onClick={() => setComparing(true)}
@@ -1868,8 +1833,8 @@ export function LearningHub({
                 fromReview={enteredFromReview}
                 onPlay={onPlay}
                 restore={coachRestore}
+                onReview={() => onSelect(ply)}
               />
-              <ReviewGameAction onClick={() => onSelect(ply)} />
             </div>
           </>
         )}

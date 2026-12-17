@@ -5,7 +5,7 @@ import {
   type TrainingPhase,
 } from "./championshipPack";
 import { LearnLessonFrame } from "./LearnLessonFrame";
-import { FlipStudyBoardAction, ReviewGameAction } from "./LearnBoardActions";
+import { LearnBoardControls } from "./LearnBoardActions";
 import type { PlayHandoff } from "./PlayGame";
 import { usePreference } from "./preferences";
 import { StudyBoard } from "./StudyBoard";
@@ -170,11 +170,18 @@ function TrainingLesson({
         flipped={(point.recorded.color === "b") !== flipped}
         onMove={shown ? undefined : attempt}
       />
+      <LearnBoardControls
+        flipped={(point.recorded.color === "b") !== flipped}
+        onFlip={() => setFlipped(!flipped)}
+        onReview={() => onReviewGame(pack.source.pgn, reviewPly)}
+        navigation={{
+          index,
+          last: pack.checkpoints.length - 1,
+          unit: "position",
+          onNavigate: (next) => open(pack.checkpoints[next]),
+        }}
+      />
       <ActionGroup aria-label="Training actions">
-        <FlipStudyBoardAction
-          flipped={(point.recorded.color === "b") !== flipped}
-          onFlip={() => setFlipped(!flipped)}
-        />
         {!shown ? (
           <ActionButton
             onClick={() => {
@@ -211,27 +218,10 @@ function TrainingLesson({
         >
           Play 15+10
         </ActionButton>
-        <ReviewGameAction
-          onClick={() => onReviewGame(pack.source.pgn, reviewPly)}
-        />
       </ActionGroup>
       {feedback && <StatusBanner>{feedback}</StatusBanner>}
       {shown && <StatusBanner>{point.explanation}</StatusBanner>}
       {error && <StatusBanner tone="alert">{error}</StatusBanner>}
-      <div className="learning-actions">
-        <ActionButton
-          disabled={index === 0}
-          onClick={() => open(pack.checkpoints[index - 1])}
-        >
-          Previous position
-        </ActionButton>
-        <ActionButton
-          disabled={index === pack.checkpoints.length - 1}
-          onClick={() => open(pack.checkpoints[index + 1])}
-        >
-          Next position
-        </ActionButton>
-      </div>
       <p className="muted">
         <a href={pack.source.source} target="_blank" rel="noreferrer">
           Source game score

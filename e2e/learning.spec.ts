@@ -71,7 +71,7 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
       .getByRole("button")
       .evaluateAll((es) => es.map((e) => e.getAttribute("aria-label"))),
   );
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next move", exact: true }).click();
   await expect(best.locator(".last")).toHaveCount(2);
   if (compact) await picker.getByRole("button", { name: "Your move" }).click();
   await expect(own.locator(".last")).toHaveCount(2);
@@ -94,6 +94,24 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
   await expect(
     page.getByRole("button", { name: "Reveal solution", exact: true }),
   ).toBeVisible();
+  const practiceControls = page.getByRole("group", {
+    name: "Board controls",
+    exact: true,
+  });
+  await expect(
+    practiceControls.getByRole("button", {
+      name: "Open in Review",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    practiceControls.getByRole("button", { name: "Next move", exact: true }),
+  ).toHaveCount(0);
+  await practiceControls.locator("summary").click();
+  await expect(
+    practiceControls.getByRole("button", { name: "Flip board", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.getByText(/Saved solution:/)).toHaveCount(0);
   await page.getByRole("button", { name: "Hint", exact: true }).click();
   await expect(page.getByText(/Hint: consider the piece/)).toBeVisible();
@@ -389,7 +407,7 @@ test("Learn lists five activities and position practice returns to the selected 
 
   // Return from Stockfish setup to the same coached move.
   await page
-    .getByRole("button", { name: "Previous coached move", exact: true })
+    .getByRole("button", { name: "Previous move", exact: true })
     .click();
   await page.getByText("More options", { exact: true }).click();
   const activePlyValue = await page.getByLabel("Study move").inputValue();

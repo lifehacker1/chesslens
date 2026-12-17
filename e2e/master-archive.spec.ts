@@ -86,7 +86,8 @@ test("browses a player and championship, then studies a recorded game", async ({
   const navigation = page.getByRole("group", {
     name: "Master game replay board navigation",
   });
-  await navigation.getByRole("button", { name: "Last", exact: true }).click();
+  await navigation.locator(".replay-menu > summary").click();
+  await navigation.getByRole("button", { name: /Last position/ }).click();
   await expect(navigation).toContainText("41. Qf4 · 81/81 plies");
   await page.getByRole("button", { name: "Back to challenge" }).click();
   await page
@@ -107,6 +108,7 @@ test("browses a player and championship, then studies a recorded game", async ({
     "data-square",
     "a8",
   );
+  await navigation.locator(".replay-menu > summary").click();
   await navigation.getByRole("button", { name: "Flip board" }).click();
   await expect(replayBoard.locator("[data-square]").first()).toHaveAttribute(
     "data-square",

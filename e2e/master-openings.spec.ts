@@ -15,7 +15,13 @@ test("Learn Home lists each activity once and resumes the current opening checkp
     name: "Learning activities",
   });
   await expect(activities.getByRole("button")).toHaveCount(5);
-  for (const name of ["Practice", "Openings", "Middlegames", "Endgames", "Master Games"]) {
+  for (const name of [
+    "Practice",
+    "Openings",
+    "Middlegames",
+    "Endgames",
+    "Master Games",
+  ]) {
     await expect(
       page.locator(".learn-home").getByRole("button", { name, exact: true }),
     ).toHaveCount(1);
@@ -87,7 +93,8 @@ test("opens an ECO lesson, studies a key move, and hands the model position to N
   const replay = page.getByRole("group", {
     name: "Opening model game board navigation",
   });
-  await replay.getByRole("button", { name: "Last", exact: true }).click();
+  await replay.locator(".replay-menu > summary").click();
+  await replay.getByRole("button", { name: /Last position/ }).click();
   await expect(
     page.getByText("25. Rxh7+ · 49/49 plies", { exact: true }),
   ).toBeVisible();

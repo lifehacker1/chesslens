@@ -29,3 +29,23 @@ Use these primitives and semantic CSS variables for all new UI work (New Game po
 ## New Learn lessons
 
 Use [LearnLessonFrame](../../src/LearnLessonFrame.tsx) with the existing `StudyBoard`, `TabStrip`, `ActionGroup`, and `StatusBanner`. Keep the board immediately after the prompt and put navigation and explanation below it. Enrol the new route in the focused browser gate and check an accessible heading, narrow portrait and landscape fit, touch targets, saved checkpoints, and the position passed into Review. Reuse semantic theme tokens and leave board preferences independent.
+
+
+### Board controls are a release contract
+
+Game Review is the reference. Use `BoardStep` and `BoardTools` through
+`LearnBoardControls` on Learn boards, immediately below the board. Keep
+previous/next in the same order, **Open in Review** visible beside them when
+a real source is available, and **Flip board** inside the shared overflow.
+The toolbar must not move when a hint or solution appears. Lesson-only
+actions (reveal, retry, timers, and sparring) belong outside this toolbar.
+Show only supported capabilities: an unreplayable drill has no move arrows,
+and a generated endgame without a source has no Review link. Do not add
+route-specific replacements. Add each new board surface to the focused
+UI gate and verify sizing, Escape dismissal, orientation, exact Review
+handoff, and saved progress.
+
+Baseline for this pass: `693cabb`, Review and Capablanca lesson at 407×904
+in mobile Chromium. Practice, Openings, Middlegames, Endgames, gallery replays,
+and coach use the shared controls. Existing Play keeps its separate in-game
+actions. Physical Android validation remains separate.

@@ -635,3 +635,47 @@
 .learn-lesson-frame .learn-training-copy p {
   margin-block: 0.25rem;
 }
+
+/* Same move steps and overflow menu as Game Review, with a stable Review link. */
+.app.review-layout .learn-board-navigation {
+  margin: 8px auto 12px;
+  width: 100%;
+  max-width: var(--play-board-limit, 520px);
+}
+.app.review-layout .learn-board-navigation > .replay-step {
+  flex: 1 1 44px;
+  min-width: 44px;
+}
+.app.review-layout .navigation.learn-board-navigation > .ui-action {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  height: auto;
+  font-size: inherit;
+  white-space: nowrap;
+  padding-inline: 10px;
+}
+.learn-board-navigation > .replay-menu {
+  margin-left: auto;
+}
+@media (max-width: 350px) {
+  .app.review-layout .navigation.learn-board-navigation {
+    flex-wrap: wrap;
+  }
+}
+
+/* Put practice feedback and timer next to the board, not in a second toolbar. */
+.learn-board-panel > .study-clock,
+.learn-board-panel > .learn-practice-feedback,
+.learn-board-panel > .learn-practice-actions {
+  max-width: 560px;
+  margin-inline: auto;
+}
+.learn-board-panel > .learn-practice-actions {
+  justify-content: center;
+}

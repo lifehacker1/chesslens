@@ -1,4 +1,3 @@
-import { ReviewGameAction } from "./LearnBoardActions";
 import { TimedStudyBoard } from "./TimedStudyBoard";
 import { useEffect, useState } from "react";
 import { Chess, type Color, type Move } from "chess.js";
@@ -183,6 +182,7 @@ function OpeningLesson({
             play
             fen={candidate?.after ?? drillFen}
             label="Opening drill board"
+            onReview={() => onReviewGame(opening.model.pgn, drillPly)}
             flipped={side === "b"}
             last={candidate ?? line[drillPly - 1]}
             onMove={!completed && !candidate ? tryMove : undefined}
@@ -266,10 +266,6 @@ function OpeningLesson({
             <ActionButton onClick={() => resetDrill(side)}>
               Restart line
             </ActionButton>
-            <ReviewGameAction
-              label="Review model game"
-              onClick={() => onReviewGame(opening.model.pgn, drillPly)}
-            />
           </ActionGroup>
         </>
       ) : (
