@@ -345,47 +345,95 @@ test("backs up and restores a played session without overwriting local progress"
   await expect(dialog.getByLabel("Played moves")).toHaveText("No moves played");
 });
 
-test("resumes an interrupted engine turn and cancels it when restarting", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await openMobileTab(page, "New game");
-  const dialog = page.getByRole("region", { name: "Play chess" });
-  await dialog.getByRole("button", { name: "Black", exact: true }).click();
-  await page.route("**/engine/stockfish-19-lite-single.js", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    await route.continue();
-  });
-  await dialog.getByRole("button", { name: "Start game", exact: true }).click();
-  await expect(dialog.getByRole("status")).toContainText("Engine thinking");
-  await page.reload();
-  await openMobileTab(page, "Games");
-  await page.getByRole("button", { name: "Resume game", exact: true }).click();
-  await expect(dialog.getByRole("status")).toContainText("Your turn", {
-    timeout: 30000,
-  });
-  expect(
-    (await dialog.getByLabel("Played moves").innerText()).split(" "),
-  ).toHaveLength(1);
-  await openPlayMenu(dialog);
-  await dialog
-    .getByRole("button", {
-      name: "Restart from starting position",
+test.describe(() => {
+  // The worker fetch must go through the gate, not the service worker cache.
+  test.use({ serviceWorkers: "block" });
+
+  test("resumes an interrupted engine turn and cancels it when restarting", async ({
+    context,
+    page,
+  }) => {
+    let requestCount = 0;
+    let releaseEngine!: () => void;
+    const engineGate = new Promise<void>((resolve) => {
+      releaseEngine = resolve;
+    });
+    await context.route(
+      "**/engine/stockfish-19-lite-single.js",
+      async (route) => {
+        requestCount += 1;
+        await engineGate;
+        await route.continue();
+      },
+    );
+    const dialog = page.getByRole("region", { name: "Play chess" });
+    const resume = page.getByRole("button", {
+      name: "Resume game",
       exact: true,
-    })
-    .click();
-  await dialog
-    .getByRole("button", { name: "Confirm restart", exact: true })
-    .click();
-  await expect(dialog.getByRole("status")).toContainText("Your turn", {
-    timeout: 30000,
-  });
-  expect(
-    (await dialog.getByLabel("Played moves").innerText()).split(" "),
-  ).toHaveLength(1);
-  await page.screenshot({
-    path: `test-results/play-${test.info().project.name}.png`,
-    fullPage: true,
+    });
+    try {
+      await page.goto("/");
+      await openMobileTab(page, "New game");
+      await dialog.getByRole("button", { name: "Black", exact: true }).click();
+      await dialog
+        .getByRole("button", { name: "Start game", exact: true })
+        .click();
+      await expect(dialog.getByRole("status")).toContainText("Engine thinking");
+      await expect.poll(() => requestCount).toBeGreaterThan(0);
+      await expect(dialog.getByLabel("Played moves")).toHaveText(
+        "No moves played",
+      );
+
+      const sessionId = await page.evaluate(() =>
+        sessionStorage.getItem("chesslens-active-play"),
+      );
+      expect(sessionId).toBeTruthy();
+      const beforeReload = requestCount;
+      await page.reload();
+      await expect(dialog.getByRole("status")).toContainText("Engine thinking");
+      await expect.poll(() => requestCount).toBeGreaterThan(beforeReload);
+      await expect(dialog.getByLabel("Played moves")).toHaveText(
+        "No moves played",
+      );
+      await openMobileTab(page, "Games");
+      await expect(page.locator(".app")).toHaveAttribute(
+        "data-mobile-view",
+        "games",
+      );
+      await expect(
+        page.locator("[data-game-id]").filter({ has: resume }),
+      ).toHaveAttribute("data-game-id", "play:" + sessionId);
+      await expect(resume).toBeVisible();
+    } finally {
+      releaseEngine();
+    }
+    await resume.click();
+    await expect(dialog.getByRole("status")).toContainText("Your turn", {
+      timeout: 30000,
+    });
+    expect(
+      (await dialog.getByLabel("Played moves").innerText()).split(" "),
+    ).toHaveLength(1);
+    await openPlayMenu(dialog);
+    await dialog
+      .getByRole("button", {
+        name: "Restart from starting position",
+        exact: true,
+      })
+      .click();
+    await dialog
+      .getByRole("button", { name: "Confirm restart", exact: true })
+      .click();
+    await expect(dialog.getByRole("status")).toContainText("Your turn", {
+      timeout: 30000,
+    });
+    expect(
+      (await dialog.getByLabel("Played moves").innerText()).split(" "),
+    ).toHaveLength(1);
+    await page.screenshot({
+      path: `test-results/play-${test.info().project.name}.png`,
+      fullPage: true,
+    });
   });
 });
 
