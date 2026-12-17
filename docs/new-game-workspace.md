@@ -46,3 +46,18 @@ build passed; 38 targeted browser checks passed with two mobile-only checks skip
 in the desktop project. Local browser tests used Chromium Headless Shell 134 through
 an uncommitted environment-specific Playwright config. Portrait and landscape
 screenshots were inspected. Physical Android testing remains pending.
+
+
+### Difficulty and player material
+
+New Casual and Club games use the selected engine's ranked candidate moves,
+not just a faster best-move search. Casual can pick a materially weaker legal
+move, while Club stays closer to the engine's best line. Master, Max, existing
+saved games, and Review analysis retain their previous selection. When no
+usable alternative is returned, the opponent uses the best move. These are
+practice presets, not calibrated Elo ratings.
+
+Live play uses Review's captured-piece badges and material advantage, computed
+for the board position currently on screen. The display follows replay, resume
+and undo. If play starts from a custom position, earlier captures are not
+invented. No board-palette or theme settings change.

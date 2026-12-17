@@ -356,9 +356,17 @@
   color: var(--ui-text, #def4e7);
   font-size: 14px;
 }
-.play-player span {
+.play-player > span,
+.play-player-info > span {
   color: var(--ui-muted, #9fbdac);
   font-size: 12px;
+}
+.play-player-info .captured-material {
+  flex-basis: 100%;
+}
+.play-player-info .captured-material:has(.captured-piece-list:empty):not(:has(.material-advantage)) {
+  min-height: 0;
+  margin-top: 0;
 }
 .play-workspace .play-player[data-turn] {
   border-color: color-mix(

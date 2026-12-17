@@ -1,3 +1,4 @@
+import { chooseOpponentMove, opponentSearchOptions } from "./playDifficulty";
 import {
   Fragment,
   useLayoutEffect,
@@ -13,6 +14,8 @@ import { useHistoryBack } from "./appHistory";
 import { Chess, DEFAULT_POSITION } from "chess.js";
 import { analyse, bundledEngines, readCustomEngines } from "./engine";
 import { StudyBoard } from "./StudyBoard";
+import { CapturedMaterial } from "./CapturedMaterial";
+import { capturedPieces, materialCount } from "./material";
 import { downloadFile, newSession } from "./archiveLibrary";
 import { saveGame } from "./reviewStorage";
 import {
@@ -331,14 +334,23 @@ export function PlayGame({
     const abort = new AbortController();
     controller.current = abort;
     setThinking(true);
+    const position = playBoard(session);
+    const legal = new Set(
+      position.moves({ verbose: true }).map((move) => move.lan),
+    );
     let best = "";
     void analyse(
-      [playBoard(session).fen()],
+      [position.fen()],
       (_, evaluation) => {
-        best = evaluation.best;
+        best = chooseOpponentMove(
+          session,
+          position.turn(),
+          evaluation,
+          (move) => legal.has(move),
+        );
       },
       abort.signal,
-      session.options,
+      opponentSearchOptions(session),
     )
       .then(async () => {
         if (abort.signal.aborted) return;
@@ -444,6 +456,12 @@ export function PlayGame({
   const displayedFen = previewing
     ? (displayedMove?.after ?? playedMoves[0].before)
     : board.fen();
+  const opponentSide = playerSide === "w" ? "b" : "w";
+  const captures = capturedPieces(playedMoves.slice(0, currentPly));
+  const { advantage } = materialCount(
+    previewing ? new Chess(displayedFen) : board,
+  );
+  const partialCaptures = !!shown && shown.startingFen !== DEFAULT_POSITION;
   function seekPlayedMove(ply: number) {
     const target = Math.max(0, Math.min(ply, playedMoves.length));
     setReplayPly(target === playedMoves.length ? null : target);
@@ -702,6 +720,13 @@ export function PlayGame({
               }))}
               onSelect={setStrength}
             />
+            <small className="play-setup-note">
+              {strength === "casual"
+                ? "More forgiving: the opponent can miss stronger moves."
+                : strength === "club"
+                  ? "Closer to the best move, with room for small mistakes."
+                  : "Plays the best move the engine finds."}
+            </small>
           </div>
           {board.isGameOver() && (
             <p role="alert">
@@ -790,6 +815,14 @@ export function PlayGame({
                 : (playStrengthPresets.find((p) => p.id === strength)?.label ??
                   "Local opponent")}
             </span>
+            {shown && (
+              <CapturedMaterial
+                color={opponentSide}
+                captures={captures[opponentSide]}
+                advantage={advantage[opponentSide]}
+                partial={partialCaptures}
+              />
+            )}
           </div>
           {shown && (
             <PlayerClock
@@ -841,6 +874,14 @@ export function PlayGame({
           <div className="play-player-info">
             <strong>You</strong>
             <span>{(shown?.side || side) === "w" ? "White" : "Black"}</span>
+            {shown && (
+              <CapturedMaterial
+                color={playerSide}
+                captures={captures[playerSide]}
+                advantage={advantage[playerSide]}
+                partial={partialCaptures}
+              />
+            )}
           </div>
           {shown && (
             <PlayerClock

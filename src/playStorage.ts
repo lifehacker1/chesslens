@@ -99,6 +99,7 @@ export interface PlaySession {
   version: 1;
   id: string;
   revision: number;
+  strengthId?: PlayStrengthId;
   title?: string;
   taggedPgn?: boolean;
   sessionType?: PlaySessionType;
@@ -261,6 +262,7 @@ export function newPlaySession(
     version: 1,
     id: newPlayId(),
     revision: 0,
+    strengthId: preset.id,
     taggedPgn: true,
     sessionType,
     startingFen,
@@ -662,6 +664,16 @@ export function validatePlay(value: unknown): PlaySession {
     s.sessionType !== "position-practice"
   )
     throw Error("Invalid session type.");
+  if (
+    s.strengthId !== undefined &&
+    !playStrengthPresets.some(
+      (preset) =>
+        preset.id === s.strengthId &&
+        preset.depth === s.options.depth &&
+        preset.movetime === s.options.movetime,
+    )
+  )
+    throw Error("Invalid play difficulty.");
   const startBoard = new Chess(s.startingFen);
   if (s.priorFen !== undefined && typeof s.priorFen !== "string")
     throw Error("Invalid prior FEN.");
