@@ -8,9 +8,26 @@ One place for priorities, acceptance criteria and decisions. The [product plan](
 | --- | --- | --- | --- |
 | CL-01 | Live | Shared Learn layout and Capablanca training pack | CI passes; mobile Pages walkthrough verifies the six checkpoints, reload recovery and exact-ply Review handoff. |
 | CL-02 | Coach live; bot offline | Anand-inspired coach and sparring pilot | One coach lesson with an original explanation, candidate lines and a handoff to a sparring match from the learner's position. The opponent's move preferences must be measured, not inferred from difficulty or a theme label. |
-| CL-03 | Next | Skill levels and connected 15+10 challenge | Retain the player's actual line into the endgame. Unlock a level on unseen live decisions, not lesson completion. |
+| CL-03 | 15+10 pilot playable; skill levels next | Skill levels and connected 15+10 challenge | The pilot carries the learner’s line into a resumable game and back to Review. Endgame coverage and level unlocks on unseen decisions are still open. |
 | CL-04 | Next | Before-and-after scorecard | Separate training from unseen assessments by game; compare first-try results and conversion/defence with matched difficulty and clocks. Report counts, not a rating claim. |
 | CL-05 | Later | Magnus and Tal coach/bot pairs | Repeat coach quality, style evidence, latency and phone UI gates independently for each. |
+
+## CL-03 playable pilot
+
+In Learn, select **Middlegames → Opening** under *Capablanca’s rook activity*.
+Before choosing or revealing the recorded move, use **Open in Review → Play
+from this position → Rapid → 15 min + 10 sec → Start game**. Play as Black
+against Stockfish. The clocks keep running when you leave. Use **Games →
+ChessLens → Filters → Game status → In progress** to resume the same game.
+Use **Completed → Review** after finishing; the replay starts at the practice
+checkpoint and shows your line rather than Capablanca’s continuation.
+
+The desktop and mobile Chromium regression plays 7…c6 instead of 7…c5,
+waits for a real Stockfish reply, checks the 10-second increment and elapsed
+time across reload, then opens the identical completed Library record and
+compares the resulting boards. No theme, clock rules, or engine settings are
+changed. Physical Android and full endgame/level progression remain separate
+acceptance checks.
 
 ## CL-02 implementation
 

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { openMobileTab } from "./mobile-helpers";
+import { clickReviewTool, openMobileTab } from "./mobile-helpers";
+import { openPlayMenu } from "./play-helpers";
 
 test("championship lesson uses shared controls and resumes the source position", async ({
   page,
@@ -110,4 +111,119 @@ test("the cached lesson opens offline in Frosted Ivory with solid surfaces", asy
       fullPage: true,
     });
   }
+});
+
+test("Rapid 15+10 preserves a divergent training line through Games and Review", async ({
+  page,
+}, { project }) => {
+  const start = Date.UTC(2026, 0, 1);
+  await page.clock.setFixedTime(start);
+  await page.goto("./");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Middlegames", exact: true }).click();
+  const pack = page.getByRole("region", { name: "Capablanca’s rook activity" });
+  await pack.getByRole("button", { name: "Opening", exact: true }).click();
+  await pack
+    .getByRole("button", { name: "Open in Review", exact: true })
+    .click();
+
+  const app = page.locator(".app");
+  await expect(app).toHaveAttribute("data-current-ply", "13");
+  await clickReviewTool(page, "Play from this position");
+  const play = page.getByRole("region", { name: "Play chess" });
+  const button = (name: string) =>
+    play.getByRole("button", { name, exact: true });
+  await button("Rapid").click();
+  await button("15 min + 10 sec").click();
+  await button("Start game").click();
+  const black = play.getByRole("timer", { name: "Black clock" });
+  const white = play.getByRole("timer", { name: "White clock" });
+  const status = play.getByRole("status");
+  await expect(status).toContainText("Your turn");
+  await expect(black).toHaveAttribute("data-running", "true");
+  await expect(black).toHaveText("15:00");
+  await expect(button("c2 White q")).toBeVisible();
+
+  // Spend six seconds, then play 7…c6 instead of Capablanca’s 7…c5.
+  await page.clock.setFixedTime(start + 6_000);
+  await expect(black).toHaveText("14:54");
+  for (const name of ["c7 Black p", "c6 empty"]) {
+    if (project.use.hasTouch) await button(name).tap();
+    else await button(name).click();
+  }
+  const moves = play.getByLabel("Played moves");
+  await expect(moves.getByRole("button")).toHaveCount(2, { timeout: 30000 });
+  await expect(status).toContainText("Your turn");
+  const line = await moves.getByRole("button").allTextContents();
+  expect(line[0]).toBe("c6");
+  await expect(black).toHaveText("15:04");
+  // Browser time is fixed while Stockfish thinks; its legal reply adds 10s.
+  await expect(white).toHaveText("15:10");
+  const board = play.locator("[data-square]");
+  const position = await board.evaluateAll((squares) =>
+    squares.map((square) => square.getAttribute("aria-label")),
+  );
+  expect(position).toHaveLength(64);
+
+  const games = async (state: "In progress" | "Completed") => {
+    await openMobileTab(page, "Games");
+    await page.getByRole("button", { name: "ChessLens", exact: true }).click();
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    const filters = page.getByRole("dialog", { name: "Filters" });
+    await filters.getByLabel("Game status").selectOption({ label: state });
+    await filters
+      .getByRole("button", { name: "Show games", exact: true })
+      .click();
+  };
+  await games("In progress");
+  const initialRow = page
+    .locator("[data-game-id]")
+    .filter({
+      has: page.getByRole("button", { name: "Resume game", exact: true }),
+    });
+  await expect(initialRow).toHaveCount(1);
+  const id = await initialRow.getAttribute("data-game-id");
+  expect(id).toMatch(/^play:/);
+  const row = page.locator(`[data-game-id="${id}"]`);
+
+  await page.clock.setFixedTime(start + 23_000);
+  await page.reload();
+  await games("In progress");
+  await row.getByRole("button", { name: "Resume game", exact: true }).click();
+  await expect(status).toContainText("Your turn");
+  await expect(moves.getByRole("button")).toHaveText(line);
+  expect(
+    await board.evaluateAll((squares) =>
+      squares.map((square) => square.getAttribute("aria-label")),
+    ),
+  ).toEqual(position);
+  await expect(black).toHaveAttribute("data-running", "true");
+  await expect(black).toHaveText("14:47");
+  await expect(white).toHaveText("15:10");
+
+  await openPlayMenu(play);
+  await button("Resign").click();
+  await button("Confirm resign").click();
+  await games("Completed");
+  await row.getByRole("button", { name: "Open review", exact: true }).click();
+  await expect(app).toHaveAttribute("data-mobile-view", "review");
+  // Completed position practice opens at its checkpoint, not the historical game.
+  await expect(app).toHaveAttribute("data-current-ply", "0");
+  const next = page.getByRole("button", { name: "Next move", exact: true });
+  await next.click();
+  await expect(app).toHaveAttribute("data-current-ply", "1");
+  await expect(app.locator('[data-square="c6"]:visible')).toHaveAttribute(
+    "aria-label",
+    "c6 Black p",
+  );
+  await next.click();
+  await expect(app).toHaveAttribute("data-current-ply", "2");
+  const reviewed = await app
+    .locator("[data-square]:visible")
+    .evaluateAll((squares) =>
+      squares.map((square) => square.getAttribute("aria-label")).sort(),
+    );
+  expect(reviewed).toEqual(
+    position.map((label) => label?.replace(/ empty$/, "")).sort(),
+  );
 });
