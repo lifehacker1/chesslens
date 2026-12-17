@@ -473,41 +473,69 @@ test("new game is a stable destination and More keeps secondary screens reachabl
   ).toHaveAttribute("aria-pressed", "true");
 });
 
-test("leaving an engine turn cancels it and returning resumes only one reply", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await openMobileTab(page, "New game");
-  const play = page.getByRole("region", { name: "Play chess" });
-  await play.getByRole("button", { name: "Black", exact: true }).click();
-  await page.route("**/engine/stockfish-19-lite-single.js", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    await route.continue();
+test.describe(() => {
+  // The navigation test holds the real engine before it replies. A cached
+  // service-worker response would bypass this gate and race move saving.
+  test.use({ serviceWorkers: "block" });
+
+  test("leaving an engine turn cancels it and returning resumes only one reply", async ({
+    page,
+    context,
+  }) => {
+    let engineRequested = false;
+    let releaseEngine!: () => void;
+    const engineGate = new Promise<void>((resolve) => {
+      releaseEngine = resolve;
+    });
+    await context.route(
+      "**/engine/stockfish-19-lite-single.js",
+      async (route) => {
+        engineRequested = true;
+        await engineGate;
+        await route.continue();
+      },
+    );
+    await page.goto("/");
+    await openMobileTab(page, "New game");
+    const play = page.getByRole("region", { name: "Play chess" });
+    await play.getByRole("button", { name: "Black", exact: true }).click();
+    try {
+      await play
+        .getByRole("button", { name: "Start game", exact: true })
+        .click();
+      await expect(play.getByRole("status")).toContainText("Engine thinking");
+      await expect.poll(() => engineRequested).toBe(true);
+      await expect(play.getByLabel("Played moves")).toHaveText(
+        "No moves played",
+      );
+      await openMobileTab(page, "More");
+      await expect(play).toBeHidden();
+    } finally {
+      releaseEngine();
+    }
+    await openMobileTab(page, "New game");
+    await expect(play.getByRole("status")).toContainText("Your turn", {
+      timeout: 30000,
+    });
+    expect(
+      (await play.getByLabel("Played moves").innerText()).split(" "),
+    ).toHaveLength(1);
+    await openPlayMenu(play);
+    const endGame = play.getByRole("button", { name: "Resign", exact: true });
+    const keepPlaying = play.getByRole("button", {
+      name: "Keep playing",
+      exact: true,
+    });
+    await endGame.click();
+    await expect(keepPlaying).toBeFocused();
+    await expect(keepPlaying).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(keepPlaying).toHaveCount(0);
+    await expect(
+      play.locator("details.play-game-menu > summary"),
+    ).toBeFocused();
+    await expect(play.getByRole("status")).toContainText("Your turn");
   });
-  await play.getByRole("button", { name: "Start game", exact: true }).click();
-  await expect(play.getByRole("status")).toContainText("Engine thinking");
-  await openMobileTab(page, "More");
-  await expect(play).toBeHidden();
-  await openMobileTab(page, "New game");
-  await expect(play.getByRole("status")).toContainText("Your turn", {
-    timeout: 30000,
-  });
-  expect(
-    (await play.getByLabel("Played moves").innerText()).split(" "),
-  ).toHaveLength(1);
-  await openPlayMenu(play);
-  const endGame = play.getByRole("button", { name: "Resign", exact: true });
-  const keepPlaying = play.getByRole("button", {
-    name: "Keep playing",
-    exact: true,
-  });
-  await endGame.click();
-  await expect(keepPlaying).toBeFocused();
-  await expect(keepPlaying).toBeInViewport();
-  await page.keyboard.press("Escape");
-  await expect(keepPlaying).toHaveCount(0);
-  await expect(play.locator("details.play-game-menu > summary")).toBeFocused();
-  await expect(play.getByRole("status")).toContainText("Your turn");
 });
 
 test("play workspace fits portrait and landscape widths", async ({ page }) => {
