@@ -719,11 +719,8 @@
   flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-start;
-  padding: 4px;
-  gap: 2px;
-  border: 1px solid var(--ui-border-subtle, #446453);
-  border-radius: var(--ui-control-radius, 12px);
-  background: var(--ui-surface-raised, #182b22);
+  padding: 0;
+  gap: clamp(4px, 1vw, 8px);
 }
 .play-workspace .play-control-panel > button {
   flex: 0 0 44px;

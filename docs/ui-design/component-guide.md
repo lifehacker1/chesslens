@@ -49,3 +49,15 @@ Baseline for this pass: `693cabb`, Review and Capablanca lesson at 407×904
 in mobile Chromium. Practice, Openings, Middlegames, Endgames, gallery replays,
 and coach use the shared controls. Existing Play keeps its separate in-game
 actions. Physical Android validation remains separate.
+
+Review, Learn, and New Game use the same `board-controls` styling for the
+buttons and overflow: semantic surfaces, radius, 44px targets, focus and
+disabled states. Use `BoardStep` for move arrows and keep the underlying
+mode-specific actions (e.g. Undo, Hint, Open in Review) intact. Apply
+`board-action-row` to lesson actions below the shared navigation; don't
+copy toolbar colors or sizes into a new page. The focused UI test compares
+rendered styles, not only CSS classes.
+
+Use `GameWinner` beside the winning player's name (or `GamePlayers` for a
+paired game title). Only a recorded White or Black win gets a trophy;
+draws, unfinished games and standalone drills do not.

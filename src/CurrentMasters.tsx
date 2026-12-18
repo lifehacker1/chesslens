@@ -1,3 +1,4 @@
+import { GamePlayers } from "./GameWinner";
 import { useEffect, useState } from "react";
 import { parseGame } from "./game";
 import { GameIcon } from "./GameIcon";
@@ -152,7 +153,11 @@ export function CurrentMasters({
           <GameIcon name="previous" /> Back to player
         </ActionButton>
         <h2>
-          {game.white} vs {game.black}
+          <GamePlayers
+            white={game.white}
+            black={game.black}
+            result={game.result}
+          />
         </h2>
         <p className="muted">
           {game.eventName} · {game.date} · {game.result}
@@ -211,6 +216,7 @@ export function CurrentMasters({
                 type="button"
                 className="master-game-row"
                 key={entry.id}
+                aria-label={`${entry.white} vs ${entry.black} · ${entry.eventName} · ${entry.date} · ${entry.result}${round ? ` · ${round}` : ""}${entry.result === "1-0" ? ` · Winner: ${entry.white}` : entry.result === "0-1" ? ` · Winner: ${entry.black}` : ""}`}
                 onClick={() => {
                   setPly(0);
                   setGame(entry);
@@ -218,7 +224,11 @@ export function CurrentMasters({
               >
                 <span className="master-game-row-text">
                   <strong>
-                    {entry.white} vs {entry.black}
+                    <GamePlayers
+                      white={entry.white}
+                      black={entry.black}
+                      result={entry.result}
+                    />
                   </strong>
                   <small>
                     {entry.eventName} · {entry.date} · {entry.result}

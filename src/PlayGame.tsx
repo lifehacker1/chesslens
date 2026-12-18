@@ -1,3 +1,4 @@
+import { GameWinner } from "./GameWinner";
 import { chooseOpponentMove, opponentSearchOptions } from "./playDifficulty";
 import {
   Fragment,
@@ -9,7 +10,7 @@ import {
 } from "react";
 import cpuChipUrl from "./assets/stitch/cpu-chip.svg";
 import { GameIcon } from "./GameIcon";
-import { ControlIcon } from "./ReplayNavigation";
+import { BoardStep, ControlIcon } from "./ReplayNavigation";
 import { useHistoryBack } from "./appHistory";
 import { Chess, DEFAULT_POSITION } from "chess.js";
 import { analyse, bundledEngines, readCustomEngines } from "./engine";
@@ -808,7 +809,15 @@ export function PlayGame({
             aria-hidden="true"
           />
           <div className="play-player-info">
-            <strong>{shown?.options.engine.name ?? engine.name}</strong>
+            <strong>
+              {shown?.options.engine.name ?? engine.name}
+              <GameWinner
+                result={
+                  shown?.status === "completed" ? shown.result : undefined
+                }
+                side={opponentSide}
+              />
+            </strong>
             <span>
               {shown
                 ? describePlayStrength(shown.options)
@@ -872,7 +881,15 @@ export function PlayGame({
             </svg>
           </span>
           <div className="play-player-info">
-            <strong>You</strong>
+            <strong>
+              You
+              <GameWinner
+                result={
+                  shown?.status === "completed" ? shown.result : undefined
+                }
+                side={playerSide}
+              />
+            </strong>
             <span>{(shown?.side || side) === "w" ? "White" : "Black"}</span>
             {shown && (
               <CapturedMaterial
@@ -894,7 +911,7 @@ export function PlayGame({
       </div>
       <div className="play-details">
         <ActionGroup
-          className="play-actions play-control-panel"
+          className="play-actions play-control-panel board-controls"
           aria-label="Play controls"
         >
           {playedMoves.length > 0 && (
@@ -909,22 +926,16 @@ export function PlayGame({
                   <GameIcon name="first" />
                 </ActionButton>
               )}
-              <ActionButton
-                aria-label="Previous move"
-                title="Previous move"
+              <BoardStep
+                direction="previous"
                 disabled={currentPly === 0}
-                onClick={() => seekPlayedMove(currentPly - 1)}
-              >
-                <GameIcon name="previous" />
-              </ActionButton>
-              <ActionButton
-                aria-label="Next move"
-                title="Next move"
+                onStep={() => seekPlayedMove(currentPly - 1)}
+              />
+              <BoardStep
+                direction="next"
                 disabled={!previewing}
-                onClick={() => seekPlayedMove(currentPly + 1)}
-              >
-                <GameIcon name="next" />
-              </ActionButton>
+                onStep={() => seekPlayedMove(currentPly + 1)}
+              />
               {previewing && (
                 <ActionButton
                   aria-label={

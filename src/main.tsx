@@ -1,3 +1,4 @@
+import { GameWinner } from "./GameWinner";
 import { LearnHeading } from "./LearnHeading";
 import brandKnightUrl from "./assets/stitch/brand-knight.svg";
 import { isDarkSquare } from "./boardGeometry";
@@ -1857,7 +1858,13 @@ function App({
             <div className="player">
               <span className="avatar">{flipped ? "♔" : "♚"}</span>
               <div className="player-identity">
-                <strong>{flipped ? whiteName : blackName}</strong>
+                <strong>
+                  {flipped ? whiteName : blackName}
+                  <GameWinner
+                    result={game.headers.Result}
+                    side={flipped ? "w" : "b"}
+                  />
+                </strong>
                 <small>{flipped ? "White pieces" : "Black pieces"}</small>
                 <CapturedMaterial
                   color={flipped ? "w" : "b"}
@@ -1971,7 +1978,13 @@ function App({
             <div className="player">
               <span className="avatar">{flipped ? "♚" : "♔"}</span>
               <div className="player-identity">
-                <strong>{flipped ? blackName : whiteName}</strong>
+                <strong>
+                  {flipped ? blackName : whiteName}
+                  <GameWinner
+                    result={game.headers.Result}
+                    side={flipped ? "b" : "w"}
+                  />
+                </strong>
                 <small>{flipped ? "Black pieces" : "White pieces"}</small>
                 <CapturedMaterial
                   color={flipped ? "b" : "w"}

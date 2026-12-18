@@ -39,7 +39,7 @@ export function LearnBoardControls({
   const unit = navigation?.unit ?? "move";
   return (
     <div
-      className="navigation replay-navigation learn-board-navigation"
+      className="navigation replay-navigation board-controls learn-board-navigation"
       role="group"
       aria-label="Board controls"
     >

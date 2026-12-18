@@ -1,0 +1,11 @@
+.game-winner {
+  display: inline-block;
+  margin-inline-start: 0.3em;
+  vertical-align: -0.15em;
+  width: 0.95em;
+  height: 0.95em;
+  color: var(--ui-accent, currentColor);
+}
+.game-result-player {
+  display: inline;
+}

@@ -1,3 +1,4 @@
+import { GamePlayers } from "./GameWinner";
 import { LearnBoardControls } from "./LearnBoardActions";
 import { ChampionshipTraining } from "./ChampionshipTraining";
 import { CurrentMasters } from "./CurrentMasters";
@@ -343,6 +344,13 @@ function MasterGamesSection({
       )}
       {replayPly !== null && replay ? (
         <>
+          <p className="muted">
+            <GamePlayers
+              white={replay.headers.White || "White"}
+              black={replay.headers.Black || "Black"}
+              result={replay.headers.Result}
+            />
+          </p>
           <MasterGameReplay
             {...replay}
             ply={replayPly}
@@ -424,7 +432,7 @@ function MasterGamesSection({
           />
           {feedback && <p role="status">{feedback}</p>}
           {hintShown && !solved && !revealed && <p>{point.hint}</p>}
-          <div className="learning-actions">
+          <div className="learning-actions board-controls board-action-row">
             <button
               type="button"
               disabled={solved || revealed || hintShown}
@@ -619,7 +627,7 @@ function Comparison({
         onReview={onReview}
         navigation={{ index: step, last: max, onNavigate: setStep }}
       />
-      <div className="learning-actions">
+      <div className="learning-actions board-controls board-action-row">
         <strong>
           {step === 0 ? "Same starting position" : `Continuation ply ${step}`}
         </strong>
@@ -885,7 +893,7 @@ function Exercise({
         </p>
       )}
       <ActionGroup
-        className="learn-practice-actions"
+        className="learn-practice-actions board-controls board-action-row"
         aria-label="Exercise actions"
       >
         <ActionButton
@@ -1071,7 +1079,7 @@ function Endgames({
         }
       />
       <p role="status">{message}</p>
-      <div className="learning-actions">
+      <div className="learning-actions board-controls board-action-row">
         <button onClick={() => setHint(true)}>Lesson hint</button>
         <button
           onClick={() => {
@@ -1654,7 +1662,7 @@ export function LearningHub({
                         onNavigate: setSelected,
                       }}
                     />
-                    <div className="coach-move-stepper">
+                    <div className="coach-move-stepper board-controls board-action-row">
                       <span className="coach-step-caption" aria-live="polite">
                         {move
                           ? `${Math.ceil(ply / 2)}${move.color === "w" ? "." : "…"} ${move.san}`

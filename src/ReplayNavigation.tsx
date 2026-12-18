@@ -37,7 +37,7 @@ export function ReplayNavigation(p: Props) {
   };
   return (
     <div
-      className="navigation replay-navigation"
+      className="navigation replay-navigation board-controls"
       role="group"
       aria-label="Move navigation"
     >

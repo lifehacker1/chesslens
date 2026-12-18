@@ -181,7 +181,10 @@ function TrainingLesson({
           onNavigate: (next) => open(pack.checkpoints[next]),
         }}
       />
-      <ActionGroup aria-label="Training actions">
+      <ActionGroup
+        className="board-controls board-action-row"
+        aria-label="Training actions"
+      >
         {!shown ? (
           <ActionButton
             onClick={() => {

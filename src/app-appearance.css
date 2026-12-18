@@ -837,7 +837,7 @@
     .games-tabs button[aria-pressed="true"],
     .learning-tabs button[aria-pressed="true"],
     .mobile-app-nav button[aria-current="page"],
-    .replay-navigation > button.replay-next:not(:disabled)
+    .board-controls > button.replay-next:not(:disabled)
   ) {
   background: var(--ui-accent);
   color: var(--ui-accent-text);
@@ -1111,11 +1111,12 @@
 }
 
 .app.review-layout[data-app-theme]:not([data-app-theme="current"])
-  .replay-navigation
+  .board-controls
   > button,
 .app.review-layout[data-app-theme]:not([data-app-theme="current"])
-  .replay-menu
-  summary {
+  .board-controls
+  > .replay-menu
+  > summary {
   border-radius: 999px;
   background: var(--ui-surface-raised);
   color: var(--ui-text);
@@ -1123,8 +1124,8 @@
 }
 
 .app.review-layout[data-app-theme]:not([data-app-theme="current"])
-  .replay-navigation
-  > button.replay-next:not(:disabled) {
+  .board-controls
+  > :is(button.replay-next, button.primary):not(:disabled) {
   background: var(--ui-accent);
   color: var(--ui-accent-text);
   border-color: var(--ui-accent);

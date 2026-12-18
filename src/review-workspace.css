@@ -652,31 +652,42 @@ html:has(.review-layout[data-mobile-view="review"]) {
   outline: 2px solid var(--ui-focus, #a8eed0);
   outline-offset: -2px;
 }
-.app.review-layout .replay-navigation > button,
-.app.review-layout .replay-menu summary {
+/* Shared Review treatment for board controls, independent of the workspace layout. */
+.app.review-layout .board-controls > button,
+.app.review-layout .board-controls > .replay-menu > summary {
   background: var(--ui-soft, #233e2e);
   color: var(--ui-accent, #c0f5d7);
   border: 1px solid var(--ui-border-subtle, #3c5c49);
   border-radius: var(--ui-control-radius, 12px);
-  min-width: 44px;
+  min-width: var(--ui-control-size, 44px);
+  min-height: var(--ui-control-size, 44px);
   transition:
     background 0.15s,
     transform 0.15s;
 }
-.app.review-layout .replay-navigation > button:hover:not(:disabled),
-.app.review-layout .replay-menu summary:hover {
+.app.review-layout .board-controls > button:hover:not(:disabled),
+.app.review-layout .board-controls > .replay-menu > summary:hover {
   background: var(--ui-soft, #365941);
 }
-.app.review-layout .replay-navigation > button:active:not(:disabled) {
+.app.review-layout .board-controls > button:active:not(:disabled) {
   transform: scale(0.95);
 }
-.app.review-layout .replay-navigation > button:disabled {
+.app.review-layout .board-controls > button:disabled {
   opacity: 0.35;
 }
-.app.review-layout .replay-navigation > button:focus-visible,
-.app.review-layout .replay-menu summary:focus-visible {
+.app.review-layout .board-controls > button:focus-visible,
+.app.review-layout .board-controls > .replay-menu > summary:focus-visible {
   outline: 2px solid var(--ui-focus, #b9f3d7);
   outline-offset: 2px;
+}
+.app.review-layout .board-controls > button.primary:not(:disabled) {
+  background: var(--ui-accent, #a8eed0);
+  color: var(--ui-accent-text, #123524);
+  border-color: var(--ui-accent, #a8eed0);
+}
+.app.review-layout .board-controls > .replay-menu .replay-menu-content button {
+  border-radius: var(--ui-control-radius, 12px);
+  border-color: var(--ui-border-subtle, #3c5c49);
 }
 .app.review-layout[data-mobile-view="review"]
   .board-section:not(.board-focused)
@@ -722,7 +733,8 @@ html:has(.review-layout[data-mobile-view="review"]) {
 }
 @media (prefers-reduced-motion: reduce) {
   .app.review-layout .rail-dial .dial-ticks,
-  .app.review-layout .replay-navigation > button,
+  .app.review-layout .board-controls > button,
+  .app.review-layout .board-controls > .replay-menu > summary,
   .app.review-layout .board-analysis-progress > div {
     transition: none;
   }

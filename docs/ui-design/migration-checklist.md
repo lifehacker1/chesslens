@@ -90,3 +90,10 @@ the second captures Review, thinking, conflict recovery and ended states on
 mobile and desktop. Output defaults to ignored `test-results/new-game-audit`.
 Never point an after capture at an existing before directory. Screenshot captures
 are supplementary to the assertions in the browser suites.
+
+### Board control parity baseline (18 December 2026)
+At `1c7e19f` on a 407×904 mobile Chromium viewport, Review and Learn opening
+steps used the same theme pill and 44px targets, but New Game used separate
+step icons and a framed toolbar. Its overflow entries used 999px corners
+versus Review's 12px. Keep the Review styling shared without changing board
+state, timing, recovery or navigation capabilities.

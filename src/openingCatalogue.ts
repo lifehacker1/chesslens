@@ -7,8 +7,13 @@ function modelGame(
   result: string,
   moves: string,
 ) {
+  const [players, event] = title.split(" · ");
+  const [white, black] = players.split(" vs ");
   return {
     title,
+    white,
+    black,
+    event,
     source,
     result,
     pgn: `[Result "${result}"]\n\n${moves} ${result}`,

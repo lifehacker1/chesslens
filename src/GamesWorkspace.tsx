@@ -1,3 +1,4 @@
+import { GamePlayers } from "./GameWinner";
 import {
   readRecentSession,
   recentGameIdentities,
@@ -983,7 +984,11 @@ export function GamesWorkspace({
                     </label>
                   )}
                   <strong className="library-row-title">
-                    {r.players}{" "}
+                    <GamePlayers
+                      white={r.h.White || "White"}
+                      black={r.h.Black || "Black"}
+                      result={r.status === "Completed" ? r.result : undefined}
+                    />{" "}
                     <span className="library-outcome">
                       {r.status === "In progress"
                         ? r.status
@@ -1352,7 +1357,19 @@ export function GamesWorkspace({
                 >
                   <div className="game-row-info">
                     <strong>
-                      {g.white.username} vs {g.black.username} · {result.label}
+                      <GamePlayers
+                        white={g.white.username}
+                        black={g.black.username}
+                        result={
+                          h.Result ??
+                          (g.white.result === "win"
+                            ? "1-0"
+                            : g.black.result === "win"
+                              ? "0-1"
+                              : undefined)
+                        }
+                      />{" "}
+                      · {result.label}
                     </strong>
                     <small>
                       {formatTimeControl(g.time_control, g.time_class)} ·{" "}

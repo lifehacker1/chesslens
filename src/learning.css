@@ -669,6 +669,9 @@
   }
 }
 
+.board-action-row > button {
+  padding-inline: 12px;
+}
 /* Put practice feedback and timer next to the board, not in a second toolbar. */
 .learn-board-panel > .study-clock,
 .learn-board-panel > .learn-practice-feedback,

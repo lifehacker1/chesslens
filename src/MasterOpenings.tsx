@@ -1,3 +1,4 @@
+import { GamePlayers } from "./GameWinner";
 import { TimedStudyBoard } from "./TimedStudyBoard";
 import { useEffect, useState } from "react";
 import { Chess, type Color, type Move } from "chess.js";
@@ -196,7 +197,10 @@ function OpeningLesson({
                   ? `Hint · ${moveLabel(next)} (from ${next.from} to ${next.to})`
                   : `${side === "w" ? "White" : "Black"} to move · ${drillPly}/${line.length} plies`}
           </StatusBanner>
-          <ActionGroup aria-label="Opening drill actions">
+          <ActionGroup
+            className="board-controls board-action-row"
+            aria-label="Opening drill actions"
+          >
             {candidate ? (
               <>
                 <ActionButton
@@ -272,7 +276,15 @@ function OpeningLesson({
         <>
           {isModel && (
             <p>
-              <strong>{opening.model.title}</strong> · {opening.model.result} ·{" "}
+              <strong>
+                <GamePlayers
+                  white={opening.model.white}
+                  black={opening.model.black}
+                  result={opening.model.result}
+                />{" "}
+                · {opening.model.event}
+              </strong>{" "}
+              · {opening.model.result} ·{" "}
               <a href={opening.model.source} target="_blank" rel="noreferrer">
                 Game source
               </a>
