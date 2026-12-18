@@ -161,7 +161,9 @@ test("New Game shares Review board button and menu styles", async ({
   expect(await buttonStyle(prev)).toEqual(expectedStep);
   expect(await buttonStyle(menu)).toEqual(expectedMenu);
   await prev.click();
-  expect(await buttonStyle(next)).toEqual(expectedNext);
+  await expect(next).toBeEnabled();
+  // The color transitions when move navigation becomes available.
+  await expect.poll(() => buttonStyle(next)).toEqual(expectedNext);
   await menu.click();
   expect(
     await buttonStyle(controls.getByRole("button", { name: "Saved games" })),
