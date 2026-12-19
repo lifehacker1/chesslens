@@ -1,6 +1,17 @@
 import { Chess } from "chess.js";
 import { parseGame, type Evaluation } from "./game";
 import { legalLine, engineLine, lessons, nextPractice } from "./learning";
+import {
+  MAX_SCORECARD_DURATION_MS,
+  isScorecardPositionId,
+  isScorecardTime,
+  isScorecardUci,
+  mergeScorecardAttempts,
+  resolveScorecardAttempt,
+  validateScorecardAttempts,
+  type ScorecardAttempt,
+} from "./scorecardAttempts";
+export type { ScorecardAttempt } from "./scorecardAttempts";
 export interface Puzzle {
   id: string;
   fen: string;
@@ -252,4 +263,124 @@ export async function editLearning(
   } finally {
     db.close();
   }
+}
+
+// A separate, versioned key leaves existing learning records and DB schemas unchanged.
+const scorecardKey = "scorecard-attempts-v1";
+async function updateScorecard<T>(
+  update: (attempts: ScorecardAttempt[]) => {
+    attempts?: ScorecardAttempt[];
+    result: T;
+  },
+): Promise<T> {
+  const db = await database();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction("data", "readwrite"),
+        store = tx.objectStore("data"),
+        request = store.get(scorecardKey);
+      let result: T;
+      request.onsuccess = () => {
+        try {
+          const existing =
+            request.result === undefined
+              ? []
+              : validateScorecardAttempts(request.result);
+          const output = update(existing);
+          result = output.result;
+          if (output.attempts)
+            store.put(validateScorecardAttempts(output.attempts), scorecardKey);
+        } catch (error) {
+          tx.abort();
+          reject(error);
+        }
+      };
+      tx.oncomplete = () => resolve(result);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () =>
+        reject(tx.error || new Error("Scorecard update interrupted."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function startScorecardAttempt(
+  positionId: string,
+  durationMs: number,
+  now = Date.now(),
+): Promise<ScorecardAttempt> {
+  if (
+    !Number.isSafeInteger(durationMs) ||
+    durationMs < 1 ||
+    durationMs > MAX_SCORECARD_DURATION_MS
+  )
+    throw new Error("Invalid scorecard attempt duration.");
+  const [proposed] = validateScorecardAttempts([
+    { positionId, startedAt: now, deadlineAt: now + durationMs, result: null },
+  ]);
+  return updateScorecard((attempts) => {
+    const existing = attempts.find((a) => a.positionId === positionId);
+    if (!existing)
+      return { attempts: [...attempts, proposed], result: proposed };
+    const result = resolveScorecardAttempt(existing, null, now);
+    return {
+      attempts:
+        result !== existing
+          ? attempts.map((a) => (a === existing ? result : a))
+          : undefined,
+      result,
+    };
+  });
+}
+
+export async function finishScorecardAttempt(
+  positionId: string,
+  move: string | null,
+  now = Date.now(),
+): Promise<ScorecardAttempt> {
+  if (
+    !isScorecardPositionId(positionId) ||
+    !isScorecardTime(now) ||
+    (move !== null && !isScorecardUci(move))
+  )
+    throw new Error("Invalid scorecard submission.");
+  return updateScorecard((attempts) => {
+    const existing = attempts.find((a) => a.positionId === positionId);
+    if (!existing)
+      throw new Error("Start this scorecard position before submitting.");
+    const result = resolveScorecardAttempt(existing, move, now);
+    return {
+      attempts:
+        result !== existing
+          ? attempts.map((a) => (a === existing ? result : a))
+          : undefined,
+      result,
+    };
+  });
+}
+
+export async function listScorecardAttempts(
+  now = Date.now(),
+): Promise<ScorecardAttempt[]> {
+  if (!isScorecardTime(now)) throw new Error("Invalid scorecard time.");
+  return updateScorecard((attempts) => {
+    const result = attempts.map((a) => resolveScorecardAttempt(a, null, now));
+    return {
+      attempts: result.some((a, i) => a !== attempts[i]) ? result : undefined,
+      result,
+    };
+  });
+}
+
+export async function mergeScorecardForRestore(incoming: ScorecardAttempt[]) {
+  const validated = validateScorecardAttempts(incoming);
+  if (!validated.length) return;
+  await updateScorecard((attempts) => {
+    const merged = mergeScorecardAttempts(attempts, validated);
+    return {
+      attempts: merged.length > attempts.length ? merged : undefined,
+      result: undefined,
+    };
+  });
 }

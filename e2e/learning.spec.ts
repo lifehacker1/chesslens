@@ -368,7 +368,7 @@ test("learn 2.0 master games guess-the-move and play-vs-stockfish bridge work en
   ).toBeVisible();
 });
 
-test("Learn lists five activities and position practice returns to the selected Explain move", async ({
+test("Learn lists activities and position practice returns to the selected Explain move", async ({
   page,
 }) => {
   await page.goto("/");
@@ -391,7 +391,7 @@ test("Learn lists five activities and position practice returns to the selected 
     page
       .getByRole("navigation", { name: "Learning activities" })
       .getByRole("button"),
-  ).toHaveCount(5);
+  ).toHaveCount(6);
   await openMobileTab(page, "Review");
   await clickReviewTool(page, "Last position");
   await explainReviewMove(page);

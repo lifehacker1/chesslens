@@ -17,10 +17,16 @@ import { withBackgroundJob } from "./backgroundJobs";
 import {
   emptyLearning,
   loadLearning,
+  listScorecardAttempts,
+  mergeScorecardForRestore,
   mergeLearningForRestore,
   validateLearning,
   type LearningData,
 } from "./learningStorage";
+import {
+  validateScorecardAttempts,
+  type ScorecardAttempt,
+} from "./scorecardAttempts";
 import {
   cacheGameAnalysis,
   canonicalPgn,
@@ -71,6 +77,7 @@ export interface Backup {
   current: ReviewSession | null;
   analyses: ReviewSession[];
   learning: LearningData;
+  scorecardAttempts: ScorecardAttempt[];
   collections: Collection[];
   preferences: Record<string, string>;
 }
@@ -352,6 +359,9 @@ export function parseBackup(text: string): Backup {
     };
   });
   const learning = validateLearning(raw.learning);
+  const scorecardAttempts = raw.scorecardAttempts === undefined
+    ? []
+    : validateScorecardAttempts(raw.scorecardAttempts);
   if (
     learning.puzzles.length !== raw.learning.puzzles.length ||
     learning.completed.length !== new Set(raw.learning.completed).size
@@ -366,21 +376,22 @@ export function parseBackup(text: string): Backup {
     current: raw.current ? session(raw.current) : null,
     analyses: raw.analyses.map(session),
     learning,
+    scorecardAttempts,
     collections: groups,
     preferences: settings(raw.preferences),
   };
 }
 export async function createBackup(current: ReviewSession): Promise<Backup> {
   return withBackgroundJob(new AbortController().signal, async () => {
-    const [games, analyses, learning, groups, playSessions] = await Promise.all(
-      [
+    const [games, analyses, learning, groups, playSessions, scorecardAttempts] =
+      await Promise.all([
         listSavedGames(),
         listAnalysisBackups(),
         loadLearning(),
         collections(),
         listPlaySessions(),
-      ],
-    );
+        listScorecardAttempts(),
+      ]);
     const preferences: Record<string, string> = {};
     for (const key of preferenceKeys) {
       const value = localStorage.getItem(key);
@@ -396,6 +407,7 @@ export async function createBackup(current: ReviewSession): Promise<Backup> {
         current,
         analyses,
         learning,
+        scorecardAttempts,
         collections: groups,
         preferences,
       }),
@@ -412,6 +424,7 @@ export async function restoreBackup(
     const data = parseBackup(JSON.stringify(backup));
     await listPlaySessions();
     await loadLearning(); // Preflight: reject unknown local schemas before restoring games.
+    if (data.scorecardAttempts.length) await listScorecardAttempts();
     const existingGames = new Map(
       (await listSavedGames()).map((g) => [g.id, g]),
     );
@@ -468,6 +481,7 @@ export async function restoreBackup(
       );
     }
     await mergeLearningForRestore(data.learning);
+    await mergeScorecardForRestore(data.scorecardAttempts);
     if (restoreSettings)
       for (const [key, value] of Object.entries(data.preferences))
         localStorage.setItem(key, value);

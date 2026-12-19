@@ -292,3 +292,31 @@ it("backs up play sessions while accepting older backups without them", async ()
     ),
   ).toThrow("unsupported or corrupt review");
 });
+
+it("validates scorecard attempts and keeps pre-scorecard backups compatible", () => {
+  expect(parseBackup(JSON.stringify(data())).scorecardAttempts).toEqual([]);
+  const scorecardAttempts = [
+    {
+      positionId: "rook-v1:before-1",
+      startedAt: 1000,
+      deadlineAt: 31000,
+      result: { kind: "move", uci: "a1a8", elapsedMs: 1234 },
+    },
+  ];
+  const parsed = parseBackup(JSON.stringify({ ...data(), scorecardAttempts }));
+  expect(parsed.scorecardAttempts).toEqual(scorecardAttempts);
+  expect(parseBackup(JSON.stringify(parsed)).scorecardAttempts).toEqual(
+    scorecardAttempts,
+  );
+  expect(() =>
+    parseBackup(
+      JSON.stringify({
+        ...data(),
+        scorecardAttempts: [scorecardAttempts[0], scorecardAttempts[0]],
+      }),
+    ),
+  ).toThrow("scorecard");
+  expect(() =>
+    parseBackup(JSON.stringify({ ...data(), scorecardAttempts: null })),
+  ).toThrow("scorecard");
+});

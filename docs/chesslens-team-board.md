@@ -9,8 +9,21 @@ One place for priorities, acceptance criteria and decisions. The [product plan](
 | CL-01 | Live | Shared Learn layout and Capablanca training pack | CI passes; mobile Pages walkthrough verifies the six checkpoints, reload recovery and exact-ply Review handoff. |
 | CL-02 | Coach live; bot offline | Anand-inspired coach and sparring pilot | One coach lesson with an original explanation, candidate lines and a handoff to a sparring match from the learner's position. The opponent's move preferences must be measured, not inferred from difficulty or a theme label. |
 | CL-03 | 15+10 pilot playable; skill levels next | Skill levels and connected 15+10 challenge | The pilot carries the learner’s line into a resumable game and back to Review. Endgame coverage and level unlocks on unseen decisions are still open. |
-| CL-04 | Next | Before-and-after scorecard | Separate training from unseen assessments by game; compare first-try results and conversion/defence with matched difficulty and clocks. Report counts, not a rating claim. |
+| CL-04 | First-decision pilot | Before-and-after scorecard | Compare the first committed moves on three matched rook-ending positions per check, at 90 seconds each. Full play-out and rating calibration are separate. |
 | CL-05 | Later | Magnus and Tal coach/bot pairs | Repeat coach quality, style evidence, latency and phone UI gates independently for each. |
+
+## Tracked follow-on scope
+
+- **CL-03:** Connected opening → middlegame → ending decisions. Add advanced
+  tactics and defence as separate training drills before expanding the level
+  ladder. Blitz (3+2) tests recognition, rapid (15+10) tests planning and clock
+  use, and longer classical-style sessions test written calculation. Keep the
+  formats separate in reports.
+- **CL-04:** Extend evidence beyond the first move with unseen timed
+  conversion and defence games only after the initial scorecard works.
+- **CL-02 / CL-05:** Each grandmaster has two deliverables: a coached lesson
+  and a style sparring opponent. Anand is first; Magnus and Mikhail Tal remain
+  queued. Do not ship a named bot before independent style and strength checks.
 
 ## CL-03 playable pilot
 
@@ -29,6 +42,23 @@ time across reload, then opens the identical completed Library record and
 compares the resulting boards. No theme, clock rules, or engine settings are
 changed. Physical Android and full endgame/level progression remain separate
 acceptance checks.
+
+## CL-04 first-decision pilot
+
+**Learn → Training scorecard** leads to a baseline of three original rook
+endings, followed by the Capablanca endgame lesson and three different
+positions testing the same objectives. If you've already studied the lesson,
+the baseline is your current skill, not a retroactive pre-lesson score. Both
+checks use 90 seconds per position and score the first legal move (or
+timeout), with all tablebase-equivalent moves that meet the objective
+accepted. Scoring a first move does not establish conversion of a full
+endgame, improvement beyond the small sample, or a rating.
+
+Positions and clocks are fixed for this pilot. Answers stay hidden until both
+checks are complete. Reload and backgrounding do not reset the clock.
+First decisions are stored on-device and included in full JSON backups.
+Restores add missing attempts without replacing an existing one. No account,
+new board design, online evaluation dependency or level unlock is required.
 
 ## CL-02 implementation
 

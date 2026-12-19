@@ -27,12 +27,14 @@ export function ChampionshipTraining({
   onPlay,
   restore,
   onRestoreHandled,
+  onScorecard,
 }: {
   onBack: () => void;
   onReviewGame: (pgn: string, ply: number) => void;
   onPlay: (request: PlayHandoff) => void;
   restore?: Restore;
   onRestoreHandled: () => void;
+  onScorecard: () => void;
 }) {
   const pack = useMemo(() => {
     try {
@@ -47,6 +49,14 @@ export function ChampionshipTraining({
       heading={pack?.title ?? "Championship training"}
       onBack={onBack}
     >
+      <ActionGroup
+        className="board-controls board-action-row"
+        aria-label="Training scorecard access"
+      >
+        <ActionButton onClick={onScorecard}>
+          Open training scorecard
+        </ActionButton>
+      </ActionGroup>
       {pack ? (
         <TrainingLesson
           pack={pack}

@@ -1,3 +1,5 @@
+import { TrainingScorecard } from "./TrainingScorecard";
+import championshipSource from "./championshipPack.json";
 import { GamePlayers } from "./GameWinner";
 import { LearnBoardControls } from "./LearnBoardActions";
 import { ChampionshipTraining } from "./ChampionshipTraining";
@@ -1129,7 +1131,13 @@ function Endgames({
   );
 }
 export type LearnTab =
-  "home" | "coach" | "practice" | "endgames" | "openings" | "middlegames";
+  | "home"
+  | "coach"
+  | "practice"
+  | "endgames"
+  | "openings"
+  | "middlegames"
+  | "scorecard";
 
 const learnActivities = [
   { id: "practice", label: "Practice" },
@@ -1137,6 +1145,7 @@ const learnActivities = [
   { id: "middlegames", label: "Middlegames" },
   { id: "master", label: "Master Games" },
   { id: "endgames", label: "Endgames" },
+  { id: "scorecard", label: "Training scorecard" },
 ] as const;
 
 export function LearningHub({
@@ -1182,8 +1191,10 @@ export function LearningHub({
   const [masterOrigin, setMasterOrigin] = useState<"home" | "practice">();
   const [comparing, setComparing] = useState(false);
   const [catalogue, setCatalogue] = useState(false);
-  const [championshipRestore, setChampionshipRestore] =
-    useState<Extract<PlayPracticeSource, { kind: "championship" }>>();
+  const [championshipRestore, setChampionshipRestore] = useState<{
+    packId: string;
+    checkpointId: string;
+  }>();
   const [openingRestore, setOpeningRestore] = useState<OpeningRestoreRequest>();
   const [masterRestore, setMasterRestore] = useState<{
     nonce: number;
@@ -1441,6 +1452,7 @@ export function LearningHub({
     practice: `${duePuzzles.length} due`,
     openings: `${masterOpenings.length} openings`,
     middlegames: "Championship training",
+    scorecard: "Compare first moves before and after practice",
     endgames: `${data.completed.length} of ${lessons.length}`,
   };
   const [skill, setSkill] = useState<string | null>(null);
@@ -1588,7 +1600,11 @@ export function LearningHub({
                 <span className="learn-row-icon" aria-hidden="true">
                   <GameIcon
                     name={
-                      id === "master" || id === "middlegames" ? "coach" : id
+                      id === "master" || id === "middlegames"
+                        ? "coach"
+                        : id === "scorecard"
+                          ? "analyse"
+                          : id
                     }
                   />
                 </span>
@@ -1623,6 +1639,23 @@ export function LearningHub({
           onPlay={onPlay}
           restore={championshipRestore}
           onRestoreHandled={() => setChampionshipRestore(undefined)}
+          onScorecard={() => openActivity("scorecard")}
+        />
+      )}
+      {tab === "scorecard" && (
+        <TrainingScorecard
+          onBack={() => openActivity("home")}
+          onTrain={() => {
+            const firstEndgame = championshipSource.checkpoints.find(
+              (point) => point.phase === "Endgame",
+            );
+            if (firstEndgame)
+              setChampionshipRestore({
+                packId: championshipSource.id,
+                checkpointId: firstEndgame.id,
+              });
+            openActivity("middlegames");
+          }}
         />
       )}
       {error && <p role="alert">{error}</p>}
