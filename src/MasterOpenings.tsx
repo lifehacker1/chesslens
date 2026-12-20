@@ -1,4 +1,5 @@
 import { GamePlayers } from "./GameWinner";
+import { LearnExerciseActions } from "./LearnBoardActions";
 import { TimedStudyBoard } from "./TimedStudyBoard";
 import { useEffect, useState } from "react";
 import { Chess, type Color, type Move } from "chess.js";
@@ -9,12 +10,7 @@ import { LearnHeading } from "./LearnHeading";
 import { useHistoryBack } from "./appHistory";
 import type { PlayPracticeSource } from "./playStorage";
 import type { PlayHandoff } from "./PlayGame";
-import {
-  ActionButton,
-  ActionGroup,
-  StatusBanner,
-  TabStrip,
-} from "./uiPrimitives";
+import { ActionButton, StatusBanner, TabStrip } from "./uiPrimitives";
 
 function searchable(value: string) {
   return value
@@ -197,10 +193,7 @@ function OpeningLesson({
                   ? `Hint · ${moveLabel(next)} (from ${next.from} to ${next.to})`
                   : `${side === "w" ? "White" : "Black"} to move · ${drillPly}/${line.length} plies`}
           </StatusBanner>
-          <ActionGroup
-            className="board-controls board-action-row"
-            aria-label="Opening drill actions"
-          >
+          <LearnExerciseActions label="Opening drill actions">
             {candidate ? (
               <>
                 <ActionButton
@@ -270,7 +263,7 @@ function OpeningLesson({
             <ActionButton onClick={() => resetDrill(side)}>
               Restart line
             </ActionButton>
-          </ActionGroup>
+          </LearnExerciseActions>
         </>
       ) : (
         <>

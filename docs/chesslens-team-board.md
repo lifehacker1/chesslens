@@ -2,6 +2,8 @@
 
 One place for priorities, acceptance criteria and decisions. The [product plan](championship-training-plan.md) describes the curriculum and UI contract. Git is the source of truth for implementation; use Activity for current status and release links, not a second backlog.
 
+**Current priority:** Finish the [Learn UI parity pass](ui-design/migration-todo.md) before new training feature work. Existing lessons and the first-move scorecard remain available.
+
 ## Delivery queue
 
 | ID | Status | Work | Acceptance and review |

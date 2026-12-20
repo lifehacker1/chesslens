@@ -33,30 +33,32 @@ Use [LearnLessonFrame](../../src/LearnLessonFrame.tsx) with the existing `StudyB
 
 ### Board controls are a release contract
 
-Game Review is the reference. Use `BoardStep` and `BoardTools` through
-`LearnBoardControls` on Learn boards, immediately below the board. Keep
-previous/next in the same order, **Open in Review** visible beside them when
-a real source is available, and **Flip board** inside the shared overflow.
-The toolbar must not move when a hint or solution appears. Lesson-only
-actions (reveal, retry, timers, and sparring) belong outside this toolbar.
-Show only supported capabilities: an unreplayable drill has no move arrows,
-and a generated endgame without a source has no Review link. Do not add
-route-specific replacements. Add each new board surface to the focused
-UI gate and verify sizing, Escape dismissal, orientation, exact Review
-handoff, and saved progress.
+Game Review is the reference. All interactive Learn boards use
+`LearnBoardPanel`, `LearnBoardControls`, and the existing `StudyBoard`.
+`TimedStudyBoard` supplies this layout for timed exercises. Do not add a
+route-specific board toolbar.
 
-Baseline for this pass: `693cabb`, Review and Capablanca lesson at 407×904
-in mobile Chromium. Practice, Openings, Middlegames, Endgames, gallery replays,
-and coach use the shared controls. Existing Play keeps its separate in-game
-actions. Physical Android validation remains separate.
+Order is prompt/timer, board, toolbar, then replay context or exercise actions.
+Use the same toolbar slots on every route: previous, next, **Open in Review**
+when a real source exists, and **Board tools** at the right edge. **Flip board**
+is always in Board tools; first/last jumps only appear where navigation exists.
+Missing actions leave their slots unused: don't add disabled dummy buttons to
+position-only drills or move the overflow to fill the gap. Keep the Review
+handoff at the exact recorded ply; drills with a real source open the position
+before the attempted move. Blind scorecards don't reveal a source or offer
+move history.
 
-Review, Learn, and New Game use the same `board-controls` styling for the
-buttons and overflow: semantic surfaces, radius, 44px targets, focus and
-disabled states. Use `BoardStep` for move arrows and keep the underlying
-mode-specific actions (e.g. Undo, Hint, Open in Review) intact. Apply
-`board-action-row` to lesson actions below the shared navigation; don't
-copy toolbar colors or sizes into a new page. The focused UI test compares
-rendered styles, not only CSS classes.
+Use `LearnExerciseActions` below the board toolbar for reveal, retry and
+sparring instead of adding a second toolbar. Keep inline feedback and replay
+status out of the space between the board and its toolbar. The Learn home
+thumbnail is non-interactive; the Coach comparison is the deliberate two-board
+exception, with one shared toolbar for both displayed lines.
+
+The focused browser gate must assert actual rendered toolbar geometry, label
+order, touch sizing, Escape dismissal, orientation, exact Review handoff, and
+saved progress. Add each new Learn board to this gate. Review, Learn and New
+Game use the same semantic button and menu styling, radius, focus and disabled
+states. Physical Android validation remains a separate check.
 
 Use `GameWinner` beside the winning player's name (or `GamePlayers` for a
 paired game title). Only a recorded White or Black win gets a trophy;

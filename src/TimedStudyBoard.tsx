@@ -3,6 +3,7 @@ import { StudyBoard } from "./StudyBoard";
 import { formatPlayTime } from "./playClock";
 import {
   LearnBoardControls,
+  LearnBoardPanel,
   type LearnBoardNavigation,
 } from "./LearnBoardActions";
 
@@ -83,28 +84,30 @@ export function TimedStudyBoard({
         )}
         {expired && !finished && <button onClick={reset}>Restart timer</button>}
       </div>
-      <StudyBoard
-        {...board}
-        flipped={flipped}
-        onMove={
-          board.onMove && !expired
-            ? (move) => {
-                if (minutes && Date.now() - start >= minutes * 60000) {
-                  setNow(Date.now());
-                  return;
+      <LearnBoardPanel>
+        <StudyBoard
+          {...board}
+          flipped={flipped}
+          onMove={
+            board.onMove && !expired
+              ? (move) => {
+                  if (minutes && Date.now() - start >= minutes * 60000) {
+                    setNow(Date.now());
+                    return;
+                  }
+                  setMoves((n) => n + 1);
+                  board.onMove?.(move);
                 }
-                setMoves((n) => n + 1);
-                board.onMove?.(move);
-              }
-            : undefined
-        }
-      />
-      <LearnBoardControls
-        flipped={flipped}
-        onFlip={() => setReversed(!reversed)}
-        onReview={onReview}
-        navigation={navigation}
-      />
+              : undefined
+          }
+        />
+        <LearnBoardControls
+          flipped={flipped}
+          onFlip={() => setReversed(!reversed)}
+          onReview={onReview}
+          navigation={navigation}
+        />
+      </LearnBoardPanel>
     </>
   );
 }

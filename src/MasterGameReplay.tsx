@@ -1,8 +1,7 @@
 import type { Move } from "chess.js";
 import { useState } from "react";
 import { StudyBoard } from "./StudyBoard";
-import { ActionGroup } from "./uiPrimitives";
-import { LearnBoardControls } from "./LearnBoardActions";
+import { LearnBoardControls, LearnBoardPanel } from "./LearnBoardActions";
 
 export function moveLabel(move: Move) {
   return `${move.before.split(" ")[5]}${move.color === "w" ? "." : "…"} ${move.san}`;
@@ -26,22 +25,20 @@ export function MasterGameReplay({
   const [flipped, setFlipped] = useState(false);
   const move = moves[ply - 1];
   return (
-    <>
+    <LearnBoardPanel label={`${label} navigation`}>
       <StudyBoard fen={fens[ply]} last={move} label={label} flipped={flipped} />
-      <ActionGroup
-        className="learn-replay-controls"
-        aria-label={`${label} navigation`}
-      >
+      <LearnBoardControls
+        flipped={flipped}
+        onFlip={() => setFlipped(!flipped)}
+        onReview={onReview}
+        navigation={{ index: ply, last: moves.length, onNavigate: onPly }}
+      />
+      <div className="learn-replay-controls">
+        {" "}
         <span className="learn-replay-status" aria-live="polite">
           {move ? moveLabel(move) : "Starting position"} · {ply}/{moves.length}{" "}
           plies
         </span>
-        <LearnBoardControls
-          flipped={flipped}
-          onFlip={() => setFlipped(!flipped)}
-          onReview={onReview}
-          navigation={{ index: ply, last: moves.length, onNavigate: onPly }}
-        />
         <div className="learn-replay-actions">
           <select
             aria-label="Jump to move"
@@ -56,7 +53,7 @@ export function MasterGameReplay({
             ))}
           </select>
         </div>
-      </ActionGroup>
-    </>
+      </div>
+    </LearnBoardPanel>
   );
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { LearnLessonFrame } from "./LearnLessonFrame";
-import { LearnBoardControls } from "./LearnBoardActions";
+import { LearnBoardControls, LearnBoardPanel } from "./LearnBoardActions";
 import { StudyBoard } from "./StudyBoard";
 import { ActionButton, ActionGroup, StatusBanner } from "./uiPrimitives";
 import {
@@ -194,25 +194,27 @@ export function TrainingScorecard({
               <p role="timer" aria-label="Time remaining">
                 {remaining}s remaining
               </p>
-              <StudyBoard
-                fen={next.fen}
-                flipped={(new Chess(next.fen).turn() === "b") !== flipped}
-                label="Scorecard board"
-                onMove={
-                  error || busy || remaining === 0
-                    ? undefined
-                    : (uci) => {
-                        const at = Date.now();
-                        void update(() =>
-                          finishScorecardAttempt(next.id, uci, at),
-                        );
-                      }
-                }
-              />
-              <LearnBoardControls
-                flipped={(new Chess(next.fen).turn() === "b") !== flipped}
-                onFlip={() => setFlipped(!flipped)}
-              />
+              <LearnBoardPanel>
+                <StudyBoard
+                  fen={next.fen}
+                  flipped={(new Chess(next.fen).turn() === "b") !== flipped}
+                  label="Scorecard board"
+                  onMove={
+                    error || busy || remaining === 0
+                      ? undefined
+                      : (uci) => {
+                          const at = Date.now();
+                          void update(() =>
+                            finishScorecardAttempt(next.id, uci, at),
+                          );
+                        }
+                  }
+                />
+                <LearnBoardControls
+                  flipped={(new Chess(next.fen).turn() === "b") !== flipped}
+                  onFlip={() => setFlipped(!flipped)}
+                />
+              </LearnBoardPanel>
               <p className="muted">
                 Your first legal move is submitted. The timer keeps running if
                 you leave or reload.

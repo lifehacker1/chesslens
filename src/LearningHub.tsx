@@ -1,7 +1,11 @@
 import { TrainingScorecard } from "./TrainingScorecard";
 import championshipSource from "./championshipPack.json";
 import { GamePlayers } from "./GameWinner";
-import { LearnBoardControls } from "./LearnBoardActions";
+import {
+  LearnBoardControls,
+  LearnBoardPanel,
+  LearnExerciseActions,
+} from "./LearnBoardActions";
 import { ChampionshipTraining } from "./ChampionshipTraining";
 import { CurrentMasters } from "./CurrentMasters";
 import { TimedStudyBoard } from "./TimedStudyBoard";
@@ -62,7 +66,6 @@ import { useHistoryBack } from "./appHistory";
 import { MoveGradeIcon } from "./MoveGradeIcon";
 import {
   ActionButton,
-  ActionGroup,
   StatusBanner,
   SurfacePanel,
   TabStrip,
@@ -434,7 +437,7 @@ function MasterGamesSection({
           />
           {feedback && <p role="status">{feedback}</p>}
           {hintShown && !solved && !revealed && <p>{point.hint}</p>}
-          <div className="learning-actions board-controls board-action-row">
+          <LearnExerciseActions label="Master game exercise actions">
             <button
               type="button"
               disabled={solved || revealed || hintShown}
@@ -501,7 +504,7 @@ function MasterGamesSection({
                 Play vs Stockfish
               </button>
             )}
-          </div>
+          </LearnExerciseActions>
         </>
       )}
     </section>
@@ -605,31 +608,34 @@ function Comparison({
         ]}
         onSelect={setLine}
       />
-      <div className="variation-grid" data-compare-line={line}>
-        <Variation
-          title="Your move"
-          root={move.before}
-          moves={played}
-          step={step}
-          evaluation={after}
+      <LearnBoardPanel comparison>
+        {" "}
+        <div className="variation-grid" data-compare-line={line}>
+          <Variation
+            title="Your move"
+            root={move.before}
+            moves={played}
+            step={step}
+            evaluation={after}
+            flipped={(move.color === "b") !== reverseBoard}
+          />
+          <Variation
+            title="Engine recommendation"
+            root={move.before}
+            moves={recommended}
+            step={step}
+            evaluation={before}
+            flipped={(move.color === "b") !== reverseBoard}
+          />
+        </div>
+        <LearnBoardControls
           flipped={(move.color === "b") !== reverseBoard}
+          onFlip={() => setReverseBoard(!reverseBoard)}
+          onReview={onReview}
+          navigation={{ index: step, last: max, onNavigate: setStep }}
         />
-        <Variation
-          title="Engine recommendation"
-          root={move.before}
-          moves={recommended}
-          step={step}
-          evaluation={before}
-          flipped={(move.color === "b") !== reverseBoard}
-        />
-      </div>
-      <LearnBoardControls
-        flipped={(move.color === "b") !== reverseBoard}
-        onFlip={() => setReverseBoard(!reverseBoard)}
-        onReview={onReview}
-        navigation={{ index: step, last: max, onNavigate: setStep }}
-      />
-      <div className="learning-actions board-controls board-action-row">
+      </LearnBoardPanel>
+      <LearnExerciseActions label="Comparison actions">
         <strong>
           {step === 0 ? "Same starting position" : `Continuation ply ${step}`}
         </strong>
@@ -665,7 +671,7 @@ function Comparison({
             Play vs Stockfish
           </button>
         )}
-      </div>
+      </LearnExerciseActions>
       <small>
         Evaluations are from White’s perspective at the start of each line.
       </small>
@@ -894,10 +900,7 @@ function Exercise({
               : `Saved solution: ${line.map((m) => m.san).join(" ")}`}
         </p>
       )}
-      <ActionGroup
-        className="learn-practice-actions board-controls board-action-row"
-        aria-label="Exercise actions"
-      >
+      <LearnExerciseActions label="Exercise actions">
         <ActionButton
           disabled={done || verifying || hint >= 3}
           onClick={() => setHint((h) => h + 1)}
@@ -936,7 +939,7 @@ function Exercise({
             Play vs Stockfish
           </ActionButton>
         )}
-      </ActionGroup>
+      </LearnExerciseActions>
       {done && (
         <ActionButton
           onClick={() => {
@@ -1081,7 +1084,7 @@ function Endgames({
         }
       />
       <p role="status">{message}</p>
-      <div className="learning-actions board-controls board-action-row">
+      <LearnExerciseActions label="Endgame lesson actions">
         <button onClick={() => setHint(true)}>Lesson hint</button>
         <button
           onClick={() => {
@@ -1114,7 +1117,7 @@ function Endgames({
             Play vs Stockfish
           </button>
         )}
-      </div>
+      </LearnExerciseActions>
       {hint && <p>{lesson.hint}</p>}
       <div className="learn-progress-meter" aria-hidden="true">
         <div
@@ -1678,23 +1681,25 @@ export function LearningHub({
               <section className="learning-card coach-overview">
                 <div className="coach-studio">
                   <div className="coach-board-pane">
-                    <StudyBoard
-                      fen={move ? move.after : game.fens[ply]}
-                      last={move}
-                      flipped={(move?.color === "b") !== reverseCoachBoard}
-                      label="Coached move board"
-                    />
-                    <LearnBoardControls
-                      flipped={(move?.color === "b") !== reverseCoachBoard}
-                      onFlip={() => setReverseCoachBoard(!reverseCoachBoard)}
-                      onReview={() => onSelect(ply)}
-                      navigation={{
-                        index: ply,
-                        first: 1,
-                        last: game.moves.length,
-                        onNavigate: setSelected,
-                      }}
-                    />
+                    <LearnBoardPanel>
+                      <StudyBoard
+                        fen={move ? move.after : game.fens[ply]}
+                        last={move}
+                        flipped={(move?.color === "b") !== reverseCoachBoard}
+                        label="Coached move board"
+                      />
+                      <LearnBoardControls
+                        flipped={(move?.color === "b") !== reverseCoachBoard}
+                        onFlip={() => setReverseCoachBoard(!reverseCoachBoard)}
+                        onReview={() => onSelect(ply)}
+                        navigation={{
+                          index: ply,
+                          first: 1,
+                          last: game.moves.length,
+                          onNavigate: setSelected,
+                        }}
+                      />
+                    </LearnBoardPanel>
                     <div className="coach-move-stepper board-controls board-action-row">
                       <span className="coach-step-caption" aria-live="polite">
                         {move

@@ -1,16 +1,19 @@
+import type { ReactNode } from "react";
 import { GameIcon } from "./GameIcon";
 import { BoardStep, BoardTools } from "./ReplayNavigation";
-import { ActionButton } from "./uiPrimitives";
+import { ActionButton, ActionGroup } from "./uiPrimitives";
 
 export function ReviewGameAction({
   onClick,
   label = "Open in Review",
+  className,
 }: {
   onClick: () => void;
   label?: string;
+  className?: string;
 }) {
   return (
-    <ActionButton onClick={onClick}>
+    <ActionButton onClick={onClick} className={className}>
       <GameIcon name="analyse" /> {label}
     </ActionButton>
   );
@@ -59,7 +62,9 @@ export function LearnBoardControls({
           />
         </>
       )}
-      {onReview && <ReviewGameAction onClick={onReview} />}
+      {onReview && (
+        <ReviewGameAction onClick={onReview} className="learn-board-review" />
+      )}
       <BoardTools>
         {(run) => (
           <>
@@ -93,5 +98,47 @@ export function LearnBoardControls({
         )}
       </BoardTools>
     </div>
+  );
+}
+
+// All playable Learn boards use the same board → toolbar → optional context order.
+export function LearnBoardPanel({
+  children,
+  comparison = false,
+  label,
+}: {
+  children: ReactNode;
+  comparison?: boolean;
+  label?: string;
+}) {
+  return (
+    <div
+      className={
+        comparison
+          ? "learn-board-layout learn-board-comparison"
+          : "learn-board-layout"
+      }
+      role={label ? "group" : undefined}
+      aria-label={label}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function LearnExerciseActions({
+  children,
+  label,
+}: {
+  children: ReactNode;
+  label: string;
+}) {
+  return (
+    <ActionGroup
+      className="learn-exercise-actions board-controls"
+      aria-label={label}
+    >
+      {children}
+    </ActionGroup>
   );
 }

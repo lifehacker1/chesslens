@@ -17,12 +17,6 @@
 .learn-home > h1 {
   padding-top: 12px;
 }
-@media (orientation: portrait) and (max-height: 680px) {
-  .learning-hub .opening-lesson > .study-position {
-    max-width: min(100%, max(240px, calc(100svh - 355px)));
-    margin-block: 8px;
-  }
-}
 .learn-home {
   max-width: 660px;
 }
@@ -118,21 +112,12 @@
   align-items: center;
   gap: 8px;
 }
-.opening-lesson > .study-position,
-.learn-board-panel > .study-position {
-  max-width: 560px;
-}
-.opening-lesson .study-board,
-.learn-board-panel .study-board {
-  border-radius: 8px;
-  overflow: hidden;
-}
 .learn-turn {
   margin-bottom: 4px;
   text-align: center;
   color: var(--ui-muted, #9bb8a9);
 }
-.learning-hub .ui-action-group.learn-replay-controls {
+.learning-hub .learn-replay-controls {
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -226,9 +211,6 @@
   grid-template-columns: minmax(240px, 380px) minmax(0, 1fr);
   gap: 20px 24px;
   align-items: start;
-}
-.coach-board-pane > .study-position {
-  margin: 0 auto 10px;
 }
 .coach-move-stepper,
 .endgame-stepper {
@@ -628,57 +610,82 @@
 .learn-lesson-frame .ui-tab-strip {
   flex-wrap: wrap;
 }
-.learn-lesson-frame .study-board {
-  width: min(100%, var(--learn-study-board-max, 420px));
-}
 .learn-lesson-frame .learn-training-copy h3,
 .learn-lesson-frame .learn-training-copy p {
   margin-block: 0.25rem;
 }
 
-/* Same move steps and overflow menu as Game Review, with a stable Review link. */
-.app.review-layout .learn-board-navigation {
+/* One board-sized lane. Missing actions leave slots empty; tools never move. */
+.learning-hub .learn-board-layout {
+  width: 100%;
+  min-width: 0;
+  max-width: var(--learn-board-width, 440px);
+  margin-inline: auto;
+}
+.learning-hub .learn-board-layout > .study-position {
+  margin: 0;
+  width: 100%;
+  max-width: none;
+}
+.learning-hub .learn-board-layout .study-board {
+  border-radius: 8px;
+  overflow: hidden;
+}
+.learning-hub .learn-board-comparison {
+  max-width: none;
+}
+.app.review-layout .navigation.learn-board-navigation {
+  display: grid;
+  grid-template-columns: 44px 44px minmax(0, 1fr) 44px;
+  align-items: start;
+  gap: 6px;
   margin: 8px auto 12px;
   width: 100%;
-  max-width: var(--play-board-limit, 520px);
+  max-width: var(--learn-board-width, 440px);
 }
 .app.review-layout .learn-board-navigation > .replay-step {
-  flex: 1 1 44px;
+  grid-column: 1;
+  grid-row: 1;
   min-width: 44px;
+  width: 100%;
 }
-.app.review-layout .navigation.learn-board-navigation > .ui-action {
-  flex: 0 0 auto;
-  width: auto;
-  min-width: max-content;
+.app.review-layout .learn-board-navigation > .replay-next {
+  grid-column: 2;
+}
+.app.review-layout .navigation.learn-board-navigation > .learn-board-review {
+  grid-column: 3;
+  grid-row: 1;
   display: inline-flex;
   gap: 6px;
-  align-items: center;
   justify-content: center;
+  width: 100%;
+  min-width: 0;
   min-height: 44px;
   height: auto;
   font-size: inherit;
-  white-space: nowrap;
-  padding-inline: 10px;
+  text-align: center;
+  padding-inline: 6px;
+}
+.learn-board-review svg {
+  flex-shrink: 0;
 }
 .learn-board-navigation > .replay-menu {
-  margin-left: auto;
+  grid-column: 4;
+  grid-row: 1;
+  margin: 0;
 }
-@media (max-width: 350px) {
-  .app.review-layout .navigation.learn-board-navigation {
-    flex-wrap: wrap;
-  }
+.learning-hub .learn-exercise-actions {
+  justify-content: center;
+  align-items: center;
+  max-width: var(--learn-board-width, 440px);
+  margin: 0 auto 8px;
 }
-
-.board-action-row > button {
+.learn-exercise-actions > button {
   padding-inline: 12px;
 }
 /* Put practice feedback and timer next to the board, not in a second toolbar. */
 .learn-board-panel > .study-clock,
-.learn-board-panel > .learn-practice-feedback,
-.learn-board-panel > .learn-practice-actions {
+.learn-board-panel > .learn-practice-feedback {
   max-width: 560px;
   margin-inline: auto;
-}
-.learn-board-panel > .learn-practice-actions {
-  justify-content: center;
 }

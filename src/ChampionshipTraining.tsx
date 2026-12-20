@@ -5,7 +5,11 @@ import {
   type TrainingPhase,
 } from "./championshipPack";
 import { LearnLessonFrame } from "./LearnLessonFrame";
-import { LearnBoardControls } from "./LearnBoardActions";
+import {
+  LearnBoardControls,
+  LearnBoardPanel,
+  LearnExerciseActions,
+} from "./LearnBoardActions";
 import type { PlayHandoff } from "./PlayGame";
 import { usePreference } from "./preferences";
 import { StudyBoard } from "./StudyBoard";
@@ -173,28 +177,27 @@ function TrainingLesson({
           {pack.checkpoints.length} solved
         </p>
       </div>
-      <StudyBoard
-        label="Championship training board"
-        fen={shown ? after : point.fen}
-        last={shown ? point.recorded : undefined}
-        flipped={(point.recorded.color === "b") !== flipped}
-        onMove={shown ? undefined : attempt}
-      />
-      <LearnBoardControls
-        flipped={(point.recorded.color === "b") !== flipped}
-        onFlip={() => setFlipped(!flipped)}
-        onReview={() => onReviewGame(pack.source.pgn, reviewPly)}
-        navigation={{
-          index,
-          last: pack.checkpoints.length - 1,
-          unit: "position",
-          onNavigate: (next) => open(pack.checkpoints[next]),
-        }}
-      />
-      <ActionGroup
-        className="board-controls board-action-row"
-        aria-label="Training actions"
-      >
+      <LearnBoardPanel>
+        <StudyBoard
+          label="Championship training board"
+          fen={shown ? after : point.fen}
+          last={shown ? point.recorded : undefined}
+          flipped={(point.recorded.color === "b") !== flipped}
+          onMove={shown ? undefined : attempt}
+        />
+        <LearnBoardControls
+          flipped={(point.recorded.color === "b") !== flipped}
+          onFlip={() => setFlipped(!flipped)}
+          onReview={() => onReviewGame(pack.source.pgn, reviewPly)}
+          navigation={{
+            index,
+            last: pack.checkpoints.length - 1,
+            unit: "position",
+            onNavigate: (next) => open(pack.checkpoints[next]),
+          }}
+        />
+      </LearnBoardPanel>
+      <LearnExerciseActions label="Training actions">
         {!shown ? (
           <ActionButton
             onClick={() => {
@@ -231,7 +234,7 @@ function TrainingLesson({
         >
           Play 15+10
         </ActionButton>
-      </ActionGroup>
+      </LearnExerciseActions>
       {feedback && <StatusBanner>{feedback}</StatusBanner>}
       {shown && <StatusBanner>{point.explanation}</StatusBanner>}
       {error && <StatusBanner tone="alert">{error}</StatusBanner>}

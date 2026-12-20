@@ -29,7 +29,7 @@ test("Learn boards keep the Review toolbar contract across lesson types", async 
   async function inspect(
     board: Locator,
     hasReview: boolean,
-    nextLabel: string,
+    nextLabel?: string,
   ) {
     const controls = page.getByRole("group", {
       name: "Board controls",
@@ -48,20 +48,35 @@ test("Learn boards keep the Review toolbar contract across lesson types", async 
         await open.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
       ).toBe(true);
     }
-    const next = controls.getByRole("button", { name: nextLabel, exact: true });
-    await expect(next).toBeVisible();
-    expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    expect(
-      await next.evaluate((el) => ({
-        radius: getComputedStyle(el).borderRadius,
-        color: getComputedStyle(el).backgroundColor,
-      })),
-    ).toEqual(expectedNext);
+    await expect(
+      board.locator("xpath=../following-sibling::*[1]"),
+    ).toHaveAttribute("aria-label", "Board controls");
+    const boardBox = (await board.boundingBox())!;
     const tools = controls.locator("summary");
-    expect((await tools.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    expect((await controls.boundingBox())!.y).toBeGreaterThanOrEqual(
-      (await board.boundingBox())!.y + (await board.boundingBox())!.height - 1,
-    );
+    const toolsBox = (await tools.boundingBox())!;
+    expect(toolsBox.height).toBeGreaterThanOrEqual(44);
+    expect(
+      Math.abs(toolsBox.x + toolsBox.width - boardBox.x - boardBox.width),
+    ).toBeLessThanOrEqual(1);
+    expect(
+      (await controls.boundingBox())!.y - boardBox.y - boardBox.height,
+    ).toBeCloseTo(8, 0);
+    if (nextLabel) {
+      const next = controls.getByRole("button", {
+        name: nextLabel,
+        exact: true,
+      });
+      await expect(next).toBeVisible();
+      expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(
+        await next.evaluate((el) => ({
+          radius: getComputedStyle(el).borderRadius,
+          color: getComputedStyle(el).backgroundColor,
+        })),
+      ).toEqual(expectedNext);
+    } else {
+      await expect(controls.locator(".replay-step")).toHaveCount(0);
+    }
     const squares = board.locator("[data-square]");
     const first = await squares.first().getAttribute("data-square");
     const last = await squares.last().getAttribute("data-square");
@@ -85,6 +100,26 @@ test("Learn boards keep the Review toolbar contract across lesson types", async 
     true,
     "Next move",
   );
+  await page.getByRole("button", { name: "Model game", exact: true }).click();
+  await inspect(
+    page.getByRole("group", { name: "Opening model game board", exact: true }),
+    true,
+    "Next move",
+  );
+  await page.getByRole("button", { name: "Drill", exact: true }).click();
+  await inspect(
+    page.getByRole("group", { name: "Opening drill board", exact: true }),
+    true,
+  );
+  const drillActions = page.getByRole("group", {
+    name: "Opening drill actions",
+  });
+  await expect(
+    drillActions.getByRole("button", { name: "Show hint" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Back to lesson", exact: true })
+    .click();
   await page.getByRole("button", { name: "All openings", exact: true }).click();
   await page
     .getByRole("button", { name: "Back to Learn", exact: true })
@@ -106,6 +141,17 @@ test("Learn boards keep the Review toolbar contract across lesson types", async 
     page.getByRole("group", { name: "Study position", exact: true }),
     false,
     "Next lesson",
+  );
+  await page
+    .getByRole("button", { name: "Back to Learn", exact: true })
+    .click();
+  await choose("Training scorecard");
+  await page
+    .getByRole("button", { name: "Start baseline", exact: true })
+    .click();
+  await inspect(
+    page.getByRole("group", { name: "Scorecard board", exact: true }),
+    false,
   );
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(
