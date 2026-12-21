@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChessLens | Learn mobile design review</title>
+<style>
+:root{color-scheme:dark;--canvas:#0c1612;--surface:#13241c;--sub:#172d22;--line:#335345;--text:#edf7f0;--muted:#b3c9bd;--accent:#62dda5;--accent-ink:#092619;--board-light:#dbe5ec;--board-dark:#7094ae;font:16px/1.4 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#080f0c;color:var(--text)}
+button,select{font:inherit;color:inherit}
+.showcase{max-width:1280px;margin:auto;padding:24px max(12px,env(safe-area-inset-left))}
+.intro{max-width:660px;margin:0 0 22px}
+.intro p{color:var(--muted)}
+.kicker{color:var(--accent);font-size:.74rem;text-transform:uppercase;letter-spacing:.13em;font-weight:800}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.1;margin:8px 0}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:22px 16px}
+.sample{margin:0;min-width:0}
+figcaption{font-size:.8rem;font-weight:720;color:var(--muted);margin:0 auto 7px;max-width:390px;text-transform:uppercase;letter-spacing:.09em}
+.phone{height:844px;width:min(100%,390px);margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--canvas);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.brand{display:flex;align-items:center;gap:8px;padding:8px 16px;min-height:44px;background:var(--surface);border-bottom:1px solid var(--line);font-weight:720}
+.brand-mark{color:var(--accent);font-size:1.2rem}
+.screen{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:12px 16px 16px}
+.dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 6px 8px;background:var(--surface);border-top:1px solid var(--line)}
+.dock span{min-width:0;min-height:44px;padding:4px 0;text-align:center;color:var(--muted);font-size:.66rem;overflow-wrap:anywhere}
+.dock strong{display:block;font-size:1.04rem;line-height:1.05;margin:1px 0 4px}
+.dock [aria-current]{color:var(--accent);background:var(--sub);border-radius:9px}
+.title{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:12px}
+.title.solo{display:block;margin:5px 0 12px}
+.title h2{font-size:1.43rem;line-height:1.15;overflow-wrap:anywhere}
+.title small,.muted{color:var(--muted)}
+.sub{font-size:.82rem;color:var(--muted)}
+.btn,.navtab,.answer,.jump select,.search{min-height:44px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);white-space:normal;overflow-wrap:anywhere}
+.btn{cursor:pointer}
+.btn:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.icon{padding:0;min-width:44px;width:44px;font-size:1.13rem}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:800}
+.btn.block{width:100%}
+.btn:disabled{color:var(--muted);opacity:.6}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:12px;margin:0 0 12px}
+.card h3,.section-title{font-size:1.06rem;margin-bottom:3px}
+.resume{display:grid;grid-template-columns:66px minmax(0,1fr);gap:12px;align-items:center}
+.resume .btn{margin-top:8px}
+.resume .board{border-radius:6px}
+.resume .piece{font-size:.52rem}
+.rows{display:grid}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) 22px;align-items:center;gap:9px;border-bottom:1px solid var(--line);padding:8px 0;min-height:58px;min-width:0}
+.row .sign{display:grid;place-items:center;height:34px;border-radius:8px;background:var(--sub);color:var(--accent);font-weight:800}
+.row b,.row small,.queue b,.queue small{display:block;overflow-wrap:anywhere}
+.row small,.queue small{font-size:.78rem;color:var(--muted);margin-top:1px}
+.row .chev{color:var(--accent);text-align:right}
+.rows.catalogue .row{grid-template-columns:minmax(0,1fr) auto 16px;gap:7px;min-height:52px}
+.search{width:100%;margin:3px 0 6px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:3px;margin:0 0 10px}
+.navtab{display:grid;place-items:center;padding:4px;font-size:.78rem;text-align:center;border:0;background:transparent;color:var(--muted)}
+.navtab[aria-current]{background:var(--sub);color:var(--accent);font-weight:760}
+.prompt{margin:0 0 8px}
+.prompt h3{font-size:1.04rem;line-height:1.25;margin:3px 0}
+.prompt p{font-size:.86rem;margin-bottom:3px}
+.board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:9px;overflow:hidden;container-type:inline-size}
+.square{display:grid;place-items:center;position:relative;background:var(--board-light);color:#10251e}
+.square.dark{background:var(--board-dark)}
+.piece{font-family:"DejaVu Sans","Noto Sans Symbols 2",serif;font-size:9.4cqw;line-height:1}
+.piece.white{color:#f8f6e4;-webkit-text-stroke:.012em #223027;text-shadow:0 1px 2px #29352a}
+.piece.black{color:#0f2018;text-shadow:0 0 1px #ebf4e0}
+.coord{position:absolute;font-size:6.5px;line-height:1;font-weight:800;pointer-events:none}
+.rank{top:3px;left:3px}.file{right:3px;bottom:2px}
+.toolbar{display:grid;grid-template-columns:44px 44px minmax(0,1fr) 44px;gap:6px;align-items:start;margin:8px 0 10px}
+.toolbar .review{grid-column:3;font-size:.83rem}
+.toolbar .tools{grid-column:4}
+.jump{display:block;font-size:.8rem;color:var(--muted);margin:0 0 10px}
+.jump span{display:flex;justify-content:space-between;gap:6px;margin-bottom:4px}
+.jump select{width:100%;min-width:0;font-size:.88rem}
+.details{border-top:1px solid var(--line);margin-top:12px;color:var(--muted);font-size:.82rem}
+.details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--text)}
+.details summary::before{content:"›";margin-right:8px;color:var(--accent)}
+.details[open] summary::before{transform:rotate(90deg)}
+.details p{padding-bottom:8px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 12px}
+.steps span{padding:7px 4px;text-align:center;font-size:.72rem;color:var(--muted);border-bottom:2px solid var(--line)}
+.steps [aria-current]{border-color:var(--accent);color:var(--text);font-weight:780}
+.choice{display:grid;gap:7px;margin-top:12px}
+.choice .btn{font-size:.86rem}
+.queue-head{margin:14px 0 4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.queue-head label{font-size:.8rem;color:var(--muted);min-height:44px;display:flex;align-items:center;gap:6px}
+.queue{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:9px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);min-height:62px}
+.queue b{font-size:.88rem}
+.queue .due{color:var(--accent)}
+.support{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px}
+.support .btn{font-size:.77rem}
+.notice{margin-top:12px;color:var(--muted);font-size:.76rem}
+.prototext{max-width:660px;margin-top:20px;color:var(--muted);font-size:.83rem}
+</style>
+</head>
+<body>
+<main class="showcase">
+  <header class="intro"><div class="kicker">Design proposal · Android Learn</div><h1>One calm layout for Learn</h1><p>Six proposed views. The board keeps its familiar controls; the dock gets its own space. This is a visual design, not the running app.</p></header>
+  <div class="gallery" id="gallery"></div>
+  <p class="prototext">Game Review remains the control reference. All names in the Practice mock are fictional. Board and timing behavior are not simulated.</p>
+</main>
+<script>
+const button=(text,variant='',attrs='')=>`<button type="button" class="btn ${variant}" ${attrs}>${text}</button>`;
+const title=(text,detail='')=>`<header class="title">${button('‹','icon','aria-label="Back"')}<h2>${text}</h2>${detail?'<small>'+detail+'</small>':''}</header>`;
+const piece={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const initial='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+const cap='6k1/5p2/r3p1p1/3p1n2/3P4/1P1R2PP/4N3/6K1';
+function board(fen,flip=false,mini=false){
+ let s='';let squares=[...fen.replaceAll('/','').replace(/[1-8]/g,n=>' '.repeat(Number(n)))];
+ if(flip)squares.reverse();
+ for(let i=0;i<64;i++){
+  const c=squares[i],x=i%8,y=i>>3,coords=mini?'':(x===0?`<span class="coord rank">${flip?y+1:8-y}</span>`:'')+(y===7?`<span class="coord file">${'abcdefgh'[flip?7-x:x]}</span>`:'');
+  s+=`<span class="square ${(x+y)%2?'dark':''}">${c===' '?'':`<span class="piece ${c===c.toUpperCase()?'white':'black'}">${piece[c]}</span>`}${coords}</span>`;
+ }
+ return `<div class="board" role="img" aria-label="${mini?'Opening preview':flip?'Chess board, black perspective':'Chess board, white perspective'}">${s}</div>`;
+}
+const toolbar=(prevOff=false)=>`<div class="toolbar" role="group" aria-label="Board controls">${button('‹','icon','aria-label="Previous"'+(prevOff?' disabled':''))}${button('›','icon','aria-label="Next"')}${button('Open in Review','review')}${button('···','icon tools','aria-label="Board tools"')}</div>`;
+const tabs=(labels,active)=>`<div class="tabs">${labels.map(x=>'<span class="navtab" '+(x===active?'aria-current="true"':'')+'>'+x+'</span>').join('')}</div>`;
+const details=(heading,copy)=>`<details class="details"><summary>${heading}</summary><p>${copy}</p></details>`;
+const row=(icon,label,detail)=>`<div class="row"><span class="sign" aria-hidden="true">${icon}</span><div><b>${label}</b><small>${detail}</small></div><span class="chev" aria-hidden="true">›</span></div>`;
+const dock=`<nav class="dock" aria-label="App destinations"><span><strong>▥</strong>Review</span><span><strong>◇</strong>Games</span><span><strong>＋</strong>New game</span><span aria-current="page"><strong>◈</strong>Learn</span><span><strong>···</strong>More</span></nav>`;
+const panels=[
+ ['01','Learn home',`<header class="title solo"><h2>Learn</h2></header><div class="card resume">${board(initial,false,true)}<div><h3>Italian Game</h3><p class="sub">Study line · Start</p>${button('Continue','primary block')}</div></div><div class="rows" aria-label="Learning activities">${row('◎','Practice','25 drills due')}${row('▤','Openings','11 openings')}${row('♞','Middlegames','Championship training')}${row('♛','Master Games','Players and championships')}${row('♜','Endgames','2 of 16 complete')}${row('▥','Training scorecard','Compare your first moves on fresh positions')}</div>`],
+ ['02','Opening catalogue',`${title('Openings')}<label class="sub">Search openings <input class="search" type="search" placeholder="Name or ECO code"></label><div class="rows catalogue">${[['Italian Game','1. e4 e5 2. Nf3 Nc6 3. Bc4','C54'],['Ruy López','1. e4 e5 2. Nf3 Nc6 3. Bb5','C65'],['Queen’s Gambit','1. d4 d5 2. c4 dxc4 3. Nc3','D20'],['Sicilian Defense','1. e4 c5 2. Nf3 Nc6 3. d4','B44'],['Caro–Kann Defense','1. e4 c6 2. d4 d5 3. Nc3','B15'],['Slav Defense','1. d4 d5 2. c4 c6','D15'],['Scotch Game','1. e4 e5 2. Nf3 Nc6 3. d4','C45'],['London System','1. d4 d5 2. Nf3 c5 3. Bf4','D02'],['French Defense','1. e4 e6 2. d4 d5 3. Nc3','C11'],['English Opening','1. c4 e5 2. Nf3 e4 3. Nd4','A20'],['King’s Indian Defense','1. d4 Nf6 2. c4 g6 3. Nc3','E97']].map(([a,b,c])=>`<div class="row"><div><b>${a}</b><small>${b}</small></div><small>${c}</small><span class="chev" aria-hidden="true">›</span></div>`).join('')}</div>`],
+ ['03','Italian Game study',`${title('Italian Game','C54')}${tabs(['Study line','Model game','Drill'],'Study line')}${board(initial)}${toolbar(true)}<label class="jump"><span>Jump to move <small>Start · 0 / 9</small></span><select><option>Starting position</option><option>1. e4</option><option>1… e5</option><option>2. Nf3</option><option>2… Nc6</option><option>3. Bc4 · Key position</option><option>3… Bc5</option><option>4. c3 · Key position</option><option>4… Nf6</option><option>5. d4 · Key position</option></select></label>${button('Play vs Stockfish','primary block')}${details('Plans for both sides','Giuoco Piano: reinforce the centre or develop with tempo.')}`],
+ ['04','Middlegame lesson',`${title('Middlegames')}${tabs(['Opening','Middlegame','Endgame'],'Endgame')}<section class="prompt"><div class="sub">Capablanca’s rook activity · Endgame 1/2</div><h3>Invade the second rank</h3><p>Where can Black’s rook attack the pawns from the side?</p><span class="sub">Black to move · 3 of 6 solved</span></section>${board(cap,true)}${toolbar()}${button('Show game move','block')}${details('More lesson actions','Play 15+10 · Open the scorecard · Source game: Lasker–Capablanca, 1921')}`],
+ ['05','Training scorecard',`${title('Training scorecard')}<div class="steps" aria-label="Scorecard stages"><span>1 First check ✓</span><span aria-current="step">2 Practice</span><span>3 Second check</span></div><section class="card"><div class="kicker">Rook endings</div><h3>First check complete</h3><p class="sub">Practise the rook ending, then try three fresh positions. You get 90 seconds per position; answers stay hidden until both checks are done.</p><div class="choice">${button('Practise rook endings','primary')}${button('Start second check without practice')}</div></section>`],
+ ['06','Practice and due queue',`${title('Practice')}<section class="card"><h3>25 drills due</h3><p class="sub">Review positions from your own games.</p><div class="choice">${button('Start practice','primary')}</div><div class="support">${button('3-min warmup')}${button('Build drills')}</div></section><div class="queue-head"><h3 class="section-title">Your drills</h3><label><input type="checkbox"> Due now only</label></div>${[['NorthwindPawns vs LanternRoad · move 43','5 attempts'],['SilverKnightStudio vs CoffeeRook · move 16','1 attempt'],['PlatinumRook vs BlueFile · move 8','10 attempts']].map(([a,b])=>`<div class="queue"><div><b>${a}</b><small>${b} · <span class="due">Due now</span></small></div>${button('×','icon','aria-label="Delete drill"')}</div>`).join('')}${details('Starter skills','Forks · Pins &amp; Skewers · Back-Rank Mates · Discovered Attacks · Removing the Defender · Classic Opening Traps')}${details('Practice progress','Review your recent attempts and unassisted solves.')}`]
+];
+document.querySelector('#gallery').innerHTML=panels.map(([n,label,content])=>`<figure class="sample" data-screen="${n}"><figcaption>${n} · ${label}</figcaption><div class="phone"><div class="brand"><span class="brand-mark" aria-hidden="true">♞</span>ChessLens</div><div class="screen">${content}</div>${dock}</div></figure>`).join('');
+</script>
+</body>
+</html>

@@ -29,6 +29,7 @@ Master Openings is tracked in the [delivery roadmap](../delivery-roadmap.md#mast
 - [x] Migrate Move Coach, comparison, Practice, Master Games, and Endgames using the [Move Coach and Practice mockup](references/learn-move-coach-and-practice.png) and mapped Stitch exports.
 - [x] Verify the Learn release on [GitHub Pages](https://github.com/lifehacker1/chesslens/actions/runs/48023803756).
 - [ ] Close Learn board layout parity before adding training features. Verify one shared board/toolbar across opening study, model and drill; Middlegames; Endgames; Master Games challenge and replay; Practice and Coach; and the scorecard. Keep supported board actions in fixed slots and exercise-only actions separate. Require desktop/mobile browser checks and a short Android acceptance pass.
+  - December 21: review the [phone screenshot audit and consistent design proposal](audits/learn-mobile-2026-12-21/README.md) before implementation. Nine findings are tracked by ID; prior toolbar tests did not cover all visible layout defects. This checklist remains open.
 - [ ] Record physical Android acceptance for the Learn migration.
 - [x] Audit and repair Learn screen titles, board-first layouts, and same-session return routes. See the [Learn flow audit](learn-flow-audit.md).
 - [x] Implement the durable session and library changes in the [position-practice plan](../learn-position-practice.md#implementation-to-do).
