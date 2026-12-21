@@ -69,3 +69,11 @@ Use the existing dark green theme and blue board as the reference state, not a n
 - [Open the standalone design prototype](mobile-learn-prototype.html) after downloading it if GitHub shows source. It requires no server, account, or data access.
 
 The revised standalone mock checks horizontal movement, first/last, keyboard steps, menu focus/dismissal, and a simulated exact-move Review destination. Chromium checks cover 320, 360, 414, 844 and 1280 CSS pixels. These are prototype checks, not tests of the running app or a physical Android acceptance.
+
+## Optional board appearance and Max board view (December 22, 2026 IST)
+
+[Piece set preview](proposal/rounded-classic-pieces.png) · [Max board portrait](proposal/max-board-view.png) · [Standalone options mock](board-options-prototype.html)
+
+- **Rounded Classic** is an original optional set of ivory and graphite vector pieces, with stronger outlines and rounded, distinct silhouettes. Put it in the existing **Board appearance → Piece design** picker. Classic Green already exists as a board palette; recommend the pairing but don't couple the choices. Choosing these pieces never changes the app theme, board palette, or defaults.
+- **Max board view** is an opt-in view reached from **Board tools**. Use the largest square that fits between safe insets and currently visible controls; on short landscape screens the controls can sit alongside it. Keep an obvious **Exit Max board**, the centered move strip and other essentials when applicable, and clocks/turn when playing a game. Position, game clock, orientation, and selected move must survive entry and exit. A coordinate option stays independent, and coordinates remain accessible. No duplicate fullscreen/focus control in Review or New Game: build on their existing Expand board / Focused Play when applicable. Preserve dock appearance and auto-hide; do not hide or replace it as part of Max board.
+- Mock scope: a fixed Italian Game position, six piece shapes in each color, green/blue palette selection, and standard/Max size switching. It is not a running chess game or an Android device test.

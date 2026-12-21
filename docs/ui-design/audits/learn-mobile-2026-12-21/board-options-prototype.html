@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChessLens · Rounded Classic + Max board</title>
+<style>
+:root{color-scheme:dark;font:16px/1.35 system-ui,sans-serif;--canvas:#0b1511;--panel:#102018;--soft:#172d22;--line:#355446;--muted:#b6cbbf;--text:#edf7f0;--accent:#60d6a0;--ink:#10291d;--light:#eeeed2;--dark:#769656}
+*{box-sizing:border-box}body{margin:0;background:#080e0b;color:var(--text)}main{max-width:880px;margin:auto;padding:18px 8px 24px}h1,h2,p{margin:0}
+header.intro{margin:0 auto 16px;max-width:670px}.kicker{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:800}
+h1{font-size:clamp(1.65rem,5vw,2.42rem);line-height:1.08;margin:6px 0 8px}
+h2{font-size:1.13rem}.minor{font-size:.8rem;color:var(--muted)}.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+figure{margin:0;min-width:0}figcaption{color:var(--muted);font-weight:750;font-size:.79rem;letter-spacing:.09em;text-transform:uppercase;margin:0 auto 7px;max-width:390px}
+.specimen,.phone{width:min(100%,390px);margin:auto;border:1px solid var(--line);border-radius:16px;background:var(--canvas);overflow:hidden}
+.specimen{padding:14px}.specimen p{margin:6px 0 13px;font-size:.85rem;color:var(--muted)}
+.swatches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--soft);min-height:44px;cursor:pointer;padding:5px 9px}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.piece-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:hidden;border-radius:10px}.piece-sample{display:grid;place-items:center;aspect-ratio:1}.piece-sample small{font-size:.56rem;text-transform:uppercase;color:#12241a;font-weight:750;margin-top:-3px}
+.light{background:var(--light)}.dark{background:var(--dark)}[data-palette=blue]{--light:#dbe5ec;--dark:#7094ae}
+.piece{width:83%;height:83%;overflow:visible;filter:drop-shadow(0 1px 0 #0a130f38)}.piece.white{color:#fbf9ec;--outline:#343b38;--detail:#aea99b}.piece.black{color:#5d6265;--outline:#242a29;--detail:#848c88}
+.phone{height:min(844px,calc(100dvh - 12px));min-height:335px;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 44px auto;gap:8px;align-items:center;padding:5px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top-title{font-weight:800}.top button{font-size:.76rem;white-space:nowrap}
+.work{min-height:0;display:grid;grid-template-rows:auto auto;align-content:center;justify-items:center;align-items:center;overflow:auto;padding:4px;gap:8px}
+.board{width:var(--board-size,100%);max-width:100%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;overflow:hidden;border-radius:7px;align-self:center}
+.sq{position:relative;display:grid;place-items:center;min-height:0}.sq.last{box-shadow:inset 0 0 0 2px #436c34;background:#aab668}
+.coord{position:absolute;top:2px;left:2px;color:#16281c;font-size:8px;font-weight:800;line-height:1}.coord.file{top:auto;left:auto;bottom:2px;right:2px}
+.controls{width:min(100%,420px);display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;align-items:end}.controls button{padding:0;font-size:1.15rem}
+.strip{min-width:0;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;text-align:center;gap:4px;padding-top:9px;height:52px;overflow:hidden}
+.strip::before{content:"";position:absolute;left:50%;top:1px;margin-left:-3px;width:6px;height:6px;background:var(--accent);border-radius:50%}.strip span{font-size:.74rem;white-space:nowrap;color:var(--muted)}
+.strip span[aria-current]{color:var(--text);border:1px solid var(--accent);border-radius:9px;padding:11px 8px;background:var(--soft);font-weight:760}
+details{position:relative}details summary{display:grid;place-items:center;list-style:none;min-height:44px;border:1px solid var(--line);border-radius:50%;background:var(--soft);font-size:1.08rem;cursor:pointer}details summary::-webkit-details-marker{display:none}
+.menu{position:absolute;top:calc(100% + 5px);right:-40px;width:205px;z-index:2;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:6px;display:grid;gap:5px}
+.menu button{font-size:.8rem;text-align:left}
+.dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;padding:5px;margin:2px 7px 7px;background:var(--panel);border:1px solid var(--line);border-radius:21px}
+.dock span{display:grid;align-content:center;text-align:center;min-height:44px;color:var(--muted);font-size:.62rem}.dock b{font-size:1rem;line-height:1.05}.dock [aria-current]{background:var(--accent);color:var(--ink);border-radius:10px;font-weight:800}
+@media(max-height:500px) and (orientation:landscape){.phone{width:min(100%,640px)}.work{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(86px,32%)}.controls{grid-template-columns:repeat(3,minmax(0,1fr))}.strip{grid-column:1/-1;grid-row:1}.controls button,.controls details{min-width:0}}
+footer{max-width:670px;margin:14px auto 0}.piece-name{font-size:.86rem;font-weight:750}
+</style>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<g id="piecebase"><path d="M12 36h24l3 6H9z" fill="currentColor"/><path d="M14 38h20" stroke="var(--detail)" stroke-width="1.25"/></g>
+<symbol id="p" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--outline)" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="15" r="6"/><path d="M19 21h10c1 6 3 10 6 13H13c3-3 5-7 6-13Z"/><use href="#piecebase"/></g></symbol>
+<symbol id="r" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--outline)" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M11 11h6v6h4v-6h6v6h4v-6h6v10l-5 5v8H16v-8l-5-5z"/><path d="M15 22h18" fill="none" stroke="var(--detail)" stroke-width="1.35"/><use href="#piecebase"/></g></symbol>
+<symbol id="n" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--outline)" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M15 34c2-5 5-8 9-12l-3-2-5 4-5-5 7-6 1-6 5 4c10 0 14 8 13 23H15z"/><circle cx="22" cy="15.8" r="1.2" fill="var(--outline)" stroke="none"/><path d="M29 14c3 3 4 8 4 12" fill="none" stroke="var(--detail)" stroke-width="1.35"/><use href="#piecebase"/></g></symbol>
+<symbol id="b" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--outline)" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="8" r="2.3"/><path d="M24 11c-3 4-8 7-8 12 0 4 3 6 5 7l-4 4h14l-4-4c3-1 5-3 5-7 0-5-5-8-8-12Z"/><path d="m21 25 7-8m-8 13h8" fill="none"/><use href="#piecebase"/></g></symbol>
+<symbol id="q" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--outline)" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="m10 16 8 8 6-12 6 12 8-8-5 18H15Z"/><circle cx="10" cy="14" r="2.5"/><circle cx="24" cy="10" r="2.8"/><circle cx="38" cy="14" r="2.5"/><path d="M15 29h18" stroke="var(--detail)" stroke-width="1.4"/><use href="#piecebase"/></g></symbol>
+<symbol id="k" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--outline)" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7h6v5h5v5h-5v5h-6v-5h-5v-5h5z"/><path d="M24 22c-6-5-13-3-13 3 0 5 5 7 6 9h14c1-2 6-4 6-9 0-6-7-8-13-3Z"/><path d="M24 24v7m-7 1h14" fill="none" stroke="var(--detail)" stroke-width="1.4"/><use href="#piecebase"/></g></symbol>
+</defs></svg>
+<main>
+<header class="intro"><div class="kicker">ChessLens design proposal · Optional settings</div><h1>Rounded pieces. More board.</h1><p class="minor">Original piece artwork, inspired by the reference silhouette. Independent palette and view choices. No changes to the existing app, theme defaults or dock.</p></header>
+<div class="duo">
+<figure id="art"><figcaption>01 · Rounded Classic piece set</figcaption><section class="specimen"><div class="kicker">Board appearance → Piece design</div><h2>Rounded Classic</h2><p>Ivory and graphite, with strong outlines and distinct silhouettes. Pair it with Classic Green or the blue board you already use.</p><div class="piece-grid" aria-label="All six white and black pieces"></div><div class="swatches"><button data-palette-choice="green" aria-pressed="true">Classic Green</button><button data-palette-choice="blue" aria-pressed="false">Blue board</button></div></section></figure>
+<figure id="device"><figcaption>02 · Max board view · Portrait</figcaption><section class="phone" aria-label="Max board design">
+<header class="top"><div><div class="top-title">Italian Game</div><p class="minor">Study line · 3. Bc4</p></div><details><summary aria-label="Board tools">···</summary><div class="menu"><button id="max-tool">Exit Max board</button><button id="coords" aria-pressed="true">Show coordinates</button></div></details><button id="exit">Exit Max board</button></header>
+<div class="work"><div class="board" role="img" aria-label="Italian Game after 3. Bc4"></div><div class="controls" aria-label="Essential board controls"><button aria-label="Previous move">‹</button><div class="strip"><span>2… Nc6</span><span aria-current="step">3. Bc4</span><span>3… Bc5</span></div><button aria-label="Next move">›</button></div></div>
+<nav class="dock" aria-label="Existing dock, shown for reference"><span><b>▥</b>Review</span><span><b>◇</b>Games</span><span><b>＋</b>New game</span><span aria-current="page"><b>◈</b>Learn</span><span><b>···</b>More</span></nav></section></figure>
+</div><footer class="minor">Mock only. The dock is shown as it looks when visible; its existing appearance and auto-hide are not part of this design change. In a timed game, a compact clock and current turn would remain visible.</footer></main>
+<script>
+const initial='r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R';
+const icon=(p)=>'<svg viewBox="0 0 48 48" aria-hidden="true" class="piece '+(p===p.toUpperCase()?'white':'black')+'"><use href="#'+p.toLowerCase()+'"></use></svg>';
+const labels=['Pawn','Knight','Bishop','Rook','Queen','King'];
+document.querySelector('.piece-grid').innerHTML=[...'PNBRQKpnbrqk'].map((p,i)=>'<div class="piece-sample '+(i%2?'dark':'light')+'">'+icon(p)+(i<6?'<small>'+labels[i]+'</small>':'')+'</div>').join('');
+const board=document.querySelector('.board'),work=document.querySelector('.work'),controls=document.querySelector('.controls'),phone=document.querySelector('.phone'),btn=document.querySelector('#exit'),menuBtn=document.querySelector('#max-tool');
+let max=true,coords=true;
+function draw(){board.innerHTML=[...initial.replaceAll('/','').replace(/[1-8]/g,n=>' '.repeat(Number(n)))].map((p,i)=>{const r=i>>3,c=i%8;return '<span class="sq '+((r+c)%2?'dark':'light')+(i===34?' last':'')+'">'+(p===' '?'':icon(p))+(coords&&c===0?'<small class="coord">'+(8-r)+'</small>':'')+(coords&&r===7?'<small class="coord file">'+'abcdefgh'[c]+'</small>':'')+'</span>';}).join('');}
+function size(){const horizontal=matchMedia('(max-height:500px) and (orientation:landscape)').matches;
+ const room=horizontal?work.clientHeight-8:work.clientHeight-controls.offsetHeight-12;
+ const wide=horizontal?Math.floor(work.clientWidth*.68)-10:work.clientWidth-8;
+ board.style.setProperty('--board-size',Math.max(0,Math.floor(Math.min(wide,room,max?Infinity:320)))+'px');
+}
+function toggle(){max=!max;btn.textContent=max?'Exit Max board':'Max board view';menuBtn.textContent=btn.textContent;menuBtn.closest('details').open=false;size();}
+btn.onclick=toggle;menuBtn.onclick=toggle;
+document.querySelector('#coords').onclick=()=>{coords=!coords;document.querySelector('#coords').setAttribute('aria-pressed',String(coords));draw();};
+for(const b of document.querySelectorAll('[data-palette-choice]')) b.onclick=()=>{const theme=b.dataset.paletteChoice;document.querySelector('.duo').dataset.palette=theme;for(const x of document.querySelectorAll('[data-palette-choice]'))x.setAttribute('aria-pressed',String(x===b));};
+draw();new ResizeObserver(size).observe(work);addEventListener('resize',size);size();
+</script></html>
