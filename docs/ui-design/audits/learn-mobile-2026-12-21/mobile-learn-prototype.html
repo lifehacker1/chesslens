@@ -22,10 +22,10 @@ figcaption{font-size:.8rem;font-weight:720;color:var(--muted);margin:0 auto 7px;
 .brand{display:flex;align-items:center;gap:8px;padding:8px 16px;min-height:44px;background:var(--surface);border-bottom:1px solid var(--line);font-weight:720}
 .brand-mark{color:var(--accent);font-size:1.2rem}
 .screen{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:12px 16px 16px}
-.dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 6px 8px;background:var(--surface);border-top:1px solid var(--line)}
+.dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:5px;margin:2px 8px 8px;background:#102018;border:1px solid var(--line);border-radius:22px}
 .dock span{min-width:0;min-height:44px;padding:4px 0;text-align:center;color:var(--muted);font-size:.66rem;overflow-wrap:anywhere}
 .dock strong{display:block;font-size:1.04rem;line-height:1.05;margin:1px 0 4px}
-.dock [aria-current]{color:var(--accent);background:var(--sub);border-radius:9px}
+.dock [aria-current]{color:var(--accent-ink);background:var(--accent);font-weight:750;border-radius:11px}
 .title{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:12px}
 .title.solo{display:block;margin:5px 0 12px}
 .title h2{font-size:1.43rem;line-height:1.15;overflow-wrap:anywhere}
@@ -66,12 +66,28 @@ figcaption{font-size:.8rem;font-weight:720;color:var(--muted);margin:0 auto 7px;
 .piece.black{color:#0f2018;text-shadow:0 0 1px #ebf4e0}
 .coord{position:absolute;font-size:6.5px;line-height:1;font-weight:800;pointer-events:none}
 .rank{top:3px;left:3px}.file{right:3px;bottom:2px}
-.toolbar{display:grid;grid-template-columns:44px 44px minmax(0,1fr) 44px;gap:6px;align-items:start;margin:8px 0 10px}
-.toolbar .review{grid-column:3;font-size:.83rem}
-.toolbar .tools{grid-column:4}
-.jump{display:block;font-size:.8rem;color:var(--muted);margin:0 0 10px}
-.jump span{display:flex;justify-content:space-between;gap:6px;margin-bottom:4px}
-.jump select{width:100%;min-width:0;font-size:.88rem}
+.control-zone{margin-top:8px}
+.transit{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px;align-items:end}
+.rail-box{position:relative;min-width:0;padding-top:10px}
+.center-mark{position:absolute;top:1px;left:50%;width:6px;height:6px;transform:translateX(-50%);border-radius:50%;background:var(--accent);pointer-events:none}
+.move-rail{min-width:0;display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain}
+.move-rail::-webkit-scrollbar{display:none}
+.move-rail::before,.move-rail::after{content:"";flex:0 0 max(0px,calc(50% - 40px))}
+.move-chip{flex:0 0 72px;scroll-snap-align:center;border:1px solid transparent;background:transparent;color:var(--muted);border-radius:10px;min-height:44px;font-size:.84rem;font-weight:700;padding:5px 2px;white-space:nowrap}
+.move-chip[aria-current]{border-color:var(--accent);color:var(--text);background:var(--sub)}
+.move-chip:focus-visible,.board-menu summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.tool-line{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:44px;margin:5px 0 9px}
+.tool-line output,.tool-line p{color:var(--muted);font-size:.79rem}
+.board-menu{position:relative;flex:none}
+.board-menu summary{display:grid;place-items:center;list-style:none;cursor:pointer;min-width:44px;min-height:44px;font-size:1.05rem;border:1px solid var(--line);border-radius:50%;background:var(--surface);font-weight:850}
+.board-menu summary::-webkit-details-marker{display:none}
+.menu-options{position:absolute;z-index:2;bottom:calc(100% + 8px);right:0;width:min(294px,calc(100vw - 70px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;border:1px solid var(--line);border-radius:14px;background:#0d1e16;box-shadow:0 8px 25px #0007}
+.menu-options .btn{text-align:left;font-size:.84rem}
+.menu-options .menu-review{grid-column:1/-1}
+.checkpoint-row{display:flex;gap:7px;align-items:center;margin:8px 0 10px}
+.checkpoint-row p{flex:1;font-size:.8rem;color:var(--muted)}
+.board-feedback{display:block;min-height:0;color:var(--muted);font-size:.78rem}
+.board-feedback:empty{display:none}
 .details{border-top:1px solid var(--line);margin-top:12px;color:var(--muted);font-size:.82rem}
 .details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--text)}
 .details summary::before{content:"›";margin-right:8px;color:var(--accent)}
@@ -95,9 +111,9 @@ figcaption{font-size:.8rem;font-weight:720;color:var(--muted);margin:0 auto 7px;
 </head>
 <body>
 <main class="showcase">
-  <header class="intro"><div class="kicker">Design proposal · Android Learn</div><h1>One calm layout for Learn</h1><p>Six proposed views. The board keeps its familiar controls; the dock gets its own space. This is a visual design, not the running app.</p></header>
+  <header class="intro"><div class="kicker">Design proposal · Android Learn</div><h1>One calm layout for Learn</h1><p>Six proposed views. Game Review is the reference: one tools menu and a centered move strip. The existing dock stays as is. This is a visual design, not the running app.</p></header>
   <div class="gallery" id="gallery"></div>
-  <p class="prototext">Game Review remains the control reference. All names in the Practice mock are fictional. Board and timing behavior are not simulated.</p>
+  <p class="prototext">Game Review remains the control reference. All names in the Practice mock are fictional. The Italian Game sample changes between fixed positions; Review handoff and the app’s dock behavior aren’t implemented in this mock.</p>
 </main>
 <script>
 const button=(text,variant='',attrs='')=>`<button type="button" class="btn ${variant}" ${attrs}>${text}</button>`;
@@ -114,7 +130,30 @@ function board(fen,flip=false,mini=false){
  }
  return `<div class="board" role="img" aria-label="${mini?'Opening preview':flip?'Chess board, black perspective':'Chess board, white perspective'}">${s}</div>`;
 }
-const toolbar=(prevOff=false)=>`<div class="toolbar" role="group" aria-label="Board controls">${button('‹','icon','aria-label="Previous"'+(prevOff?' disabled':''))}${button('›','icon','aria-label="Next"')}${button('Open in Review','review')}${button('···','icon tools','aria-label="Board tools"')}</div>`;
+
+const moveNames=['Start','1. e4','1… e5','2. Nf3','2… Nc6','3. Bc4','3… Bc5','4. c3','4… Nf6','5. d4'];
+const moves=['e2e4','e7e5','g1f3','b8c6','f1c4','f8c5','c2c3','g8f6','d2d4'];
+const openings=[initial];
+{
+ const at=s=>(8-Number(s[1]))*8+'abcdefgh'.indexOf(s[0]);
+ const b=[...initial.replaceAll('/','').replace(/[1-8]/g,n=>' '.repeat(Number(n)))];
+ for(const u of moves){const a=at(u.slice(0,2)),z=at(u.slice(2));b[z]=b[a];b[a]=' ';openings.push(b.join(''));}
+}
+function tools(mode){
+ const opt=(label,key,wide=false)=>button(label,wide?'menu-review':'','data-tool="'+key+'"');
+ return '<details class="board-menu"><summary aria-label="Board tools">···</summary><div class="menu-options">'+
+ opt('Open in Game Review','review',true)+
+ (mode==='replay'?opt('First position','first')+opt('Last position','last'):'')+
+ opt('Flip board','flip')+opt(mode==='replay'?'Play from this position':'Play 15+10','play')+
+ (mode==='replay'?opt('Key positions','key',true):opt('Training scorecard','scorecard',true))+
+ '</div></details>';
+}
+const rail=()=>'<div class="control-zone"><div class="transit" role="group" aria-label="Move navigation">'+button('‹','icon','data-step="-1" aria-label="Previous move"')+
+ '<div class="rail-box"><span class="center-mark" aria-hidden="true"></span><div class="move-rail" aria-label="Scrollable move strip">'+
+ moveNames.map((m,i)=>'<button type="button" class="move-chip" data-ply="'+i+'">'+m+'</button>').join('')+'</div></div>'+
+ button('›','icon','data-step="1" aria-label="Next move"')+'</div><div class="tool-line"><output aria-live="polite"></output>'+tools('replay')+'</div><span class="board-feedback" role="status"></span></div>';
+const pointControls=()=>'<div class="checkpoint-row">'+button('‹','icon','aria-label="Previous checkpoint"')+
+ button('›','icon','aria-label="Next checkpoint"')+'<p>Endgame checkpoint 1 of 2</p>'+tools('lesson')+'</div><span class="board-feedback" role="status"></span>';
 const tabs=(labels,active)=>`<div class="tabs">${labels.map(x=>'<span class="navtab" '+(x===active?'aria-current="true"':'')+'>'+x+'</span>').join('')}</div>`;
 const details=(heading,copy)=>`<details class="details"><summary>${heading}</summary><p>${copy}</p></details>`;
 const row=(icon,label,detail)=>`<div class="row"><span class="sign" aria-hidden="true">${icon}</span><div><b>${label}</b><small>${detail}</small></div><span class="chev" aria-hidden="true">›</span></div>`;
@@ -122,12 +161,70 @@ const dock=`<nav class="dock" aria-label="App destinations"><span><strong>▥</s
 const panels=[
  ['01','Learn home',`<header class="title solo"><h2>Learn</h2></header><div class="card resume">${board(initial,false,true)}<div><h3>Italian Game</h3><p class="sub">Study line · Start</p>${button('Continue','primary block')}</div></div><div class="rows" aria-label="Learning activities">${row('◎','Practice','25 drills due')}${row('▤','Openings','11 openings')}${row('♞','Middlegames','Championship training')}${row('♛','Master Games','Players and championships')}${row('♜','Endgames','2 of 16 complete')}${row('▥','Training scorecard','Compare your first moves on fresh positions')}</div>`],
  ['02','Opening catalogue',`${title('Openings')}<label class="sub">Search openings <input class="search" type="search" placeholder="Name or ECO code"></label><div class="rows catalogue">${[['Italian Game','1. e4 e5 2. Nf3 Nc6 3. Bc4','C54'],['Ruy López','1. e4 e5 2. Nf3 Nc6 3. Bb5','C65'],['Queen’s Gambit','1. d4 d5 2. c4 dxc4 3. Nc3','D20'],['Sicilian Defense','1. e4 c5 2. Nf3 Nc6 3. d4','B44'],['Caro–Kann Defense','1. e4 c6 2. d4 d5 3. Nc3','B15'],['Slav Defense','1. d4 d5 2. c4 c6','D15'],['Scotch Game','1. e4 e5 2. Nf3 Nc6 3. d4','C45'],['London System','1. d4 d5 2. Nf3 c5 3. Bf4','D02'],['French Defense','1. e4 e6 2. d4 d5 3. Nc3','C11'],['English Opening','1. c4 e5 2. Nf3 e4 3. Nd4','A20'],['King’s Indian Defense','1. d4 Nf6 2. c4 g6 3. Nc3','E97']].map(([a,b,c])=>`<div class="row"><div><b>${a}</b><small>${b}</small></div><small>${c}</small><span class="chev" aria-hidden="true">›</span></div>`).join('')}</div>`],
- ['03','Italian Game study',`${title('Italian Game','C54')}${tabs(['Study line','Model game','Drill'],'Study line')}${board(initial)}${toolbar(true)}<label class="jump"><span>Jump to move <small>Start · 0 / 9</small></span><select><option>Starting position</option><option>1. e4</option><option>1… e5</option><option>2. Nf3</option><option>2… Nc6</option><option>3. Bc4 · Key position</option><option>3… Bc5</option><option>4. c3 · Key position</option><option>4… Nf6</option><option>5. d4 · Key position</option></select></label>${button('Play vs Stockfish','primary block')}${details('Plans for both sides','Giuoco Piano: reinforce the centre or develop with tempo.')}`],
- ['04','Middlegame lesson',`${title('Middlegames')}${tabs(['Opening','Middlegame','Endgame'],'Endgame')}<section class="prompt"><div class="sub">Capablanca’s rook activity · Endgame 1/2</div><h3>Invade the second rank</h3><p>Where can Black’s rook attack the pawns from the side?</p><span class="sub">Black to move · 3 of 6 solved</span></section>${board(cap,true)}${toolbar()}${button('Show game move','block')}${details('More lesson actions','Play 15+10 · Open the scorecard · Source game: Lasker–Capablanca, 1921')}`],
+ ['03','Italian Game study',`${title('Italian Game','C54')}${tabs(['Study line','Model game','Drill'],'Study line')}<div class="sample-position">${board(openings[5])}</div>${rail()}${details('Plans for both sides','Giuoco Piano: reinforce the centre or develop with tempo.')}`],
+ ['04','Middlegame lesson',`${title('Middlegames')}${tabs(['Opening','Middlegame','Endgame'],'Endgame')}<section class="prompt"><div class="sub">Capablanca’s rook activity · Endgame 1/2</div><h3>Invade the second rank</h3><p>Where can Black’s rook attack the pawns from the side?</p><span class="sub">Black to move · 3 of 6 solved</span></section><div class="sample-position">${board(cap,true)}</div>${pointControls()}${button('Show game move','primary block')}${details('About this position','Source game: Lasker–Capablanca, 1921.')}`],
  ['05','Training scorecard',`${title('Training scorecard')}<div class="steps" aria-label="Scorecard stages"><span>1 First check ✓</span><span aria-current="step">2 Practice</span><span>3 Second check</span></div><section class="card"><div class="kicker">Rook endings</div><h3>First check complete</h3><p class="sub">Practise the rook ending, then try three fresh positions. You get 90 seconds per position; answers stay hidden until both checks are done.</p><div class="choice">${button('Practise rook endings','primary')}${button('Start second check without practice')}</div></section>`],
  ['06','Practice and due queue',`${title('Practice')}<section class="card"><h3>25 drills due</h3><p class="sub">Review positions from your own games.</p><div class="choice">${button('Start practice','primary')}</div><div class="support">${button('3-min warmup')}${button('Build drills')}</div></section><div class="queue-head"><h3 class="section-title">Your drills</h3><label><input type="checkbox"> Due now only</label></div>${[['NorthwindPawns vs LanternRoad · move 43','5 attempts'],['SilverKnightStudio vs CoffeeRook · move 16','1 attempt'],['PlatinumRook vs BlueFile · move 8','10 attempts']].map(([a,b])=>`<div class="queue"><div><b>${a}</b><small>${b} · <span class="due">Due now</span></small></div>${button('×','icon','aria-label="Delete drill"')}</div>`).join('')}${details('Starter skills','Forks · Pins &amp; Skewers · Back-Rank Mates · Discovered Attacks · Removing the Defender · Classic Opening Traps')}${details('Practice progress','Review your recent attempts and unassisted solves.')}`]
 ];
 document.querySelector('#gallery').innerHTML=panels.map(([n,label,content])=>`<figure class="sample" data-screen="${n}"><figcaption>${n} · ${label}</figcaption><div class="phone"><div class="brand"><span class="brand-mark" aria-hidden="true">♞</span>ChessLens</div><div class="screen">${content}</div>${dock}</div></figure>`).join('');
+
+const replay=document.querySelector('[data-screen="03"]');
+const track=replay.querySelector('.move-rail');
+const tiles=[...track.querySelectorAll('.move-chip')];
+let ply=5, flip=false, settle;
+function choose(index,center=true){
+ ply=Math.max(0,Math.min(tiles.length-1,index));
+ for(const [i,t] of tiles.entries()){
+  if(i===ply)t.setAttribute('aria-current','step');
+  else t.removeAttribute('aria-current');
+ }
+ replay.querySelector('.sample-position').innerHTML=board(openings[ply],flip);
+ replay.querySelector('output').textContent=moveNames[ply]+' · '+ply+' of '+(tiles.length-1)+' half-moves';
+ replay.querySelector('[data-step="-1"]').disabled=ply===0;
+ replay.querySelector('[data-step="1"]').disabled=ply===tiles.length-1;
+ if(center){const t=tiles[ply],r=track.getBoundingClientRect(),c=t.getBoundingClientRect();track.scrollLeft+=c.left+c.width/2-r.left-r.width/2;}
+}
+for(const [i,t] of tiles.entries()){
+ t.addEventListener('click',()=>choose(i));
+ t.addEventListener('keydown',e=>{
+  const dest={ArrowLeft:ply-1,ArrowRight:ply+1,Home:0,End:tiles.length-1}[e.key];
+  if(dest===undefined)return;e.preventDefault();choose(dest);tiles[ply].focus({preventScroll:true});
+ });
+}
+for(const b of replay.querySelectorAll('[data-step]')) b.addEventListener('click',()=>choose(ply+Number(b.dataset.step)));
+track.addEventListener('scroll',()=>{
+ clearTimeout(settle);settle=setTimeout(()=>{
+ const r=track.getBoundingClientRect(),center=r.left+r.width/2;
+ const i=tiles.reduce((best,t,i)=>{
+  const tr=t.getBoundingClientRect(),br=tiles[best].getBoundingClientRect();
+  return Math.abs(tr.left+tr.width/2-center)<Math.abs(br.left+br.width/2-center)?i:best;
+ },ply);
+ if(i!==ply)choose(i);
+ },120);
+},{passive:true});
+new ResizeObserver(()=>choose(ply)).observe(track);
+choose(5);
+for(const menu of document.querySelectorAll('.board-menu')){
+ const root=menu.closest('.screen'), isReplay=root===replay.querySelector('.screen');
+ const summary=menu.querySelector('summary');
+ let localFlip=true;
+ menu.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){e.preventDefault();menu.open=false;summary.focus();}});
+ document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});
+ for(const b of menu.querySelectorAll('[data-tool]'))b.addEventListener('click',()=>{
+  const action=b.dataset.tool, status=root.querySelector('.board-feedback');status.textContent='';
+  if(action==='first')choose(0);
+  if(action==='last')choose(tiles.length-1);
+  if(action==='flip'){
+   if(isReplay){flip=!flip;choose(ply,false);}else{
+    localFlip=!localFlip;root.querySelector('.sample-position').innerHTML=board(cap,localFlip);
+   }
+  }
+  if(action==='review')status.textContent=isReplay?'Preview only: Review would open at '+moveNames[ply]+'.':'Preview only: Review would open at this checkpoint.';
+  if(action==='key')status.textContent='3. Bc4, 4. c3 and 5. d4 are key positions in this line.';
+  if(action==='play'||action==='scorecard')status.textContent='Preview only: this would open the existing activity.';
+  menu.open=false;summary.focus({preventScroll:true});
+ });
+}
 </script>
 </body>
 </html>
