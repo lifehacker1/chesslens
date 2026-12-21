@@ -15,21 +15,20 @@ export function practiceProgress(puzzles: Puzzle[], now = Date.now()) {
 export function PracticeProgress({ data }: { data: LearningData }) {
   const p = practiceProgress(data.puzzles);
   return (
-    <section aria-label="Practice progress">
-      <h3>Practice progress</h3>
-      <p>
-        {p.due} due  -  {p.established} positions with 3+ consecutive unassisted
-        solves
-      </p>
-      <p>
-        Last 30 days: {p.reviews} recorded reviews  -  {p.unassisted} unassisted
-        solves  -  {p.days} active days (UTC)
-      </p>
-      <p>
-        Older attempts without history are excluded. A streak reflects exercise
-        performance, not a guaranteed retention score. Hints or revealing the
-        solution reset the interval.
-      </p>
-    </section>
+    <details className="learning-card learn-disclosure practice-progress">
+      <summary>Practice progress</summary>
+      <section aria-label="Practice progress">
+        <p>{p.established} positions with 3+ consecutive unassisted solves</p>
+        <p>
+          Last 30 days: {p.reviews} recorded reviews · {p.unassisted} unassisted
+          solves · {p.days} active days (UTC)
+        </p>
+        <p>
+          Older attempts without history are excluded. A streak reflects
+          exercise performance, not a guaranteed retention score. Hints or
+          revealing the solution reset the interval.
+        </p>
+      </section>
+    </details>
   );
 }

@@ -36,18 +36,11 @@ test("Learn boards keep the Review toolbar contract across lesson types", async 
       exact: true,
     });
     await expect(controls).toHaveCount(1);
-    await expect(
-      controls.getByRole("button", { name: "Open in Review", exact: true }),
-    ).toHaveCount(hasReview ? 1 : 0);
-    if (hasReview) {
-      const open = controls.getByRole("button", {
-        name: "Open in Review",
-        exact: true,
-      });
-      expect(
-        await open.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-      ).toBe(true);
-    }
+    const reviewAction = controls.getByRole("button", {
+      name: "Open in Game Review",
+      exact: true,
+    });
+    await expect(reviewAction).toBeHidden();
     await expect(
       board.locator("xpath=../following-sibling::*[1]"),
     ).toHaveAttribute("aria-label", "Board controls");
@@ -81,6 +74,8 @@ test("Learn boards keep the Review toolbar contract across lesson types", async 
     const first = await squares.first().getAttribute("data-square");
     const last = await squares.last().getAttribute("data-square");
     await tools.click();
+    await expect(reviewAction).toHaveCount(hasReview ? 1 : 0);
+    if (hasReview) await expect(reviewAction).toBeVisible();
     await controls
       .getByRole("button", { name: "Flip board", exact: true })
       .click();
@@ -221,4 +216,79 @@ test("New Game shares Review board button and menu styles", async ({
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
+});
+
+test("opening replay centers moves without a duplicate counter and keeps position through Max board", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Openings", exact: true }).click();
+  await page.getByRole("button", { name: /Italian Game/ }).click();
+  const board = page.getByRole("group", {
+    name: "Opening study board",
+    exact: true,
+  });
+  const controls = page.getByRole("group", {
+    name: "Board controls",
+    exact: true,
+  });
+  const strip = controls.getByRole("group", { name: "Scrollable moves" });
+  const selected = strip.locator("[aria-current=step]");
+  const tools = controls.locator("summary");
+  await expect(selected).toHaveText("Start");
+  await controls.getByRole("button", { name: "Next move" }).click();
+  await expect(selected).toHaveText("1. e4");
+  await expect(board.locator('[data-square="e4"]')).toHaveAccessibleName(
+    "e4 White p",
+  );
+  await selected.press("ArrowRight");
+  await expect(selected).toHaveText("1… e5");
+  if (testInfo.project.name === "mobile") {
+    await strip.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = (await strip.boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    for (let step = 0; step <= 6; step++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: step === 0 ? "touchStart" : "touchMove",
+        touchPoints: [
+          { x: x + width * 0.85 - step * width * 0.12, y: y + height / 2 },
+        ],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expect
+      .poll(async () => Number(await selected.getAttribute("data-learn-ply")))
+      .toBeGreaterThan(2);
+  }
+  const ply = (await selected.getAttribute("data-learn-ply"))!;
+  const firstSquare = (await board
+    .locator("[data-square]")
+    .first()
+    .getAttribute("data-square"))!;
+  await expect(controls).not.toContainText(/of 9|\/9 plies/);
+  await expect(controls.getByText("Vertical list")).toHaveCount(0);
+  const before = (await board.boundingBox())!.width;
+  await tools.click();
+  await controls.getByRole("button", { name: "Max board view" }).click();
+  const exit = page.getByRole("button", { name: "Exit Max board" });
+  await expect(exit).toBeFocused();
+  expect((await board.boundingBox())!.width).toBeGreaterThan(before);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(selected).toHaveAttribute("data-learn-ply", ply);
+  await expect(board.locator("[data-square]").first()).toHaveAttribute(
+    "data-square",
+    firstSquare,
+  );
+  await exit.click();
+  await expect(exit).toHaveCount(0);
+  await tools.click();
+  await controls
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", ply);
 });

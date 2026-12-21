@@ -7,12 +7,14 @@ export function LearnLessonFrame({
   title,
   heading,
   detail,
+  className = "",
   onBack,
   children,
 }: {
   title: string;
   heading: string;
   detail?: string;
+  className?: string;
   onBack: () => void;
   children: ReactNode;
 }) {
@@ -25,7 +27,7 @@ export function LearnLessonFrame({
         detail={detail}
       />
       <SurfacePanel
-        className="learning-card learn-lesson-frame"
+        className={`learning-card learn-lesson-frame ${className}`.trim()}
         aria-label={heading}
       >
         <h2>{heading}</h2>

@@ -105,13 +105,14 @@ test("opening outcomes, tactical evidence, practice sets and deeper analysis wor
   await openMobileTab(page, "Learn");
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await expect(
-    page.getByRole("region", { name: "Practice progress" }),
-  ).toContainText("1 due");
+    page.getByRole("heading", { name: "1 drill due" }),
+  ).toBeVisible();
   await page.locator(".practice-list article > button").first().click();
   await page
     .getByRole("button", { name: "Reveal solution", exact: true })
     .click();
   await page.getByRole("button", { name: "Back to practice list" }).click();
+  await page.getByText("Practice progress", { exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Practice progress" }),
   ).toContainText("1 recorded reviews");
@@ -133,6 +134,7 @@ test("opening outcomes, tactical evidence, practice sets and deeper analysis wor
   await page.reload();
   await openMobileTab(page, "Learn");
   await page.getByRole("button", { name: "Practice", exact: true }).click();
+  await page.getByText("Practice progress", { exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Practice progress" }),
   ).toContainText("1 recorded reviews");
@@ -226,4 +228,80 @@ test("job controls pause, resume and cancel active sync from Settings", async ({
   await row.getByRole("button", { name: "Cancel", exact: true }).click();
   release();
   await expect(row).toContainText("cancelled");
+});
+
+test("Learn mobile stacks long labels and keeps Practice queue metadata readable", async ({
+  page,
+}) => {
+  await seed(page);
+  const title = "NorthwindPawnsAndFriends vs CoffeeRookChessClub · move 43";
+  await page.evaluate(async (title) => {
+    const api = await import("/__roadmap.js");
+    const session = (await api.listSavedGames())[0].session;
+    await api.saveLearning({
+      version: 1,
+      completed: [],
+      puzzles: [
+        {
+          id: "long-title",
+          fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          pgn: session.pgn,
+          ply: 1,
+          title,
+          before: session.evaluations[0],
+          attempts: 10,
+          streak: 0,
+          due: 0,
+        },
+      ],
+    });
+  }, title);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  await page.addStyleTag({
+    content:
+      "#root .learn-home-row-copy, #root .practice-list { font-size: 125%; }",
+  });
+  await openMobileTab(page, "Learn");
+  const home = page.getByRole("navigation", { name: "Learning activities" });
+  const score = home.getByRole("button", {
+    name: "Training scorecard",
+    exact: true,
+  });
+  const heading = await score.locator("strong").boundingBox();
+  const subtitle = await score.locator("small").boundingBox();
+  expect(heading && subtitle && subtitle.y >= heading.y + heading.height).toBe(
+    true,
+  );
+  await home.getByRole("button", { name: "Practice", exact: true }).click();
+  const queue = page.getByRole("region", { name: "Practice from your games" });
+  const row = queue.locator("article").filter({ hasText: title });
+  await expect(
+    row.getByRole("button", { name: title, exact: true }),
+  ).toBeVisible();
+  await expect(row.getByText("10 attempts · Due now")).toBeVisible();
+  const start = await row
+    .getByRole("button", { name: title, exact: true })
+    .boundingBox();
+  const meta = await row.locator("small").boundingBox();
+  const remove = await row
+    .getByRole("button", { name: `Delete ${title}` })
+    .boundingBox();
+  expect(
+    start &&
+      meta &&
+      remove &&
+      meta.y >= start.y + start.height &&
+      meta.x + meta.width <= remove.x &&
+      meta.width > 128 &&
+      remove.width >= 44 &&
+      remove.height >= 44,
+  ).toBe(true);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await page.getByText("Practice progress", { exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Practice progress" }),
+  ).toBeVisible();
 });

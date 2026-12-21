@@ -66,11 +66,13 @@ import { useHistoryBack } from "./appHistory";
 import { MoveGradeIcon } from "./MoveGradeIcon";
 import {
   ActionButton,
+  ActionGroup,
   StatusBanner,
   SurfacePanel,
   TabStrip,
 } from "./uiPrimitives";
 import "./learning.css";
+import "./learn-mobile-lists.css";
 
 export type LearnRestoreRequest = {
   nonce: number;
@@ -362,38 +364,37 @@ function MasterGamesSection({
             onPly={setReplayPly}
             label="Master game replay board"
             onReview={() => onReviewGame(pack.pgn, replayPly)}
+            play={
+              onPlay
+                ? {
+                    disabled: new Chess(replay.fens[replayPly]).isGameOver(),
+                    run: () =>
+                      onPlay({
+                        fen: replay.fens[replayPly],
+                        preferredSide: pack.side,
+                        sessionType: "position-practice",
+                        priorFen: replay.fens[0],
+                        priorMoves:
+                          replayPly > 0
+                            ? replay.moves.slice(0, replayPly).map(uci)
+                            : undefined,
+                        practiceSource: {
+                          kind: "master-game",
+                          label: `${pack.title} · ${
+                            replayPly > 0
+                              ? `after ${moveLabel(replay.moves[replayPly - 1])}`
+                              : "Starting position"
+                          }`,
+                          gameId: pack.id,
+                          pointIdx,
+                          replayPly,
+                          origin,
+                        },
+                      }),
+                  }
+                : undefined
+            }
           />
-          {onPlay && (
-            <ActionButton
-              disabled={new Chess(replay.fens[replayPly]).isGameOver()}
-              onClick={() =>
-                onPlay({
-                  fen: replay.fens[replayPly],
-                  preferredSide: pack.side,
-                  sessionType: "position-practice",
-                  priorFen: replay.fens[0],
-                  priorMoves:
-                    replayPly > 0
-                      ? replay.moves.slice(0, replayPly).map(uci)
-                      : undefined,
-                  practiceSource: {
-                    kind: "master-game",
-                    label: `${pack.title} · ${
-                      replayPly > 0
-                        ? `after ${moveLabel(replay.moves[replayPly - 1])}`
-                        : "Starting position"
-                    }`,
-                    gameId: pack.id,
-                    pointIdx,
-                    replayPly,
-                    origin,
-                  },
-                })
-              }
-            >
-              Play the position against Stockfish
-            </ActionButton>
-          )}
         </>
       ) : (
         <>
@@ -1611,8 +1612,10 @@ export function LearningHub({
                     }
                   />
                 </span>
-                <strong id={`learn-label-${id}`}>{label}</strong>
-                <small id={`learn-detail-${id}`}>{activityDetails[id]}</small>
+                <span className="learn-home-row-copy">
+                  <strong id={`learn-label-${id}`}>{label}</strong>
+                  <small id={`learn-detail-${id}`}>{activityDetails[id]}</small>
+                </span>
                 <GameIcon name="next" />
               </ActionButton>
             ))}
@@ -1696,17 +1699,12 @@ export function LearningHub({
                           index: ply,
                           first: 1,
                           last: game.moves.length,
+                          labels: game.moves.map(moveLabel),
                           onNavigate: setSelected,
                         }}
                       />
                     </LearnBoardPanel>
                     <div className="coach-move-stepper board-controls board-action-row">
-                      <span className="coach-step-caption" aria-live="polite">
-                        {move
-                          ? `${Math.ceil(ply / 2)}${move.color === "w" ? "." : "…"} ${move.san}`
-                          : "Start"}{" "}
-                        · {ply}/{game.moves.length}
-                      </span>
                       {moments.length > 0 && (
                         <button
                           type="button"
@@ -1735,26 +1733,6 @@ export function LearningHub({
                     <p>{observation}</p>
                     <details className="learn-disclosure">
                       <summary>Move evidence</summary>
-                      <div className="learning-actions">
-                        <label>
-                          Study move{" "}
-                          <select
-                            aria-label="Study move"
-                            value={ply}
-                            onChange={(e) =>
-                              setSelected(Number(e.target.value))
-                            }
-                          >
-                            {game.moves.map((m, i) => (
-                              <option key={i} value={i + 1}>
-                                {Math.ceil((i + 1) / 2)}
-                                {m.color === "w" ? "." : "…"} {m.san}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      </div>
-
                       {explanation
                         .filter((fact) => fact !== observation)
                         .map((fact, i) => (
@@ -1972,7 +1950,7 @@ export function LearningHub({
                 back="Back to Learn"
                 onBack={() => openActivity("home")}
               />
-              <section className="learning-card warmup-hero-card">
+              <section className="learning-card warmup-hero-card practice-launcher">
                 <h2>
                   {duePuzzles.length
                     ? `${duePuzzles.length} ${duePuzzles.length === 1 ? "drill" : "drills"} due`
@@ -1987,10 +1965,9 @@ export function LearningHub({
                       ? "Find a double attack, then try the position from the other side."
                       : null}
                 </p>
-                <div className="learning-actions">
-                  <button
-                    className="primary"
-                    type="button"
+                <div className="practice-start-actions">
+                  <ActionButton
+                    variant="primary"
                     onClick={() =>
                       data.puzzles.length
                         ? startPuzzle((duePuzzles[0] ?? data.puzzles[0]).id)
@@ -1998,45 +1975,51 @@ export function LearningHub({
                     }
                   >
                     Start practice
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!data.puzzles.length}
-                    onClick={() => {
-                      if (warmupEndAt) {
-                        setWarmupEndAt(null);
-                        return;
-                      }
-                      const first = duePuzzles[0] || data.puzzles[0];
-                      if (!first) return;
-                      setWarmupStats({ solved: 0, attempted: 0 });
-                      setWarmupEndAt(Date.now() + 180_000);
-                      setWarmupNow(Date.now());
-                      startPuzzle(first.id);
-                    }}
+                  </ActionButton>
+                  <ActionGroup
+                    className="practice-secondary-actions"
+                    aria-label="Other ways to practise"
                   >
-                    {warmupEndAt ? "End warmup" : "Start 3-min warmup"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void syncMistakesFromLibrary()}
-                  >
-                    Build drills from saved games
-                  </button>
+                    <ActionButton
+                      disabled={!data.puzzles.length}
+                      onClick={() => {
+                        if (warmupEndAt) {
+                          setWarmupEndAt(null);
+                          return;
+                        }
+                        const first = duePuzzles[0] || data.puzzles[0];
+                        if (!first) return;
+                        setWarmupStats({ solved: 0, attempted: 0 });
+                        setWarmupEndAt(Date.now() + 180_000);
+                        setWarmupNow(Date.now());
+                        startPuzzle(first.id);
+                      }}
+                    >
+                      {warmupEndAt ? "End warmup" : "Start 3-min warmup"}
+                    </ActionButton>
+                    <ActionButton
+                      onClick={() => void syncMistakesFromLibrary()}
+                    >
+                      Build drills from saved games
+                    </ActionButton>
+                  </ActionGroup>
                 </div>
               </section>
-              <StarterSkills selected={null} onSelect={setSkill} />
-              <section className="learning-card">
-                <h2>Practice from your games</h2>
-                <PracticeProgress data={data} />
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={dueOnly}
-                    onChange={(e) => setDueOnly(e.target.checked)}
-                  />{" "}
-                  Due now only
-                </label>
+              <section
+                className="learning-card practice-queue"
+                aria-labelledby="practice-queue-title"
+              >
+                <div className="practice-queue-heading">
+                  <h2 id="practice-queue-title">Practice from your games</h2>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={dueOnly}
+                      onChange={(e) => setDueOnly(e.target.checked)}
+                    />{" "}
+                    Due now only
+                  </label>
+                </div>
                 {!data.puzzles.length && (
                   <p>
                     Use Save for practice in Review’s Explain move to add a
@@ -2048,16 +2031,21 @@ export function LearningHub({
                     .filter((p) => !dueOnly || p.due <= Date.now())
                     .map((p) => (
                       <article key={p.id}>
-                        <button onClick={() => startPuzzle(p.id)}>
+                        <ActionButton
+                          className="practice-queue-start"
+                          onClick={() => startPuzzle(p.id)}
+                        >
                           {p.title}
-                        </button>
+                        </ActionButton>
                         <small>
-                          {p.attempts} attempts ·{" "}
+                          {p.attempts}{" "}
+                          {p.attempts === 1 ? "attempt" : "attempts"} ·{" "}
                           {p.due <= Date.now()
                             ? "Due now"
                             : `Due ${new Date(p.due).toLocaleDateString()}`}
                         </small>
-                        <button
+                        <ActionButton
+                          className="practice-queue-delete"
                           aria-label={`Delete ${p.title}`}
                           onClick={() => {
                             void update({
@@ -2070,11 +2058,13 @@ export function LearningHub({
                           }}
                         >
                           <GameIcon name="delete" />
-                        </button>
+                        </ActionButton>
                       </article>
                     ))}
                 </div>
               </section>
+              <StarterSkills selected={null} onSelect={setSkill} />
+              <PracticeProgress data={data} />
               <ActionButton onClick={() => setMasterOrigin("practice")}>
                 Master Games
               </ActionButton>

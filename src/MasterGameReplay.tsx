@@ -14,6 +14,8 @@ export function MasterGameReplay({
   onPly,
   label,
   onReview,
+  keyPositions,
+  play,
 }: {
   moves: readonly Move[];
   fens: readonly string[];
@@ -21,39 +23,27 @@ export function MasterGameReplay({
   onPly: (ply: number) => void;
   label: string;
   onReview: () => void;
+  play?: { run: () => void; disabled?: boolean };
+  keyPositions?: ReadonlyArray<{ index: number; label: string }>;
 }) {
   const [flipped, setFlipped] = useState(false);
   const move = moves[ply - 1];
   return (
-    <LearnBoardPanel label={`${label} navigation`}>
+    <LearnBoardPanel expandable label={`${label} navigation`}>
       <StudyBoard fen={fens[ply]} last={move} label={label} flipped={flipped} />
       <LearnBoardControls
         flipped={flipped}
         onFlip={() => setFlipped(!flipped)}
         onReview={onReview}
-        navigation={{ index: ply, last: moves.length, onNavigate: onPly }}
+        play={play}
+        navigation={{
+          index: ply,
+          last: moves.length,
+          onNavigate: onPly,
+          labels: ["Start", ...moves.map(moveLabel)],
+          keyPositions,
+        }}
       />
-      <div className="learn-replay-controls">
-        {" "}
-        <span className="learn-replay-status" aria-live="polite">
-          {move ? moveLabel(move) : "Starting position"} · {ply}/{moves.length}{" "}
-          plies
-        </span>
-        <div className="learn-replay-actions">
-          <select
-            aria-label="Jump to move"
-            value={ply}
-            onChange={(event) => onPly(Number(event.target.value))}
-          >
-            <option value={0}>Starting position</option>
-            {moves.map((item, index) => (
-              <option key={index + 1} value={index + 1}>
-                {moveLabel(item)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
     </LearnBoardPanel>
   );
 }

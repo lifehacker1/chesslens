@@ -117,22 +117,6 @@
   text-align: center;
   color: var(--ui-muted, #9bb8a9);
 }
-.learning-hub .learn-replay-controls {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  margin: 10px auto 12px;
-  text-align: center;
-}
-.learn-replay-status {
-  font-size: 13px;
-  font-weight: 600;
-  padding: 4px 12px;
-  border-radius: 999px;
-  color: var(--ui-text, #e6f4e9);
-  background: var(--ui-glass-well, var(--ui-surface-raised, #182b22));
-  border: 1px solid var(--ui-glass-border, var(--ui-border-subtle, #304d3e));
-}
 .learn-replay-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -144,32 +128,12 @@
   min-width: 44px;
   min-height: 44px;
 }
-.learn-replay-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-}
-.learning-hub .learn-replay-actions select {
-  min-height: var(--ui-control-height, 44px);
-  width: min(100%, 126px);
-  max-width: 100%;
-}
-.learning-hub .learn-replay-actions > .ui-action,
 .learning-hub .study-clock > .ui-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-width: 44px;
-}
-.opening-checkpoint-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 10px 0 4px;
 }
 .checkpoint-chip {
   min-height: 36px;
@@ -224,14 +188,6 @@
 .endgame-stepper > button {
   min-width: 44px;
   min-height: 44px;
-}
-.coach-step-caption {
-  font-size: 13px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--ui-glass-well, var(--ui-surface-raised, #182b22));
-  border: 1px solid var(--ui-glass-border, var(--ui-border-subtle, #304d3e));
 }
 .endgame-toolbar {
   display: flex;
@@ -636,7 +592,7 @@
 }
 .app.review-layout .navigation.learn-board-navigation {
   display: grid;
-  grid-template-columns: 44px 44px minmax(0, 1fr) 44px;
+  grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
   align-items: start;
   gap: 6px;
   margin: 8px auto 12px;
@@ -650,24 +606,56 @@
   width: 100%;
 }
 .app.review-layout .learn-board-navigation > .replay-next {
-  grid-column: 2;
-}
-.app.review-layout .navigation.learn-board-navigation > .learn-board-review {
   grid-column: 3;
+}
+.learn-move-strip {
+  grid-column: 2;
   grid-row: 1;
-  display: inline-flex;
-  gap: 6px;
-  justify-content: center;
-  width: 100%;
+  position: relative;
+  min-width: 0;
+  --learn-move-size: 82px;
+}
+.learn-move-track {
+  display: flex;
+  gap: 4px;
+  padding-inline: max(0px, calc((100% - var(--learn-move-size)) / 2));
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+.app.review-layout .learn-move-track > .learn-move-chip {
+  flex: 0 0 var(--learn-move-size);
   min-width: 0;
   min-height: 44px;
-  height: auto;
-  font-size: inherit;
-  text-align: center;
-  padding-inline: 6px;
+  white-space: nowrap;
+  padding-inline: 2px;
+  scroll-snap-align: center;
+  font-size: 0.78rem;
 }
-.learn-board-review svg {
-  flex-shrink: 0;
+.app.review-layout .learn-move-track > .learn-move-chip[aria-current] {
+  border-color: var(--ui-accent);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.learn-move-marker {
+  position: absolute;
+  inset: auto auto 4px 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: var(--ui-accent);
+  pointer-events: none;
+  z-index: 1;
+}
+.learn-move-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
 }
 .learn-board-navigation > .replay-menu {
   grid-column: 4;
@@ -688,4 +676,86 @@
 .learn-board-panel > .learn-practice-feedback {
   max-width: 560px;
   margin-inline: auto;
+}
+
+/* Leave the app dock and its visibility logic untouched. */
+/* Fallback for older browsers without top-layer popovers. A glass card's
+   backdrop filter otherwise contains fixed-position descendants. */
+@supports not selector(:popover-open) {
+  .learning-hub :is(.learning-card, .panel, .ui-panel):has(.learn-board-max) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@media (max-width: 950px) {
+  .learning-hub {
+    padding-bottom: var(--ui-dock-clearance, 120px);
+  }
+}
+.learning-hub .learn-board-max {
+  --learn-max-bottom: max(12px, env(safe-area-inset-bottom));
+  --learn-max-top: max(12px, env(safe-area-inset-top));
+  --learn-max-side: min(
+    100%,
+    max(
+      160px,
+      calc(100dvh - var(--learn-max-top) - var(--learn-max-bottom) - 121px)
+    )
+  );
+  position: fixed;
+  z-index: 60;
+  inset: var(--learn-max-top) max(0px, env(safe-area-inset-right))
+    var(--learn-max-bottom) max(0px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: minmax(0, var(--learn-max-side));
+  align-content: start;
+  justify-content: center;
+  row-gap: 4px;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  color: var(--ui-text, #e4f4e8);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--ui-solid, #132127);
+}
+.app.review-layout .learn-board-max > .learn-max-exit {
+  min-height: 44px;
+  justify-self: end;
+}
+.app.review-layout .learn-board-max > .learn-board-navigation {
+  max-width: none;
+}
+@media (max-width: 800px) {
+  .learning-hub .learn-board-max {
+    --learn-max-bottom: max(78px, calc(70px + env(safe-area-inset-bottom)));
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 490px) {
+  .learning-hub .learn-board-max {
+    --learn-max-side: min(
+      52vw,
+      max(
+        160px,
+        calc(100dvh - var(--learn-max-top) - var(--learn-max-bottom) - 12px)
+      )
+    );
+    grid-template-columns: var(--learn-max-side) minmax(200px, 320px);
+    grid-template-rows: auto 1fr;
+    column-gap: 12px;
+  }
+  .learning-hub .learn-board-max > .study-position {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+  .learn-board-max > .learn-max-exit {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .learn-board-max > .learn-board-navigation {
+    grid-column: 2;
+    grid-row: 2;
+  }
 }

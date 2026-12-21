@@ -70,7 +70,11 @@ test("championship lesson uses shared controls and resumes the source position",
   await btn("Show game move").click();
   await expect(pack.getByRole("status")).toContainText("67…d4");
   await expect(pack).toContainText("1/6 solved");
-  await btn("Open in Review").click();
+  await page
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await btn("Open in Game Review").click();
   await expect(page.locator(".app")).toHaveAttribute(
     "data-mobile-view",
     "review",

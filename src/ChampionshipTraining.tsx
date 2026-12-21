@@ -53,14 +53,6 @@ export function ChampionshipTraining({
       heading={pack?.title ?? "Championship training"}
       onBack={onBack}
     >
-      <ActionGroup
-        className="board-controls board-action-row"
-        aria-label="Training scorecard access"
-      >
-        <ActionButton onClick={onScorecard}>
-          Open training scorecard
-        </ActionButton>
-      </ActionGroup>
       {pack ? (
         <TrainingLesson
           pack={pack}
@@ -75,6 +67,14 @@ export function ChampionshipTraining({
           try again.
         </StatusBanner>
       )}
+      <ActionGroup
+        className="board-controls board-action-row"
+        aria-label="Training scorecard access"
+      >
+        <ActionButton onClick={onScorecard}>
+          Open training scorecard
+        </ActionButton>
+      </ActionGroup>
     </LearnLessonFrame>
   );
 }
@@ -158,9 +158,6 @@ function TrainingLesson({
   }
   return (
     <>
-      <p className="muted">
-        Lasker vs Capablanca · World Championship 1921 · {pack.difficulty}
-      </p>
       <TabStrip
         label="Training phase"
         items={trainingPhases}
@@ -238,6 +235,9 @@ function TrainingLesson({
       {feedback && <StatusBanner>{feedback}</StatusBanner>}
       {shown && <StatusBanner>{point.explanation}</StatusBanner>}
       {error && <StatusBanner tone="alert">{error}</StatusBanner>}
+      <p className="muted">
+        Lasker vs Capablanca · World Championship 1921 · {pack.difficulty}
+      </p>
       <p className="muted">
         <a href={pack.source.source} target="_blank" rel="noreferrer">
           Source game score

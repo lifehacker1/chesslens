@@ -9,6 +9,7 @@ test("starter skills work without saved games, time out, restart and complete", 
     .getByRole("navigation", { name: "Learning activities" })
     .getByRole("button", { name: "Practice", exact: true })
     .click();
+  await page.getByText("Starter skills", { exact: true }).click();
   await page.getByRole("button", { name: "Forks", exact: true }).click();
   const board = page.getByRole("group", { name: "Skill exercise board" });
   await expect(board).toBeVisible();
@@ -23,7 +24,5 @@ test("starter skills work without saved games, time out, restart and complete", 
   await board.getByRole("button", { name: "d6 empty" }).click();
   await expect(page.getByText(/Completed · 1 move tried/)).toBeVisible();
   await page.getByRole("button", { name: "Back to practice list" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Starter skills" }),
-  ).toBeVisible();
+  await expect(page.getByText("Starter skills", { exact: true })).toBeVisible();
 });

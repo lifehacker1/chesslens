@@ -7,6 +7,7 @@ import {
 import { isProfileSelection } from "./reviewProfile";
 import { isAppAppearance } from "./AppAppearance";
 import { engineUrl } from "./engine";
+import { pieceDesigns } from "./pieces";
 import {
   archiveUrl,
   collections,
@@ -229,9 +230,8 @@ function settings(value: unknown): Record<string, string> {
           typeof parsed.badges !== "boolean" ||
           !["flat", "sculpted"].includes(parsed.pieceFinish) ||
           (parsed.pieceDesign !== undefined &&
-            !["chesslens", "tournament", "minimal"].includes(
-              parsed.pieceDesign,
-            )))
+            (typeof parsed.pieceDesign !== "string" ||
+              !Object.hasOwn(pieceDesigns, parsed.pieceDesign))))
       )
         return fail("invalid board preferences.");
       if (

@@ -1,0 +1,108 @@
+/* Learn lists use reserved leading/trailing slots around one text column. */
+.app .learn-home .learn-home-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.learn-home-row-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.learn-home-row .learn-home-row-copy > * {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.practice-launcher > p:empty {
+  display: none;
+}
+.practice-launcher > p {
+  margin: 0 0 12px;
+}
+.practice-start-actions {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.practice-secondary-actions,
+.practice-queue-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.practice-queue-heading {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.practice-queue-heading h2 {
+  margin: 0;
+}
+.practice-queue-heading label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.practice-queue .practice-list article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  padding: 8px 0;
+}
+.practice-queue .practice-list .practice-queue-start {
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ui-text, inherit);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.practice-queue .practice-list .practice-queue-start:hover {
+  text-decoration: underline;
+}
+.practice-queue .practice-list small {
+  grid-area: 2 / 1;
+  min-width: 0;
+  color: var(--ui-muted, #9bb8a9);
+}
+.practice-queue .practice-list .practice-queue-delete {
+  grid-area: 1 / 2 / span 2;
+  min-width: 44px;
+}
+.learning-card.practice-starter-skills,
+.learning-card.practice-progress {
+  padding-block: 4px;
+}
+.practice-starter-skills summary,
+.practice-progress summary {
+  font-weight: 700;
+}
+.practice-starter-skills .skill-packs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+}
+.practice-starter-skills .skill-packs button {
+  white-space: normal;
+}
+.learn-lesson-frame.training-scorecard {
+  gap: 8px;
+}
+.training-scorecard > :is(h2, h3, p) {
+  margin: 0;
+}
+.training-scorecard .scorecard-assessment-actions {
+  display: grid;
+  justify-items: start;
+  margin-top: 4px;
+}
+.scorecard-assessment-actions .ui-action {
+  max-width: 100%;
+  white-space: normal;
+}

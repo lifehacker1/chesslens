@@ -37,7 +37,13 @@ test("Learn Home lists each activity once and resumes the current opening checkp
   await expect(
     page.getByRole("heading", { level: 1, name: "Italian Game" }),
   ).toBeFocused();
-  await page.getByLabel("Jump to key position").selectOption("5");
+  await page
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Key position: 3. Bc4", exact: true })
+    .click();
   await expect(page.getByRole("button", { name: "Back to Learn" })).toHaveCount(
     0,
   );
@@ -51,7 +57,9 @@ test("Learn Home lists each activity once and resumes the current opening checkp
   ).toBeVisible();
   await resume.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
-    page.getByText("3. Bc4 · 5/9 plies", { exact: true }),
+    page
+      .locator(".learn-move-chip[aria-current]")
+      .filter({ hasText: "3. Bc4" }),
   ).toBeVisible();
 });
 
@@ -80,7 +88,13 @@ test("opens an ECO lesson, studies a key move, and hands the model position to N
     name: "Opening study board",
     exact: true,
   });
-  await page.getByLabel("Jump to key position").selectOption("5");
+  await page
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Key position: 3. Bc4", exact: true })
+    .click();
   await expect(study.getByRole("button", { name: "f1 empty" })).toHaveClass(
     /\blast\b/,
   );
@@ -97,11 +111,23 @@ test("opens an ECO lesson, studies a key move, and hands the model position to N
   await replay.locator(".replay-menu > summary").click();
   await replay.getByRole("button", { name: /Last position/ }).click();
   await expect(
-    page.getByText("25. Rxh7+ · 49/49 plies", { exact: true }),
+    page
+      .locator(".learn-move-chip[aria-current]")
+      .filter({ hasText: "25. Rxh7+" }),
   ).toBeVisible();
-  await page.getByLabel("Jump to key position").selectOption("5");
   await page
-    .getByRole("button", { name: "Play the position against Stockfish" })
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Key position: 3. Bc4", exact: true })
+    .click();
+  await page
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Play from this position", exact: true })
     .click();
 
   const play = page.getByRole("region", { name: "Play chess" });
@@ -122,11 +148,15 @@ test("opens an ECO lesson, studies a key move, and hands the model position to N
   await expect(play.getByText(/Your turn.*Saved on this device/)).toBeVisible();
   await play.getByRole("button", { name: "Back to lesson" }).click();
   await expect(
-    page.getByText("3. Bc4 · 5/49 plies", { exact: true }),
+    page
+      .locator(".learn-move-chip[aria-current]")
+      .filter({ hasText: "3. Bc4" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Study line", exact: true }).click();
   await expect(
-    page.getByText("3. Bc4 · 5/9 plies", { exact: true }),
+    page
+      .locator(".learn-move-chip[aria-current]")
+      .filter({ hasText: "3. Bc4" }),
   ).toBeVisible();
 });
 

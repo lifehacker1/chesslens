@@ -130,11 +130,13 @@ test("Android system back gesture steps back through subviews and tabs instead o
     .click();
   await page.getByRole("button", { name: /Italian Game/ }).click();
   await page
-    .getByRole("button", { name: "Play the position against Stockfish" })
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
     .click();
-  await expect(
-    page.getByRole("region", { name: "Play chess" }),
-  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Play from this position", exact: true })
+    .click();
+  await expect(page.getByRole("region", { name: "Play chess" })).toBeVisible();
 
   // 1. Back from Play returns to Italian Game lesson.
   await page.goBack();
@@ -192,7 +194,10 @@ test("bottom dock and title bar auto-hide on scroll / moves scroll / text input 
       type: "touchMove",
       touchPoints: [{ x, y: y - distance }],
     });
-  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
   await touch.detach();
   await expect
     .poll(() => reviewContent.evaluate((el) => el.scrollTop))
@@ -210,12 +215,20 @@ test("bottom dock and title bar auto-hide on scroll / moves scroll / text input 
   // Verify the bottom dock keeps identical width and height across Review, New game, and Learn.
   await openMobileTab(page, "New game");
   const navBoxNewGame = await nav.boundingBox();
-  expect(Math.abs(navBoxNewGame!.width - navBoxReview!.width)).toBeLessThanOrEqual(1);
-  expect(Math.abs(navBoxNewGame!.height - navBoxReview!.height)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(navBoxNewGame!.width - navBoxReview!.width),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(navBoxNewGame!.height - navBoxReview!.height),
+  ).toBeLessThanOrEqual(1);
   await openMobileTab(page, "Learn");
   const navBoxLearn = await nav.boundingBox();
-  expect(Math.abs(navBoxLearn!.width - navBoxNewGame!.width)).toBeLessThanOrEqual(1);
-  expect(Math.abs(navBoxLearn!.height - navBoxNewGame!.height)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(navBoxLearn!.width - navBoxNewGame!.width),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(navBoxLearn!.height - navBoxNewGame!.height),
+  ).toBeLessThanOrEqual(1);
 
   // 2. Scroll down past threshold in Settings -> both dock and title bar hide cleanly.
   await openMobileTab(page, "Settings");

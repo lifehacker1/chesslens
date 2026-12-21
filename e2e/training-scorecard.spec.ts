@@ -80,13 +80,24 @@ test("scorecard keeps first decisions and restores them on a clean profile", asy
   await page.clock.fastForward(91000);
   await start("Start next position");
   await play(scorecardPairs[2].before.accepted[0]);
-  await expect(page.getByText(/Baseline recorded/)).toBeVisible();
-  await start("Go to rook-ending practice");
+  await expect(
+    page.getByRole("heading", { name: "First check complete" }),
+  ).toBeVisible();
+  const actions = page.getByRole("group", { name: "Assessment actions" });
+  await expect(
+    actions.getByRole("button", { name: "Practise rook endings" }),
+  ).toHaveClass(/\bprimary\b/);
+  await expect(
+    actions.getByRole("button", {
+      name: "Start second check without practice",
+    }),
+  ).not.toHaveClass(/\bprimary\b/);
+  await start("Practise rook endings");
   await expect(
     page.getByRole("button", { name: "Endgame", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await start("Open training scorecard");
-  await start("Start after-practice check");
+  await start("Start second check without practice");
   for (const [i, pair] of scorecardPairs.entries()) {
     if (i) await start("Start next position");
     await play(pair.after.accepted[0]);

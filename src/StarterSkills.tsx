@@ -75,8 +75,8 @@ export function StarterSkills({
   const pack = skillPacks.find((p) => p.name === selected);
   if (!pack)
     return (
-      <section className="learning-card">
-        <h2>Starter skills</h2>
+      <details className="learning-card learn-disclosure practice-starter-skills">
+        <summary>Starter skills</summary>
         <div className="skill-packs">
           {skillPacks.map((p) => (
             <button key={p.name} onClick={() => onSelect(p.name)}>
@@ -84,7 +84,7 @@ export function StarterSkills({
             </button>
           ))}
         </div>
-      </section>
+      </details>
     );
   const position = skillPosition(pack, black);
   return (

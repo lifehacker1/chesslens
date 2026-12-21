@@ -28,12 +28,15 @@ test("current masters load the selected event on demand and open its score in Re
   const navigation = page.getByRole("group", {
     name: "Tournament game board navigation",
   });
-  await navigation.getByLabel("Jump to move").selectOption("2");
+  await navigation.locator('[data-learn-ply="2"]').click();
   expect(eventRequests).toHaveLength(1);
   await expect(
     page.getByRole("link", { name: "Lichess broadcast" }),
   ).toHaveAttribute("href", /https:\/\/lichess\.org\/broadcast\//);
-  await navigation.getByRole("button", { name: "Open in Review" }).click();
+  await navigation.locator(".replay-menu > summary").click();
+  await navigation
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
   await expect(page.locator(".app")).toHaveAttribute(
     "data-mobile-view",
     "review",
@@ -88,7 +91,9 @@ test("browses a player and championship, then studies a recorded game", async ({
   });
   await navigation.locator(".replay-menu > summary").click();
   await navigation.getByRole("button", { name: /Last position/ }).click();
-  await expect(navigation).toContainText("41. Qf4 · 81/81 plies");
+  await expect(navigation.locator(".learn-move-chip[aria-current]")).toHaveText(
+    "41. Qf4",
+  );
   await page.getByRole("button", { name: "Back to challenge" }).click();
   await page
     .getByRole("button", { name: "Back to profile or championship" })
@@ -114,8 +119,11 @@ test("browses a player and championship, then studies a recorded game", async ({
     "data-square",
     "h1",
   );
-  await navigation.getByLabel("Jump to move").selectOption("39");
-  await navigation.getByRole("button", { name: "Open in Review" }).click();
+  await navigation.locator('[data-learn-ply="39"]').click();
+  await navigation.locator(".replay-menu > summary").click();
+  await navigation
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
   await expect(page.locator(".app")).toHaveAttribute(
     "data-mobile-view",
     "review",
@@ -130,8 +138,20 @@ test("opens the full model game in Review from an opening checkpoint", async ({
   await openMobileTab(page, "Learn");
   await page.getByRole("button", { name: "Openings", exact: true }).click();
   await page.getByRole("button", { name: /Italian Game/ }).click();
-  await page.getByLabel("Jump to key position").selectOption("5");
-  await page.getByRole("button", { name: "Open in Review" }).click();
+  await page
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Key position: 3. Bc4", exact: true })
+    .click();
+  await page
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
   await expect(page.locator(".app")).toHaveAttribute(
     "data-mobile-view",
     "review",
@@ -232,15 +252,18 @@ test("tournament labels distinguish matching scores and open the chosen move in 
     await expect(
       page.getByRole("link", { name: "Lichess broadcast" }),
     ).toHaveAttribute("href", new RegExp("/" + sourceId + "$"));
-    await navigation.getByLabel("Jump to move").selectOption("6");
-    await expect(navigation.locator(".learn-replay-status")).toContainText(
-      move,
-    );
+    await navigation.locator('[data-learn-ply="6"]').click();
+    await expect(
+      navigation.locator(".learn-move-chip[aria-current]"),
+    ).toContainText(move);
     if (sourceId === "nzOiYbIo") {
       await page.getByRole("button", { name: "Back to player" }).click();
     }
   }
-  await navigation.getByRole("button", { name: "Open in Review" }).click();
+  await navigation.locator(".replay-menu > summary").click();
+  await navigation
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "6");
   await expect(page.locator(".app")).toHaveAttribute(
     "data-mobile-view",
@@ -303,7 +326,11 @@ test("Anand calculation study preserves the exact position through coaching and 
     page.getByText(/White has taken the knight on g4/),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Open in Review", exact: true })
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Open in Game Review", exact: true })
     .click();
   await expect(page.locator(".app")).toHaveAttribute(
     "data-mobile-view",

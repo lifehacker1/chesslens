@@ -51,6 +51,8 @@ export function TrainingScorecard({
   const entries = new Map((attempts ?? []).map((row) => [row.positionId, row]));
   const next = questions.find((q) => !entries.get(q.id)?.result);
   const attempt = next && entries.get(next.id);
+  const betweenChecks =
+    next?.stage === "after" && next.number === 1 && !attempt;
   const deadline = attempt?.deadlineAt;
   const remaining = deadline
     ? Math.max(0, Math.ceil((deadline - now) / 1000))
@@ -127,13 +129,9 @@ export function TrainingScorecard({
     <LearnLessonFrame
       title="Training scorecard"
       heading="Rook endings: before and after"
+      className="training-scorecard"
       onBack={onBack}
     >
-      <p>
-        Play your first move in {scorecardPairs.length} fresh positions before
-        and after practice. You have 90 seconds per position. Answers stay
-        hidden until both checks are complete.
-      </p>
       {error && (
         <StatusBanner tone="alert">
           {error}{" "}
@@ -149,28 +147,32 @@ export function TrainingScorecard({
       ) : next ? (
         <>
           <h3>
-            {next.stage === "before" ? "Before practice" : "After practice"} ·{" "}
-            {next.number}/{scorecardPairs.length}
+            {betweenChecks
+              ? "First check complete"
+              : `${next.stage === "before" ? "First check" : "Second check"} · ${next.number}/${scorecardPairs.length}`}
           </h3>
           {!attempt ? (
             <>
-              {next.stage === "after" && next.number === 1 && (
+              {next.number === 1 && (
                 <p>
-                  Baseline recorded. Practise the rook endings in the Capablanca
-                  lesson, then come back for the second check.
+                  {betweenChecks &&
+                    "Practise the Capablanca rook endings, or continue directly to the second check. "}
+                  Play your first move in {scorecardPairs.length} fresh
+                  positions. You have 90 seconds per position. Answers stay
+                  hidden until both checks are complete.
                 </p>
               )}
               <ActionGroup
-                className="board-controls board-action-row"
+                className="scorecard-assessment-actions"
                 aria-label="Assessment actions"
               >
-                {next.stage === "after" && next.number === 1 && (
-                  <ActionButton onClick={onTrain}>
-                    Go to rook-ending practice
+                {betweenChecks && (
+                  <ActionButton variant="primary" onClick={onTrain}>
+                    Practise rook endings
                   </ActionButton>
                 )}
                 <ActionButton
-                  variant="primary"
+                  variant={betweenChecks ? "secondary" : "primary"}
                   disabled={busy}
                   onClick={() => {
                     setFlipped(false);
@@ -180,7 +182,7 @@ export function TrainingScorecard({
                   {next.number === 1
                     ? next.stage === "before"
                       ? "Start baseline"
-                      : "Start after-practice check"
+                      : "Start second check without practice"
                     : "Start next position"}
                 </ActionButton>
               </ActionGroup>

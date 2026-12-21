@@ -3,6 +3,7 @@ export const pieceDesigns = {
   chesslens: "ChessLens",
   tournament: "Tournament",
   minimal: "Minimal",
+  "rounded-classic": "Rounded Classic",
 };
 export type PieceDesign = keyof typeof pieceDesigns;
 export type PieceFinish = "sculpted" | "flat";
@@ -43,6 +44,26 @@ const minimal: Record<PieceSymbol, string> = {
 const designBodies = { chesslens: bodies, tournament, minimal };
 const designBase =
   '<path d="M21 48h22l5 6H16zM16 54h32v6H16z"/><path class="piece-groove" d="M20 54h24"/>';
+// Original Rounded Classic geometry, based on the approved ChessLens mock.
+const roundedClassic: Record<PieceSymbol, string> = {
+  "p": "<circle cx=\"24\" cy=\"15\" r=\"6\"/><path d=\"M19 21h10c1 6 3 10 6 13H13c3-3 5-7 6-13Z\"/>",
+  "r": "<path d=\"M11 11h6v6h4v-6h6v6h4v-6h6v10l-5 5v8H16v-8l-5-5z\"/><path d=\"M15 22h18\" fill=\"none\" class=\"rounded-detail\"/>",
+  "n": "<path d=\"M15 34c2-5 5-8 9-12l-3-2-5 4-5-5 7-6 1-6 5 4c10 0 14 8 13 23H15z\"/><circle cx=\"22\" cy=\"15.8\" r=\"1.2\" class=\"rounded-eye\"/><path d=\"M29 14c3 3 4 8 4 12\" fill=\"none\" class=\"rounded-detail\"/>",
+  "b": "<circle cx=\"24\" cy=\"8\" r=\"2.3\"/><path d=\"M24 11c-3 4-8 7-8 12 0 4 3 6 5 7l-4 4h14l-4-4c3-1 5-3 5-7 0-5-5-8-8-12Z\"/><path d=\"m21 25 7-8m-8 13h8\" fill=\"none\"/>",
+  "q": "<path d=\"m10 16 8 8 6-12 6 12 8-8-5 18H15Z\"/><circle cx=\"10\" cy=\"14\" r=\"2.5\"/><circle cx=\"24\" cy=\"10\" r=\"2.8\"/><circle cx=\"38\" cy=\"14\" r=\"2.5\"/><path d=\"M15 29h18\" class=\"rounded-detail\"/>",
+  "k": "<path d=\"M21 7h6v5h5v5h-5v5h-6v-5h-5v-5h5z\"/><path d=\"M24 22c-6-5-13-3-13 3 0 5 5 7 6 9h14c1-2 6-4 6-9 0-6-7-8-13-3Z\"/><path d=\"M24 24v7m-7 1h14\" fill=\"none\" class=\"rounded-detail\"/>"
+};
+const roundedBase = '<path d="M12 36h24l3 6H9z"/><path class="rounded-detail" d="M14 38h20"/>';
+function roundedPieceSvg(type: PieceSymbol, white: boolean, finish: PieceFinish, id: string) {
+  const name = `${white ? "White" : "Black"} ${pieceNames[type]}`;
+  const outline = white ? "#343b38" : "#242a29";
+  const body = white ? "#fbf9ec" : "#5d6265";
+  const shade = white ? "#e8e4d6" : "#494f50";
+  const detail = white ? "#928d7e" : "#b2bab6";
+  const fill = finish === "flat" ? body : `url(#${id}-body)`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="64" height="64" id="${id}-art" class="piece-svg ${white ? "white-piece" : "black-piece"} finish-${finish} design-rounded-classic" role="img" aria-label="${name}" focusable="false"><title>${name}</title><defs><linearGradient id="${id}-body" x1="0" y1="0" x2="1" y2="1"><stop offset=".25" stop-color="${body}"/><stop offset="1" stop-color="${shade}"/></linearGradient></defs><style>#${id}-art .rounded-detail{fill:none;stroke:${detail};stroke-width:1.25} #${id}-art .rounded-eye{fill:${white ? outline : detail};stroke:none}</style><g fill="${fill}" stroke="${outline}" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round">${roundedClassic[type]}${roundedBase}</g></svg>`;
+}
+
 /** Authored vector masters; strings contain only this module's static geometry. */
 export function pieceSvg(
   type: PieceSymbol,
@@ -53,6 +74,7 @@ export function pieceSvg(
 ) {
   const id = prefix.replace(/[^a-zA-Z0-9_-]/g, "");
   const white = color === "w";
+  if (design === "rounded-classic") return roundedPieceSvg(type, white, finish, id);
   const palette = white
     ? ["#fffdf5", "#ede6d5", "#c9c0ab"]
     : ["#697365", "#303c31", "#111d17"];

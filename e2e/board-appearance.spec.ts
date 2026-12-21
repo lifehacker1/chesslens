@@ -78,7 +78,7 @@ test("full-width board, focus view, saved themes and destination-square grades",
   );
   const shapes = page.getByLabel("Piece design", { exact: true });
   let previousShape = await preview.locator("svg g").first().innerHTML();
-  for (const design of ["tournament", "minimal"]) {
+  for (const design of ["tournament", "minimal", "rounded-classic"]) {
     await shapes.selectOption(design);
     await expect(preview.locator(".design-" + design)).toHaveCount(12);
     await expect(page.locator(".board .design-" + design)).toHaveCount(32);
@@ -87,9 +87,10 @@ test("full-width board, focus view, saved themes and destination-square grades",
     previousShape = nextShape;
   }
   await page.reload();
-  await expect(shapes).toHaveValue("minimal");
+  await expect(shapes).toHaveValue("rounded-classic");
   await expect(pieceDesign).toHaveValue("sculpted");
-  await expect(page.locator(".board .design-minimal")).toHaveCount(32);
+  await expect(page.locator(".board .design-rounded-classic")).toHaveCount(32);
+  await expect(page.locator(".app")).toHaveAttribute("data-board-theme", "walnut");
   await openMobileTab(page, "Games");
   await page.getByRole("button", { name: "Import PGN", exact: true }).click();
   await page

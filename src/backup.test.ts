@@ -320,3 +320,14 @@ it("validates scorecard attempts and keeps pre-scorecard backups compatible", ()
     parseBackup(JSON.stringify({ ...data(), scorecardAttempts: null })),
   ).toThrow("scorecard");
 });
+
+it("validates the optional Rounded Classic design without changing independent preferences", () => {
+  const board = { theme: "blue", badges: true, pieceFinish: "flat", pieceDesign: "rounded-classic" };
+  const parse = (pieceDesign?: string) => parseBackup(JSON.stringify({
+    ...data(),
+    preferences: { "chesslens-board": JSON.stringify({ ...board, pieceDesign }) },
+  }));
+  expect(JSON.parse(parse(board.pieceDesign).preferences["chesslens-board"])).toEqual(board);
+  expect(JSON.parse(parse().preferences["chesslens-board"])).not.toHaveProperty("pieceDesign");
+  expect(() => parse("toString")).toThrow("invalid board preferences");
+});

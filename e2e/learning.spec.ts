@@ -13,13 +13,19 @@ test("Learn from Review preserves the move through comparison and returns to Rev
   await next.click();
   await next.click();
   await clickReviewTool(page, "Explain move");
-  await expect(page.getByLabel("Study move")).toHaveValue("2");
+  await expect(page.locator(".learn-move-chip[aria-current]")).toHaveAttribute(
+    "data-learn-ply",
+    "2",
+  );
   await page.getByRole("button", { name: "Compare moves" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Compare variations" }),
   ).toBeFocused();
   await page.getByRole("button", { name: "Back to Explain move" }).click();
-  await expect(page.getByLabel("Study move")).toHaveValue("2");
+  await expect(page.locator(".learn-move-chip[aria-current]")).toHaveAttribute(
+    "data-learn-ply",
+    "2",
+  );
   await page
     .getByRole("button", { name: "Back to Review", exact: true })
     .click();
@@ -98,16 +104,16 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
     name: "Board controls",
     exact: true,
   });
+  await practiceControls.locator("summary").click();
   await expect(
     practiceControls.getByRole("button", {
-      name: "Open in Review",
+      name: "Open in Game Review",
       exact: true,
     }),
   ).toBeVisible();
   await expect(
     practiceControls.getByRole("button", { name: "Next move", exact: true }),
   ).toHaveCount(0);
-  await practiceControls.locator("summary").click();
   await expect(
     practiceControls.getByRole("button", { name: "Flip board", exact: true }),
   ).toBeVisible();
@@ -140,7 +146,11 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
   await page.reload();
   await openMobileTab(page, "Learn");
   await page.getByRole("button", { name: "Practice", exact: true }).click();
-  await expect(page.getByText(/1 attempts/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Practice from your games" })
+      .getByText(/1 attempt\b/),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Back to Learn" }).click();
   await page.getByRole("button", { name: "Endgames", exact: true }).click();
   const study = page.getByRole("group", {
@@ -323,7 +333,11 @@ test("practice verifies an unlisted legal alternative with the real engine", asy
     page.getByText(/Engine verified:|The new engine check prefers/),
   ).toBeVisible({ timeout: 30000 });
   await page
-    .getByRole("button", { name: "Open in Review", exact: true })
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Open in Game Review", exact: true })
     .click();
   await expect(page.locator(".app")).toHaveAttribute(
     "data-mobile-view",
@@ -410,7 +424,9 @@ test("Learn lists activities and position practice returns to the selected Expla
     .getByRole("button", { name: "Previous move", exact: true })
     .click();
   await page.getByText("More options", { exact: true }).click();
-  const activePlyValue = await page.getByLabel("Study move").inputValue();
+  const activePlyValue = (await page
+    .locator(".learn-move-chip[aria-current]")
+    .getAttribute("data-learn-ply"))!;
   await page
     .getByRole("button", { name: "Play vs Stockfish", exact: true })
     .click();
@@ -422,5 +438,8 @@ test("Learn lists activities and position practice returns to the selected Expla
   await play
     .getByRole("button", { name: "Back to Explain move", exact: true })
     .click();
-  await expect(page.getByLabel("Study move")).toHaveValue(activePlyValue);
+  await expect(page.locator(".learn-move-chip[aria-current]")).toHaveAttribute(
+    "data-learn-ply",
+    activePlyValue,
+  );
 });

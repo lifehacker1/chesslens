@@ -290,74 +290,42 @@ function OpeningLesson({
             ply={ply}
             onPly={setPly}
             onReview={() => onReviewGame(opening.model.pgn, ply)}
+            play={{
+              disabled: new Chess(fen).isGameOver(),
+              run: () => {
+                const activeMoves = isModel ? replay.moves : line;
+                const lastMove = ply > 0 ? activeMoves[ply - 1] : undefined;
+                const stepDesc = lastMove
+                  ? `after ${moveLabel(lastMove)}`
+                  : "Starting position";
+                onPlay({
+                  fen,
+                  sessionType: "position-practice",
+                  returnTo: "openings",
+                  priorMoves:
+                    ply > 0
+                      ? activeMoves.slice(0, ply).map((m) => m.lan)
+                      : undefined,
+                  practiceSource: {
+                    kind: "opening",
+                    label: isModel
+                      ? `${opening.name} · model ${stepDesc}`
+                      : `${opening.name} · ${stepDesc}`,
+                    openingId: opening.id,
+                    mode: isModel ? "model" : "study",
+                    ply,
+                  },
+                });
+              },
+            }}
+            keyPositions={checkpoints.map(({ ply: point }) => ({
+              index: point,
+              label: moveLabel(line[point - 1]),
+            }))}
           />
           {checkpoint && (
             <p className="opening-checkpoint">{checkpoint.explanation}</p>
           )}
-          <div
-            className="opening-checkpoint-chips"
-            role="group"
-            aria-label="Key checkpoints"
-          >
-            {checkpoints.map(({ ply: point }) => (
-              <button
-                type="button"
-                key={point}
-                className="checkpoint-chip"
-                aria-pressed={ply === point}
-                onClick={() => setPly(point)}
-              >
-                {moveLabel(line[point - 1])}
-              </button>
-            ))}
-          </div>
-          <label className="opening-field">
-            Jump to key position
-            <select
-              value={checkpoint ? ply : ""}
-              onChange={(event) => setPly(Number(event.target.value))}
-            >
-              <option value="" disabled>
-                Choose a move
-              </option>
-              {checkpoints.map(({ ply: point }) => (
-                <option key={point} value={point}>
-                  {moveLabel(line[point - 1])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <ActionButton
-            variant="primary"
-            disabled={new Chess(fen).isGameOver()}
-            onClick={() => {
-              const activeMoves = isModel ? replay.moves : line;
-              const lastMove = ply > 0 ? activeMoves[ply - 1] : undefined;
-              const stepDesc = lastMove
-                ? `after ${moveLabel(lastMove)}`
-                : "Starting position";
-              onPlay({
-                fen,
-                sessionType: "position-practice",
-                returnTo: "openings",
-                priorMoves:
-                  ply > 0
-                    ? activeMoves.slice(0, ply).map((m) => m.lan)
-                    : undefined,
-                practiceSource: {
-                  kind: "opening",
-                  label: isModel
-                    ? `${opening.name} · model ${stepDesc}`
-                    : `${opening.name} · ${stepDesc}`,
-                  openingId: opening.id,
-                  mode: isModel ? "model" : "study",
-                  ply,
-                },
-              });
-            }}
-          >
-            Play the position against Stockfish
-          </ActionButton>
         </>
       )}
       <details className="learn-disclosure">
