@@ -139,7 +139,11 @@ test("full backup restores games, analysis, preferences and learning without dup
     );
     await openMobileTab(target, "Learn");
     await target.getByRole("button", { name: "Practice", exact: true }).click();
-    await expect(target.getByText(/1 attempts/)).toBeVisible();
+    await expect(
+      target
+        .getByRole("region", { name: "Practice from your games" })
+        .getByText(/1 attempt\b/),
+    ).toBeVisible();
     await target.getByRole("button", { name: "Back to Learn" }).click();
     await target.getByRole("button", { name: "Endgames", exact: true }).click();
     await expect(
