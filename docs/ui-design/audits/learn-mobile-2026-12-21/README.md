@@ -68,7 +68,7 @@ Use the existing dark green theme and blue board as the reference state, not a n
 - [Middlegame lesson](proposal/middlegame-lesson.png) · [Training scorecard](proposal/training-scorecard.png) · [Practice and due queue](proposal/practice-queue.png)
 - [Open the standalone design prototype](mobile-learn-prototype.html) after downloading it if GitHub shows source. It requires no server, account, or data access.
 
-The revised standalone mock checks horizontal movement, first/last, keyboard steps, menu focus/dismissal, and a simulated exact-move Review destination. Chromium checks cover 320, 360, 414, 844 and 1280 CSS pixels. These are prototype checks, not tests of the running app or a physical Android acceptance.
+The standalone mock uses a single horizontal strip and checks horizontal movement, first/last, keyboard steps, menu focus/dismissal, and a simulated exact-move Review destination. Chromium checks cover 320, 360, 414, 844 and 1280 CSS pixels. These are prototype checks, not tests of the running app or a physical Android acceptance.
 
 ## Optional board appearance and Max board view (December 22, 2026 IST)
 
@@ -79,13 +79,11 @@ The revised standalone mock checks horizontal movement, first/last, keyboard ste
 - Mock scope: a fixed Italian Game position, six piece shapes in each color, green/blue palette selection, and standard/Max size switching. It is not a running chess game or an Android device test.
 
 
-## Moves layout and interaction reuse (December 22, 2026 IST)
+## Learn move navigation and interaction reuse (December 22, 2026 IST)
 
-[Vertical list preview](proposal/italian-study-vertical.png) · [Board tools layout setting](proposal/moves-layout-menu.png)
-
-- **Board tools → Moves layout → Horizontal strip / Vertical list.** Horizontal is the proposed default for Learn replays. Vertical follows Game Review’s numbered rows, with White and Black moves side by side. Both show the selected move using the same outline and accessible current state. They reference one current position: switching preserves the exact move, board orientation and game, and brings the selection into view within the strip or list. Save the choice for Learn replays, not as a change to Review's default. Do not invent accuracy, grades, or badges for unanalyzed lessons.
-- **Reuse Game Review's behavior instead of cloning it.** Share its board tools and extract/reuse its move row, current-selection pattern, and replay navigation where useful. Use the existing touch feedback preference and shared short vibration helper only on supported devices, once per committed move, not on every scroll pixel or on passive layout switches.
-- **Reuse the existing MobileShell dock.** Preserve its layout, settings and scroll auto-hide semantics. Any Learn-specific reachability fixes belong in Learn content. Don't introduce a second dock, force vibration, or reset the app's preferences. No move strip or vertical list reveals unsolved drill moves.
-- Prototype checks verify both modes, selected move preservation, list and arrow navigation, exact-move destination preview, and narrow viewport fit. Vibration and dock auto-hide are reuse requirements for later implementation, not simulated or claimed tested in the mock.
+- **One horizontal move strip only.** Keep Previous/Next, numbered chess notation, and the fixed center dot with the selected move highlighted. The move strip already provides position context: do not add a separate “5 of 9” counter, duplicate move caption, vertical list, or layout selector. Announce the selected move for assistive technology without repeating it visually. This applies to Learn replays only; Game Review keeps its existing move list. Lesson progress and scorecard counts are separate.
+- **Reuse Game Review’s board tools and replay behavior.** Put Open in Game Review in the menu, preserving the exact selected position. Use the existing haptics preference and short vibration helper on supported devices, once per committed move, not on every scroll pixel.
+- **Keep the existing dock unchanged**, including scroll auto-hide. Fix Learn content clearance without adding a second dock. Do not reveal future moves in unsolved drills.
+- Earlier static Opening Study and layout previews show superseded controls. Use the [updated interactive prototype](mobile-learn-prototype.html) as the reference for move navigation.
 
 The user identified the third-party visual reference as Chess.com. Rounded Classic uses original SVG artwork; do not copy, trace, or redistribute Chess.com art in the app or public repo without permission that covers that use. See [Chess.com User Agreement, Intellectual Property](https://www.chess.com/legal/user-agreement).
