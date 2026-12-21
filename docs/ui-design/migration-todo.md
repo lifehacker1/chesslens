@@ -29,7 +29,7 @@ Master Openings is tracked in the [delivery roadmap](../delivery-roadmap.md#mast
 - [x] Migrate Move Coach, comparison, Practice, Master Games, and Endgames using the [Move Coach and Practice mockup](references/learn-move-coach-and-practice.png) and mapped Stitch exports.
 - [x] Verify the Learn release on [GitHub Pages](https://github.com/lifehacker1/chesslens/actions/runs/48023803756).
 - [ ] Close Learn board layout parity before adding training features. Verify one shared board/toolbar across opening study, model and drill; Middlegames; Endgames; Master Games challenge and replay; Practice and Coach; and the scorecard. Keep supported board actions in fixed slots and exercise-only actions separate. Require desktop/mobile browser checks and a short Android acceptance pass.
-  - December 21: review the [phone screenshot audit and consistent design proposal](audits/learn-mobile-2026-12-21/README.md) before implementation. Nine findings are tracked by ID; prior toolbar tests did not cover all visible layout defects. This checklist remains open.
+  - December 22: implementation approved; use the linked redesign checklist below.
 - [ ] Record physical Android acceptance for the Learn migration.
 - [x] Audit and repair Learn screen titles, board-first layouts, and same-session return routes. See the [Learn flow audit](learn-flow-audit.md).
 - [x] Implement the durable session and library changes in the [position-practice plan](../learn-position-practice.md#implementation-to-do).
@@ -44,6 +44,19 @@ Master Openings is tracked in the [delivery roadmap](../delivery-roadmap.md#mast
 - [x] Verify desktop and mobile Chromium retain the move, alternate line, board orientation and completed analysis when switching to Frosted Ivory in Settings. Return to game restores the original move. This is browser evidence, not physical Android acceptance.
 - [ ] Apply the verified styles to Games, then audit the remaining destinations.
 - [ ] Complete Android acceptance before considering a default theme change.
+
+## Approved Learn mobile redesign (22 December 2026 IST)
+
+Source: [ten-screen audit and latest prototype](audits/learn-mobile-2026-12-21/README.md). Keep the eight publishable originals in Git and the two account-bearing Practice originals private. Keep Game Review as the reference; don't change Review's existing move list, or the dock's appearance, destinations, or auto-hide.
+
+- [ ] **Learn replay controls (LM-04/05):** One horizontal strip with numbered moves, fixed center marker and highlighted selection. Support swipe, tap, Previous/Next and keyboard. No duplicate count, vertical list or layout selector. Reuse Review action styling and haptics (existing preference, supported devices, once per deliberate move). Put **Open in Game Review** inside the shared menu only when sourced; preserve exact position, supported first/last, flip, key positions and play actions. Never reveal answers in blind drills.
+- [ ] **Small-screen board clearance (LM-03/06):** Compact heading and pre-board actions; ensure all content can scroll above the existing dock. Test Opening Study, Model and Drill, Middlegames, Endgames, Master Games, Practice, Coach and Scorecard. Leave dock code/settings alone.
+- [ ] **Learn text and list layouts (LM-01/02/09):** Stack title and supporting text; use consistent catalogue/Practice rows and action hierarchy; isolate delete controls and keep long names and enlarged text readable.
+- [ ] **Scorecard (LM-07/08):** Compact stage and instructions, make practice the suggested primary action, keep the optional second check explicit, and preserve saved attempts, deadlines and hidden answers.
+- [ ] **Max board view:** Optional via Board tools, clearly labeled exit; fit the largest safe square in portrait/landscape and keep essential controls. Preserve position, flip, clock where applicable, preferences and dock behavior; build on existing Review/Play focus patterns rather than duplicate them.
+- [ ] **Rounded Classic pieces:** Optional original artwork, independent settings for board palette and app theme; no default changes, copied/traced Chess.com art, or third-party reference uploads.
+- [ ] **Regression gate:** Check small portrait, landscape, enlarged text, keyboard/touch, exact-ply Review handoff and no answer leakage. Keep physical Android sign-off separate from Chromium and do not claim deployment until checked.
+- [ ] **Older to-do reconciliation (after the first implementation milestone):** Review this checklist and [team board](../chesslens-team-board.md) against evidence. Report verified shipped, Android-only blockers and queued work; keep training features distinct from the Learn priority.
 
 ## Earlier Android feedback
 
