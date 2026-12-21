@@ -88,6 +88,19 @@ figcaption{font-size:.8rem;font-weight:720;color:var(--muted);margin:0 auto 7px;
 .checkpoint-row p{flex:1;font-size:.8rem;color:var(--muted)}
 .board-feedback{display:block;min-height:0;color:var(--muted);font-size:.78rem}
 .board-feedback:empty{display:none}
+.move-list{max-height:174px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:5px;margin:0 0 8px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior-y:contain}
+.move-list-title,.move-row-demo{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr);align-items:center;gap:4px}
+.move-list-title{position:sticky;top:-5px;z-index:1;background:var(--canvas);padding:5px 4px;color:var(--muted);font-size:.72rem}
+.move-row-demo{padding:3px 4px;color:var(--muted);font-size:.78rem}
+.move-row-demo:nth-child(even){background:var(--sub);border-radius:8px}
+.move-row-demo .btn{font-size:.86rem;font-weight:650;text-align:left;padding-inline:6px}
+.move-row-demo .btn[aria-current]{border-color:var(--accent);color:var(--text);font-weight:800}
+.move-list .start-row{grid-column:2/4}
+.vertical-caption{min-height:44px;align-content:center;text-align:center;font-size:.86rem;color:var(--muted)}
+.moves-layout{grid-column:1/-1;min-width:0;margin:0;padding:4px 5px 6px;border:1px solid var(--line);border-radius:10px}
+.moves-layout legend{color:var(--muted);font-size:.73rem;padding:0 4px}
+.layout-options{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.layout-options button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 .details{border-top:1px solid var(--line);margin-top:12px;color:var(--muted);font-size:.82rem}
 .details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--text)}
 .details summary::before{content:"›";margin-right:8px;color:var(--accent)}
@@ -111,7 +124,7 @@ figcaption{font-size:.8rem;font-weight:720;color:var(--muted);margin:0 auto 7px;
 </head>
 <body>
 <main class="showcase">
-  <header class="intro"><div class="kicker">Design proposal · Android Learn</div><h1>One calm layout for Learn</h1><p>Six proposed views. Game Review is the reference: one tools menu and a centered move strip. The existing dock stays as is. This is a visual design, not the running app.</p></header>
+  <header class="intro"><div class="kicker">Design proposal · Android Learn</div><h1>One calm layout for Learn</h1><p>Six proposed views. Game Review is the reference: one tools menu, a centered move strip, and an optional vertical move list. The existing dock stays as is. This is a visual design, not the running app.</p></header>
   <div class="gallery" id="gallery"></div>
   <p class="prototext">Game Review remains the control reference. All names in the Practice mock are fictional. The Italian Game sample changes between fixed positions; Review handoff and the app’s dock behavior aren’t implemented in this mock.</p>
 </main>
@@ -145,13 +158,18 @@ function tools(mode){
  opt('Open in Game Review','review',true)+
  (mode==='replay'?opt('First position','first')+opt('Last position','last'):'')+
  opt('Flip board','flip')+opt(mode==='replay'?'Play from this position':'Play 15+10','play')+
- (mode==='replay'?opt('Key positions','key',true):opt('Training scorecard','scorecard',true))+
+ (mode==='replay'?opt('Key positions','key',true)+
+ '<fieldset class="moves-layout"><legend>Moves layout</legend><div class="layout-options">'+
+ button('Horizontal strip','','data-layout="strip" aria-pressed="true"')+button('Vertical list','','data-layout="list" aria-pressed="false"')+'</div></fieldset>':opt('Training scorecard','scorecard',true))+
  '</div></details>';
 }
+const listMove=i=>button(moveNames[i].replace(/^\d+[.…]+\s*/,'')||'Start',i===0?'start-row':'','data-list-ply="'+i+'" aria-label="'+moveNames[i]+'"');
+const moveList=()=>'<div class="move-list" aria-label="Vertical move list" hidden><div class="move-list-title"><span>#</span><span>White</span><span>Black</span></div><div class="move-row-demo"><span>–</span>'+listMove(0)+'</div>'+
+ Array.from({length:Math.ceil((moveNames.length-1)/2)},(_,i)=>'<div class="move-row-demo"><span>'+(i+1)+'.</span>'+listMove(i*2+1)+(i*2+2<moveNames.length?listMove(i*2+2):'<span></span>')+'</div>').join('')+'</div>';
 const rail=()=>'<div class="control-zone"><div class="transit" role="group" aria-label="Move navigation">'+button('‹','icon','data-step="-1" aria-label="Previous move"')+
  '<div class="rail-box"><span class="center-mark" aria-hidden="true"></span><div class="move-rail" aria-label="Scrollable move strip">'+
- moveNames.map((m,i)=>'<button type="button" class="move-chip" data-ply="'+i+'">'+m+'</button>').join('')+'</div></div>'+
- button('›','icon','data-step="1" aria-label="Next move"')+'</div><div class="tool-line"><output aria-live="polite"></output>'+tools('replay')+'</div><span class="board-feedback" role="status"></span></div>';
+ moveNames.map((m,i)=>'<button type="button" class="move-chip" data-ply="'+i+'">'+m+'</button>').join('')+'</div></div><div class="vertical-caption" hidden>Moves · Vertical</div>'+
+ button('›','icon','data-step="1" aria-label="Next move"')+'</div><div class="tool-line"><output aria-live="polite"></output>'+tools('replay')+'</div>'+moveList()+'<span class="board-feedback" role="status"></span></div>';
 const pointControls=()=>'<div class="checkpoint-row">'+button('‹','icon','aria-label="Previous checkpoint"')+
  button('›','icon','aria-label="Next checkpoint"')+'<p>Endgame checkpoint 1 of 2</p>'+tools('lesson')+'</div><span class="board-feedback" role="status"></span>';
 const tabs=(labels,active)=>`<div class="tabs">${labels.map(x=>'<span class="navtab" '+(x===active?'aria-current="true"':'')+'>'+x+'</span>').join('')}</div>`;
@@ -171,10 +189,11 @@ document.querySelector('#gallery').innerHTML=panels.map(([n,label,content])=>`<f
 const replay=document.querySelector('[data-screen="03"]');
 const track=replay.querySelector('.move-rail');
 const tiles=[...track.querySelectorAll('.move-chip')];
-let ply=5, flip=false, settle;
+const list=replay.querySelector('.move-list'), rows=[...list.querySelectorAll('[data-list-ply]')];
+let ply=5, flip=false, settle, layout='strip';
 function choose(index,center=true){
  ply=Math.max(0,Math.min(tiles.length-1,index));
- for(const [i,t] of tiles.entries()){
+ for(const controls of [tiles, rows])for(const [i,t] of controls.entries()){
   if(i===ply)t.setAttribute('aria-current','step');
   else t.removeAttribute('aria-current');
  }
@@ -182,18 +201,20 @@ function choose(index,center=true){
  replay.querySelector('output').textContent=moveNames[ply]+' · '+ply+' of '+(tiles.length-1)+' half-moves';
  replay.querySelector('[data-step="-1"]').disabled=ply===0;
  replay.querySelector('[data-step="1"]').disabled=ply===tiles.length-1;
- if(center){const t=tiles[ply],r=track.getBoundingClientRect(),c=t.getBoundingClientRect();track.scrollLeft+=c.left+c.width/2-r.left-r.width/2;}
+ if(center&&layout==='strip'){const t=tiles[ply],r=track.getBoundingClientRect(),c=t.getBoundingClientRect();track.scrollLeft+=c.left+c.width/2-r.left-r.width/2;}
+ if(center&&layout==='list'){const row=rows[ply],r=list.getBoundingClientRect(),b=row.getBoundingClientRect();if(b.top<r.top||b.bottom>r.bottom)list.scrollTop+=b.top-r.top-42;}
 }
-for(const [i,t] of tiles.entries()){
+for(const group of [tiles,rows])for(const [i,t] of group.entries()){
  t.addEventListener('click',()=>choose(i));
  t.addEventListener('keydown',e=>{
   const dest={ArrowLeft:ply-1,ArrowRight:ply+1,Home:0,End:tiles.length-1}[e.key];
-  if(dest===undefined)return;e.preventDefault();choose(dest);tiles[ply].focus({preventScroll:true});
+  if(dest===undefined)return;e.preventDefault();choose(dest);group[ply].focus({preventScroll:true});
  });
 }
 for(const b of replay.querySelectorAll('[data-step]')) b.addEventListener('click',()=>choose(ply+Number(b.dataset.step)));
 track.addEventListener('scroll',()=>{
  clearTimeout(settle);settle=setTimeout(()=>{
+ if(layout!=='strip')return;
  const r=track.getBoundingClientRect(),center=r.left+r.width/2;
  const i=tiles.reduce((best,t,i)=>{
   const tr=t.getBoundingClientRect(),br=tiles[best].getBoundingClientRect();
@@ -203,6 +224,15 @@ track.addEventListener('scroll',()=>{
  },120);
 },{passive:true});
 new ResizeObserver(()=>choose(ply)).observe(track);
+for(const b of replay.querySelectorAll('[data-layout]'))b.addEventListener('click',()=>{
+ layout=b.dataset.layout;const vertical=layout==='list';
+ replay.querySelector('.rail-box').hidden=vertical;
+ replay.querySelector('.vertical-caption').hidden=!vertical;
+ list.hidden=!vertical;
+ for(const o of replay.querySelectorAll('[data-layout]'))o.setAttribute('aria-pressed',String(o===b));
+ choose(ply);
+ const menu=b.closest('details');menu.open=false;menu.querySelector('summary').focus({preventScroll:true});
+});
 choose(5);
 for(const menu of document.querySelectorAll('.board-menu')){
  const root=menu.closest('.screen'), isReplay=root===replay.querySelector('.screen');
