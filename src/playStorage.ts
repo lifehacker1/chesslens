@@ -317,11 +317,110 @@ function advanceElapsedClock(
   };
 }
 
+/** A saved offline game has no running clock until it is opened again. */
+export function playClockRunning(s: PlaySession): boolean {
+  return (
+    s.status === "in-progress" &&
+    (s.clock
+      ? s.clock.startedAt !== null
+      : playElapsedClock(s).startedAt !== null)
+  );
+}
+
+export function pausePlayClocks(s: PlaySession, now = Date.now()): PlaySession {
+  if (!playClockRunning(s)) return s;
+  const turn = playBoard(s).turn();
+  return {
+    ...s,
+    clock: s.clock && updatePlayClock(s.clock, turn, now, false),
+    elapsedClock: advanceElapsedClock(s, turn, now, false),
+  };
+}
+
+export function resumePlayClocks(
+  s: PlaySession,
+  now = Date.now(),
+): PlaySession {
+  if (s.status !== "in-progress" || playClockRunning(s)) return s;
+  return s.clock
+    ? { ...s, clock: { ...s.clock, startedAt: now } }
+    : { ...s, elapsedClock: { ...playElapsedClock(s), startedAt: now } };
+}
+
+/** Freeze legacy saves at their last persisted turn boundary, not at reopen. */
+export function freezeSavedPlayClocks(s: PlaySession): PlaySession {
+  const startedAt = s.clock ? s.clock.startedAt : playElapsedClock(s).startedAt;
+  return pausePlayClocks(s, startedAt ?? s.updatedAt);
+}
+
+function clockCheckpointKey(id: string) {
+  return "chesslens-play-clock-v1:" + id;
+}
+
+/** Synchronous checkpoint survives pagehide even when IndexedDB cannot finish.
+ * Only clock values are stored; the board and revision remain in IndexedDB.
+ */
+export function checkpointPlayClocks(s: PlaySession, now = Date.now()) {
+  if (s.status !== "in-progress") return;
+  const frozen = pausePlayClocks(s, now);
+  try {
+    const key = clockCheckpointKey(s.id);
+    const previous = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (previous?.revision > s.revision) return;
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        revision: s.revision,
+        clock: frozen.clock,
+        elapsedClock: frozen.elapsedClock,
+      }),
+    );
+  } catch {}
+}
+
+export function readSavedPlay(value: unknown): PlaySession {
+  const s = freezeSavedPlayClocks(validatePlay(value));
+  if (s.status !== "in-progress") return s;
+  try {
+    const checkpoint = JSON.parse(
+      localStorage.getItem(clockCheckpointKey(s.id)) ?? "null",
+    );
+    if (checkpoint?.revision === s.revision) {
+      const candidate = validatePlay({
+        ...s,
+        clock: checkpoint.clock,
+        elapsedClock: checkpoint.elapsedClock,
+      });
+      // Never change clock presets or allow a stale clock to grant extra time.
+      if (
+        s.clock &&
+        candidate.clock &&
+        s.clock.initialMs === candidate.clock.initialMs &&
+        (s.clock.incrementMs ?? 0) === (candidate.clock.incrementMs ?? 0) &&
+        candidate.clock.startedAt === null &&
+        candidate.clock.remaining.w <= s.clock.remaining.w &&
+        candidate.clock.remaining.b <= s.clock.remaining.b
+      )
+        return candidate;
+      if (
+        !s.clock &&
+        !candidate.clock &&
+        candidate.elapsedClock?.startedAt === null &&
+        candidate.elapsedClock.spent.w >= playElapsedClock(s).spent.w &&
+        candidate.elapsedClock.spent.b >= playElapsedClock(s).spent.b
+      )
+        return candidate;
+    }
+  } catch {}
+  return s;
+}
+
 export function settlePlayTimeout(
   s: PlaySession,
   now = Date.now(),
 ): PlaySession {
-  if (!s.clock || s.status !== "in-progress") return s;
+  if (!s.clock || s.clock.startedAt === null || s.status !== "in-progress")
+    return s;
   const turn = playBoard(s).turn();
   if (clockRemaining(s.clock, turn, now)[turn] > 0) return s;
   return {
@@ -725,7 +824,7 @@ export function validatePlay(value: unknown): PlaySession {
         );
       }) ||
       (s.status === "in-progress"
-        ? !Number.isFinite(s.clock.startedAt)
+        ? s.clock.startedAt !== null && !Number.isFinite(s.clock.startedAt)
         : s.clock.startedAt !== null))
   )
     throw Error("Invalid play clock.");
@@ -738,7 +837,8 @@ export function validatePlay(value: unknown): PlaySession {
         return typeof ms === "number" && Number.isFinite(ms) && ms >= 0;
       }) ||
       (s.status === "in-progress"
-        ? !Number.isFinite(s.elapsedClock.startedAt)
+        ? s.elapsedClock.startedAt !== null &&
+          !Number.isFinite(s.elapsedClock.startedAt)
         : s.elapsedClock.startedAt !== null))
   )
     throw Error("Invalid elapsed clock.");
@@ -809,7 +909,7 @@ export async function getPlaySession(id: string): Promise<PlaySession | null> {
       read.onsuccess = () => resolve(read.result);
       read.onerror = () => reject(read.error);
     });
-    return value ? validatePlay(value) : null;
+    return value ? readSavedPlay(value) : null;
   } finally {
     db.close();
   }
@@ -825,7 +925,7 @@ export async function listPlaySessions(): Promise<PlaySession[]> {
         try {
           resolve(
             r.result
-              .map(validatePlay)
+              .map(readSavedPlay)
               .sort((a, b) => b.updatedAt - a.updatedAt),
           );
         } catch (e) {
@@ -890,6 +990,9 @@ export async function deletePlaySession(id: string): Promise<void> {
       const tx = db.transaction("sessions", "readwrite");
       tx.objectStore("sessions").delete(id);
       tx.oncomplete = () => {
+        try {
+          localStorage.removeItem(clockCheckpointKey(id));
+        } catch {}
         playChanged();
         resolve();
       };

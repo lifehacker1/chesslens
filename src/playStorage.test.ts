@@ -1,8 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Chess } from "chess.js";
 import { fiveMinutes } from "./playClock";
 import {
   advancePlay,
+  checkpointPlayClocks,
+  readSavedPlay,
+  freezeSavedPlayClocks,
+  pausePlayClocks,
+  playElapsedClock,
+  resumePlayClocks,
   describePlaySource,
   describePlayStrength,
   drawPlay,
@@ -46,6 +52,64 @@ describe("played games", () => {
     expect(settlePlayTimeout(expired, since + 600_000)).toBe(expired);
     expect(validatePlay(JSON.parse(JSON.stringify(expired)))).toEqual(expired);
     expect(playPgn(expired)).toContain('[Termination "time forfeit"]');
+  });
+  it("pauses both countdown and elapsed clocks without charging time away", () => {
+    const start = newPlaySession(undefined, "w", undefined, 180_000, 2_000);
+    const t = start.clock!.startedAt!;
+    const paused = pausePlayClocks(start, t + 5_000);
+    expect(paused.clock).toMatchObject({
+      remaining: { w: 175_000, b: 180_000 },
+      startedAt: null,
+    });
+    expect(validatePlay(JSON.parse(JSON.stringify(paused)))).toEqual(paused);
+    expect(settlePlayTimeout(paused, t + 600_000)).toBe(paused);
+    const resumed = resumePlayClocks(paused, t + 600_000);
+    expect(advancePlay(resumed, "e2e4", t + 602_000).clock?.remaining).toEqual({
+      w: 175_000,
+      b: 180_000,
+    });
+    expect(freezeSavedPlayClocks(start).clock?.remaining).toEqual(
+      start.clock?.remaining,
+    );
+    const untimed = newPlaySession();
+    const stop = pausePlayClocks(untimed, untimed.createdAt + 3_000);
+    expect(playElapsedClock(stop)).toEqual({
+      spent: { w: 3000, b: 0 },
+      startedAt: null,
+    });
+    const restarted = resumePlayClocks(stop, untimed.createdAt + 900_000);
+    expect(
+      playElapsedClock(pausePlayClocks(restarted, untimed.createdAt + 902_000))
+        .spent.w,
+    ).toBe(5000);
+  });
+  it("recovers a stopped checkpoint only for the same saved revision", () => {
+    const values = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      setItem: (key: string, value: string) => values.set(key, value),
+      getItem: (key: string) => values.get(key) ?? null,
+    });
+    try {
+      const start = newPlaySession(undefined, "w", undefined, 180_000, 2_000);
+      const t = start.clock!.startedAt!;
+      checkpointPlayClocks(start, t + 5_000);
+      const restored = readSavedPlay(start);
+      expect(restored.clock).toMatchObject({
+        remaining: { w: 175_000, b: 180_000 },
+        startedAt: null,
+      });
+      expect(readSavedPlay({ ...start, revision: 1 }).clock?.remaining).toEqual(
+        start.clock?.remaining,
+      );
+      const next = { ...resumePlayClocks(restored, t + 100_000), revision: 1 };
+      checkpointPlayClocks(next, t + 101_000);
+      checkpointPlayClocks(start, t + 10_000); // stale tab cannot overwrite revision 1
+      expect(
+        readSavedPlay({ ...restored, revision: 1 }).clock?.remaining.w,
+      ).toBe(174_000);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it("reconstructs games and undoes a full human/engine turn", () => {
     const start = newPlaySession();
@@ -140,7 +204,9 @@ describe("played games", () => {
       endedBy: "resign",
       result: "0-1",
     });
-    expect(validatePlay(JSON.parse(JSON.stringify(resigned)))).toEqual(resigned);
+    expect(validatePlay(JSON.parse(JSON.stringify(resigned)))).toEqual(
+      resigned,
+    );
     expect(playPgn(resigned)).toContain('[Termination "normal"]');
 
     const drawn = drawPlay(played);

@@ -42,58 +42,83 @@ for (const [piece, symbol] of [
   });
 }
 
-test("untimed New Game keeps both elapsed clocks after reload with no deadline", async ({
-  page,
-}) => {
-  const start = Date.parse("2026-12-06T12:00:00Z");
-  await page.clock.setFixedTime(start);
-  await page.goto("/");
-  await openMobileTab(page, "New game");
-  const play = page.getByRole("region", { name: "Play chess" });
-  await play.getByRole("button", { name: "Start game", exact: true }).click();
-  const white = play.getByRole("timer", { name: "White clock" });
-  const black = play.getByRole("timer", { name: "Black clock" });
-  await expect(white).toHaveText("0:00");
-  await expect(black).toHaveText("0:00");
-  await expect(white).toHaveAttribute("data-running", "true");
-  await expect(
-    play.getByRole("button", { name: "Saved games", exact: true }),
-  ).toBeHidden();
-  await expect(
-    play.getByRole("button", { name: "Hint", exact: true }),
-  ).toBeVisible();
-  await page.clock.setFixedTime(start + 610_000);
-  await page.reload();
-  await openMobileTab(page, "New game");
-  await expect(white).toHaveText("10:10");
-  await expect(black).toHaveText("0:00");
-  await expect(play.getByRole("status")).toContainText("Your turn");
-  let releaseEngine!: () => void;
-  const waitForClock = new Promise<void>((resolve) => {
-    releaseEngine = resolve;
-  });
-  await page.route("**/engine/stockfish-19-lite-single.js", async (route) => {
-    await waitForClock;
-    await route.continue();
-  });
-  try {
-    await play.getByRole("button", { name: "e2 White p", exact: true }).click();
-    await play.getByRole("button", { name: "e4 empty", exact: true }).click();
-    await expect(black).toHaveAttribute("data-running", "true");
-    await page.clock.setFixedTime(start + 613_000);
-    await expect(black).toHaveText("0:03");
+test.describe("elapsed clock lifecycle", () => {
+  // The test holds a real request; a cached service-worker response must not bypass it.
+  test.use({ serviceWorkers: "block" });
+  test("untimed New Game keeps both elapsed clocks after reload with no deadline", async ({
+    page,
+  }) => {
+    const start = Date.parse("2026-12-06T12:00:00Z");
+    await page.clock.setFixedTime(start);
+    await page.goto("/");
+    await openMobileTab(page, "New game");
+    const play = page.getByRole("region", { name: "Play chess" });
+    await play.getByRole("button", { name: "Start game", exact: true }).click();
+    const white = play.getByRole("timer", { name: "White clock" });
+    const black = play.getByRole("timer", { name: "Black clock" });
+    await expect(white).toHaveText("0:00");
+    await expect(black).toHaveText("0:00");
+    await expect(white).toHaveAttribute("data-running", "true");
+    await expect(
+      play.getByRole("button", { name: "Saved games", exact: true }),
+    ).toBeHidden();
+    await expect(
+      play.getByRole("button", { name: "Hint", exact: true }),
+    ).toBeVisible();
+    await page.clock.setFixedTime(start + 610_000);
+    await page.reload();
+    await openMobileTab(page, "New game");
     await expect(white).toHaveText("10:10");
-  } finally {
-    releaseEngine();
-  }
-  await expect(white).toHaveAttribute("data-running", "true", {
-    timeout: 30000,
+    await expect(black).toHaveText("0:00");
+    await openMobileTab(page, "Learn");
+    await expect(play).toBeHidden();
+    await page.clock.setFixedTime(start + 1210_000);
+    await openMobileTab(page, "New game");
+    await expect(white).toHaveText("10:10");
+    await expect(black).toHaveText("0:00");
+    await expect(play.getByRole("status")).toContainText("Your turn");
+    let releaseEngine!: () => void;
+    const waitForClock = new Promise<void>((resolve) => {
+      releaseEngine = resolve;
+    });
+    let markEngineRequested!: () => void;
+    const engineRequested = new Promise<void>((resolve) => {
+      markEngineRequested = resolve;
+    });
+    await page.route("**/engine/stockfish-19-lite-single.js", async (route) => {
+      markEngineRequested();
+      await waitForClock;
+      // The first search may be cancelled while the game is hidden.
+      await route.continue().catch(() => {});
+    });
+    try {
+      await play
+        .getByRole("button", { name: "e2 White p", exact: true })
+        .click();
+      await play.getByRole("button", { name: "e4 empty", exact: true }).click();
+      await engineRequested;
+      await expect(black).toHaveAttribute("data-running", "true");
+      await page.clock.setFixedTime(start + 1213_000);
+      await expect(black).toHaveText("0:03");
+      await expect(white).toHaveText("10:10");
+      await openMobileTab(page, "Learn");
+      await expect(play).toBeHidden();
+      await page.clock.setFixedTime(start + 1813_000);
+      await openMobileTab(page, "New game");
+      await expect(black).toHaveText("0:03");
+      await expect(white).toHaveText("10:10");
+    } finally {
+      releaseEngine();
+    }
+    await expect(white).toHaveAttribute("data-running", "true", {
+      timeout: 30000,
+    });
+    await expect(black).toHaveText("0:03");
+    await page.reload();
+    await openMobileTab(page, "New game");
+    await expect(white).toHaveText("10:10");
+    await expect(black).toHaveText("0:03");
   });
-  await expect(black).toHaveText("0:03");
-  await page.reload();
-  await openMobileTab(page, "New game");
-  await expect(white).toHaveText("10:10");
-  await expect(black).toHaveText("0:03");
 });
 
 test("Play later returns to setup and leaves the saved game resumable", async ({
@@ -117,6 +142,87 @@ test("Play later returns to setup and leaves the saved game resumable", async ({
   await expect(start).toBeHidden();
 });
 
+test("offline game clocks pause across app views, hidden pages and saved-game resume", async ({
+  page,
+}) => {
+  const start = Date.parse("2026-12-06T12:00:00Z");
+  await page.clock.setFixedTime(start);
+  await page.goto("/");
+  await openMobileTab(page, "New game");
+  const play = page.getByRole("region", { name: "Play chess" });
+  await play.getByRole("button", { name: "Blitz", exact: true }).click();
+  await play
+    .getByRole("button", { name: "3 min + 2 sec", exact: true })
+    .click();
+  await play.getByRole("button", { name: "Start game", exact: true }).click();
+  const white = play.getByRole("timer", { name: "White clock" });
+  const black = play.getByRole("timer", { name: "Black clock" });
+  await expect(white).toHaveText("3:00");
+  await expect(white).toHaveAttribute("data-running", "true");
+  await page.clock.setFixedTime(start + 5_000);
+  await expect(white).toHaveText("2:55");
+  await openMobileTab(page, "Learn");
+  await expect(play).toBeHidden();
+  await page.clock.setFixedTime(start + 605_000);
+  await openMobileTab(page, "New game");
+  await expect(white).toHaveAttribute("data-running", "true");
+  await expect(white).toHaveText("2:55");
+  await expect(black).toHaveText("3:00");
+
+  await page.clock.setFixedTime(start + 609_000);
+  await expect(white).toHaveText("2:51");
+  // Emulate the browser's lifecycle notification without actually closing Chromium.
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(white).not.toHaveAttribute("data-running", "true");
+  await page.clock.setFixedTime(start + 1209_000);
+  await expect(white).toHaveText("2:51");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: false,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(white).toHaveAttribute("data-running", "true");
+  await expect(white).toHaveText("2:51");
+
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expect(white).not.toHaveAttribute("data-running", "true");
+  await page.clock.setFixedTime(start + 1509_000);
+  await page.reload();
+  await openMobileTab(page, "New game");
+  await expect(white).toHaveAttribute("data-running", "true");
+  await expect(white).toHaveText("2:51");
+  await openPlayMenu(play);
+  await play.getByRole("button", { name: "Play later", exact: true }).click();
+  await expect(
+    play.getByRole("button", { name: "Start game", exact: true }),
+  ).toBeVisible();
+  await page.clock.setFixedTime(start + 1809_000);
+  await page.reload();
+  await openMobileTab(page, "New game");
+  await openPlayMenu(play);
+  await play.getByRole("button", { name: "Saved games", exact: true }).click();
+  await page.getByRole("button", { name: "Resume game", exact: true }).click();
+  await expect(white).toHaveAttribute("data-running", "true");
+  await expect(white).toHaveText("2:51");
+  await expect(black).toHaveText("3:00");
+  await page.clock.setFixedTime(start + 1811_000);
+  await expect(white).toHaveText("2:49");
+  await play.getByRole("button", { name: "e2 White p", exact: true }).click();
+  await play.getByRole("button", { name: "e4 empty", exact: true }).click();
+  await expect(
+    play.getByLabel("Played moves").getByRole("button").first(),
+  ).toHaveText("e4");
+  await expect(white).toHaveText("2:51");
+});
+
 test("timed New Game switches sides and settles an expired saved game after reload", async ({
   page,
 }) => {
@@ -137,7 +243,9 @@ test("timed New Game switches sides and settles an expired saved game after relo
   await page.clock.setFixedTime(new Date(start.getTime() + 10_000));
   await play.getByRole("button", { name: "e2 White p", exact: true }).click();
   await play.getByRole("button", { name: "e4 empty", exact: true }).click();
-  await expect(play.getByLabel("Played moves")).toHaveText(/^e4 \S+$/);
+  await expect(play.getByLabel("Played moves")).toHaveText(/^e4 \S+$/, {
+    timeout: 30_000,
+  });
   await expect(white).toHaveText("4:50");
   await page.clock.setFixedTime(new Date(start.getTime() + 310_000));
   await page.reload();

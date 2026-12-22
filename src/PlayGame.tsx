@@ -31,6 +31,12 @@ import {
 } from "./playClock";
 import {
   advancePlay,
+  checkpointPlayClocks,
+  freezeSavedPlayClocks,
+  pausePlayClocks,
+  readSavedPlay,
+  playClockRunning,
+  resumePlayClocks,
   describePlaySource,
   describePlayStrength,
   drawPlay,
@@ -83,7 +89,7 @@ function PlayerClock({
   turn: ClockSide;
 }) {
   const [now, setNow] = useState(Date.now);
-  const running = session.status === "in-progress" && side === turn;
+  const running = playClockRunning(session) && side === turn;
   useEffect(() => {
     if (!running) return;
     setNow(Date.now());
@@ -130,9 +136,19 @@ export function PlayGame({
     meta?: { sessionType: PlaySessionType; practiceSourceLabel?: string },
   ) => void;
 }) {
-  const [session, setSession] = useState<PlaySession | null>(
-    "session" in request ? request.session : null,
-  );
+  const [session, setSession] = useState<PlaySession | null>(() => {
+    if (!("session" in request)) return null;
+    const saved = readSavedPlay(request.session);
+    return active && !document.hidden ? resumePlayClocks(saved) : saved;
+  });
+  const sessionRef = useRef(session);
+  const flight = useRef<PlaySession | null>(null);
+  const playing = useRef(active && !document.hidden);
+  const activeRef = useRef(active);
+  function replaceSession(next: PlaySession) {
+    sessionRef.current = next;
+    setSession(next);
+  }
   useEffect(() => {
     onSessionChange(session);
     if (session?.status === "in-progress") {
@@ -194,6 +210,53 @@ export function PlayGame({
   const keepPlayingButton = useRef<HTMLButtonElement>(null);
   const live = useRef(true);
   const focusedPlay = active && focused && !!session;
+
+  function changeClockActivity(next: boolean, render = true) {
+    if (playing.current === next) return;
+    playing.current = next;
+    const now = Date.now();
+    const transition = (s: PlaySession) =>
+      next ? resumePlayClocks(s, now) : pausePlayClocks(s, now);
+    if (flight.current) flight.current = transition(flight.current);
+    if (sessionRef.current) {
+      const updated = transition(sessionRef.current);
+      sessionRef.current = updated;
+      if (!next) checkpointPlayClocks(updated, now);
+      if (render) setSession(updated);
+    }
+    if (!next) {
+      controller.current?.abort();
+      hintController.current?.abort();
+      if (render) {
+        setThinking(false);
+        setHinting(false);
+      }
+    }
+  }
+  useLayoutEffect(() => {
+    activeRef.current = active;
+    changeClockActivity(active && !document.hidden);
+  }, [active]);
+  useLayoutEffect(() => {
+    const visibility = () =>
+      changeClockActivity(activeRef.current && !document.hidden);
+    const hide = () => changeClockActivity(false);
+    visibility();
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", visibility);
+    const checkpoint = window.setInterval(() => {
+      if (playing.current && sessionRef.current && !busy.current)
+        checkpointPlayClocks(sessionRef.current);
+    }, 1000);
+    return () => {
+      changeClockActivity(false, false);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", visibility);
+      window.clearInterval(checkpoint);
+    };
+  }, []);
   useEffect(() => {
     if (
       !active ||
@@ -207,7 +270,13 @@ export function PlayGame({
     const turn = playBoard(session).turn();
     const deadline = session.clock.startedAt + session.clock.remaining[turn];
     function checkTimeout() {
-      if (!session || busy.current) return;
+      if (
+        !session ||
+        busy.current ||
+        !playing.current ||
+        sessionRef.current !== session
+      )
+        return;
       const expired = settlePlayTimeout(session);
       if (expired !== session) change(expired);
     }
@@ -215,10 +284,8 @@ export function PlayGame({
       checkTimeout,
       Math.max(0, deadline - Date.now()),
     );
-    document.addEventListener("visibilitychange", checkTimeout);
     return () => {
       window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", checkTimeout);
     };
   }, [active, session, saving, pending]);
   useEffect(() => {
@@ -298,9 +365,23 @@ export function PlayGame({
     setSaving(true);
     setError("");
     try {
-      const saved = await savePlaySession(next);
+      flight.current = playing.current
+        ? resumePlayClocks(next)
+        : pausePlayClocks(next);
+      // Persist a stopped snapshot at every committed move. Active elapsed time
+      // is tracked in memory and checkpointed separately for this revision.
+      const saved = await savePlaySession(
+        freezeSavedPlayClocks(flight.current),
+      );
+      const latest = flight.current!;
+      const current = {
+        ...saved,
+        clock: latest.clock,
+        elapsedClock: latest.elapsedClock,
+      };
+      checkpointPlayClocks(current);
       if (!live.current) return;
-      setSession(saved);
+      replaceSession(current);
       setPending(null);
       if (saved.status !== "in-progress") {
         try {
@@ -312,10 +393,11 @@ export function PlayGame({
       }
     } catch (e) {
       if (live.current) {
-        setPending(next);
+        setPending(pausePlayClocks(flight.current ?? next));
         setError(e instanceof Error ? e.message : "Save failed.");
       }
     } finally {
+      flight.current = null;
       busy.current = false;
       if (live.current) setSaving(false);
     }
@@ -324,6 +406,7 @@ export function PlayGame({
     if (
       !active ||
       !session ||
+      !playClockRunning(session) ||
       session.status !== "in-progress" ||
       saving ||
       pending ||
@@ -354,7 +437,12 @@ export function PlayGame({
       opponentSearchOptions(session),
     )
       .then(async () => {
-        if (abort.signal.aborted) return;
+        if (
+          abort.signal.aborted ||
+          !playing.current ||
+          sessionRef.current !== session
+        )
+          return;
         if (!best) throw Error("The engine returned no move. Retry its turn.");
         await commit(advancePlay(session, best));
       })
@@ -480,7 +568,10 @@ export function PlayGame({
     movePairs.at(-1)?.moves.push({ san: move.san, ply: index + 1 });
   }
   const liveTurn =
-    shown?.status === "in-progress" && !pending && !error
+    shown?.status === "in-progress" &&
+    playClockRunning(shown) &&
+    !pending &&
+    !error
       ? board.turn()
       : undefined;
   function change(next: PlaySession) {
@@ -494,7 +585,14 @@ export function PlayGame({
     void commit(next);
   }
   function requestHint(currentSession: PlaySession) {
-    if (hinting || thinking || saving || pending || currentSession.clock)
+    if (
+      !playing.current ||
+      hinting ||
+      thinking ||
+      saving ||
+      pending ||
+      currentSession.clock
+    )
       return;
     const currentBoard = playBoard(currentSession);
     if (
@@ -542,7 +640,7 @@ export function PlayGame({
       });
   }
   function offerDraw(currentSession: PlaySession) {
-    if (hinting || thinking || saving || pending) return;
+    if (!playing.current || hinting || thinking || saving || pending) return;
     const currentBoard = playBoard(currentSession);
     if (currentBoard.isGameOver()) return;
     if (currentSession.moves.length < 4) {
@@ -734,13 +832,9 @@ export function PlayGame({
               This position has already ended. Choose another position to play.
             </p>
           )}
-          {preset && (
-            <small className="play-setup-note">
-              {timeControl === "daily"
-                ? "Each player has one day per move, including time away."
-                : "The clock keeps running when you leave."}
-            </small>
-          )}
+          <small className="play-setup-note">
+            Clocks pause when you leave the game.
+          </small>
           <ActionButton
             variant="primary"
             disabled={saving || board.isGameOver()}
@@ -850,6 +944,7 @@ export function PlayGame({
           onMove={
             session &&
             !previewing &&
+            playClockRunning(session) &&
             session.status === "in-progress" &&
             board.turn() === session.side &&
             !saving &&

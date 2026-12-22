@@ -215,7 +215,7 @@ test("Rapid 15+10 preserves a divergent training line through Games and Review",
     ),
   ).toEqual(position);
   await expect(black).toHaveAttribute("data-running", "true");
-  await expect(black).toHaveText("14:47");
+  await expect(black).toHaveText("15:04");
   await expect(white).toHaveText("15:10");
 
   await openPlayMenu(play);

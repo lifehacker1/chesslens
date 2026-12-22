@@ -13,13 +13,12 @@ product scope is defined.
   Games → ChessLens lists games played in ChessLens. Imported PGNs and Chess.com games have their own tabs. The ChessLens New game action opens fresh setup even when another game is in progress.
 - The three-dot Game actions menu below the board contains Saved games, Focused play, and game actions. Icon-only Undo and Hint share the toolbar with the move arrows. First and Back to live appear while replaying earlier positions. Focused play keeps its exit in the sticky heading.
 - Practice an opening is available during standard game setup. Appearance is available in Settings.
-- Play later returns to fresh setup and leaves the game resumable in the library. Timed games keep counting. Resign saves the loss and returns to setup. Both choices leave setup selected after a reload in the same browser tab.
-- Choose a time preset during setup. Timed games show two countdown clocks. Untimed games show two count-up clocks, with only the side to move accumulating time, including time away. Both clocks stop when the game ends. Older untimed saves resume timing from their last saved move because they have no historical per-side totals.
+- Play later returns to fresh setup and leaves the game resumable in the library. Both clocks pause until the game is resumed. Resign saves the loss and returns to setup. Both choices leave setup selected after a reload in the same browser tab.
+- Choose a time preset during setup. Timed games show two countdown clocks. Untimed games show two count-up clocks, with only the side to move accumulating time, only while the game is visible and active. Both clocks stop when the game ends. Switching destinations, backgrounding or closing the app freezes both clocks, including count-up clocks. Returning resumes the same side without resetting the clock, adding an increment or replaying a move. A synchronous clock checkpoint is kept alongside the revision-checked game save; if the process is killed without a lifecycle event, the most recent checkpoint is used. Earlier unpaused saves resume from their last persisted clock boundary. Timed training scorecard deadlines are separate and unchanged.
 - Use the move arrows or select notation to inspect earlier positions without changing the saved game. The live clock and engine keep running. Back to live restores board input. Final position returns to the end of a finished game.
 - Play from this position opens setup using the displayed full FEN, including
   variation previews, without replacing the review. Terminal positions cannot start.
-- Active setup/play stays mounted while other destinations are visible. An active
-  flag cancels an engine search on departure and resumes a missing turn on return.
+- Active setup/play stays mounted while other destinations are visible. An active/visible flag cancels an engine search on departure and resumes a missing turn on return.
   Selecting New game also cancels review analysis to avoid competing review jobs.
 - New requests receive a new component key so starting a different position cannot
   accidentally reuse the previous session's component state.

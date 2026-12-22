@@ -36,6 +36,7 @@ Master Openings is tracked in the [delivery roadmap](../delivery-roadmap.md#mast
 
 
 
+- [ ] Verify the Dec 22 New Game clock pause/resume fix on physical Android: switch tabs, background, reopen and resume a saved game. Both clocks must remain frozen while away; increments and active-play expiry must still work. See [New Game behavior](../new-game-workspace.md).
 - [ ] Reproduce the reported pawn issue on physical Android. Verify legal taps for both colours, input after the engine replies, and rotation and reload behavior.
 - [x] Keep the next click, tap or keyboard selection responsive after a rejected drag. Reproduced with Chromium; not yet linked to the reported physical Android issue.
 - [x] Check New Game pressed, focus and disabled states in Obsidian Jade using Edge.

@@ -33,16 +33,15 @@ In Learn, select **Middlegames → Opening** under *Capablanca’s rook activity
 Select **Play 15+10 → Start game** to start from the original checkpoint,
 even if you revealed the historical move. The 15+10 preset and the side to
 move are selected in the existing game setup. **Open in Review** is still
-available separately for studying the recorded game. The default opponent is Stockfish. The clocks keep running when you leave. Use **Games →
+available separately for studying the recorded game. The default opponent is Stockfish. As of Dec 22, both offline game clocks pause when you leave and resume when you return. Use **Games →
 ChessLens → Filters → Game status → In progress** to resume the same game.
 Use **Completed → Review** after finishing; the replay starts at the practice
 checkpoint and shows your line rather than Capablanca’s continuation.
 
 The desktop and mobile Chromium regression plays 7…c6 instead of 7…c5,
-waits for a real Stockfish reply, checks the 10-second increment and elapsed
-time across reload, then opens the identical completed Library record and
-compares the resulting boards. No theme, clock rules, or engine settings are
-changed. Physical Android and full endgame/level progression remain separate
+waits for a real Stockfish reply, checks the 10-second increment and frozen
+clock across departure and reload, then opens the identical completed Library record and
+compares the resulting boards. No theme or engine settings are changed; the separate timed scorecard still uses its original deadline. Physical Android and full endgame/level progression remain separate
 acceptance checks.
 
 ## CL-04 first-decision pilot
@@ -68,6 +67,15 @@ new board design, online evaluation dependency or level unlock is required.
 2. **Coach.** In Review use the existing Learn lesson frame and board. Ask for a candidate and the opponent's reply before revealing them; accept verified alternatives and explain why they work. Start from one annotated reference game and one user-selected position, with a separate unseen exercise to test transfer. Keep review use local; no user game uploads.
 3. **Sparring.** Keep strength, style and clock separate. Use one Stockfish MultiPV search per turn; apply a versioned style score only within a fixed evaluation-loss budget. Protect mates and sole defences; fall back to the strongest verified legal move when evidence is weak. A generic profile or test fixture must never appear in UI as Anand. The first benchmark compares the style policy and best-candidate baseline on identical candidate sets, reporting eligible coverage, exact matches and move quality. Then run equal-clock games against a calibrated ordinary bot; equal candidate budget is not proof of equal playing strength.
 4. **Ship criteria.** Preregister a reasonable held-out sample and threshold before fitting. Require a positive per-game paired match-rate lift with a game-level confidence interval, no systematic quality loss beyond the agreed band, a bounded engine latency, and playable desktop/mobile and offline-after-cache paths. Show the candidate and limitation clearly in the review. Until then it is an experimental policy, not a claimed imitation.
+
+## Games backlog (22 December 2026 IST)
+
+| ID | Status | Work | Acceptance and review |
+| --- | --- | --- | --- |
+| GL-01 | Queued | Group Games → Chess.com by year and month | Optional chronological grouping by played date (newest first), with undated games in a separate group. Preserve filters, search, pagination, review and export. |
+| GL-02 | Queued | Game activity calendar | GitHub-style daily heatmap of unique played games, starting in Games → Chess.com. Year/month selection, accessible day counts and tap a day to filter the real games. No invented dates, duplicate counts or account uploads. |
+
+Both features must use the existing Games design system, responsive layouts and dock behavior. Review the mobile design before implementing; these are queued, not part of the clock fix or a new training release.
 
 ## Operating rhythm
 
