@@ -631,3 +631,22 @@
 .games-list {
   scroll-margin-block-start: 72px;
 }
+
+/* Keep status text separate from the two actions on narrow phones. */
+@media (max-width: 600px) {
+  .games-workspace .games-heading[aria-label="Saved game analysis progress"] {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .games-workspace .games-heading[aria-label="Saved game analysis progress"] > span {
+    order: -1;
+    flex: 1 0 100%;
+    color: var(--ui-muted);
+    font-size: 0.875rem;
+  }
+  .games-workspace .games-heading[aria-label="Saved game analysis progress"] > button {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+  }
+}

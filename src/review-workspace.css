@@ -47,6 +47,16 @@ html:has(.review-layout[data-mobile-view="review"]) {
   max-width: 100%;
   margin-inline: auto;
 }
+/* Chess squares are exempt from the 44px control minimum. Keep all
+   64 cells inside the square board even when the phone is very short. */
+.app.review-layout .board-section .board {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+}
+.app.review-layout .board-section .board > .square {
+  min-height: 0;
+  min-width: 0;
+}
 .app.review-layout .board-section .board-hint {
   display: none;
 }
@@ -546,7 +556,7 @@ html:has(.review-layout[data-mobile-view="review"]) {
   .app.review-layout[data-mobile-view="review"]
     .board-section:not(.board-focused)
     .player {
-    width: min(100%, calc(100dvh - 430px));
+    width: min(100%, var(--review-mobile-board-available, calc(100dvh - 430px)));
     margin-inline: auto;
   }
   .app.review-layout[data-mobile-view="review"]
@@ -594,6 +604,34 @@ html:has(.review-layout[data-mobile-view="review"]) {
   .app.review-layout .board-section.board-focused .board-wrap,
   .app.review-layout .board-section.board-focused .player {
     width: min(calc(100vw - 16px), calc(100dvh - 205px));
+  }
+}
+
+/* Short landscape phones use the existing side-by-side Review arrangement.
+   Leave the portrait stack, focused board and dock unchanged. */
+@media (max-width: 800px) and (max-height: 446px) and (orientation: landscape) {
+  .app.review-layout[data-mobile-view="review"]
+    .workspace:has(.board-section:not(.board-focused)) {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .app.review-layout[data-mobile-view="review"]
+    .board-section:not(.board-focused) {
+    width: min(43%, max(155px, calc(100dvh - 163px)));
+    --review-mobile-board-available: 100%;
+  }
+  /* The player rows are hidden here; reserve a separate stop-analysis target
+     instead of covering the bottom rank with the usual player-row control. */
+  .app.review-layout[data-mobile-view="review"] .board-section:not(.board-focused)
+    .board-analysis-status {
+    top: 2px;
+    bottom: auto;
+  }
+  .app.review-layout[data-mobile-view="review"]
+    .workspace:has(.board-section:not(.board-focused))
+    > .unified-review {
+    min-width: 0;
+    width: auto;
   }
 }
 

@@ -606,6 +606,17 @@
   padding: 12px 14px;
 }
 
+/* Card skins must not erase the current-review state. Individual rows are
+   solid in glass themes; the surrounding navigation keeps its blur. */
+.app[data-app-theme]:not([data-app-theme="current"])
+  .games-workspace
+  .game-row.is-current {
+  border-color: var(--ui-accent);
+  box-shadow:
+    inset 4px 0 var(--ui-accent),
+    var(--ui-surface-rim);
+}
+
 .app[data-app-theme]:not([data-app-theme="current"]) .more-destinations button {
   background: var(--ui-surface-raised);
   color: var(--ui-text);
@@ -831,7 +842,7 @@
     .play-setup > button,
     .play-library > button,
     main button.primary,
-    .games-heading > button,
+    .games-heading:not(:where([aria-label="Saved game analysis progress"])) > button,
     .continue-card .games-actions > button:first-child,
     .ui-tab-strip button[aria-pressed="true"],
     .games-tabs button[aria-pressed="true"],
@@ -1133,7 +1144,7 @@
 
 .app.review-layout[data-app-theme]:not([data-app-theme="current"])
   .move-list-heading {
-  background: transparent;
+  background: var(--ui-solid);
   padding: 6px 8px 10px;
 }
 
@@ -1161,7 +1172,7 @@
   > button {
   border-radius: 999px;
   padding: 6px 12px;
-  min-height: 40px;
+  min-height: var(--ui-control-height, 44px);
   background: var(--ui-glass-well);
   border: 1px solid var(--ui-glass-border);
 }
@@ -1193,7 +1204,7 @@
   .app.review-layout[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="review"]
     .board-section:not(.board-focused)
     :is(.board-wrap, .player) {
-    width: min(100%, calc(100dvh - 446px));
+    width: min(100%, var(--review-mobile-board-available, calc(100dvh - 446px)));
   }
 
   .app.review-layout[data-app-theme]:not([data-app-theme="current"])[data-mobile-view="review"]
@@ -1333,8 +1344,6 @@
         .library-review-progress,
         .latest-game-sync,
         .saved-game-current,
-        .saved-game-card,
-        .game-row,
         .panel,
         .ui-panel,
         .board-section:not(.board-focused) .board-wrap,

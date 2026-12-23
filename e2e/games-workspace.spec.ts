@@ -32,6 +32,12 @@ test("current game remains manageable and filters match visible results", async 
   await expect(row).toHaveCount(1);
   await expect(row).toHaveClass(/is-current/);
   await expect(row).toHaveAttribute("aria-current", "true");
+  await expect(row).toHaveCSS("backdrop-filter", "none");
+  const primary = page.getByRole("button", { name: "Import PGN", exact: true });
+  expect(await row.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
+    await primary.evaluate((el) => getComputedStyle(el).backgroundColor),
+  );
+
   await row.getByRole("button", { name: "Details" }).click();
   await page.getByRole("button", { name: "Rename", exact: true }).click();
   await page.getByLabel("Game name", { exact: true }).fill("My study");

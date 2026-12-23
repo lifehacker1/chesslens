@@ -111,22 +111,25 @@ test("visual reflow preserves a real played session and its saved revision", asy
   expect(errors).toEqual([]);
 });
 
-test("all 7 destinations maintain non-overlap, mobile dock clearance, 44px controls, and zero overflow", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const destinations = [
-    "Review",
-    "Games",
-    "New game",
-    "Learn",
-    "More",
-    "Insights",
-    "My Patterns",
-    "Settings",
-  ] as const;
+// Give each theme its own report and default test budget. This is the same
+// matrix (three themes × four viewport sizes × all destinations), not a
+// larger timeout or reduced coverage. State-preservation tests are separate.
+for (const theme of ["current", "jade", "obsidian-jade"] as const) {
+  test(`all 7 destinations maintain non-overlap, mobile dock clearance, 44px controls, and zero overflow: ${theme}`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const destinations = [
+      "Review",
+      "Games",
+      "New game",
+      "Learn",
+      "More",
+      "Insights",
+      "My Patterns",
+      "Settings",
+    ] as const;
 
-  for (const theme of ["current", "jade", "obsidian-jade"] as const) {
     await openMobileTab(page, "Settings");
     await page.getByLabel("App appearance theme").selectOption(theme);
 
@@ -269,5 +272,135 @@ test("all 7 destinations maintain non-overlap, mobile dock clearance, 44px contr
         expect(result.dockOverlap, `${ctx} mobile dock clearance`).toBe("");
       }
     }
+  });
+}
+
+test("Review stays playable in short landscape without changing the selected move", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const app = page.locator(".app");
+  const board = page.locator(".board-section .board");
+  const next = page.getByRole("button", { name: "Next move", exact: true });
+  await next.click();
+  await expect(app).toHaveAttribute("data-current-ply", "1");
+  for (const theme of ["obsidian-jade", "current"] as const) {
+    await openMobileTab(page, "Settings");
+    await page.getByLabel("App appearance theme").selectOption(theme);
+    await openMobileTab(page, "Review");
+    const ply = await app.getAttribute("data-current-ply");
+    await page.setViewportSize({ width: 740, height: 360 });
+    await expect
+      .poll(async () => (await board.boundingBox())?.width ?? 0)
+      .toBeGreaterThanOrEqual(160);
+    const bounds = (await board.boundingBox())!;
+    expect(Math.abs(bounds.width - bounds.height)).toBeLessThan(1);
+    // The outer square alone cannot detect clipped bottom ranks or oversized cells.
+    const cells = await board
+      .locator(":scope > .square")
+      .evaluateAll((squares) =>
+        squares.map((square) => {
+          const r = square.getBoundingClientRect();
+          return { x: r.x, y: r.y, width: r.width, height: r.height };
+        }),
+      );
+    expect(cells).toHaveLength(64);
+    for (const [i, cell] of cells.entries()) {
+      expect(Math.abs(cell.width - bounds.width / 8)).toBeLessThan(1);
+      expect(Math.abs(cell.height - bounds.height / 8)).toBeLessThan(1);
+      expect(
+        Math.abs(cell.x - (bounds.x + ((i % 8) * bounds.width) / 8)),
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(cell.y - (bounds.y + (Math.floor(i / 8) * bounds.height) / 8)),
+      ).toBeLessThan(1);
+    }
+
+    const stop = page.getByRole("button", {
+      name: "Stop analysis",
+      exact: true,
+    });
+    if (await stop.isVisible()) {
+      const button = (await stop.boundingBox())!;
+      expect(button.y).toBeGreaterThanOrEqual(bounds.y + bounds.height);
+    }
+    await expect(app).toHaveAttribute("data-current-ply", ply!);
+    await expect(next).toBeVisible();
+    await next.click();
+    await expect(app).toHaveAttribute(
+      "data-current-ply",
+      String(Number(ply) + 1),
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    if (theme === "obsidian-jade") {
+      await expect(page.locator(".move-list-heading")).not.toHaveCSS(
+        "background-color",
+        "rgba(0, 0, 0, 0)",
+      );
+      expect(
+        parseFloat(
+          await page
+            .locator(".move-row > button")
+            .first()
+            .evaluate((el) => getComputedStyle(el).minHeight),
+        ),
+      ).toBeGreaterThanOrEqual(44);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect
+      .poll(async () => (await board.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(280);
+    await expect(app).toHaveAttribute(
+      "data-current-ply",
+      String(Number(ply) + 1),
+    );
   }
+});
+
+test("Games has one primary heading action and solid game rows", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await openMobileTab(page, "Games");
+  const heading = page.getByRole("group", {
+    name: "Saved game analysis progress",
+  });
+  const primary = heading.getByRole("button", {
+    name: "Import PGN",
+    exact: true,
+  });
+  const secondary = heading.getByRole("button", {
+    name: "New game",
+    exact: true,
+  });
+  expect(
+    await primary.evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).not.toBe(
+    await secondary.evaluate((el) => getComputedStyle(el).backgroundColor),
+  );
+  const status = (await heading.locator(":scope > span").boundingBox())!;
+  const primaryRect = (await primary.boundingBox())!;
+  const secondaryRect = (await secondary.boundingBox())!;
+  expect(status.y + status.height).toBeLessThanOrEqual(primaryRect.y);
+  expect(Math.abs(primaryRect.y - secondaryRect.y)).toBeLessThan(1);
+  await secondary.click();
+  await page.getByRole("button", { name: "Start game", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Play chess" }).getByRole("status"),
+  ).toContainText("Saved on this device");
+  await openMobileTab(page, "Games");
+  const row = page.locator(".game-row.saved-game-card").first();
+  await expect(row).toBeVisible();
+  await expect(row).toHaveCSS("backdrop-filter", "none");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
 });

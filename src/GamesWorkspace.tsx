@@ -1203,40 +1203,53 @@ export function GamesWorkspace({
             <button onClick={() => setFiltersOpen(true)}>Filters</button>
             {filtersOpen && (
               <Dialog title="Filters" onClose={() => setFiltersOpen(false)}>
-                <label>
-                  Speed
-                  <select
-                    value={speed}
-                    onChange={(e) => setSpeed(e.target.value)}
+                <div className="library-filter-fields">
+                  <label>
+                    Speed
+                    <select
+                      value={speed}
+                      onChange={(e) => setSpeed(e.target.value)}
+                    >
+                      {["all", "bullet", "blitz", "rapid", "daily"].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Result
+                    <select
+                      value={outcome}
+                      onChange={(e) => setOutcome(e.target.value)}
+                    >
+                      {["all", "win", "loss", "draw"].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Review status
+                    <select
+                      value={onlineReview}
+                      onChange={(e) => setOnlineReview(e.target.value)}
+                    >
+                      <option value="all">All games</option>
+                      <option value="analysed">Analysed</option>
+                      <option value="pending">Pending</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="library-filter-footer">
+                  <p role="status">
+                    {visibleOnline.length} matching{" "}
+                    {visibleOnline.length === 1 ? "game" : "games"}
+                  </p>
+                  <button
+                    className="primary"
+                    onClick={() => setFiltersOpen(false)}
                   >
-                    {["all", "bullet", "blitz", "rapid", "daily"].map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Result
-                  <select
-                    value={outcome}
-                    onChange={(e) => setOutcome(e.target.value)}
-                  >
-                    {["all", "win", "loss", "draw"].map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Review status
-                  <select
-                    value={onlineReview}
-                    onChange={(e) => setOnlineReview(e.target.value)}
-                  >
-                    <option value="all">All games</option>
-                    <option value="analysed">Analysed</option>
-                    <option value="pending">Pending</option>
-                  </select>
-                </label>
-                <button onClick={() => setFiltersOpen(false)}>Done</button>
+                    Done
+                  </button>
+                </div>
               </Dialog>
             )}
           </div>
@@ -1382,15 +1395,15 @@ export function GamesWorkspace({
                     )}
                     {h.ECO && <small>{h.ECO}</small>}
                   </div>
-                  <button
-                    className="primary"
-                    aria-label="Review game"
-                    title="Review game"
-                    onClick={() => onImport(g.pgn, "chesscom")}
-                  >
-                    <GameIcon name="play" /> Review
-                  </button>
-                  <div className="game-card-actions">
+                  <div className="library-card-actions">
+                    <button
+                      className="primary"
+                      aria-label="Review game"
+                      title="Review game"
+                      onClick={() => onImport(g.pgn, "chesscom")}
+                    >
+                      <GameIcon name="play" /> Review
+                    </button>
                     <button
                       aria-label="Save game"
                       title="Save game"

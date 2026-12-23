@@ -37,6 +37,14 @@ test("game sources stay separate and Chess.com pages reset when filtering", asyn
   await page.getByRole("button", { name: "Load games", exact: true }).click();
   const cards = page.locator(".cc-game-card");
   await expect(cards).toHaveCount(30);
+  // Recent Chess.com cards reuse the saved-game action group and opaque row.
+  const rowActions = cards.first().locator(".library-card-actions");
+  await expect(rowActions.getByRole("button")).toHaveCount(3);
+  await expect(
+    rowActions.getByRole("button", { name: "Review game" }),
+  ).toBeVisible();
+  await expect(cards.first()).toHaveCSS("backdrop-filter", "none");
+
   const pagination = page.getByRole("navigation", { name: "Games pagination" });
   await pagination.getByRole("button", { name: "Next page" }).click();
   await expect(cards).toHaveCount(5);
@@ -49,6 +57,11 @@ test("game sources stay separate and Chess.com pages reset when filtering", asyn
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   const filters = page.getByRole("dialog", { name: "Filters" });
   await filters.getByLabel("Review status").selectOption("analysed");
+  await expect(filters.locator(".library-filter-fields")).toBeVisible();
+  await expect(
+    filters.locator(".library-filter-footer").getByRole("status"),
+  ).toHaveText("0 matching games");
+
   await filters.getByRole("button", { name: "Done" }).click();
   await expect(cards).toHaveCount(0);
   await page.getByRole("button", { name: "Reset filters" }).click();

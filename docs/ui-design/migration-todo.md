@@ -41,9 +41,9 @@ Master Openings is tracked in the [delivery roadmap](../delivery-roadmap.md#mast
 - [x] Keep the next click, tap or keyboard selection responsive after a rejected drag. Reproduced with Chromium; not yet linked to the reported physical Android issue.
 - [x] Check New Game pressed, focus and disabled states in Obsidian Jade using Edge.
 - [ ] Check dock safe-area clearance and touch feedback on physical Android.
-- [ ] Complete the Review styling audit.
+- [x] Complete the Review styling audit. [22 December Review and Games audit](audits/review-games-2026-12-22/README.md) records the short-landscape repair and tested geometry. Full CI and physical Android verification are separate.
 - [x] Verify desktop and mobile Chromium retain the move, alternate line, board orientation and completed analysis when switching to Frosted Ivory in Settings. Return to game restores the original move. This is browser evidence, not physical Android acceptance.
-- [ ] Apply the verified styles to Games, then audit the remaining destinations.
+- [ ] Apply the verified styles to Games, then audit the remaining destinations. The targeted Games styling repair passed local checks in the [22 December Review and Games audit](audits/review-games-2026-12-22/README.md); follow-on destination and physical-device checks remain separate.
 - [ ] Complete Android acceptance before considering a default theme change.
 
 ## Approved Learn mobile redesign (22 December 2026 IST)

@@ -39,14 +39,15 @@ Game Review is the reference. All interactive Learn boards use
 route-specific board toolbar.
 
 Order is prompt/timer, board, toolbar, then replay context or exercise actions.
-Use the same toolbar slots on every route: previous, next, **Open in Review**
-when a real source exists, and **Board tools** at the right edge. **Flip board**
-is always in Board tools; first/last jumps only appear where navigation exists.
-Missing actions leave their slots unused: don't add disabled dummy buttons to
-position-only drills or move the overflow to fill the gap. Keep the Review
-handoff at the exact recorded ply; drills with a real source open the position
-before the attempted move. Blind scorecards don't reveal a source or offer
-move history.
+Use the same replay toolbar arrangement: Previous, the horizontal numbered
+move strip with a fixed center marker, Next, and **Board tools** at the right
+edge. Do not add a vertical list, duplicate position count or standalone Review
+button. **Open in Game Review** belongs inside Board tools only when a real
+source exists. **Flip board** stays in Board tools; first/last jumps only appear
+where navigation exists. Position-only drills keep Board tools without dummy
+navigation buttons. Preserve the exact recorded ply; drills with a real source
+open the position before the attempted move. Blind scorecards don't reveal a
+source or offer move history.
 
 Use `LearnExerciseActions` below the board toolbar for reveal, retry and
 sparring instead of adding a second toolbar. Keep inline feedback and replay
@@ -63,3 +64,20 @@ states. Physical Android validation remains a separate check.
 Use `GameWinner` beside the winning player's name (or `GamePlayers` for a
 paired game title). Only a recorded White or Black win gets a trophy;
 draws, unfinished games and standalone drills do not.
+
+
+### Review and Games styling guardrails
+
+- Short landscape Review uses the existing side-by-side layout when the phone
+  is narrower than the desktop breakpoint. Assert all 64 cells, not just the
+  outer board aspect ratio; the 44px minimum does not apply to chess squares.
+  Keep portrait Review, its vertical move list and dock auto-hide unchanged.
+- Sticky move heading uses an opaque semantic surface; move actions have a
+  44px minimum. Computed styles, not token definitions alone, are the gate.
+- Games uses one primary action per group; put progress/status on a separate
+  row on narrow phones. Saved and recent records share the same card action
+  wrapper and filter field/footer layout. Keep individual rows opaque even
+  in glass themes and retain the active review accent marker.
+- Before adding a Games view, test narrow portrait, short landscape and real
+  filters, action targets, current-game identity, and review/resume/export.
+  Use synthetic fixtures, not a user's Chess.com account history.
