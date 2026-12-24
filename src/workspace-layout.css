@@ -359,6 +359,11 @@
     margin: 0;
   }
   @media (max-height: 740px) {
+    /* Reserve the second 44px row of drill controls without moving the dock,
+       narrowing the board, or shifting its position between opening modes. */
+    .app[data-mobile-view="learn"] main:has(.opening-lesson) {
+      padding-top: 4px;
+    }
     .app .learning-hub .classroom-board .learn-turn {
       margin: 2px 0 6px;
       line-height: 1.25;

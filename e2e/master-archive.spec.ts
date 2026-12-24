@@ -380,7 +380,13 @@ test("browses all tournament games by opening/result and completes an advanced b
   await openMobileTab(page, "Learn");
   await page.getByRole("button", { name: "Back to Learn" }).click();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
-  await page.getByRole("button", { name: /Morphy’s Opera Brilliancy/ }).click();
+  await page
+    .getByRole("button", { name: "Advanced tactics", exact: true })
+    .click();
+  await page
+    .getByRole("group", { name: "Advanced tactics list" })
+    .getByRole("button", { name: /Morphy’s Opera Brilliancy/ })
+    .click();
   const board = page.getByRole("group", {
     name: "Brilliancy challenge board",
     exact: true,

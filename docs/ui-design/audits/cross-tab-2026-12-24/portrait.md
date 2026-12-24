@@ -40,3 +40,16 @@ Default Obsidian Jade, Classic Green and local sample data in fresh Edge profile
 - Screenshot inspection caught a 365px Compare board extending past the 360px viewport even when the document reported no overflow. The fix constrains the grid track. All 17 focused Learn and layout cases passed. The last eight opening and layout checks passed again after putting the drill controls on one row. No new retries or skips.
 - 27 states at each of 360 × 640, 390 × 844 and 407 × 904 had no document-level horizontal overflow. The new layout tests separately check board edges, dock clearance, menu focus, Compare line changes, settings and stable opening geometry. Study, Model and Drill all start at y=195 in the Italian Game fixture. Compare [360px](portrait/360-Drill.jpg) and [407px](portrait/407-Drill.jpg) drills.
 - To repeat the last checks run `npm run test:ui -- --project=mobile --workers=2 --grep "portrait boards and actions|master-openings.spec"`. This is a focused gate. Physical Android, enlarged text, the full browser matrix and deployment remain unverified.
+
+### Follow-up: Learn regression after the local merge (25 December IST)
+
+CI runs [51662662518](https://github.com/lifehacker1/chesslens/actions/runs/51662662518) and [51664171490](https://github.com/lifehacker1/chesslens/actions/runs/51664171490) stopped at the mobile gate: 157 passed, 2 failed in the successor. The second run had all 192 unit tests pass. No deployment occurred.
+
+| Issue | Reproduction and cause | Repair / acceptance |
+| --- | --- | --- |
+| Opening drill timer covered by dock | 360 × 640 touch emulation at `766d5f3`, Italian Game → Drill. Board 270 × 270, row of timer controls y=521–565, fixed dock starts y=558.31. | Reclaim 14px of main top padding for the short portrait opening workspace, across all three opening modes. Same 270px board, same dock; timer y=507–551, 7px clearance. Side and tools targets remain ≥44px, and selecting 10 minutes retains the same geometry. Existing portrait assertions remain intact. |
+| Stale brilliancy test entry | The new Practice launcher routes challenges through Advanced tactics, not direct challenge rows. The old archive test waited for Morphy on the launcher and timed out. | Traverse Practice → Advanced tactics → Morphy’s Opera Brilliancy, scoped to the visible lesson list. Same board and two-move solve assertions, plus existing answer-hiding/progress regression coverage. No duplicate UI shortcuts. |
+
+Observed on Chromium mobile emulation (touch + mobile rendering); no physical Android certification. No app data, dock behavior, puzzle rules or engine settings changed.
+
+Local checks on the repair: production build and 192/192 unit tests passed; 5/5 focused mobile browser tests (360, 390, 407 portrait, archive-to-brilliancy and answer-hiding/progress) passed first, then the same 5/5 desktop browser tests. Full deployment gate remains pending.

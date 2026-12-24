@@ -13,6 +13,8 @@ Approved to begin by Mohan on 25 December 2026 IST. This is the execution checkl
 - [x] Produce a temporary verified 1,000+ unique-game pilot, report per-player counts and legal replay, source checksum, shard sizes and total bytes. If the single-month count is insufficient, add verified months incrementally, not guessed records.
 - [x] Measure pilot coverage against first ten-player target, both colours/time class; note missing reliable clock data and historical-source constraints. Do not claim 50 curated games or style-bot readiness from the pilot.
 - [x] Record [actual pilot evidence](grandmasters-pilot-2026-11.md): 1,150 independently replayed legal games, 67 GMs, 48 shards; 192 unit tests, production build passed. Existing live catalogue unchanged.
+- [x] Diagnose inherited mobile CI failures from the local merge: opening timer clearance and the new Advanced tactics test path. See [portrait follow-up](ui-design/audits/cross-tab-2026-12-24/portrait.md#follow-up-learn-regression-after-the-local-merge-25-december-ist).
+- [ ] Confirm full successor CI and deployment (mobile first, then desktop) before continuing P1.
 - [ ] Publish a separately versioned pilot pack only after schema, attribution, integrity and mobile entry/offline tests; retain the existing 100-game live catalogue until compatible pack activation is verified.
 
 ## P1–P3 / GM-02, GM-03, GM-04 — catalogue and distribution
