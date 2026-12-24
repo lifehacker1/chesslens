@@ -14,10 +14,15 @@ Approved to begin by Mohan on 25 December 2026 IST. This is the execution checkl
 - [x] Measure pilot coverage against first ten-player target, both colours/time class; note missing reliable clock data and historical-source constraints. Do not claim 50 curated games or style-bot readiness from the pilot.
 - [x] Record [actual pilot evidence](grandmasters-pilot-2026-11.md): 1,150 independently replayed legal games, 67 GMs, 48 shards; 192 unit tests, production build passed. Existing live catalogue unchanged.
 - [x] Diagnose inherited mobile CI failures from the local merge: opening timer clearance and the new Advanced tactics test path. See [portrait follow-up](ui-design/audits/cross-tab-2026-12-24/portrait.md#follow-up-learn-regression-after-the-local-merge-25-december-ist).
-- [ ] Confirm full successor CI and deployment (mobile first, then desktop) before continuing P1.
+- [x] Confirm full successor CI and deployment: [run 51669413115](https://github.com/lifehacker1/chesslens/actions/runs/51669413115), 192 unit tests, 159 mobile first, 156 desktop, 3 existing skips; live JS/CSS HTTP 200.
 - [ ] Publish a separately versioned pilot pack only after schema, attribution, integrity and mobile entry/offline tests; retain the existing 100-game live catalogue until compatible pack activation is verified.
 
 ## P1–P3 / GM-02, GM-03, GM-04 — catalogue and distribution
+
+First increment: [versioned pack delivery contract](grandmasters-pack-delivery.md). Existing 20 GMs/100 scores are repackaged, not replaced.
+
+- [x] Implement schema-v1 version pointer, manifest, build-time legal replay and content-addressed static files for existing starter; generate ID-only player/year/month/event associations and byte/hash budgets.
+- [x] Add verified selected-shard loader with independent public cache, byte/hash/schema checks, retry, cancellation and last-valid catalogue fallback.
 
 - [ ] Define versioned schema and latest-pointer/manifest; canonical game ID, source aliases, dates/precision, source, event/round and player associations. Separate public cache from private saves.
 - [ ] Implement immutable canonical packs and their SHA-256, bytes, game counts, license and compatible app version; verify every release at build time, size cap ≤150 KiB uncompressed per game shard; measured ≤200 KiB compressed roster/bootstrap target.

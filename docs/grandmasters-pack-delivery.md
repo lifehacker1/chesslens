@@ -1,0 +1,104 @@
+# Grandmaster game-pack delivery (P1 first increment)
+
+This increment changes **delivery**, not the chosen public games, rating/difficulty
+or Review layout. The current 20-GM/100-game starter is still the source of truth.
+The 1,150-game pilot is staged separately and must not silently replace it.
+
+## Build and repository contract
+
+- `npm run dev` and `npm run build` run `scripts/prepare-master-packs.mjs`.
+  The existing independent legal replay verifier runs first; each score shard
+  is checked for exact indexed membership. The starter source remains in
+  `public/data/masters/` (including license notice), and old URLs remain usable.
+- Generated files under `public/data/master-packs/` are ignored by Git and
+  copied by Vite to Pages. A clean build is deterministic. No raw archives,
+  private games, engine logs or repeated checked-in corpus copies.
+- `latest.json` contains schema version 1, a content-addressed version and
+  the SHA-256/decoded byte length of its manifest. Each immutable
+  `versions/<version>/manifest.json` lists compatible catalogue schema,
+  license, player and game counts, full index, group index, notice and game
+  shard descriptors (including game counts). Version is SHA-256 of the
+  deterministic manifest metadata before adding the version field.
+- Each version is immutable; conflicting files fail rather than being
+  overwritten. Publish the pointer last using an atomic rename. Every game
+  shard is at most 150 KiB uncompressed. The starter index is capped at
+  200 KiB compressed and 4 MiB decoded. The manifest/pointer also have
+  independent browser bounds.
+- `groups.json` provides canonical ID associations by player, year, month
+  and event, newest civil date then ID. It does not duplicate game bodies.
+  The first slice retains the starter's small combined index; the group
+  index is generated, not yet fetched/rendered as separate pages. Before
+  the 10k scale, partition actual index pages, not just the associations.
+  Current data has precise dates; partial and unknown dates remain a separate
+  schema/ingestion task.
+
+To produce an experimental release without writing **any** public files:
+
+```sh
+node scripts/prepare-master-packs.mjs \
+  --source=/path/to/verified/staged-corpus \
+  --output=/path/to/staged-pack-output
+```
+
+Both arguments are required. Staged output inside public is rejected.
+Do not copy the pilot into the public starter. Retain the original notice,
+source and source checksum/ingestion report.
+
+## App loading and recovery
+
+The existing Learn → Grand Masters → Current players entry opens the small
+latest pointer, manifest and starter index. It downloads only the selected
+game's event shard; no model or bulk PGN is bundled. The app validates schema,
+bounded decoded bytes, exact SHA-256, counts, player references, civil dates
+and exact shard membership before use/caching. Legal score replay is also
+verified during the production build. The checksum protects consistency
+with the trusted same-origin publication; it is not a digital signature.
+
+The service worker expressly bypasses the new pack route. The loader's
+dedicated Cache Storage namespace is the only persistent copy of verified
+downloaded public files; it is independent of private progress/backups
+and app-shell cache upgrades. The verified manifest and index must be
+stored before the saved catalogue pointer is updated. Network, malformed
+pointer or bad index failures fall back to the previously verified cached
+catalogue, shown as saved/latest unavailable. A corrupt selected score
+never opens a board or replaces valid bytes; Retry requests it again.
+The viewed score can be replayed offline after reload if its verified bytes
+and catalogue are retained. Cancellation prevents stale content from
+switching the selected board on navigation.
+
+This is **not full pack pinning**: there is no explicit Download/Update/Remove
+UI yet, quota/eviction handling is best-effort, and a new valid catalogue
+may reference a score not yet downloaded. Previous immutable copies are
+not removed locally, but there is not yet a version selector/retention
+policy for multiple releases. A fresh offline visit to a never-loaded game
+may require connectivity. Explicit selected-player/month/event downloads,
+complete-pack activation and version retention, offline-first recovery UI,
+shared dependency removal, and the actual 100→1,150 public expansion remain
+subsequent steps.
+
+## Evidence (25 December 2026 IST)
+
+| Release | Games / GMs / shards | Pointer / manifest | Decoded index / gzip estimate | Group index | Largest score shard |
+| --- | --- | --- | --- | --- | --- |
+| Starter | 100 / 20 / 11 | 222 / 3,047 bytes | 48,288 / 6,267 bytes | 5,376 bytes | 48,813 bytes |
+| November pilot (staged only) | 1,150 / 67 / 48 | 222 / 11,588 bytes | 584,965 / 55,883 bytes | 59,989 bytes | 126,094 bytes |
+
+Starter version `53f619c6f3055aee10c9a13ebc6c32923e2a7107476b3f8b72876d9fcd390ea3`.
+Pilot version `cd8a0f9798e9f8bd57f38b0f64c8bf5d8417b13478fc3b6809039e3c86c82645`.
+The verified pilot was independently replayed and repackaged from the
+checksum-pinned staged corpus. All manifest/member SHA-256 and byte
+lengths, globally distinct score IDs, player/year/month/event membership,
+and descending date order were independently rechecked (67 player groups,
+1 year, 2 months, 43 event groups). It remains outside the published app.
+No claims of 50 curated games or a named bot follow from these counts.
+
+Mobile-browser checks ran first: the existing current player search,
+on-demand single shard, WC dates, distinct labels and exact Review handoff,
+plus a same-size corrupt score response (blocked before cache), successful
+retry, corrupt latest pointer (saved catalogue retained), and offline reload
+and exact-ply Review passed. A separate touch-emulated check at 360×640,
+407×904 and 844×390 confirmed positive board dimensions and exact ply 2
+handoff; board widths 270, 361 and 440 CSS px respectively. Phone 390×844
+was the primary Playwright run. Physical Android acceptance remains separate.
+
+Local final verification: 196 unit tests (42 files), production build, five focused mobile Playwright cases followed by five focused desktop cases passed. The separate generator test also covers deterministic rebuild, immutable conflicts and pointer preservation. Full mobile-first release CI remains pending.

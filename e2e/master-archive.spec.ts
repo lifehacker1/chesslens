@@ -6,7 +6,11 @@ test("current masters load the selected event on demand and open its score in Re
 }) => {
   const eventRequests: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/data/masters/events/"))
+    if (
+      /\/data\/master-packs\/versions\/[0-9a-f]{64}\/events\//.test(
+        request.url(),
+      )
+    )
       eventRequests.push(request.url());
   });
   await page.goto("/");
@@ -202,8 +206,8 @@ test("the current World Championship games use the official round dates", async 
   const event = page.waitForResponse(
     (response) =>
       response.ok() &&
-      new URL(response.url()).pathname.endsWith(
-        "/data/masters/events/fide-world-chess-championship-2026.json",
+      /\/data\/master-packs\/versions\/[0-9a-f]{64}\/events\/fide-world-chess-championship-2026\.json$/.test(
+        new URL(response.url()).pathname,
       ),
   );
   await games.filter({ hasText: "2026-11-24" }).click();
@@ -396,4 +400,89 @@ test("browses all tournament games by opening/result and completes an advanced b
   await board.locator('[data-square="d1"]').click();
   await board.locator('[data-square="d8"]').click();
   await expect(page.getByText(/16\. Qb8\+!!/)).toBeVisible();
+});
+
+test("verified master packs reject altered score bytes, retry, and replay cached scores offline", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+  const open = async () => {
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Grand Masters", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Current players", exact: true })
+      .click();
+    await page
+      .getByRole("searchbox", { name: "Search current players" })
+      .fill("Magnus Carlsen");
+    await page.getByRole("button", { name: /Magnus Carlsen/ }).click();
+  };
+  const scores = "**/data/master-packs/versions/*/events/*.json";
+  let damaged = 0;
+  await page.route(scores, async (route) => {
+    const response = await route.fetch();
+    const bytes = await response.body();
+    // Valid JSON whitespace, same size, wrong SHA-256.
+    bytes[bytes.length - 1] = 32;
+    damaged++;
+    await route.fulfill({ response, body: bytes });
+  });
+  await open();
+  const first = page.locator(".master-games-list .master-game-row").first();
+  const title = (await first.getAttribute("aria-label"))!;
+  await first.click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Could not load this game.",
+  );
+  expect(damaged).toBe(1);
+  await expect(
+    page.getByRole("group", { name: "Tournament game board navigation" }),
+  ).toHaveCount(0);
+  const scoreCacheEntries = () =>
+    page.evaluate(async () => {
+      let count = 0;
+      for (const name of await caches.keys()) {
+        if (!name.startsWith("chesslens-public-master-packs-v1:")) continue;
+        count += (await (await caches.open(name)).keys()).filter((r) =>
+          r.url.includes("/events/"),
+        ).length;
+      }
+      return count;
+    });
+  expect(await scoreCacheEntries()).toBe(0);
+  await page.unroute(scores);
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  const navigation = page.getByRole("group", {
+    name: "Tournament game board navigation",
+  });
+  await navigation.locator('[data-learn-ply="2"]').click();
+  expect(await scoreCacheEntries()).toBe(1);
+  // A corrupt update must not replace the previously verified catalogue.
+  const latest = "**/data/master-packs/latest.json";
+  await page.route(latest, (route) =>
+    route.fulfill({ json: { schemaVersion: 99 } }),
+  );
+  await page.reload();
+  await open();
+  await expect(first).toHaveAttribute("aria-label", title);
+  await page.unroute(latest);
+  await context.setOffline(true);
+  await page.reload();
+  await open();
+  await expect(first).toHaveAttribute("aria-label", title);
+  await first.click();
+  await navigation.locator('[data-learn-ply="2"]').click();
+  await navigation.locator(".replay-menu > summary").click();
+  await navigation
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+  await context.setOffline(false);
 });

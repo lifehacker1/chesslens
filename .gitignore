@@ -163,3 +163,6 @@ benchmarks/results/
 *.pgn.zst
 *.csv.zst
 data/raw/
+
+# Reproducible static pack delivery from reviewed public/data/masters
+public/data/master-packs/

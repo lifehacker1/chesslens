@@ -6,46 +6,15 @@ import { MasterGameReplay } from "./MasterGameReplay";
 import { useHistoryBack } from "./appHistory";
 import { ActionButton, ActionGroup, TabStrip } from "./uiPrimitives";
 
-interface Player {
-  id: string;
-  name: string;
-  country: string;
-  rating: number;
-}
-
-interface RecordedGame {
-  id: string;
-  white: string;
-  black: string;
-  players: string[];
-  event: string;
-  shard?: string;
-  eventName: string;
-  date: string;
-  result: string;
-  source: string;
-  eco?: string;
-  opening?: string;
-  plies?: number;
-}
-
-interface MasterIndex {
-  ratingMonth: string;
-  ratingSource: string;
-  players: Player[];
-  games: RecordedGame[];
-}
+import {
+  loadMasterRelease,
+  loadMasterShard,
+  type Player,
+  type RecordedGame,
+  type MasterRelease,
+} from "./masterPack";
 
 const PAGE_SIZE = 30;
-
-async function readStatic<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(
-    `${import.meta.env.BASE_URL}data/masters/${path}`,
-    { signal },
-  );
-  if (!response.ok) throw Error("Catalogue download failed.");
-  return response.json();
-}
 
 function searchText(text: string) {
   return text
@@ -113,7 +82,8 @@ export function CurrentMasters({
   active: boolean;
   onReviewGame: (pgn: string, ply: number) => void;
 }) {
-  const [index, setIndex] = useState<MasterIndex>();
+  const [release, setRelease] = useState<MasterRelease>();
+  const index = release?.index;
   const [browseMode, setBrowseMode] = useState<"players" | "games">("players");
   const [player, setPlayer] = useState<Player>();
   const [game, setGame] = useState<RecordedGame>();
@@ -142,19 +112,21 @@ export function CurrentMasters({
   useHistoryBack(active && (!!player || !!game), back, game ? 6 : 5);
 
   useEffect(() => {
-    if (index) return;
+    if (index || !active) return;
     const controller = new AbortController();
-    void readStatic<MasterIndex>("index.json", controller.signal)
-      .then(setIndex)
+    void loadMasterRelease(controller.signal)
+      .then((next) => {
+        if (!controller.signal.aborted) setRelease(next);
+      })
       .catch(() => {
         if (!controller.signal.aborted)
           setError("Could not load current players.");
       });
     return () => controller.abort();
-  }, [index, retry]);
+  }, [active, index, retry]);
 
   useEffect(() => {
-    if (!game) return;
+    if (!active || !game || !release) return;
     const shardId = game.shard || game.event;
     const cachedShard = shardCache.current.get(shardId);
     if (cachedShard && cachedShard[game.id]) {
@@ -163,11 +135,9 @@ export function CurrentMasters({
       return;
     }
     const controller = new AbortController();
-    void readStatic<Record<string, string>>(
-      `events/${shardId}.json`,
-      controller.signal,
-    )
+    void loadMasterShard(release, shardId, controller.signal)
       .then((games) => {
+        if (controller.signal.aborted) return;
         shardCache.current.set(shardId, games);
         const pgn = games[game.id];
         const parsed = parseGame(pgn);
@@ -177,7 +147,7 @@ export function CurrentMasters({
         if (!controller.signal.aborted) setError("Could not load this game.");
       });
     return () => controller.abort();
-  }, [game, retry]);
+  }, [active, game, release, retry]);
 
   const normalizedQuery = searchText(query.trim());
   const filteredPlayers = useMemo(
@@ -409,6 +379,9 @@ export function CurrentMasters({
           Classical ratings ·{" "}
           <a href={index.ratingSource}>{index.ratingMonth}</a>
         </small>
+        {release?.cachedCatalogue && (
+          <small role="status">Saved catalogue · latest unavailable</small>
+        )}
       </div>
       {browseMode === "players" ? (
         <>

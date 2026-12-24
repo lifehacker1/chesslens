@@ -1,5 +1,5 @@
 const PREFIX = `chesslens-${self.registration.scope}-`;
-const CACHE = `${PREFIX}v30`;
+const CACHE = `${PREFIX}v31`;
 const ENGINES = `${PREFIX}engines-v1`;
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -50,6 +50,10 @@ self.addEventListener("fetch", (event) => {
     event.request.method !== "GET" ||
     !event.request.url.startsWith(self.registration.scope)
   )
+    return;
+  // The master-pack loader validates bytes before using its dedicated cache.
+  // The generic shell cache must not persist unverified pack responses.
+  if (new URL(event.request.url).pathname.includes("/data/master-packs/"))
     return;
   event.respondWith(
     (async () => {
