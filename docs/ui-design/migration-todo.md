@@ -4,6 +4,9 @@ Update this checklist as work progresses. Add reproductions, commit links, scree
 
 ## Portrait follow-up
 
+- [ ] Verify the mobile-first CI gate: Touch-enabled mobile Chromium tests must pass before desktop checks, with all three portrait sizes, landscape, touch and unchanged dock behavior. Record physical Android acceptance separately.
+- [ ] Validate a dedicated Android device profile and high-DPI captures against existing dock, import and toolbar regressions before making it a mandatory gate.
+
 - [x] [Run the cross-tab portrait pass](audits/cross-tab-2026-12-24/portrait.md) at 360 × 640, 390 × 844 and 407 × 904. Check board edges as well as page width. Verify opening handoff, game recovery, Compare, list actions and return focus.
 - [ ] Check the same tasks on physical Android, including system text scaling and touch targets. Complete broader release checks separately. Keep desktop and landscape outside this pass.
 

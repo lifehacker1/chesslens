@@ -11,7 +11,7 @@ All items are pending for the proposed theme migration.
 - [ ] Capture and review the screenshot matrix in screenshots/README.md; approve visual baseline changes explicitly.
 - [ ] Measure normal-text contrast >=4.5:1 and essential focus/control contrast >=3:1 against composed glass backgrounds.
 - [ ] Check keyboard, screen reader names, enlarged text, reduced motion and solid-surface fallback.
-- [ ] Test 360x640, 390x844, 844x390 and desktop: no overflow, clipped menus, hidden primary action or navigation overlap.
+- [ ] Test mobile first: 360x640, 390x844, 407x904, then 844x390 and short landscape, then desktop: no overflow, clipped menus, hidden primary action or navigation overlap.
 - [ ] Compare Android scrolling, touch response and background/foreground recovery with blur on/off. Reduce blur if it visibly degrades performance.
 - [ ] Record revision, environment, commands, results, screenshots and remaining limitations before pushing.
 
@@ -21,6 +21,6 @@ Prior New game release baseline: 122 unit tests and 38 targeted browser checks p
 
 ## Enforced regression gate
 
-- [ ] Run `npm run test:ui -- --workers=2` and inspect failures, including hidden/covered controls and saved-record invariants.
+- [ ] Run `npm run test:ui -- --project=mobile --workers=2` first, then the desktop project. Inspect failures, including hidden/covered controls and saved-record invariants. Record mobile emulation and physical Android results separately.
 - [ ] Follow [migration gates](migration-gates.md); add genuine theme-switching tests before accepting the migration.
 - [ ] Record required-check/branch-protection status separately from workflow availability.
