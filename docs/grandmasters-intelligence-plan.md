@@ -75,3 +75,76 @@ Chronology: the PGN event date is a civil date with precision (day, month, year,
 - Performance: analyze with bounded nodes/time per device profile, reuse one cancellable worker and compatible cached positions, back off on low memory, pause/resume correctly, and keep UI responsive during engine work. Measure cold/warm startup, p50/p95 reply times, candidate coverage, memory, battery/thermal behavior in physical-device runs where possible. Keep existing CI mobile-first: 360×640, 390×844, 407×904, rotation, taps/swipes, shared controls and unchanged auto-hide dock; desktop checks also required. Document physical Android acceptance separately.
 
 **First decision point:** after GM-01 inventory, present counts of reusable verified games by player and time class, dedup/rejection breakdown, expected run time/disk cost, and a 10-player coverage table. Select the next cohort and freeze benchmark splits before fitting any named policy. Deliver a working browse/coach library increment independently of style-bot research; do not wait for 100 bots to release useful study material.
+
+## Refined implementation outline — review before coding
+
+### A. Product design: Grandmasters as a study system, not a list of names
+
+Retain Learn → Grand Masters as one destination and Game Review as the board and menu reference. Design the mobile states first before implementation. Proposed information architecture:
+
+- **Discover:** Continue study, Downloaded, Search, current/historical players, eras, playing themes, featured championships, and concise collection counts. Search/filter results must fit a 360px CSS viewport without clipped text. No extra top-level dock item.
+- **Profile:** name, country/title, sourced career highlights, a short evidence-backed playing style summary, sample coverage and last update. Sections: signature games, chronology, repertoire as White/Black, tactical/positional/endgame strengths and learning opportunities, championships won, comparison with another master, lessons, and downloads. Do not copy another site's biography or treat a small sample as proof of a weakness.
+- **Three modes per player:** **Study games** (original moves, exact-ply Review), **Coach me** (predict the move and reply, compare plans, receive original explanations), **Spar with style** (future validated named policy, choose side/level/clock). Add **Play as the master** as a separate exercise: reconstruct a recorded game without spoilers. Generic Stockfish sparring remains available even when a profile has no validated style bot.
+- **Training path:** signature game → 3–5 linked decisions across phases → play the resulting position against resistance → Review → new blind transfer position → spaced retry in Practice. Track first-move accuracy, outcome against resistance, calculation depth, time spent and results by phase. No new board component; reuse horizontal moves, shared Board tools menu and exact-identity Review handoff.
+- **Comparison:** player A vs player B repertoire overlap, common structures, relative preferences, conversion/defence and time-class performance on matched samples. Display sample size/uncertainty and select a contrasting lesson (for example, initiative versus simplification). Do not assign numeric style scores without a documented scale and adequate observations.
+- Keep the same dock, auto-hide, controls, haptics preference, theme and max-board options as Review. Test compact mobile and tablet/desktop layouts, long names, enlarged text, keyboard and touch. Do not invent clocks, scores or achievements.
+
+### B. Storage decisions and proposed contracts
+
+| Layer | Stores | Read strategy | Version / security |
+| --- | --- | --- | --- |
+| GitHub repo | Schemas, manifests, normalized cleared game shards, original lesson definitions, compact profile data and small validated model packages | Git is source of truth; reviewed immutable dataset releases | Preserve license notices and SHA-256; never store raw private user data, credentials or full analysis logs |
+| GitHub Pages | Static public version pointer, small roster index, segmented player/date indexes and canonical game or lesson packs | Fetch by app base URL; no application login or GitHub API/PAT | Versioned paths, integrity/schema checks, old versions remain usable during migration |
+| Dev machine / approved compute | Compressed raw PGN, resumable SQLite catalog, offline evaluation features, training and held-out artifacts | Batch and checkpoint; incremental; count actual storage/throughput | Stable content hashes, eval/network config, split IDs, license provenance; separate private data from public artifacts |
+| Phone/browser | IndexedDB roster/index rows, game IDs, download metadata, actual downloaded canonical game bodies, saved bookmarks and private lesson progress | View selected page/shard; explicit offline download by player/month or study collection | Atomic activation of verified pack; preserve old valid version on failure; separate immutable public cache from private saves |
+| Runtime memory | Active board/position, current worker and lightweight active profile | Load only chosen profile and budgeted candidate set | Abort stale worker replies, no duplicate engines; fall back to ordinary calibrated engine |
+
+Define separate schema versions for catalog, public data, lesson, and model. Example contract (illustrative identifiers, not shipped data):
+
+```json
+{
+  "schemaVersion": 1,
+  "datasetVersion": "draft-example",
+  "profilesIndex": "profiles/index.json",
+  "gameIndexPartitions": ["games/by-year/2024.json"],
+  "shards": [{
+    "id": "event-example-01",
+    "path": "packs/event-example-01.json",
+    "sha256": "<verified-sha256>",
+    "bytes": 0,
+    "gameCount": 0,
+    "license": "CC-BY-SA-4.0"
+  }]
+}
+```
+
+The roster index should be lightweight. Per-player/year filters return references to canonical game IDs; both players may reference one stored score. A downloaded collection is a manifest of dependencies, not a duplicate game database. If two packs reference the same shard, removing one does not remove the shared shard until no other pinned pack requires it. Keep a durable download state machine: **not downloaded → queued → downloading → verifying → ready**, with paused/failed/stale states and explicit retry. Never treat a partially downloaded pack as ready; verify hashes before activating; stale offline packs remain readable with a clear version label. Check available storage; ask before large downloads and show a byte estimate; allow Wi-Fi-only preference if supported and explicit user-controlled background policy. Do not require an account for any public pack. Local user saves/export/backup never become GitHub commits. Client-side cache quota and browser eviction can differ from an installed app; show actual saved status, not a promise of permanent storage.
+
+**Initial measurement budgets (proposed, not guarantees):** keep the roster/bootstrap transfer under 200 KiB compressed, existing 150 KiB uncompressed maximum canonical game shard, at most 30 game rows per page, no full game body loaded before selection, no full-corpus prefetch. Record total compressed transfer, cold/warm decode and peak local storage on 100 and 1,000 games; revisit split sizes before 10,000. A 100-game public shard library is not equivalent to thousands of cached engine evaluations. Store exact data/model versions in saved sessions so a new release cannot silently change a resumed opponent. If a previous model is unavailable, explain and offer a new ordinary bot session rather than switch mid-game.
+
+### C. First vertical slice, then expand
+
+| Milestone | Ship only when | Evidence |
+| --- | --- | --- |
+| P0: Plan & inventory | Mohan approves scope; source/license coverage matrix for pilot names; baseline repository count and package sizes | Inventory only, no downloaded bulk archive before approval |
+| P1: First end-to-end data slice | 1,000 unique games, 10 pilot profiles, incremental import/dedup and one complete signed-off public pack download/view/offline/reload flow | No duplicate or illegal records, valid attribution, dated/undated handling, corruption/partial download tests |
+| P2: Profile catalogue | 25 → 50 → 100+ verified player profiles with 50 signature games each where coverage allows | Coverage dashboard: each player's curated count, raw training count, both colours, time classes and sources; no placeholder claims |
+| P3: Scale | 10,000+ distinct master games with per-player 50–100 curated associations | Mobile storage/transfer budget, lazy loading, date grouping, same-game references and offline removal, filtered export |
+| P4: Realistic engine level | Calibrated ordinary beginner/club/advanced bot bands and stable phone response | Paired matches and observed error distribution, latency/memory budgets, legal move/cancellation/clock regression |
+| P5: First validated GM style | One Anand model earns its label against locked new event sets, same-strength peer controls and ordinary engine | Model card and held-out confidence/coverage, match and quality results; do not ship if negative |
+| P6: More profiles and bots | Add Carlsen, Tal and other qualifying profiles one by one or in cohorts; coaches can be published independently | Repeat same pre-registered gate per named profile; 100 profiles does not imply 100 verified bots |
+| P7: Continuous improvement loop | Linked training journeys and pre/post tests on fresh positions, with versioned skill progression | Report transfer and game-play outcomes by time class, evidence not an inflated level or Elo |
+
+Prioritize a small working pipeline and distribution path over mass downloading. Keep GM-01–08 as the authoritative team-board tickets; these milestones are their sequence and acceptance, not a duplicate backlog. Add a monthly refresh design (explicit run/download in first phase, later incremental approved scheduled import); new public releases never overwrite existing downloaded packs in place. Run cheap schema/fixture/data checks for every change and full verifications for corpus/model releases; expensive offline fitting is not part of every GitHub Pages build.
+
+### D. Additional ideas to evaluate after core reliability
+
+1. **Opening fingerprint**: player and colour-specific repertoire tree, frequency by era/time format, link common branches to middlegame plans and opposing resources. Avoid suggesting a rare line is typical because one famous game exists.
+2. **GM challenge of the day**: one fresh decision from a verified game, solve without engine, get an explanation and add a missed pattern to Practice. Rotate themes and player styles; measure retention on different positions.
+3. **Championship timeline / tournament explorer**: group career games by year, month, event and round, including winners/draws and original source. Replay full games; compare both contenders using one canonical game ID.
+4. **Personal weakness-to-master recommender**: local Review mistakes → verified profile lesson on matching structure/theme → drill → unseen retest. No private games uploaded; keep recommendations explainable and track outcomes separately from lesson counts.
+5. **Style ladder and match series**: optional club-to-expert presets plus named verified policy, 3+2/15+10/classical variants. Model identity and difficulty always separate. Play as or against a style; show an evidence-backed comparison in post-game Review, not advice during competitive play.
+6. **Corpus quality dashboard**: fetched vs accepted/quarantined vs unique vs published, profile counts, missing dates/time controls, source/licence coverage and data/model versions. Expose compact catalogue coverage to users, detailed diagnostics to development. Never pad counts with copied games or treat unavailable sources as zero.
+7. **Model registry / rollback**: generic baseline, experimental candidates, validated release, retired. Store training manifest, locked test hashes, metrics, and quality/latency guardrail per version; versioned download so a failed update can fall back without losing saved positions or claiming stronger imitation.
+
+These are proposals, not implemented features. The first approval needed is P0 (confirm source/coverage and the first ten-player pilot); no 100-player mass training or paid storage commitment is implied.
