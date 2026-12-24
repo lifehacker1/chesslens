@@ -153,20 +153,22 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
   ).toBeVisible();
   await page.getByRole("button", { name: "Back to Learn" }).click();
   await page.getByRole("button", { name: "Endgames", exact: true }).click();
+  await page.getByRole("button", { name: /Take the opposition/ }).click();
   const study = page.getByRole("group", {
     name: "Study position",
     exact: true,
   });
   await study.getByRole("button", { name: "e3 White k", exact: true }).click();
   await study.getByRole("button", { name: "e4 empty", exact: true }).click();
+  await page.getByRole("button", { name: "Back to Endgames" }).click();
   await expect(
-    page.getByText("1 of 16 lessons completed on this device."),
+    page.getByText("1 of 30 lessons completed on this device."),
   ).toBeVisible();
   await page.reload();
   await openMobileTab(page, "Learn");
   await page.getByRole("button", { name: "Endgames", exact: true }).click();
   await expect(
-    page.getByText("1 of 16 lessons completed on this device."),
+    page.getByText("1 of 30 lessons completed on this device."),
   ).toBeVisible();
 });
 
@@ -355,7 +357,9 @@ test("learn 2.0 master games guess-the-move and play-vs-stockfish bridge work en
   await expect(
     page.getByRole("button", { name: "Start 3-min warmup", exact: true }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Grand Masters", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
   await page
     .getByRole("button", { name: /Paul Morphy · Opera Game \(1858\)/ })
     .click();
@@ -405,7 +409,7 @@ test("Learn lists activities and position practice returns to the selected Expla
     page
       .getByRole("navigation", { name: "Learning activities" })
       .getByRole("button"),
-  ).toHaveCount(6);
+  ).toHaveCount(7);
   await openMobileTab(page, "Review");
   await clickReviewTool(page, "Last position");
   await explainReviewMove(page);

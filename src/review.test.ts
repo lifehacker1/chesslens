@@ -158,3 +158,74 @@ it("distinguishes a missed defensive save from a decisive reversal for both colo
     ).toBe("Blunder");
   }
 });
+
+describe("Review v4 GM brilliancy detection", () => {
+  it("recognizes a declined quiet queen sacrifice when taking loses to mate", () => {
+    // 1. Qh6!! leaves the queen en prise to ...gxh6 (2. Nxh6#), so engine PV declines with ...Qf6
+    const board = new Chess("3q1rk1/pp3ppp/8/5N2/3B4/b6Q/PP3PPP/6K1 w - - 0 1");
+    const move = board.move("Qh6");
+    const before: Evaluation = {
+      cp: 520,
+      best: "h3h6",
+      depth: 14,
+      pv: ["h3h6", "d8f6", "d4f6"],
+      lines: [
+        { cp: 520, best: "h3h6", depth: 14, pv: ["h3h6", "d8f6", "d4f6"] },
+        { cp: -20, best: "h3d3", depth: 14, pv: ["h3d3", "d8d3"] },
+      ],
+    };
+    const after: Evaluation = {
+      cp: 520,
+      best: "d8f6",
+      depth: 14,
+      pv: ["d8f6", "d4f6"],
+    };
+    expect(classify(before, after, "h3h6", true, { move })).toBe("Brilliant");
+  });
+
+  it("recognizes a cross-board sacrifice leaving another friendly piece en prise", () => {
+    const nonCheck = new Chess("6k1/3b1ppp/8/8/R7/8/5PPP/4R1K1 w - - 0 1");
+    const quietCounter = nonCheck.move("Re7");
+    const before: Evaluation = {
+      cp: 160,
+      best: "e1e7",
+      depth: 12,
+      pv: ["e1e7", "d7a4", "e7a7"],
+      lines: [
+        { cp: 160, best: "e1e7", depth: 12, pv: ["e1e7", "d7a4", "e7a7"] },
+        { cp: 0, best: "a4a1", depth: 12, pv: ["a4a1"] },
+      ],
+    };
+    expect(
+      classify(before, e(150, "d7a4"), "e1e7", true, { move: quietCounter }),
+    ).toBe("Brilliant");
+  });
+
+  it("requires evidence that a declined capture fails", () => {
+    const move = new Chess("4k3/8/8/4p3/8/8/3R4/4K3 w - - 0 1").move("Rd4");
+    const before = { ...e(60, "d2d4"), pv: ["d2d4", "e8f8"] };
+    expect(classify(before, e(45, "e8f8"), "d2d4", true, { move })).toBe(
+      "Best",
+    );
+  });
+  it("does not mislabel routine defended piece development as Brilliant", () => {
+    // Developing Nf3 where Bg4 could trade Bxc3/Bxf3 and gxf3 recaptures equally
+    const board = new Chess(
+      "rn1qkbnr/ppp2ppp/3p4/4p3/4P1b1/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1",
+    );
+    const move = board.move("Be2");
+    const before: Evaluation = {
+      cp: 40,
+      best: "f1e2",
+      depth: 12,
+      pv: ["f1e2", "g4f3", "e2f3"],
+      lines: [
+        { cp: 40, best: "f1e2", depth: 12, pv: ["f1e2", "g4f3", "e2f3"] },
+        { cp: 25, best: "d2d3", depth: 12, pv: ["d2d3"] },
+      ],
+    };
+    expect(classify(before, e(40, "g4f3"), "f1e2", true, { move })).toBe(
+      "Best",
+    );
+  });
+});

@@ -6,7 +6,7 @@ import { SurfacePanel } from "./uiPrimitives";
 export function LearnLessonFrame({
   title,
   heading,
-  picker,
+  back = "Back to Learn",
   detail,
   className = "",
   onBack,
@@ -14,7 +14,7 @@ export function LearnLessonFrame({
 }: {
   title: string;
   heading: string;
-  picker?: ReactNode;
+  back?: string;
   detail?: string;
   className?: string;
   onBack: () => void;
@@ -22,17 +22,12 @@ export function LearnLessonFrame({
 }) {
   return (
     <>
-      <LearnHeading
-        title={title}
-        back="Back to Learn"
-        onBack={onBack}
-        detail={detail}
-      />
+      <LearnHeading title={title} back={back} onBack={onBack} detail={detail} />
       <SurfacePanel
         className={`learning-card learn-lesson-frame ${className}`.trim()}
         aria-label={heading}
       >
-        {picker ?? <h2>{heading}</h2>}
+        {heading !== title && <h2>{heading}</h2>}
         {children}
       </SurfacePanel>
     </>

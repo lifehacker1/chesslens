@@ -119,7 +119,21 @@ test("Learn boards keep the Review toolbar contract across lesson types", async 
   await page
     .getByRole("button", { name: "Back to Learn", exact: true })
     .click();
+  await choose("Middlegames");
+  await page.getByRole("button", { name: /Isolated queen’s pawn/ }).click();
+  await inspect(
+    page.getByRole("group", { name: "Middlegame study board", exact: true }),
+    false,
+    "Next lesson",
+  );
+  await page.getByRole("button", { name: "Back to Middlegames" }).click();
+  await page
+    .getByRole("button", { name: "Back to Learn", exact: true })
+    .click();
   await choose("Championship training");
+  await page
+    .getByRole("button", { name: /Capablanca’s rook activity/ })
+    .click();
   await inspect(
     page.getByRole("group", {
       name: "Championship training board",
@@ -129,14 +143,19 @@ test("Learn boards keep the Review toolbar contract across lesson types", async 
     "Next position",
   );
   await page
+    .getByRole("button", { name: "Back to Championship training" })
+    .click();
+  await page
     .getByRole("button", { name: "Back to Learn", exact: true })
     .click();
   await choose("Endgames");
+  await page.getByRole("button", { name: /Take the opposition/ }).click();
   await inspect(
     page.getByRole("group", { name: "Study position", exact: true }),
     false,
     "Next lesson",
   );
+  await page.getByRole("button", { name: "Back to Endgames" }).click();
   await page
     .getByRole("button", { name: "Back to Learn", exact: true })
     .click();

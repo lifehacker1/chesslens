@@ -16,7 +16,7 @@ export function expectedPoints(evaluation: Evaluation, white = true) {
         (1 + Math.exp(-Math.max(-10000, Math.min(10000, evaluation.cp)) / 250));
   return white ? whitePoints : 1 - whitePoints;
 }
-export const REVIEW_MODEL = "chesslens-expected-score-v3";
+export const REVIEW_MODEL = "chesslens-expected-score-v4";
 /** Compare alternatives from the same search before falling back to two searches. */
 export function compareMove(
   before: Evaluation,
@@ -112,7 +112,8 @@ function verifiedSacrifice(
   const sameEngine =
     !before.engine || !after.engine || before.engine === after.engine;
   const comparable = sameEngine && after.depth >= before.depth;
-  if (comparable && expectedPoints(after, white) < 0.45) return false;
+  if (!sameEngine || (comparable && expectedPoints(after, white) < 0.45))
+    return false;
   const line =
     before.lines?.find(
       (candidate) =>
@@ -125,9 +126,8 @@ function verifiedSacrifice(
     : comparable && after.best && after.pv?.[0] === after.best
       ? after.pv
       : undefined;
-  // Exclude replies elsewhere before building a board for every reviewed ply.
-  if (!continuation?.length || continuation[0].slice(2, 4) !== context.move.to)
-    return false;
+  // Require saved PV continuation evidence at comparable depth.
+  if (!continuation?.length) return false;
   const alternatives =
     before.lines?.filter(
       (candidate) => candidate.depth === before.depth && candidate.best !== uci,
@@ -135,9 +135,9 @@ function verifiedSacrifice(
   if (
     alternatives.length
       ? alternatives.every(
-          (candidate) => expectedPoints(candidate, white) > 0.85,
+          (candidate) => expectedPoints(candidate, white) > 0.88,
         )
-      : expectedPoints(before, white) > 0.85
+      : expectedPoints(before, white) > 0.88
   )
     return false;
   try {
@@ -147,23 +147,95 @@ function verifiedSacrifice(
       to: uci.slice(2, 4),
       promotion: uci[4],
     });
-    if (offered.piece === "p") return false;
+    const initialGain = offered.captured ? pieceValues[offered.captured] : 0;
+
+    // Path A: Accepted sacrifice on the first reply in the saved PV (including
+    // cross-board captures of another friendly non-pawn piece left en prise).
+    const probeAccepted = new Chess(board.fen());
     const reply = continuation[0];
-    const taken = board.move({
+    const taken = probeAccepted.move({
       from: reply.slice(0, 2),
       to: reply.slice(2, 4),
       promotion: reply[4],
     });
-    if (taken.to !== offered.to || !taken.captured) return false;
-    let cost =
-      pieceValues[taken.captured] -
-      (offered.captured ? pieceValues[offered.captured] : 0);
-    // Discount immediate material recovery, including a capture elsewhere.
-    if (continuation[1]) {
-      const recovery = board.move(continuation[1]);
-      if (recovery.captured) cost -= pieceValues[recovery.captured];
+    if (taken.captured && taken.captured !== "p") {
+      if (taken.to === offered.to && offered.piece === "p") return false;
+      let cost = pieceValues[taken.captured] - initialGain;
+      // Discount immediate material recovery on the very next ply, or after an
+      // intervening check (3-ply PV inspection).
+      if (continuation[1]) {
+        const recovery = probeAccepted.move({
+          from: continuation[1].slice(0, 2),
+          to: continuation[1].slice(2, 4),
+          promotion: continuation[1][4],
+        });
+        if (recovery.captured) cost -= pieceValues[recovery.captured];
+        else if (
+          probeAccepted.inCheck() &&
+          continuation[2] &&
+          continuation[3]
+        ) {
+          probeAccepted.move({
+            from: continuation[2].slice(0, 2),
+            to: continuation[2].slice(2, 4),
+            promotion: continuation[2][4],
+          });
+          const delayed = probeAccepted.move({
+            from: continuation[3].slice(0, 2),
+            to: continuation[3].slice(2, 4),
+            promotion: continuation[3][4],
+          });
+          if (delayed.captured && delayed.to === taken.to) {
+            cost -= pieceValues[delayed.captured];
+          }
+        }
+      }
+      if (cost >= 2) return true;
     }
-    return cost >= 2;
+
+    // Path B: Declined sacrifice — the played non-pawn move (or cross-board
+    // counter-blow) leaves a friendly non-pawn piece legally capturable for >= 2
+    // net points, yet the engine's saved PV declines capturing it because
+    // acceptance is tactically refuted.
+    // A legal capture alone does not establish a tactical sacrifice.
+    // Look for concrete evidence that accepting loses immediately or scores
+    // substantially worse than the best defence at the same search depth.
+    if (!comparable) return false;
+    for (const san of board.moves()) {
+      if (!san.includes("x")) continue;
+      const probe = new Chess(board.fen());
+      const cap = probe.move(san);
+      if (
+        !cap.captured ||
+        cap.captured === "p" ||
+        cap.lan === reply ||
+        cap.lan === after.best
+      )
+        continue;
+      const investment = pieceValues[cap.captured] - initialGain;
+      if (investment < 2) continue;
+      const replies = probe.moves();
+      if (replies.some((m) => m.endsWith("#"))) return true;
+      const captureLine = after.lines?.find(
+        (l) =>
+          l.depth === after.depth &&
+          l.best === cap.lan &&
+          l.pv?.[0] === cap.lan &&
+          l.pv[1],
+      );
+      if (
+        !captureLine?.pv ||
+        expectedPoints(captureLine, white) - expectedPoints(after, white) < 0.15
+      )
+        continue;
+      const answer = probe.move(captureLine.pv[1]);
+      if (
+        investment - (answer.captured ? pieceValues[answer.captured] : 0) >=
+        2
+      )
+        return true;
+    }
+    return false;
   } catch {
     return false;
   }

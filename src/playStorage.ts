@@ -98,6 +98,12 @@ export type PlayPracticeSource =
       checkpointId: string;
     }
   | {
+      kind: "middlegame";
+      label: string;
+      lessonId: string;
+      fen: string;
+    }
+  | {
       kind: "endgame";
       label: string;
       lessonId: string;
@@ -436,8 +442,7 @@ export function settlePlayTimeout(
   s: PlaySession,
   now = Date.now(),
 ): PlaySession {
-  if (!s.clock || s.status !== "in-progress")
-    return s;
+  if (!s.clock || s.status !== "in-progress") return s;
   const turn = playBoard(s).turn();
   if (clockRemaining(s.clock, turn, now)[turn] > 0) return s;
   return {
@@ -726,6 +731,21 @@ function validatePracticeSource(value: unknown): PlayPracticeSource {
         label: src.label,
         packId: src.packId,
         checkpointId: src.checkpointId,
+      };
+    }
+    case "middlegame": {
+      if (
+        typeof src.lessonId !== "string" ||
+        !src.lessonId ||
+        src.lessonId.length > 120 ||
+        typeof src.fen !== "string"
+      )
+        throw Error("Invalid middlegame practice source.");
+      return {
+        kind: "middlegame",
+        label: src.label,
+        lessonId: src.lessonId,
+        fen: new Chess(src.fen).fen(),
       };
     }
     case "endgame": {

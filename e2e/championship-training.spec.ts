@@ -18,6 +18,9 @@ test("championship lesson uses shared controls and resumes the source position",
       exact: true,
     }),
   ).toBeFocused();
+  await page
+    .getByRole("button", { name: /Capablanca’s rook activity/ })
+    .click();
   const pack = page.getByRole("region", { name: "Capablanca’s rook activity" });
   const board = pack.getByRole("group", {
     name: "Championship training board",
@@ -31,7 +34,10 @@ test("championship lesson uses shared controls and resumes the source position",
   const viewport = page.viewportSize()!;
   await page.setViewportSize({ width: 360, height: 640 });
   await expect(
-    page.getByRole("heading", { name: "Championship training", exact: true }),
+    page.getByRole("heading", {
+      name: "Capablanca’s rook activity",
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(btn("Show game move")).toBeVisible();
   expect(
@@ -77,6 +83,9 @@ test("championship lesson uses shared controls and resumes the source position",
   await page.reload();
   await openMobileTab(page, "Learn");
   await entry.click();
+  await page
+    .getByRole("button", { name: /Capablanca’s rook activity/ })
+    .click();
   await expect(
     pack.getByRole("heading", { name: "Advance the passed pawn" }),
   ).toBeVisible();
@@ -117,6 +126,9 @@ test("the cached lesson opens offline in Frosted Ivory with solid surfaces", asy
       exact: true,
     })
     .click();
+  await page
+    .getByRole("button", { name: /Capablanca’s rook activity/ })
+    .click();
   await expect(page.locator(".app")).toHaveAttribute("data-app-theme", "ivory");
   await expect(page.locator(".app")).toHaveAttribute(
     "data-solid-surfaces",
@@ -148,6 +160,9 @@ test("Rapid 15+10 preserves a divergent training line through Games and Review",
       name: "Championship training",
       exact: true,
     })
+    .click();
+  await page
+    .getByRole("button", { name: /Capablanca’s rook activity/ })
     .click();
   const pack = page.getByRole("region", { name: "Capablanca’s rook activity" });
   await pack.getByRole("button", { name: "Opening", exact: true }).click();
@@ -277,7 +292,7 @@ test("championship game selection isolates progress, masks answers and supports 
   const button = (name: string | RegExp) =>
     page.getByRole("button", { name, exact: typeof name === "string" });
   await button("Championship training").click();
-  await button(/Choose championship game/).click();
+  await expect(page.locator(".lesson-row")).toHaveCount(4);
   await button(/Tal’s counterattack/).click();
   const strip = page.getByRole("group", { name: "Scrollable moves" });
   await expect(strip.getByRole("button")).toHaveCount(4);
@@ -287,23 +302,26 @@ test("championship game selection isolates progress, masks answers and supports 
   await button("Replay full game").click();
   await expect(strip.getByRole("button")).toHaveCount(94);
   await button("Back to training").click();
-  await button(/Choose championship game/).click();
+  await button("Back to Championship training").click();
   await button(/Fischer’s central breakthrough/).click();
   await expect(button("Endgame")).toHaveCount(0);
   await expect(strip.getByRole("button")).toHaveCount(3);
   await page.reload();
   await openMobileTab(page, "Learn");
   await button("Championship training").click();
-  await expect(button(/Choose championship game/)).toContainText("Fischer");
+  await expect(button(/Fischer’s central breakthrough/)).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await button(/Fischer’s central breakthrough/).click();
   await expect(strip).not.toContainText("e4");
 });
 
-test("endgame picker and completion lead to another lesson", async ({
-  page,
-}) => {
+test("endgame list and completion lead to another lesson", async ({ page }) => {
   await page.goto("/");
   await openMobileTab(page, "Learn");
   await page.getByRole("button", { name: "Endgames", exact: true }).click();
+  await page.getByRole("button", { name: /Take the opposition/ }).click();
   const board = page.getByRole("group", {
     name: "Study position",
     exact: true,
@@ -313,13 +331,135 @@ test("endgame picker and completion lead to another lesson", async ({
   await page
     .getByRole("button", { name: /Next · Advance a passed pawn/ })
     .click();
-  const picker = page.getByRole("button", { name: /Choose endgame lesson/ });
-  await expect(picker).toContainText("Advance a passed pawn");
-  await picker.click();
-  const row = page
-    .getByRole("dialog")
-    .getByRole("button", { name: /Take the opposition/ });
+  await expect(
+    page.getByRole("heading", { name: "Advance a passed pawn" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to Endgames" }).click();
+  const row = page.getByRole("button", { name: /Take the opposition/ });
   await expect(row).toContainText("✓");
   await row.click();
-  await expect(picker).toContainText("Take the opposition");
+  await expect(
+    page.getByRole("heading", { name: "Take the opposition" }),
+  ).toBeVisible();
+});
+
+test("blind decisions lock hints, respect both clocks and only count committed solves", async ({
+  page,
+}) => {
+  const start = Date.UTC(2026, 11, 24, 12);
+  await page.clock.setFixedTime(start);
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Championship training").click();
+  await page
+    .getByRole("button", { name: /Capablanca’s rook activity/ })
+    .click();
+  const pack = page.getByRole("region", { name: "Capablanca’s rook activity" });
+  await button("Opening").click();
+  await button("90 sec").click();
+  const time = pack.getByRole("timer", { name: "Decision time remaining" });
+  await expect(time).toHaveText("1:30");
+  await button("End attempt").click();
+  await expect(time).toHaveCount(0);
+  await expect(pack).toContainText("0/6 solved");
+  await button("90 sec").click();
+  await expect(button("Show game move")).toHaveCount(0);
+  await expect(button("Replay full game")).toHaveCount(0);
+  await expect(pack.getByText(/pawn break/)).toHaveCount(0);
+  await page.clock.setFixedTime(start + 91_000);
+  await expect(pack.getByRole("status")).toContainText("Time expired");
+  await expect(pack).toContainText("0/6 solved");
+  await button("3 min").click();
+  await expect(time).toHaveText("3:00");
+  for (const sq of ["c7", "c5"])
+    await pack.locator('[data-square="' + sq + '"]').click();
+  await expect(pack).toContainText("1/6 solved");
+  await expect(pack.getByRole("status")).toContainText("7…c5");
+  await expect(time).toHaveCount(0);
+});
+
+test("a non-recorded move can be checked by the bundled Stockfish worker", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Championship training").click();
+  await page
+    .getByRole("button", { name: /Capablanca’s rook activity/ })
+    .click();
+  const pack = page.getByRole("region", { name: "Capablanca’s rook activity" });
+  await button("Opening").click();
+  for (const sq of ["c7", "c6"])
+    await pack.locator('[data-square="' + sq + '"]').click();
+  await button("Check my move").click();
+  await expect(pack.getByRole("status")).toContainText("points lost at depth", {
+    timeout: 30000,
+  });
+  await expect(pack.getByRole("status")).toContainText("7…c5");
+  await expect(button("Retry position")).toBeVisible();
+});
+
+test("classroom lists retain filters, scroll, focus and the timer without dropdowns", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const rows = page.locator(".lesson-row");
+  const noPicker = async () => {
+    await expect(
+      page.locator(
+        ".learning-hub :is(select,.lesson-picker,[aria-haspopup=dialog]):visible",
+      ),
+    ).toHaveCount(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(360);
+  };
+  await button("Endgames").click();
+  await expect(rows).toHaveCount(30);
+  await noPicker();
+  await button("Rook").click();
+  const count = await rows.count();
+  expect(count).toBeGreaterThan(2);
+  expect(count).toBeLessThan(30);
+  await rows.last().evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const offset = await page.evaluate(() => scrollY);
+  expect(offset).toBeGreaterThan(0);
+  await rows.last().click();
+  await noPicker();
+  await button("3 min").click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.goBack();
+  await expect(button("Rook")).toHaveAttribute("aria-pressed", "true");
+  await expect(rows.last()).toBeFocused();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(offset);
+  await button("Back to Learn").click();
+  await button("Middlegames").click();
+  await expect(rows).toHaveCount(12);
+  await noPicker();
+  await button("Activity").click();
+  await expect(rows).toHaveCount(4);
+  await rows.first().click();
+  await noPicker();
+  await expect(button("3 min")).toHaveAttribute("aria-pressed", "true");
+  await button("Untimed").click();
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  await button("Back to Middlegames").click();
+  await expect(rows.first()).toBeFocused();
+  await expect(button("Activity")).toHaveAttribute("aria-pressed", "true");
+  await button("Back to Learn").click();
+  await button("Championship training").click();
+  await expect(rows).toHaveCount(4);
+  await noPicker();
+  await rows.first().click();
+  await noPicker();
+  await button("Back to Championship training").click();
+  await expect(rows.first()).toBeFocused();
 });

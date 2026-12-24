@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { BlindDecision } from "./BlindDecision";
+import { checkDecision } from "./championshipDecision";
+import { useEffect, useMemo, useState, useRef } from "react";
 import {
   buildChampionshipPack,
   championshipPacks,
@@ -7,7 +9,8 @@ import {
   type TrainingPhase,
 } from "./championshipPack";
 import { useHistoryBack } from "./appHistory";
-import { LessonPicker, NextActivity } from "./LessonPicker";
+import { LessonList, useLessonNavigation } from "./LessonList";
+import { NextActivity } from "./LessonPicker";
 import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
 import { LearnLessonFrame } from "./LearnLessonFrame";
 import {
@@ -33,6 +36,7 @@ type Progress = { active: string; solved: string[] };
 export const championshipTrainingTitle = "Championship training";
 
 export function ChampionshipTraining({
+  visible,
   onBack,
   onReviewGame,
   onPlay,
@@ -40,6 +44,7 @@ export function ChampionshipTraining({
   onRestoreHandled,
   onScorecard,
 }: {
+  visible: boolean;
   onBack: () => void;
   onReviewGame: (pgn: string, ply: number) => void;
   onPlay: (request: PlayHandoff) => void;
@@ -47,6 +52,7 @@ export function ChampionshipTraining({
   onRestoreHandled: () => void;
   onScorecard: () => void;
 }) {
+  const navigation = useLessonNavigation(visible, restore);
   const [saveError, setSaveError] = useState("");
   const [selected, select] = usePreference(
     "chesslens-championship-pack-v1",
@@ -61,33 +67,45 @@ export function ChampionshipTraining({
     if (activeId !== selected) select(activeId);
   }, [activeId, selected, select]);
   const pack = useMemo(() => {
+    if (!navigation.studying) return null;
     try {
       return buildChampionshipPack(activeId);
     } catch {
       return null;
     }
-  }, [activeId]);
+  }, [activeId, navigation.studying]);
+  if (!navigation.studying)
+    return (
+      <LessonList
+        title={championshipTrainingTitle}
+        onBack={onBack}
+        current={activeId}
+        options={championshipPacks.map((p) => ({
+          id: p.id,
+          title: p.title,
+          detail:
+            p.match.replace("World Championship ", "") +
+            " · " +
+            p.checkpoints.length +
+            " positions",
+        }))}
+        onSelect={(id) => {
+          select(id);
+          navigation.open(id);
+        }}
+      />
+    );
   return (
     <LearnLessonFrame
-      title={championshipTrainingTitle}
+      title={pack?.title ?? championshipTrainingTitle}
       heading={pack?.title ?? championshipTrainingTitle}
-      picker={
-        <LessonPicker
-          title="Choose championship game"
-          value={activeId}
-          onSelect={select}
-          options={championshipPacks.map((p) => ({
-            id: p.id,
-            title: p.title,
-            detail: p.match + " · " + p.checkpoints.length + " positions",
-          }))}
-        />
-      }
-      onBack={onBack}
+      back="Back to Championship training"
+      onBack={navigation.back}
     >
       {pack ? (
         <TrainingLesson
           key={pack.id}
+          visible={visible}
           pack={pack}
           nextGame={() => {
             const next =
@@ -122,6 +140,7 @@ export function ChampionshipTraining({
 }
 
 function TrainingLesson({
+  visible,
   pack,
   nextGame,
   onReviewGame,
@@ -129,6 +148,7 @@ function TrainingLesson({
   restore,
   onRestoreHandled,
 }: {
+  visible: boolean;
   pack: Pack;
   nextGame: () => void;
   onReviewGame: (pgn: string, ply: number) => void;
@@ -166,10 +186,32 @@ function TrainingLesson({
   const inPhase = pack.checkpoints.filter((p) => p.phase === point.phase);
   const after = point.recorded.after;
   const reviewPly = point.ply + (shown ? 1 : 0);
-  function open(next: Checkpoint) {
-    setError("");
+  const [deadline, setDeadline] = useState<number | null>(null);
+  const [candidate, setCandidate] = useState("");
+  const [checking, setChecking] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  function cancelCheck() {
+    pending.current?.abort();
+    pending.current = null;
+    setChecking(false);
+  }
+  function resetAttempt() {
+    cancelCheck();
+    setCandidate("");
+    setDeadline(null);
     setFeedback("");
     setShown(false);
+  }
+  useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => {
+    if (!visible && pending.current) {
+      cancelCheck();
+      setFeedback("Check stopped. Check this move again to see the result.");
+    }
+  }, [visible]);
+  function open(next: Checkpoint) {
+    resetAttempt();
+    setError("");
     setProgress({ ...progress, active: next.id });
   }
   useEffect(() => {
@@ -178,6 +220,7 @@ function TrainingLesson({
       restore.packId === pack.id &&
       pack.checkpoints.some((p) => p.id === restore.checkpointId)
     ) {
+      resetAttempt();
       setReplay(null);
       setProgress({ ...progress, active: restore.checkpointId });
       setShown(false);
@@ -192,20 +235,98 @@ function TrainingLesson({
       window.scrollTo(0, 0);
     }
   }
-  function attempt(uci: string) {
-    if (uci !== point.uci) {
-      setFeedback(
-        "That’s a legal move, but not the one played. Try again or show the game move.",
-      );
-      return;
-    }
-    setError("");
-    setFeedback("");
+  function finish(solved: boolean, message: string) {
+    setDeadline(null);
+    setCandidate("");
+    setFeedback(message);
     setShown(true);
-    if (!progress.solved.includes(point.id))
+    if (solved && !progress.solved.includes(point.id))
       setProgress({ ...progress, solved: [...progress.solved, point.id] });
   }
-  useHistoryBack(replay !== null, () => setReplay(null), 4);
+  async function verify(uci: string) {
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setChecking(true);
+    setError("");
+    setCandidate(uci);
+    setFeedback("Checking your move with Stockfish Lite…");
+    try {
+      const result = await checkDecision(point.fen, uci, controller.signal);
+      if (controller.signal.aborted) return;
+      const explanation =
+        point.refutationUcis[uci] ??
+        (result.reply ? "Stockfish replies " + result.reply + "." : "");
+      const detail = result.accepted
+        ? "Equivalent alternative accepted."
+        : explanation;
+      finish(
+        result.accepted,
+        `${result.san} · ${(100 * result.loss).toFixed(1)} points lost at depth ${result.depth}. ${detail} The board shows the game move.`,
+      );
+    } catch {
+      if (controller.signal.aborted) return;
+      setFeedback(
+        "Could not check this move. Retry the check or return to study.",
+      );
+    } finally {
+      if (pending.current === controller) {
+        pending.current = null;
+        setChecking(false);
+      }
+    }
+  }
+  function attempt(uci?: string) {
+    if (!uci) {
+      finish(false, "Time expired. No solve recorded.");
+      return;
+    }
+    if (uci === point.uci) {
+      finish(true, "");
+      return;
+    }
+    if (deadline !== null || point.alternateUcis.includes(uci)) {
+      setDeadline(null);
+      void verify(uci);
+      return;
+    }
+    setCandidate(uci);
+    const reason = point.refutationUcis[uci];
+    setFeedback(
+      [
+        "That’s a legal move, but not the one played.",
+        reason,
+        "Retry or check it with Stockfish.",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+  }
+  useHistoryBack(
+    visible && (replay !== null || deadline !== null || checking),
+    () => {
+      if (replay !== null) setReplay(null);
+      else resetAttempt();
+    },
+    4,
+  );
+  if (deadline !== null)
+    return (
+      <BlindDecision
+        fen={point.fen}
+        black={point.recorded.color === "b"}
+        deadline={deadline}
+        submit={attempt}
+        cancel={resetAttempt}
+      />
+    );
+  if (checking)
+    return (
+      <>
+        <StatusBanner>{feedback}</StatusBanner>
+        <ActionButton onClick={resetAttempt}>Cancel check</ActionButton>
+      </>
+    );
   const remaining = [
     ...pack.checkpoints.slice(index + 1),
     ...pack.checkpoints.slice(0, index),
@@ -273,16 +394,13 @@ function TrainingLesson({
         {!shown ? (
           <ActionButton
             onClick={() => {
-              setFeedback("");
-              setShown(true);
+              finish(false, "");
             }}
           >
             Show game move
           </ActionButton>
         ) : (
-          <ActionButton onClick={() => setShown(false)}>
-            Retry position
-          </ActionButton>
+          <ActionButton onClick={resetAttempt}>Retry position</ActionButton>
         )}
         <ActionButton
           variant="primary"
@@ -307,8 +425,32 @@ function TrainingLesson({
           Play 15+10
         </ActionButton>
       </LearnExerciseActions>
-      {feedback && <StatusBanner>{feedback}</StatusBanner>}
-      {shown && <StatusBanner>{point.explanation}</StatusBanner>}
+      {(feedback || shown) && (
+        <StatusBanner>
+          {feedback}
+          {shown && " " + point.explanation}
+        </StatusBanner>
+      )}
+      {candidate && (
+        <ActionButton onClick={() => void verify(candidate)}>
+          Check my move
+        </ActionButton>
+      )}
+      <ActionGroup className="decision-options" aria-label="Blind decision">
+        <span>Blind decision</span>
+        {[90, 180].map((seconds) => (
+          <ActionButton
+            key={seconds}
+            onClick={() => {
+              resetAttempt();
+              setDeadline(Date.now() + seconds * 1000);
+              window.scrollTo(0, 0);
+            }}
+          >
+            {seconds === 90 ? "90 sec" : "3 min"}
+          </ActionButton>
+        ))}
+      </ActionGroup>
       {shown && progress.solved.includes(point.id) && (
         <NextActivity
           label={
@@ -348,6 +490,18 @@ function TrainingLesson({
       >
         Replay full game
       </ActionButton>
+      <details className="learn-disclosure">
+        <summary>How Championship training works</summary>
+        <p>
+          Follow one championship game through its key decisions. Choose a blind
+          decision to hide hints, the replay and the solution. The clock runs
+          until you commit one move, including time spent away. The recorded
+          move earns a solve. Stockfish Lite checks other choices after you
+          play. A loss of at most two expected points out of 100 also earns a
+          solve. Use 15+10 to play the position or the scorecard to check your
+          progress.
+        </p>
+      </details>
       {error && <StatusBanner tone="alert">{error}</StatusBanner>}
       <p className="muted">
         {pack.match} · {pack.difficulty}

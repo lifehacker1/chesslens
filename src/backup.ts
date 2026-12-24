@@ -48,6 +48,8 @@ export const preferenceKeys = [
   "chesslens-game-facets",
   "chesslens-replay-speed-v1",
   "chesslens-study-minutes",
+  "chesslens-middlegames-v1",
+  "chesslens-advanced-tactics-v1",
   "chesslens-cache-retention-v1",
   "chesslens-auto-sync-v1",
   "chesslens-analysis-v1",
@@ -203,20 +205,34 @@ function settings(value: unknown): Record<string, string> {
         return fail("invalid text preference.");
       if (key === "chesslens-replay-speed-v1" && !isReplaySpeed(parsed))
         return fail("invalid replay speed.");
-      if (key === "chesslens-study-minutes" && ![0,1,3,5,10].includes(parsed))
+      if (
+        key === "chesslens-study-minutes" &&
+        ![0, 1, 3, 5, 10].includes(parsed)
+      )
         return fail("invalid exercise timer.");
-      if (key === "chesslens-game-facets" && !Object.entries(parsed).every(([name,value]) =>
-        ["Source","Game status","Game type","Result","Date played","Time control"].includes(name) && typeof value === "string" && value.length <= 2000))
+      if (
+        key === "chesslens-game-facets" &&
+        !Object.entries(parsed).every(
+          ([name, value]) =>
+            [
+              "Source",
+              "Game status",
+              "Game type",
+              "Result",
+              "Date played",
+              "Time control",
+            ].includes(name) &&
+            typeof value === "string" &&
+            value.length <= 2000,
+        )
+      )
         return fail("invalid game filters.");
       if (
         key === "chesslens-review-profile-selection" &&
         !isProfileSelection(parsed)
       )
         return fail("invalid profile player selection.");
-      if (
-        key === "chesslens-app-appearance-v1" &&
-        !isAppAppearance(parsed)
-      )
+      if (key === "chesslens-app-appearance-v1" && !isAppAppearance(parsed))
         return fail("invalid app appearance.");
       if (
         key === "chesslens-board" &&
@@ -363,9 +379,10 @@ export function parseBackup(text: string): Backup {
     };
   });
   const learning = validateLearning(raw.learning);
-  const scorecardAttempts = raw.scorecardAttempts === undefined
-    ? []
-    : validateScorecardAttempts(raw.scorecardAttempts);
+  const scorecardAttempts =
+    raw.scorecardAttempts === undefined
+      ? []
+      : validateScorecardAttempts(raw.scorecardAttempts);
   if (
     learning.puzzles.length !== raw.learning.puzzles.length ||
     learning.completed.length !== new Set(raw.learning.completed).size

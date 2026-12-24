@@ -122,7 +122,7 @@ test("transparent category evidence replaces Elo and survives reload", async ({
   await profile
     .getByText("Analysis quality and scoring method", { exact: true })
     .click();
-  await expect(profile).toContainText("chesslens-expected-score-v3");
+  await expect(profile).toContainText("chesslens-expected-score-v4");
   await expect(profile).toContainText("requested depth 6");
   expect(
     await page.evaluate(

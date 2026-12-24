@@ -43,10 +43,10 @@ The standard cutoffs follow the public [Chess.com classification guide](https://
 
 [New Game and Learn guide](docs/ui-design/play-review-learn.md) covers clock recovery, optional opponent Elo, the championship games and portrait screenshots.
 
-The v3 special labels use these rules.
+The v4 special labels use these rules.
 
 - **Great:** the engine's best move preserves at least an equal expected outcome, while every other returned candidate is below 0.45 and trails by at least 0.15 expected points.
-- **Brilliant:** a near-best move offers a non-pawn piece that the engine continuation actually captures on its next move, for a net material sacrifice of more than one point. The resulting position must remain sound, and alternatives must not all be completely winning. Declined or delayed sacrifices are not labelled Brilliant by this heuristic.
+- **Brilliant** requires a sound near-best move and evidence of a net sacrifice worth at least two pawns. The continuation can capture a piece on another square. For declined offers, ChessLens looks for a forced mate in one after acceptance or a substantially worse capture line at matching depth. See [the v4 checks and limitations](docs/ui-design/next-wave-review.md).
 - **Miss** marks an opponent-created chance to win that returns to roughly equal play, or a newly available defensive save that slips away. A direct reversal from winning to losing remains a Blunder. See [scoring thresholds and examples](docs/ui-design/play-review-learn.md#review-scoring).
 
 Per-move accuracy is `100 * exp(-6 * expected-point loss)`; game accuracy is its mean across analysed moves. Both are ChessLens estimates. Partial results remain marked as partial, and unanalysed moves receive no invented classification or board badge. Independent depth/time-limited searches can be noisy. Longer games use more battery; analysis starts automatically for newly loaded reviews, and remembered-user latest-game sync runs when analysis resources are available. Both reuse compatible saved results. No opening book or cloud engine is used.

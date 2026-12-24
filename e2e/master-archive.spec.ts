@@ -11,7 +11,9 @@ test("current masters load the selected event on demand and open its score in Re
   });
   await page.goto("/");
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Grand Masters", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Current players", exact: true })
     .click();
@@ -49,8 +51,12 @@ test("browses a player and championship, then studies a recorded game", async ({
 }) => {
   await page.goto("/");
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Grand Masters", exact: true }).click();
-  const catalogue = page.getByRole("group", { name: "Grand Masters catalogue" });
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
+  const catalogue = page.getByRole("group", {
+    name: "Grand Masters catalogue",
+  });
   const search = page.getByRole("searchbox", {
     name: "Search Grand Masters catalogue",
   });
@@ -174,7 +180,9 @@ test("the current World Championship games use the official round dates", async 
   ] as const;
   await page.goto("/");
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Grand Masters", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Current players", exact: true })
     .click();
@@ -212,7 +220,9 @@ test("tournament labels distinguish matching scores and open the chosen move in 
 }) => {
   await page.goto("/");
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Grand Masters", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Current players", exact: true })
     .click();
@@ -279,8 +289,12 @@ test("Anand calculation study preserves the exact position through coaching and 
 }) => {
   await page.goto("/");
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Grand Masters", exact: true }).click();
-  const catalogue = page.getByRole("group", { name: "Grand Masters catalogue" });
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
+  const catalogue = page.getByRole("group", {
+    name: "Grand Masters catalogue",
+  });
   await catalogue.getByRole("button", { name: "Players", exact: true }).click();
   await page
     .getByRole("searchbox", { name: "Search Grand Masters catalogue" })
@@ -337,4 +351,40 @@ test("Anand calculation study preserves the exact position through coaching and 
     "review",
   );
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "33");
+});
+
+test("browses all tournament games by opening/result and completes an advanced brilliancy drill", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Current players", exact: true })
+    .click();
+  await page.getByRole("button", { name: /All games/ }).click();
+  const gameSearch = page.getByRole("searchbox", {
+    name: "Search tournament games",
+  });
+  await gameSearch.fill("Berlin");
+  await page.getByLabel("Game result filter").selectOption("1-0");
+  await expect(
+    page.locator(".master-games-list .master-game-row").first(),
+  ).toBeVisible();
+
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Back to Learn" }).click();
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  await page.getByRole("button", { name: /Morphy’s Opera Brilliancy/ }).click();
+  const board = page.getByRole("group", {
+    name: "Brilliancy challenge board",
+    exact: true,
+  });
+  await board.locator('[data-square="b3"]').click();
+  await board.locator('[data-square="b8"]').click();
+  await board.locator('[data-square="d1"]').click();
+  await board.locator('[data-square="d8"]').click();
+  await expect(page.getByText(/16\. Qb8\+!!/)).toBeVisible();
 });

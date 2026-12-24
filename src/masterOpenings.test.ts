@@ -29,4 +29,28 @@ describe("Master Openings catalogue", () => {
       }
     },
   );
+
+  it("expands to 26 verified White and Black repertoire openings with legal checkpoints", () => {
+    expect(masterOpenings.length).toBe(26);
+    expect(new Set(masterOpenings.map((o) => o.id)).size).toBe(26);
+    expect(
+      masterOpenings.filter((o) => o.repertoire === "white").length,
+    ).toBeGreaterThanOrEqual(10);
+    expect(
+      masterOpenings.filter((o) => o.repertoire === "black").length,
+    ).toBeGreaterThanOrEqual(10);
+    for (const opening of masterOpenings) {
+      expect(opening.model.source).toMatch(/^https:/);
+      expect(opening.middlegameFocus.length).toBeGreaterThan(5);
+      expect(opening.checkpoints.length).toBeGreaterThanOrEqual(2);
+      expect(opening.checkpoints.at(-1)?.ply).toBe(opening.line.length);
+      const board = new Chess();
+      for (const [i, move] of opening.replay.moves.entries()) {
+        board.move(move.lan);
+        expect(board.fen(), `${opening.id} ply ${i + 1}`).toBe(
+          opening.replay.fens[i + 1],
+        );
+      }
+    }
+  });
 });

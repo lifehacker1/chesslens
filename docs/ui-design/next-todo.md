@@ -11,7 +11,7 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
 - [x] Refine Brilliant, Great, Miss and Blunder decisions. Share classification context with the player dashboard.
 - [x] Persist replay speed, pause in the background and restart from the end. The final autoplay note was incomplete.
 - [x] Rename the archive to Grand Masters. Offer three championship games and a separate full replay. Keep progress isolated and answers hidden during retries.
-- [x] Replace the Endgames dropdown with a lesson list and offer follow-up activities.
+- [x] Open Middlegames, Endgames and Championship training on [browsable lists](audits/learn-lists/README.md). Use one plain title and a Back arrow on the board. Keep the classroom timer choices visible as buttons.
 - [ ] Verify touch and PWA recovery on a physical Android phone. Benchmark Elo targets and scoring thresholds against a labelled sample before making calibration claims.
 
 ## P0 · Bug Fixes & Immediate Polish
@@ -49,9 +49,9 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
   - The shared exercise timer offers `Untimed`, `1 min`, `3 min`, `5 min`, and `10 min` in Practice, starter skills, Opening Drills, Master Games challenges, and Endgames. It shows the countdown during an exercise and elapsed time and moves tried on completion or expiry.
 - [x] **Redesign Practice Page + Starter Must-Learn & Popular Skills Packs (`src/LearningHub.tsx`, `src/learning.ts`)**
   - Practice includes six starter exercises (**Forks**, **Pins & Skewers**, **Back-Rank Mates**, **Discovered Attacks**, **Removing the Defender**, **Classic Opening Traps**), personal drills, due dates and a quick launch.
-- [x] **Expand Master Openings (`src/openingCatalogue.ts`)**
+- [ ] **Expand Master Openings (`src/openingCatalogue.ts`)**
   - Added **French Defense C11**, **King's Indian Defense E97**, **London System D02**, **Slav Defense D15**, **Scotch Game C45**, and **English Opening A20** with plans, checkpoints, attributed historical game scores, and interactive drills. See the [opening data sources](../master-openings.md).
-- [x] **Expand Endgames (`src/learning.ts`)**
+- [ ] **Expand Endgames (`src/learning.ts`)**
   - Add essential practical endgames (**Lucena & Philidor Rook Endgames**, **Bishop vs Knight**, **Queen vs Pawn on 7th**, **Triangulation & Distant Opposition**, **Pawn Breakthrough**, **Wrong-Colored Rook Pawn**) with multi-move responses where helpful.
 - [x] **Add a Master Games archive**
   - Browse six world champion profiles and three championship matches. Search Games, Players, or Championships, then study key positions and replay a full game. The [feature brief and historical sources](../master-games-archive.md) document the starter collection.
@@ -82,7 +82,7 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
 - [x] NG2, NG3, IN1, RV1, RV2 — fit both clocks, separate setup actions, show gaps in the timeline, collapse engine details and standardize Review tools on phones.
 - [x] GA1, GA2 — display one source strip, [bookmark filter and saved icons](audits/cross-tab-2026-12-24/bookmarks/README.md), search, filter, list and game menus. Keep download recovery, PGN, selection and filtered analysis.
 - [x] CO1, LE1–LE5 — keep Compare and opening boards stable, compact Endgames, distinguish Championship training, simplify Master Games and Practice, align the first check label.
-- [x] Use one Championship training title for Learn home and the lesson at every width. Keep the original activity ID and saved progress.
+- [x] Use Championship training for Learn home and the game list. Title each board with the selected game. Keep the original activity ID and saved progress.
 - [x] MO1, ST1 — restore More focus, link empty Patterns to Games, offer settings jumps and preserve all theme options.
 - [ ] Verify high-volume saved games, long names and populated Practice queues with large system text. Consider live summaries for Settings after testing the section picker.
 - [ ] NG1 is landscape-only and outside the portrait pass. Desktop remains deferred.
@@ -93,14 +93,25 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
 - [ ] Push the local Games and New Game changes, then verify the full browser suite and GitHub Pages deployment for that commit.
 - [ ] Test on a physical Android phone, including Learn flows, pawn taps for both colours, the engine reply, clock and board recovery after rotation or reload, dock safe-area clearance, and touch feedback.
 - [ ] Finish the remaining Review and Games styling checks and verify updated screens against the [migration checklist](migration-todo.md).
-- [ ] Show the practice streak in the Practice UI. The scheduling logic already stores it, and the list currently shows attempts and due dates.
+- [x] Show the stored practice streak alongside attempts and due dates.
 - [ ] Verify Google Drive backup and restore with a real Google account on the deployment origin using a registered OAuth web client.
+
+## Local verification
+
+See [review findings, screenshots and test results](next-wave-review.md). The following items describe the target scope. An open item may already have a working implementation with pending validation.
+
+- [x] Add 90-second and three-minute blind attempts, check alternatives with Stockfish Lite and exercise timeout and cancellation in the browser.
+- [x] Require tactical evidence for declined offers in v4 and add a negative regression.
+- [x] Verify pinned ingestion on a fixture and check the existing 100-game catalogue.
+- [ ] Add position-specific explanations for tempting wrong moves and verify the resistance and motifs of each tactical line.
+- [ ] Record engine evidence for all four historical Brilliant examples and check coverage against the exact ECO and endgame lists below. Verify claimed equivalences with tablebases where applicable.
+- [ ] Validate a large pinned import in staging, review attribution and test cold loading and memory use on Android before publication.
 
 ## P5 · Learn IA Split: Dedicated Middlegames Classroom vs. Championship Training
 
-- [ ] **Separate `Middlegames` and `Championship training` into two distinct Learn Home pillars (`src/LearningHub.tsx`, `src/ChampionshipTraining.tsx`)**
+- [x] **Separate `Middlegames` and `Championship training` into two distinct Learn Home pillars (`src/LearningHub.tsx`, `src/ChampionshipTraining.tsx`)**
   - Preserve existing `chesslens-championship-pack-v1` and `chesslens-training-*` storage keys and deep-link restoration while introducing a standalone **Middlegames** classroom alongside `Openings` and `Endgames`.
-- [ ] **Build the Dedicated Middlegames Classroom (12 multi-move lessons across 3 strategic modules)**
+- [x] **Build the Dedicated Middlegames Classroom (12 multi-move lessons across 3 strategic modules)**
   - _Pawn Structures & Breaks:_ Isolated Queen's Pawn (IQP), Minority Attack (Carlsbad), Hanging Pawns, Closed Centre & Flank Storms (French/KID).
   - _Piece Activity & Weak Squares:_ Outposts & Good Knight vs. Bad Bishop, The Bishop Pair, Open Files / Rook Lifts / 7th-Rank Invasion, Improving the Worst-Placed Piece.
   - _Attack, Prophylaxis & Transition:_ Opposite-Side Castling & Hook Pawns, Central King Punishment, Prophylaxis ("Stop the opponent's plan first"), Simplifying into a Won Endgame.
@@ -110,7 +121,7 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
 
 ## P6 · Advanced Tactics, "Find the Brilliant Move (`!!`)" & Review `v4` Brilliancy
 
-- [ ] **Add Advanced Tactics & "Find the Brilliant Move (`!!`)" Packs in Practice (`src/StarterSkills.tsx`, `src/LearningHub.tsx`)**
+- [ ] **Add Advanced Tactics & "Find the Brilliant Move (`!!`)" Packs in Practice (`src/AdvancedTactics.tsx`, `src/brilliancyPack.ts`, `src/LearningHub.tsx`)**
   - Multi-ply (3–7 ply) calculation lines against forced toughest resistance, tiered by `Club`, `Master`, and `GM Brilliance` with optional calculation timers (`3 min`, `5 min`, `Untimed`).
   - _Brilliancy Pack:_ Accepted & declined sacrifices (Greek Gift `Bxh7+`, `Nxf7`/`Bxf7+` king extractions, exchange sacrifices `Rxc3!`), cross-board _en prise_ offers, clearance, deflection, and decoy combinations.
   - _GM Calculation Motifs Pack:_ `Zwischenzug` (in-between moves), Quiet Killer Moves (non-check, non-capture dual threats), Interference / X-Ray / Windmill, and Defensive Brilliance ("only-move" saves under attack).
@@ -122,14 +133,14 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
 
 ## P7 · Openings (24+), Endgames (30+), More GMs & Safe 1,000s-of-Games Pipeline
 
-- [ ] **Expand Master Openings from 11 to 24+ with White/Black Repertoire Filters (`src/openingCatalogue.ts`, `src/MasterOpenings.tsx`)**
+- [x] **Expand Master Openings from 11 to 26 with White/Black Repertoire Filters (`src/openingCatalogue.ts`, `src/MasterOpenings.tsx`)**
   - Filter by _For White (`1.e4`, `1.d4`, Flank)_ and _For Black (vs `1.e4`, vs `1.d4`)_ and link each opening to its resulting Middlegame structure lesson.
   - Add Ruy López Closed (`C84`), Evans Gambit / Two Knights (`C51`/`C57`), Petrov (`C42`), Vienna / King's Gambit (`C25`/`C30`), Sicilian Najdorf (`B90`) & Dragon (`B70`), French Winawer/Advance (`C18`/`C02`), Caro-Kann Advance (`B12`), Scandinavian (`B01`), Pirc (`B07`), QGD Orthodox/Tartakower (`D53`/`D58`), Nimzo-Indian (`E20`), Grünfeld (`D85`), Queen's Indian (`E15`), Benko/Benoni (`A57`), Catalan (`E04`), and Réti (`A09`).
-- [ ] **Expand Endgame Classroom from 16 to 30+ Categorized Practical Lessons (`src/learning.ts`)**
+- [x] **Expand Endgame Classroom from 16 to 30 Categorized Practical Lessons (`src/learning.ts`)**
   - Group by _King & Pawn_, _Rook Endgames_, and _Minor Pieces & Queen_, emphasizing multi-move conversion and active defence (Square of the Pawn, Key Squares, Outside Passer Decoy, Mutual Zugzwang/Trebuchet, Full Lucena Bridge, Full Philidor Defence, Vancura Defence, Short- vs Long-Side Rook Defence, Checking Distance, Opposite-Colored Bishops Fortress vs Two Weaknesses, Same-Colored Bishops, Good Knight vs Bad Bishop, Dominating a Rim Knight, Queen vs 7th-Rank Rook/Bishop Pawn Stalemate Traps).
-- [ ] **Expand Historical World Champions & Landmark Matches (`src/masterArchive.ts`, `src/masterGames.ts`)**
+- [ ] **Expand Historical World Champions & Landmark Matches (`src/masterArchive.ts`, `src/masterGames.ts`, `src/championshipGames.json`)**
   - Profile Morphy, Steinitz, Alekhine, Smyslov, Petrosian, Karpov, Kasparov, Kramnik, Carlsen, Ding Liren, Gukesh D, Judit Polgár, Hou Yifan, and Ju Wenjun, plus landmark matches (1927, 1953 Zürich, 1985, 2000, 2013, 2024).
-- [ ] **Build Safe Sharded Ingestion Pipeline for 2,500–5,000+ GM Games (`scripts/build-masters-corpus.mjs`, `src/CurrentMasters.tsx`)**
+- [ ] **Build Safe Sharded Ingestion Pipeline for 2,500–5,000+ GM Games (`scripts/build-masters-corpus.mjs`, `scripts/verify-masters-corpus.mjs`, `src/CurrentMasters.tsx`)**
   - Ingest only pinned open-licensed dumps (Lichess Broadcasts `.pgn.zst` under CC BY-SA 4.0 with `NOTICE.txt` + broadcast URL attribution; Lichess Puzzles/Openings CC0; FIDE factual ratings), strip all third-party comments/NAGs, verify full `chess.js` legality, deduplicate by canonical move hash, auto-tag ECO & endgame signatures, and emit a compact `index.json` + lazy-loaded ~50–150 KB event/era shards with 30/page pagination and filters.
 
 ## Separate Feature Track (Not Progressed / Parked R&D) · Engine & GM Style Bots

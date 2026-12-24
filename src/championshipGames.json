@@ -81,5 +81,42 @@
         "explanation": "28.Rcf1 doubles the rooks on the f-file while leaving the rook on f5 in attacking range."
       }
     ]
+  },
+  {
+    "version": 1,
+    "match": "Karpov vs Kasparov · World Championship 1985",
+    "id": "moscow-1985-game-16-v1",
+    "gameId": "karpov-kasparov-1985-game-16",
+    "title": "Kasparov’s octopus knight",
+    "difficulty": "Advanced",
+    "checkpoints": [
+      {
+        "id": "maroczy-gambit",
+        "phase": "Opening",
+        "ply": 15,
+        "move": "d5",
+        "title": "Strike the Maróczy Bind",
+        "prompt": "White’s b5-knight just retreated to the rim on a3. How did Kasparov challenge the centre immediately?",
+        "explanation": "8…d5! gambits a central pawn while White’s knight is stranded on a3, opening lines for every Black piece."
+      },
+      {
+        "id": "octopus-outpost",
+        "phase": "Middlegame",
+        "ply": 31,
+        "move": "Nd3",
+        "title": "Plant the d3 outpost",
+        "prompt": "White just moved the a1-rook to d1. Where did Kasparov sink his knight to paralyze White’s camp?",
+        "explanation": "16…Nd3! plants an unassailable sixth-rank outpost controlling e1, f2, c1, and b2 simultaneously."
+      },
+      {
+        "id": "royal-fork-finish",
+        "phase": "Middlegame",
+        "ply": 67,
+        "move": "Nf2+",
+        "title": "Unleash the royal fork",
+        "prompt": "White finally captured on d3 with 34.Qxd3. Which forcing jump wins back the queen and crashes through?",
+        "explanation": "34…Nf2+! forks queen and rook so 35.Rxf2 Bxd3 leaves White defenceless against …Rc1 and …Re1+."
+      }
+    ]
   }
 ]

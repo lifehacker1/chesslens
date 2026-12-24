@@ -14,12 +14,14 @@ import {
 
 export function TimedStudyBoard({
   finished,
+  timerButtons = false,
   onReview,
   navigation,
   belowBoardControls,
   ...board
 }: ComponentProps<typeof StudyBoard> & {
   finished: boolean;
+  timerButtons?: boolean;
   onReview?: () => void;
   navigation?: LearnBoardNavigation;
   belowBoardControls?: ReactNode;
@@ -54,29 +56,48 @@ export function TimedStudyBoard({
     if (!finished) reset();
     else setNow(Date.now());
   }, [finished]);
+  function changeTimer(value: number) {
+    setMinutes(value);
+    try {
+      localStorage.setItem("chesslens-study-minutes", String(value));
+    } catch {}
+    reset();
+  }
   const clock = (
     <div className="study-clock">
-      <label>
-        Exercise timer{" "}
-        <select
-          disabled={finished}
-          value={minutes}
-          onChange={(e) => {
-            const value = Number(e.target.value);
-            setMinutes(value);
-            try {
-              localStorage.setItem("chesslens-study-minutes", String(value));
-            } catch {}
-            reset();
-          }}
-        >
+      {timerButtons ? (
+        <div className="lesson-timer" role="group" aria-label="Exercise timer">
           {[0, 1, 3, 5, 10].map((n) => (
-            <option key={n} value={n}>
-              {n ? n + " min" : "Untimed"}
-            </option>
+            <button
+              key={n}
+              type="button"
+              disabled={finished}
+              aria-pressed={minutes === n}
+              aria-label={n ? n + " min" : "Untimed"}
+              onClick={() => {
+                if (n !== minutes) changeTimer(n);
+              }}
+            >
+              {n ? n + "m" : "Untimed"}
+            </button>
           ))}
-        </select>
-      </label>
+        </div>
+      ) : (
+        <label>
+          Exercise timer{" "}
+          <select
+            disabled={finished}
+            value={minutes}
+            onChange={(e) => changeTimer(Number(e.target.value))}
+          >
+            {[0, 1, 3, 5, 10].map((n) => (
+              <option key={n} value={n}>
+                {n ? n + " min" : "Untimed"}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {minutes > 0 && !finished && (
         <span role="timer">
           {formatPlayTime(Math.max(0, minutes * 60000 - elapsed))}
@@ -93,7 +114,7 @@ export function TimedStudyBoard({
   );
   return (
     <>
-      {!belowBoardControls && clock}
+      {!belowBoardControls && !timerButtons && clock}
       <LearnBoardPanel>
         <StudyBoard
           {...board}
@@ -117,6 +138,7 @@ export function TimedStudyBoard({
           onReview={onReview}
           navigation={navigation}
         />
+        {timerButtons && !belowBoardControls && clock}
         {belowBoardControls && (
           <div className="exercise-controls">
             {belowBoardControls}

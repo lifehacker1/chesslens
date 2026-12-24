@@ -58,9 +58,16 @@ describe("learning chess rules", () => {
       "a3a7",
     ];
     lessons.forEach((l, i) => {
-      expect(solvesLesson(l, answers[i] ?? l.answer), l.name).toBe(true);
+      const first = answers[i] ?? l.answer;
+      expect(solvesLesson(l, first), l.name).toBe(true);
       expect(solvesLesson(l, "a1a8")).toBe(false);
+      const board = new Chess(l.fen);
+      for (const uci of [first, ...(l.continuation ?? [])]) {
+        expect(board.move(uci), `${l.id}:${uci}`).toBeTruthy();
+      }
     });
+    expect(lessons).toHaveLength(30);
+    expect(new Set(lessons.map((l) => l.id)).size).toBe(30);
   });
   it("validates every curated master game turning point with legal chess moves", () => {
     expect(masterGames.length).toBeGreaterThanOrEqual(4);

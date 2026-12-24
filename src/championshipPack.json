@@ -11,6 +11,9 @@
       "phase": "Opening",
       "ply": 13,
       "move": "c5",
+      "refutations": {
+        "c6": "7…c6 stays passive behind e6 without challenging White’s d4 centre."
+      },
       "title": "Challenge the centre",
       "prompt": "White has developed the queen to c2. Which pawn break did Capablanca choose?",
       "explanation": "7…c5 attacks d4. Instead of waiting behind the e6 pawn, Black challenges White’s centre while development is nearly complete."
@@ -29,6 +32,7 @@
       "phase": "Middlegame",
       "ply": 27,
       "move": "Rac8",
+      "alternates": ["Rfc8"],
       "title": "Claim the open file",
       "prompt": "With the central pawns exchanged, where did Black put the queenside rook?",
       "explanation": "14…Rac8 puts the a8 rook on the open c-file. An open file is useful when it gives the rook access to useful squares, not just because the file is empty."

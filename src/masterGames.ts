@@ -604,6 +604,221 @@ const rawGames: RawMasterGame[] = [
       },
     ],
   },
+  {
+    id: "steinitz-bardeleben-1895",
+    title: "Steinitz vs von Bardeleben · Hastings 1895",
+    subtitle:
+      "Unstoppable seventh-rank rook walk leaving queen and rook en prise",
+    year: 1895,
+    date: "1895.08.17",
+    event: "Hastings International Tournament",
+    source: "https://chess-console.com/classics/steinitz-von-bardeleben-1895",
+    side: "w",
+    white: "Wilhelm Steinitz",
+    black: "Curt von Bardeleben",
+    result: "1-0",
+    sans: "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Nc3 d5 exd5 Nxd5 O-O Be6 Bg5 Be7 Bxd5 Bxd5 Nxd5 Qxd5 Bxe7 Nxe7 Re1 f6 Qe2 Qd7 Rac1 c6 d5 cxd5 Nd4 Kf7 Ne6 Rhc8 Qg4 g6 Ng5+ Ke8 Rxe7+ Kf8 Rf7+ Kg8 Rg7+ Kh8 Rxh7+".split(
+      " ",
+    ),
+    points: [
+      {
+        ply: 36,
+        prompt:
+          "Black’s king sits uncastled on f7 while e6 is weak. Plant an untouchable outpost knight deep in Black’s camp.",
+        hint: "Jump your d4-knight into e6 to paralyze Black’s rooks and king.",
+        explanation:
+          "19. Ne6! anchors the knight on a dominant outpost and threatens Nc5 or Rc7.",
+      },
+      {
+        ply: 42,
+        prompt:
+          "Both your g4-queen and c1-rook are attacked! Find Steinitz’s immortal seventh-rank rook sacrifice.",
+        hint: "Capture on e7 with check—neither Black’s queen nor king can capture your rook safely!",
+        explanation:
+          "22. Rxe7+!! leaves every White piece en prise; 22…Qxe7 loses to Rxc8+, while 22…Kf8 walks into Rf7+–Rg7+–Rxh7+ and a forced 10-move mate.",
+      },
+    ],
+  },
+  {
+    id: "byrne-fischer-1956",
+    title: "Byrne vs Fischer · Game of the Century (1956)",
+    subtitle: "Knight decoy sacrifice and cross-board queen offer at age 13",
+    year: 1956,
+    date: "1956.10.17",
+    event: "Rosenwald Memorial, New York",
+    source: "https://www.pgnmentor.com/players/Fischer.zip",
+    side: "b",
+    white: "Donald Byrne",
+    black: "Bobby Fischer",
+    result: "0-1",
+    sans: "Nf3 Nf6 c4 g6 Nc3 Bg7 d4 O-O Bf4 d5 Qb3 dxc4 Qxc4 c6 e4 Nbd7 Rd1 Nb6 Qc5 Bg4 Bg5 Na4 Qa3 Nxc3 bxc3 Nxe4 Bxe7 Qb6 Bc4 Nxc3 Bc5 Rfe8+ Kf1 Be6 Bxb6 Bxc4+ Kg1 Ne2+ Kf1 Nxd4+ Kg1 Ne2+ Kf1 Nc3+ Kg1 axb6 Qb4 Ra4 Qxb6 Nxd1 h3 Rxa2 Kh2 Nxf2 Re1 Rxe1 Qd8+ Bf8 Nxe1 Bd5 Nf3 Ne4 Qb8 b5 h4 h5 Ne5 Kg7 Kg1 Bc5+ Kf1 Ng3+ Ke1 Bb4+ Kd1 Bb3+ Kc1 Ne2+ Kb1 Nc3+ Kc1 Rc2#".split(
+      " ",
+    ),
+    points: [
+      {
+        ply: 21,
+        prompt:
+          "White’s king is still in the centre. Find Fischer’s startling rim-knight decoy that blasts open the e-file.",
+        hint: "Offer the b6-knight on a4—if White takes it, …Nxe4 threatens …Nxc3 and opens the e-file.",
+        explanation:
+          "11…Na4!! deflects White’s queen from defending c3 and e4, unleashing Black’s pieces.",
+      },
+      {
+        ply: 33,
+        prompt:
+          "White’s c5-bishop attacks your b6-queen while your c3-knight is also attacked. Find the Game of the Century queen sacrifice!",
+        hint: "Ignore your queen on b6 and counterattack White’s c4-bishop with …Be6!!",
+        explanation:
+          "17…Be6!! sacrifices the queen for a devastating windmill on f1–g1 and decisive material.",
+      },
+    ],
+  },
+  {
+    id: "karpov-kasparov-1985-game-16",
+    title: "Karpov vs Kasparov · 1985 Game 16",
+    subtitle: "The d3 octopus knight that paralysed White’s entire army",
+    year: 1985,
+    date: "1985.10.15",
+    event: "World Chess Championship, Moscow, game 16",
+    source: "https://www.pgnmentor.com/players/Kasparov.zip",
+    side: "b",
+    white: "Anatoly Karpov",
+    black: "Garry Kasparov",
+    result: "0-1",
+    sans: "e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6 Nb5 d6 c4 Nf6 N1c3 a6 Na3 d5 cxd5 exd5 exd5 Nb4 Be2 Bc5 O-O O-O Bf3 Bf5 Bg5 Re8 Qd2 b5 Rad1 Nd3 Nab1 h6 Bh4 b4 Na4 Bd6 Bg3 Rc8 b3 g5 Bxd6 Qxd6 g3 Nd7 Bg2 Qf6 a3 a5 axb4 axb4 Qa2 Bg6 d6 g4 Qd2 Kg7 f3 Qxd6 fxg4 Qd4+ Kh1 Nf6 Rf4 Ne4 Qxd3 Nf2+ Rxf2 Bxd3 Rfd2 Qe3 Rxd3 Rc1 Nb2 Qf2 Nd2 Rxd1+ Nxd1 Re1+".split(
+      " ",
+    ),
+    points: [
+      {
+        ply: 15,
+        prompt:
+          "White’s b5-knight just retreated to a3. Strike the Maróczy Bind centre before White consolidates!",
+        hint: "Break with …d5 immediately while White’s a3-knight is stranded on the rim.",
+        explanation:
+          "8…d5! gambits a pawn for rapid piece activity and leaves White’s a3-knight sidelined.",
+      },
+      {
+        ply: 31,
+        prompt:
+          "Plant Kasparov’s famous ‘octopus’ knight deep inside White’s camp to cut communications.",
+        hint: "Sink the b4-knight into d3 where it controls f2, e1, c1, and b2.",
+        explanation:
+          "16…Nd3! establishes a monstrous sixth-rank outpost that smothers White’s rooks and minor pieces.",
+      },
+      {
+        ply: 67,
+        prompt:
+          "White finally captured your d3-knight with 34. Qxd3. Unleash the royal fork sacrifice that ends the game!",
+        hint: "Jump your e4-knight to f2 with check, forking queen and rook so …Bxd3 Skewers the rest.",
+        explanation:
+          "34…Nf2+! 35. Rxf2 Bxd3 wins back the queen/exchange and sets up the decisive back-rank invasion …Rc1 and …Re1+.",
+      },
+    ],
+  },
+  {
+    id: "polgar-kasparov-2002",
+    title: "Judit Polgár vs Kasparov · Moscow 2002",
+    subtitle: "Positional Berlin endgame mastery to defeat the World No. 1",
+    year: 2002,
+    date: "2002.09.09",
+    event: "Russia vs. Rest of the World, Moscow",
+    source: "https://www.pgnmentor.com/players/PolgarJ.zip",
+    side: "w",
+    white: "Judit Polgár",
+    black: "Garry Kasparov",
+    result: "1-0",
+    sans: "e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6 Bxc6 dxc6 dxe5 Nf5 Qxd8+ Kxd8 Nc3 h6 Rd1+ Ke8 h3 Be7 Ne2 Nh4 Nxh4 Bxh4 Be3 Bf5 Nd4 Bh7 g4 Be7 Kg2 h5 Nf5 Bf8 Kf3 Bg6 Rd2 hxg4+ hxg4 Rh3+ Kg2 Rh7 Kg3 f6 Bf4 Bxf5 gxf5 fxe5 Re1 Bd6 Bxe5 Kd7 c4 c5 Bxd6 cxd6 Re6 Rah8 Rdxd6+ Kc7 Rd5 Rh3+ Kg2 Rh2+ Kf3 R2h3+ Ke4 b6 Rc6+ Kb8 Rd7 Rh2 Ke3 Rf8 Rcc7 Rxf5 Rb7+ Kc8 Rdc7+ Kd8 Rxg7".split(
+      " ",
+    ),
+    points: [
+      {
+        ply: 34,
+        prompt:
+          "Black’s bishops lack open lines. Anchor your knight on f5 to force Black’s dark-squared bishop back to the first rank.",
+        hint: "Jump your d4-knight to f5, attacking g7 and e7 simultaneously.",
+        explanation:
+          "18. Nf5! forces 18…Bf8, locking Black’s a8-rook passively while White’s king marches up the board.",
+      },
+      {
+        ply: 58,
+        prompt:
+          "After trading bishops on d6, invade the sixth rank to double against Black’s weak d6-pawn!",
+        hint: "Place your e1-rook on e6 so both rooks converge on d6.",
+        explanation:
+          "30. Re6! wins the d6-pawn with check and lets White’s rooks dominate the seventh rank.",
+      },
+    ],
+  },
+  {
+    id: "carlsen-anand-2013-game-5",
+    title: "Carlsen vs Anand · 2013 Game 5",
+    subtitle:
+      "Converting a microscopic edge through bishop-pair & rook-ending technique",
+    year: 2013,
+    date: "2013.11.15",
+    event: "World Chess Championship, Chennai, game 5",
+    source: "https://www.pgnmentor.com/players/Carlsen.zip",
+    side: "w",
+    white: "Magnus Carlsen",
+    black: "Viswanathan Anand",
+    result: "1-0",
+    sans: "c4 e6 d4 d5 Nc3 c6 e4 dxe4 Nxe4 Bb4+ Nc3 c5 a3 Ba5 Nf3 Nf6 Be3 Nc6 Qd3 cxd4 Nxd4 Ng4 O-O-O Nxe3 fxe3 Bc7 Nxc6 bxc6 Qxd8+ Bxd8 Be2 Ke7 Bf3 Bd7 Ne4 Bb6 c5 f5 cxb6 fxe4 Bxe4 axb6 Rhf1 Ra4 Rf4 c5 Bc2 Ra7 Rdf1 Be8 Kd2 Rc7 Kc3 h6 h4 h5 g3 e5 R4f5 c4 Rxe5+ Kd6 Rg5 Kc6 Rf4 Kb7 e4 Bc6 Kxc4 Kb8 Kb3 Rh6 Rf8+ Kb7 R8f5 Bd7 Rxg7 Rhc6 Bd3 Rc1 Rxh5 Rd1 Rd5 Be6 Bc4 Bxd5 Bxd5+ Kb8 h5 Rc2 h6 Rdd2 Rb7+ Kc8 h7 Rxb2+ Ka4 Rd3 Bb3 Rd8 Rxb6 Kc7 Rh6 Rh8 Kb4 Rg2 Rh3 Kd6 a4 Ke5 a5 Kxe4 Rh4+ Kf5 Ba4".split(
+      " ",
+    ),
+    points: [
+      {
+        ply: 37,
+        prompt:
+          "Black’s b6-bishop guards key queenside squares. Force a structural concession with a timely pawn thrust!",
+        hint: "Push c5 to trap or trade off the b6-bishop.",
+        explanation:
+          "19. c5! forces 19…f5 20. cxb6 fxe4 21. Bxe4 axb6, leaving Black with an isolated b6-pawn and passive rooks.",
+      },
+      {
+        ply: 89,
+        prompt:
+          "Two connected kingside passers face Black’s doubled rooks. Push your outside h-pawn relentlessly toward promotion!",
+        hint: "Advance the h-pawn to h5 so every step forces Black onto the defensive.",
+        explanation:
+          "45. h5! (followed by h6–h7) drags Black’s rooks to the back rank while Carlsen’s rook and bishop coordinate to win b6 and promote on the a-file.",
+      },
+    ],
+  },
+  {
+    id: "capablanca-alekhine-1914",
+    title: "Capablanca vs Alekhine · St. Petersburg 1914",
+    subtitle:
+      "Exploiting hanging queenside pawns and invading along the e-file",
+    year: 1914,
+    date: "1914.04.23",
+    event: "St. Petersburg Grandmaster Tournament",
+    source: "https://www.pgnmentor.com/players/Alekhine.zip",
+    side: "w",
+    white: "José Raúl Capablanca",
+    black: "Alexander Alekhine",
+    result: "1-0",
+    sans: "d4 e6 e4 d5 Nc3 Nf6 Bg5 h6 Bxf6 Qxf6 exd5 Bb4 Bb5+ c6 dxc6 Nxc6 Ne2 O-O O-O Rd8 Ne4 Qh4 Bxc6 bxc6 f4 Ba6 c3 Bf8 Qe1 Qh5 Rf2 c5 Nxc5 Bxc5 dxc5 Qxc5 Nd4 Rd5 h3 Rad8 Qe3 e5 fxe5 Rxe5 Qf3 Qe7 Nc6 Re1+ Rxe1 Qxe1+ Kh2 Rd7 Nd4 Bd3 Qg3 Qb1 Qb8+ Kh7 Qe8 Rb7 Ne6 Bb5 Qc8 Re7 Nf8+ Kg8 Nd7+ Kh7 Qc5 Qe1 Qf5+ Kg8 Qxb5 Rxd7 Re2 Qd1 Re8+ Kh7 Qf5+ g6 Qe5 f6 Qxf6 Qd6+ Qxd6 Rxd6 Re7+ Kg8 Rxa7".split(
+      " ",
+    ),
+    points: [
+      {
+        ply: 47,
+        prompt:
+          "Black’s rook and queen line up on the e-file while d8 is loose. Jump in with a knight fork!",
+        hint: "Place your d4-knight on c6 to fork Black’s e7-queen and d8-rook.",
+        explanation:
+          "24. Nc6! forces 24…Re1+ trades and leaves Black’s queenside structure vulnerable.",
+      },
+      {
+        ply: 59,
+        prompt:
+          "Black’s b7-rook and g8-king lack coordination. Find the tactical knight leap that threatens f8+ and traps Black’s bishop!",
+        hint: "Jump your d4-knight into e6—…fxe6 fails to tactical checks along the eighth rank!",
+        explanation:
+          "31. Ne6! paralyzes Black’s kingside; after 31…Bb5 32. Qc8 Re7 33. Nf8+ Kg8 34. Nd7+, White wins decisive material.",
+      },
+    ],
+  },
 ];
 
 export const masterGames: MasterGamePack[] = rawGames.map(buildMasterGame);

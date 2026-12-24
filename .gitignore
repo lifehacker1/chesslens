@@ -158,3 +158,8 @@ playwright-report/
 
 # Resumable local analysis and generated reports
 benchmarks/results/
+
+# Offline bulk PGN/CSV downloads (never commit raw multi-GB dumps)
+*.pgn.zst
+*.csv.zst
+data/raw/

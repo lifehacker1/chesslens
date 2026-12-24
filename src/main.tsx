@@ -1451,6 +1451,8 @@ function App({
       setSelectedOpening(exists ? source.openingId : undefined);
       setLearnTab("openings");
     } else if (source.kind === "championship") {
+      setLearnTab("championship");
+    } else if (source.kind === "middlegame") {
       setLearnTab("middlegames");
     } else if (source.kind === "endgame") {
       setLearnTab("endgames");
@@ -2744,13 +2746,13 @@ function App({
               evaluation: Excellent ≤0.02, Good ≤0.05, Inaccuracy ≤0.10, Mistake
               ≤0.20, otherwise Blunder. Best matches the engine recommendation.
               Great needs a clear gap between comparable engine lines. Brilliant
-              checks the sacrifice and immediate material recovery. Miss marks
-              a new chance to win or save a game after an opponent’s error.
-              ChessLens uses its own estimates.
-              Accuracy averages 100 × exp(−6 × expected-point loss). Equal-depth
-              alternatives from the same search are preferred when available;
-              otherwise two position searches are compared. Depth/time-limited
-              results can change with deeper analysis.
+              checks the sacrifice and immediate material recovery. Miss marks a
+              new chance to win or save a game after an opponent’s error.
+              ChessLens uses its own estimates. Accuracy averages 100 × exp(−6 ×
+              expected-point loss). Equal-depth alternatives from the same
+              search are preferred when available; otherwise two position
+              searches are compared. Depth/time-limited results can change with
+              deeper analysis.
               <a href="https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc">
                 Read the classification reference
               </a>

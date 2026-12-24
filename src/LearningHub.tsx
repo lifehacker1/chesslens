@@ -1,6 +1,7 @@
 import { usePortraitPhone } from "./usePortraitPhone";
 import { TrainingScorecard } from "./TrainingScorecard";
-import { LessonPicker, NextActivity } from "./LessonPicker";
+import { LessonList, useLessonNavigation } from "./LessonList";
+import { NextActivity } from "./LessonPicker";
 import { championshipPacks } from "./championshipPack";
 import championshipSource from "./championshipPack.json";
 import { GamePlayers } from "./GameWinner";
@@ -13,9 +14,16 @@ import {
   ChampionshipTraining,
   championshipTrainingTitle,
 } from "./ChampionshipTraining";
+import { MiddlegameClassroom } from "./MiddlegameClassroom";
+import {
+  isMiddlegameProgress,
+  middlegameLessons,
+  middlegameProgressKey,
+} from "./middlegameLessons";
 import { CurrentMasters } from "./CurrentMasters";
 import { TimedStudyBoard } from "./TimedStudyBoard";
 import { StarterSkills } from "./StarterSkills";
+import { AdvancedTactics } from "./AdvancedTactics";
 import { REVIEW_MODEL } from "./review";
 import { DeepReview } from "./DeepReview";
 import { PracticeProgress } from "./PracticeProgress";
@@ -31,6 +39,7 @@ import { analyse, type AnalysisOptions } from "./engine";
 import { expectedPoints, parseGame, type Evaluation, classify } from "./game";
 import {
   criticalMoments,
+  endgameCategories,
   engineLine,
   explainMove,
   legalLine,
@@ -40,6 +49,7 @@ import {
   score,
   solvesLesson,
   uci,
+  type EndgameCategory,
   type Game,
 } from "./learning";
 import {
@@ -980,18 +990,22 @@ function Exercise({
       )}
       <small>
         {puzzle.title} · {puzzle.attempts} attempts · Depth{" "}
-        {puzzle.before.depth}
+        {puzzle.before.depth} · Streak {puzzle.streak}
       </small>
     </section>
   );
 }
 function Endgames({
+  visible,
+  onBack,
   onFinish,
   data,
   update,
   onPlay,
   restore,
 }: {
+  visible: boolean;
+  onBack: () => void;
   data: LearningData;
   update: (data: LearningData) => void;
   onFinish: () => void;
@@ -1002,15 +1016,22 @@ function Endgames({
   };
 }) {
   const portrait = usePortraitPhone();
+  const navigation = useLessonNavigation(visible, restore);
+  const [category, setCategory] = useState<"all" | EndgameCategory>("all");
   const [id, setId] = useState(lessons[0].id),
     [hint, setHint] = useState(false),
     [message, setMessage] = useState(""),
     [fen, setFen] = useState(lessons[0].fen);
-  const lesson = lessons.find((l) => l.id === id)!;
+  const visibleLessons =
+    category === "all"
+      ? lessons
+      : lessons.filter((l) => l.category === category);
+  const lesson = visibleLessons.find((l) => l.id === id) ?? visibleLessons[0]!;
   useEffect(() => {
     if (!restore) return;
     const found = lessons.find((l) => l.id === restore.source.lessonId);
     if (!found) return;
+    setCategory("all");
     setId(found.id);
     const steps = legalLine(found.fen, [
       found.answer,
@@ -1029,10 +1050,11 @@ function Endgames({
     setMessage("");
     setHint(false);
   }, [restore?.nonce]);
-  const lessonIdx = lessons.findIndex((l) => l.id === id);
+  const lessonIdx = visibleLessons.findIndex((l) => l.id === lesson.id);
+  const allIdx = lessons.findIndex((l) => l.id === lesson.id);
   const nextLesson = [
-    ...lessons.slice(lessonIdx + 1),
-    ...lessons.slice(0, lessonIdx),
+    ...lessons.slice(allIdx + 1),
+    ...lessons.slice(0, allIdx),
   ].find((l) => !data.completed.includes(l.id));
   const [step, setStep] = useState(0);
   const line = [lesson.answer, ...(lesson.continuation ?? [])];
@@ -1044,128 +1066,148 @@ function Endgames({
     setMessage("");
     setHint(false);
   }
-  return (
-    <section className="learning-card learn-board-panel">
-      <div className="endgame-toolbar">
-        <LessonPicker
-          title="Choose endgame lesson"
-          value={id}
-          options={lessons.map((l) => ({
-            id: l.id,
-            title: l.name,
-            completed: data.completed.includes(l.id),
-          }))}
-          onSelect={(next) => selectLesson(lessons.find((l) => l.id === next)!)}
-        />
-        <span>
-          {lessonIdx + 1}/{lessons.length}
-        </span>
-      </div>
-      {!portrait && <p>{lesson.text}</p>}
-      <p className="learn-turn">
-        {lessonTurn === "w" ? "White" : "Black"} to move
-        {data.completed.includes(lesson.id) ? " · Completed ✓" : ""}
-      </p>
-      <TimedStudyBoard
-        key={`board-${id}`}
-        navigation={{
-          index: lessonIdx,
-          last: lessons.length - 1,
-          unit: "lesson",
-          onNavigate: (index) => selectLesson(lessons[index]),
+  if (!navigation.studying)
+    return (
+      <LessonList
+        title="Endgames"
+        onBack={onBack}
+        progress={`${data.completed.length} of ${lessons.length} lessons completed on this device.`}
+        options={visibleLessons.map((l) => ({
+          id: l.id,
+          title: l.name,
+          detail: l.categoryLabel,
+          completed: data.completed.includes(l.id),
+        }))}
+        onSelect={(next) => {
+          if (next !== id) selectLesson(lessons.find((l) => l.id === next)!);
+          navigation.open(next);
         }}
-        finished={step >= line.length}
-        fen={fen}
-        flipped={lessonTurn === "b"}
-        onMove={
-          step >= line.length
-            ? undefined
-            : (move) => {
-                if (
-                  step === 0 ? !solvesLesson(lesson, move) : line[step] !== move
-                ) {
-                  setMessage(
-                    "Try another legal move to achieve the objective.",
-                  );
-                  return;
-                }
-                const board = new Chess(fen);
-                board.move(move);
-                if (line[step + 1]) board.move(line[step + 1]);
-                setFen(board.fen());
-                const next = Math.min(step + 2, line.length);
-                setStep(next);
-                if (next === line.length) {
-                  setMessage("Objective achieved.");
-                  update({
-                    ...data,
-                    completed: [...new Set([...data.completed, id])],
-                  });
-                } else
-                  setMessage("Your opponent replied. Find the continuation.");
-              }
-        }
+      >
+        <TabStrip
+          className="lesson-filters"
+          label="Endgame category"
+          active={category}
+          items={endgameCategories}
+          onSelect={setCategory}
+        />
+      </LessonList>
+    );
+  return (
+    <>
+      <LearnHeading
+        title={lesson.name}
+        back="Back to Endgames"
+        onBack={navigation.back}
+        detail={`${lessonIdx + 1}/${visibleLessons.length}`}
       />
-      <p role="status">{message}</p>
-      {portrait && (
-        <details key={`idea-${id}`} className="learn-disclosure">
-          <summary>Lesson idea</summary>
-          <p>{lesson.text}</p>
-        </details>
-      )}
-      {step >= line.length && (
-        <NextActivity
-          label={nextLesson?.name ?? "Championship training"}
-          onClick={() => (nextLesson ? selectLesson(nextLesson) : onFinish())}
-        />
-      )}
-      <LearnExerciseActions label="Endgame lesson actions">
-        <button onClick={() => setHint(true)}>Lesson hint</button>
-        <button
-          onClick={() => {
-            setStep(0);
-            setFen(lesson.fen);
-            setMessage("");
-            setHint(false);
+      <section className="learning-card learn-board-panel classroom-board">
+        {!portrait && <p>{lesson.text}</p>}
+        <p className="learn-turn">
+          {lessonTurn === "w" ? "White" : "Black"} to move
+          {data.completed.includes(lesson.id) ? " · Completed ✓" : ""}
+        </p>
+        <TimedStudyBoard
+          key={`board-${id}`}
+          timerButtons
+          navigation={{
+            index: lessonIdx,
+            last: visibleLessons.length - 1,
+            unit: "lesson",
+            onNavigate: (index) => selectLesson(visibleLessons[index]),
           }}
-        >
-          Restart lesson
-        </button>
-        {onPlay && (
-          <button
-            type="button"
-            disabled={new Chess(fen).isGameOver()}
-            onClick={() =>
-              onPlay({
-                fen,
-                preferredSide: new Chess(lesson.fen).turn(),
-                sessionType: "position-practice",
-                practiceSource: {
-                  kind: "endgame",
-                  label: `Endgames · ${lesson.name}`,
-                  lessonId: lesson.id,
-                  fen,
-                },
-              })
-            }
-          >
-            Play vs Stockfish
-          </button>
+          finished={step >= line.length}
+          fen={fen}
+          flipped={lessonTurn === "b"}
+          onMove={
+            step >= line.length
+              ? undefined
+              : (move) => {
+                  if (
+                    step === 0
+                      ? !solvesLesson(lesson, move)
+                      : line[step] !== move
+                  ) {
+                    setMessage(
+                      "Try another legal move to achieve the objective.",
+                    );
+                    return;
+                  }
+                  const board = new Chess(fen);
+                  board.move(move);
+                  if (line[step + 1]) board.move(line[step + 1]);
+                  setFen(board.fen());
+                  const next = Math.min(step + 2, line.length);
+                  setStep(next);
+                  if (next === line.length) {
+                    setMessage("Objective achieved.");
+                    update({
+                      ...data,
+                      completed: [...new Set([...data.completed, id])],
+                    });
+                  } else
+                    setMessage("Your opponent replied. Find the continuation.");
+                }
+          }
+        />
+        <p role="status">{message}</p>
+        {portrait && (
+          <details key={`idea-${id}`} className="learn-disclosure">
+            <summary>Lesson idea</summary>
+            <p>{lesson.text}</p>
+          </details>
         )}
-      </LearnExerciseActions>
-      {hint && <p>{lesson.hint}</p>}
-      <div className="learn-progress-meter" aria-hidden="true">
-        <div
-          style={{
-            width: `${Math.round((data.completed.length / lessons.length) * 100)}%`,
-          }}
-        />
-      </div>
-      <p>
-        {data.completed.length} of {lessons.length} lessons completed on this
-        device.
-      </p>
-    </section>
+        {step >= line.length && (
+          <NextActivity
+            label={nextLesson?.name ?? "Championship training"}
+            onClick={() => {
+              if (nextLesson) {
+                if (category !== "all" && nextLesson.category !== category) {
+                  setCategory("all");
+                }
+                selectLesson(nextLesson);
+              } else {
+                onFinish();
+              }
+            }}
+          />
+        )}
+        <LearnExerciseActions label="Endgame lesson actions">
+          <button onClick={() => setHint(true)}>Lesson hint</button>
+          <button
+            onClick={() => {
+              setStep(0);
+              setFen(lesson.fen);
+              setMessage("");
+              setHint(false);
+            }}
+          >
+            Restart lesson
+          </button>
+          {onPlay && (
+            <button
+              type="button"
+              disabled={new Chess(fen).isGameOver()}
+              onClick={() =>
+                onPlay({
+                  fen,
+                  preferredSide: new Chess(lesson.fen).turn(),
+                  sessionType: "position-practice",
+                  practiceSource: {
+                    kind: "endgame",
+                    label: `Endgames · ${lesson.name}`,
+                    lessonId: lesson.id,
+                    fen,
+                  },
+                })
+              }
+            >
+              Play vs Stockfish
+            </button>
+          )}
+        </LearnExerciseActions>
+        {hint && <p>{lesson.hint}</p>}
+      </section>
+    </>
   );
 }
 export type LearnTab =
@@ -1175,15 +1217,16 @@ export type LearnTab =
   | "endgames"
   | "openings"
   | "middlegames"
+  | "championship"
   | "scorecard";
 
 const learnActivities = [
   { id: "practice", label: "Practice" },
   { id: "openings", label: "Openings" },
-  // Keep the original activity ID for saved routes and progress.
-  { id: "middlegames", label: championshipTrainingTitle },
-  { id: "master", label: "Grand Masters" },
+  { id: "middlegames", label: "Middlegames" },
   { id: "endgames", label: "Endgames" },
+  { id: "championship", label: championshipTrainingTitle },
+  { id: "master", label: "Grand Masters" },
   { id: "scorecard", label: "Training scorecard" },
 ] as const;
 
@@ -1239,6 +1282,16 @@ export function LearningHub({
   const [masterRestore, setMasterRestore] = useState<{
     nonce: number;
     source: Extract<PlayPracticeSource, { kind: "master-game" }>;
+  }>();
+  const [middlegameCompleted, setMiddlegameCompleted] = usePreference<string[]>(
+    middlegameProgressKey,
+    [],
+    isMiddlegameProgress,
+    (msg) => setError(msg),
+  );
+  const [middlegameRestore, setMiddlegameRestore] = useState<{
+    nonce: number;
+    source: Extract<PlayPracticeSource, { kind: "middlegame" }>;
   }>();
   const [endgameRestore, setEndgameRestore] = useState<{
     nonce: number;
@@ -1326,6 +1379,20 @@ export function LearningHub({
         return;
       }
       setMasterRestore({ nonce: restorePractice.nonce, source: src });
+      return;
+    }
+    if (src.kind === "middlegame") {
+      const found = middlegameLessons.find((l) => l.id === src.lessonId);
+      setMasterOrigin(undefined);
+      setComparing(false);
+      if (!found) {
+        const msg =
+          "The original middlegame lesson is no longer available. Opened Middlegame classroom.";
+        setNotice(msg);
+        onMissingSource?.(msg);
+        return;
+      }
+      setMiddlegameRestore({ nonce: restorePractice.nonce, source: src });
       return;
     }
     if (src.kind === "endgame") {
@@ -1491,11 +1558,13 @@ export function LearningHub({
     master: "Players & championships",
     practice: `${duePuzzles.length} due`,
     openings: `${masterOpenings.length} openings`,
-    middlegames: `${championshipPacks.length} games · ${championshipPacks.reduce((n, p) => n + p.checkpoints.length, 0)} positions`,
+    middlegames: `${middlegameCompleted.length} of ${middlegameLessons.length}`,
+    championship: `${championshipPacks.length} games · ${championshipPacks.reduce((n, p) => n + p.checkpoints.length, 0)} positions`,
     scorecard: "Compare first moves before and after practice",
     endgames: `${data.completed.length} of ${lessons.length}`,
   };
   const [skill, setSkill] = useState<string | null>(null);
+  const [tactic, setTactic] = useState<string | null>(null);
   const puzzle = data.puzzles.find((p) => p.id === active);
   const nextPuzzle = duePuzzles.find((p) => p.id !== active);
   const opening = masterOpenings.find(({ id }) => id === selectedOpening);
@@ -1511,7 +1580,11 @@ export function LearningHub({
             ? "master-games"
             : puzzle
               ? "puzzle"
-              : "practice"
+              : tactic
+                ? `tactic:${tactic}`
+                : skill
+                  ? `skill:${skill}`
+                  : "practice"
           : tab;
 
   useLayoutEffect(() => {
@@ -1533,6 +1606,21 @@ export function LearningHub({
       ?.focus({ preventScroll: true });
   }, [screen, visible]);
 
+  function openTactic(next: string | null) {
+    if (next) {
+      practicePosition.current = {
+        scroll: window.scrollY,
+        trigger:
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null,
+      };
+    } else {
+      returningToPractice.current = true;
+    }
+    setTactic(next);
+  }
+
   function startPuzzle(id: string) {
     practicePosition.current = {
       scroll: window.scrollY,
@@ -1545,11 +1633,14 @@ export function LearningHub({
   }
 
   function openActivity(next: LearnTab, resume = false) {
+    setMiddlegameRestore(undefined);
+    setEndgameRestore(undefined);
     setTab(next);
     setNotice("");
     setMasterOrigin(undefined);
     setComparing(false);
     setSkill(null);
+    setTactic(null);
     if (next === "practice") setActive(null);
     if (next === "openings") setCatalogue(!resume);
   }
@@ -1567,6 +1658,11 @@ export function LearningHub({
   useHistoryBack(
     visible && tab === "practice" && !!skill,
     () => setSkill(null),
+    3,
+  );
+  useHistoryBack(
+    visible && tab === "practice" && !!tactic,
+    () => openTactic(null),
     3,
   );
   useHistoryBack(
@@ -1642,12 +1738,14 @@ export function LearningHub({
                   <GameIcon
                     name={
                       id === "middlegames"
-                        ? "end"
-                        : id === "master"
-                          ? "coach"
-                          : id === "scorecard"
-                            ? "analyse"
-                            : id
+                        ? "arrows"
+                        : id === "championship"
+                          ? "end"
+                          : id === "master"
+                            ? "coach"
+                            : id === "scorecard"
+                              ? "analyse"
+                              : id
                     }
                   />
                 </span>
@@ -1678,7 +1776,19 @@ export function LearningHub({
         </div>
       )}
       {tab === "middlegames" && (
+        <MiddlegameClassroom
+          visible={visible}
+          completed={middlegameCompleted}
+          onComplete={setMiddlegameCompleted}
+          onBack={() => openActivity("home")}
+          onFinish={() => openActivity("endgames")}
+          onPlay={onPlay}
+          restore={middlegameRestore}
+        />
+      )}
+      {tab === "championship" && (
         <ChampionshipTraining
+          visible={visible}
           onBack={() => openActivity("home")}
           onReviewGame={onReviewGame}
           onPlay={onPlay}
@@ -1699,7 +1809,7 @@ export function LearningHub({
                 packId: championshipSource.id,
                 checkpointId: firstEndgame.id,
               });
-            openActivity("middlegames");
+            openActivity("championship");
           }}
         />
       )}
@@ -1996,10 +2106,17 @@ export function LearningHub({
                 </ActionButton>
               </div>
             )}
-            {skill && !puzzle && (
+            {skill && !puzzle && !tactic && (
               <StarterSkills selected={skill} onSelect={setSkill} />
             )}
-            <div hidden={!!puzzle || !!skill}>
+            {tactic && !puzzle && !skill && (
+              <AdvancedTactics
+                selected={tactic}
+                onSelect={openTactic}
+                onPlay={onPlay}
+              />
+            )}
+            <div hidden={!!puzzle || !!skill || !!tactic}>
               <LearnHeading
                 title="Practice"
                 back="Back to Learn"
@@ -2100,7 +2217,7 @@ export function LearningHub({
                           {p.title}
                         </ActionButton>
                         <small>
-                          {p.attempts}{" "}
+                          Streak {p.streak} · {p.attempts}{" "}
                           {p.attempts === 1 ? "attempt" : "attempts"} ·{" "}
                           {p.due <= Date.now()
                             ? "Due now"
@@ -2125,6 +2242,11 @@ export function LearningHub({
                     ))}
                 </div>
               </section>
+              <AdvancedTactics
+                selected={null}
+                onSelect={openTactic}
+                onPlay={onPlay}
+              />
               <StarterSkills selected={null} onSelect={setSkill} />
               <PracticeProgress data={data} />
               <ActionButton onClick={() => setMasterOrigin("practice")}>
@@ -2134,20 +2256,15 @@ export function LearningHub({
           </>
         )}
         {tab === "endgames" && (
-          <>
-            <LearnHeading
-              title="Endgame classroom"
-              back="Back to Learn"
-              onBack={() => openActivity("home")}
-            />
-            <Endgames
-              onFinish={() => openActivity("middlegames")}
-              data={data}
-              update={(next) => void update(next)}
-              onPlay={onPlay}
-              restore={endgameRestore}
-            />
-          </>
+          <Endgames
+            visible={visible}
+            onBack={() => openActivity("home")}
+            onFinish={() => openActivity("championship")}
+            data={data}
+            update={(next) => void update(next)}
+            onPlay={onPlay}
+            restore={endgameRestore}
+          />
         )}
       </fieldset>
     </div>

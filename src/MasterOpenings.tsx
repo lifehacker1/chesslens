@@ -5,7 +5,7 @@ import { LearnExerciseActions } from "./LearnBoardActions";
 import { TimedStudyBoard } from "./TimedStudyBoard";
 import { useEffect, useState } from "react";
 import { Chess, type Color, type Move } from "chess.js";
-import { masterOpenings } from "./openingCatalogue";
+import { masterOpenings, type OpeningRepertoire } from "./openingCatalogue";
 import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
 import { GameIcon } from "./GameIcon";
 import { LearnHeading } from "./LearnHeading";
@@ -352,6 +352,9 @@ function OpeningLesson({
         <p>
           <strong>Black</strong> {opening.black}
         </p>
+        <p>
+          <strong>Middlegame focus</strong> {opening.middlegameFocus}
+        </p>
       </details>
     </section>
   );
@@ -381,10 +384,15 @@ export function MasterOpenings({
   restore?: OpeningRestoreRequest;
 }) {
   const [query, setQuery] = useState("");
+  const [repertoire, setRepertoire] = useState<"all" | OpeningRepertoire>(
+    "all",
+  );
   const opening = masterOpenings.find(({ id }) => id === selected);
   const search = searchable(query.trim());
-  const matches = masterOpenings.filter(({ name, eco, variation }) =>
-    searchable(`${name} ${variation} ${eco}`).includes(search),
+  const matches = masterOpenings.filter(
+    ({ name, eco, variation, repertoire: rep }) =>
+      (repertoire === "all" || rep === repertoire) &&
+      searchable(`${name} ${variation} ${eco}`).includes(search),
   );
 
   return (
@@ -412,6 +420,16 @@ export function MasterOpenings({
             title="Master Openings"
             back="Back to Learn"
             onBack={onHome}
+          />
+          <TabStrip
+            label="Opening repertoire"
+            active={repertoire}
+            items={[
+              { id: "all", label: "All" },
+              { id: "white", label: "White" },
+              { id: "black", label: "Black" },
+            ]}
+            onSelect={setRepertoire}
           />
           <label className="opening-field">
             <span className="opening-search-label">

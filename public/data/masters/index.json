@@ -135,7 +135,10 @@
       "eventName": "2026 Chinese Chess League Division A | Finals",
       "date": "2026-11-30",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/finals-game-2/z3Me1x7F/lV5VXpmq"
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/finals-game-2/z3Me1x7F/lV5VXpmq",
+      "eco": "B47",
+      "opening": "Sicilian Defense: Taimanov Variation, Bastrikov Variation",
+      "plies": 48
     },
     {
       "id": "K9XT23HX",
@@ -148,7 +151,11 @@
       "eventName": "2026 Chinese Chess League Division A | Finals",
       "date": "2026-11-30",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/finals-game-2/z3Me1x7F/K9XT23HX"
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/finals-game-2/z3Me1x7F/K9XT23HX",
+      "eco": "C24",
+      "opening": "Bishop's Opening: Vienna Hybrid",
+      "plies": 113,
+      "endgame": "mixed"
     },
     {
       "id": "v2IqkbmM",
@@ -161,7 +168,11 @@
       "eventName": "2026 Chinese Chess League Division A | Finals",
       "date": "2026-11-29",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/final-game-1/K6jR1zks/v2IqkbmM"
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/final-game-1/K6jR1zks/v2IqkbmM",
+      "eco": "D35",
+      "opening": "Queen's Gambit Declined: Exchange Variation, Positional Variation",
+      "plies": 115,
+      "endgame": "mixed"
     },
     {
       "id": "PyOsPjLk",
@@ -174,7 +185,11 @@
       "eventName": "2026 Chinese Chess League Division A | Finals",
       "date": "2026-11-29",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/final-game-1/K6jR1zks/PyOsPjLk"
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/final-game-1/K6jR1zks/PyOsPjLk",
+      "eco": "B43",
+      "opening": "Sicilian Defense: Kan Variation, Knight Variation",
+      "plies": 66,
+      "endgame": "mixed"
     },
     {
       "id": "igT4ynBD",
@@ -187,7 +202,11 @@
       "eventName": "London Chess Classic 2026: Challengers",
       "date": "2026-11-29",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-5/VvbLkpQ1/igT4ynBD"
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-5/VvbLkpQ1/igT4ynBD",
+      "eco": "B81",
+      "opening": "Sicilian Defense: Scheveningen Variation, Keres Attack",
+      "plies": 100,
+      "endgame": "minor"
     },
     {
       "id": "qF0qEop5",
@@ -200,7 +219,11 @@
       "eventName": "FIDE World Chess Championship 2026",
       "date": "2026-11-29",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-5/ueVpeXxW/qF0qEop5"
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-5/ueVpeXxW/qF0qEop5",
+      "eco": "A05",
+      "opening": "King's Indian Attack",
+      "plies": 93,
+      "endgame": "rook"
     },
     {
       "id": "dADH5wWy",
@@ -213,7 +236,11 @@
       "eventName": "2026 Chinese Chess League Division A | Finals",
       "date": "2026-11-28",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/semifinals-game-2/TGhCw18n/dADH5wWy"
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/semifinals-game-2/TGhCw18n/dADH5wWy",
+      "eco": "B34",
+      "opening": "Sicilian Defense: Accelerated Dragon, Modern Variation",
+      "plies": 100,
+      "endgame": "rook"
     },
     {
       "id": "eQqHhTU8",
@@ -226,7 +253,10 @@
       "eventName": "2026 Chinese Chess League Division A | Finals",
       "date": "2026-11-28",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/semifinals-game-2/TGhCw18n/eQqHhTU8"
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/semifinals-game-2/TGhCw18n/eQqHhTU8",
+      "eco": "E24",
+      "opening": "Nimzo-Indian Defense: Sämisch Variation",
+      "plies": 63
     },
     {
       "id": "Q9n8LnAv",
@@ -239,7 +269,11 @@
       "eventName": "London Chess Classic 2026: Challengers",
       "date": "2026-11-28",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-4/N0zmPr4G/Q9n8LnAv"
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-4/N0zmPr4G/Q9n8LnAv",
+      "eco": "C67",
+      "opening": "Ruy Lopez: Berlin Defense, Rio Gambit Accepted",
+      "plies": 133,
+      "endgame": "mixed"
     },
     {
       "id": "nWLhf5e5",
@@ -252,7 +286,10 @@
       "eventName": "London Chess Classic 2026: Masters",
       "date": "2026-11-28",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-4/Ev2wRjJG/nWLhf5e5"
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-4/Ev2wRjJG/nWLhf5e5",
+      "eco": "A21",
+      "opening": "English Opening: King's English Variation, Kramnik-Shirov Counterattack",
+      "plies": 168
     },
     {
       "id": "IriXvwPw",
@@ -265,7 +302,11 @@
       "eventName": "FIDE World Chess Championship 2026",
       "date": "2026-11-28",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-4/wIwJtPqz/IriXvwPw"
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-4/wIwJtPqz/IriXvwPw",
+      "eco": "C43",
+      "opening": "Petrov's Defense: Modern Attack",
+      "plies": 67,
+      "endgame": "mixed"
     },
     {
       "id": "qNuFxjAS",
@@ -278,7 +319,10 @@
       "eventName": "2026 Chinese Chess League Division A | Finals",
       "date": "2026-11-27",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/semifinals-game-1/8E8fYFLJ/qNuFxjAS"
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/semifinals-game-1/8E8fYFLJ/qNuFxjAS",
+      "eco": "E20",
+      "opening": "Nimzo-Indian Defense: Romanishin Variation",
+      "plies": 60
     },
     {
       "id": "VRwFeZG8",
@@ -291,7 +335,11 @@
       "eventName": "2026 Chinese Chess League Division A | Finals",
       "date": "2026-11-27",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/semifinals-game-1/8E8fYFLJ/VRwFeZG8"
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/semifinals-game-1/8E8fYFLJ/VRwFeZG8",
+      "eco": "D31",
+      "opening": "Queen's Gambit Declined: Queen's Knight Variation",
+      "plies": 87,
+      "endgame": "mixed"
     },
     {
       "id": "KPBgkKUw",
@@ -304,7 +352,11 @@
       "eventName": "London Chess Classic 2026: Challengers",
       "date": "2026-11-27",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-3/SNh8DDhH/KPBgkKUw"
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-3/SNh8DDhH/KPBgkKUw",
+      "eco": "C02",
+      "opening": "French Defense: Advance Variation, Paulsen Attack",
+      "plies": 60,
+      "endgame": "minor"
     },
     {
       "id": "CAINW7yd",
@@ -317,7 +369,11 @@
       "eventName": "London Chess Classic 2026: Masters",
       "date": "2026-11-27",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-3/EuUwFT5O/CAINW7yd"
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-3/EuUwFT5O/CAINW7yd",
+      "eco": "B07",
+      "opening": "Pirc Defense",
+      "plies": 112,
+      "endgame": "minor"
     },
     {
       "id": "32YCGwVi",
@@ -330,7 +386,10 @@
       "eventName": "2026 Chinese Chess League Division A | Finals",
       "date": "2026-11-26",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/round-2-game-2/ynjlasfq/32YCGwVi"
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/round-2-game-2/ynjlasfq/32YCGwVi",
+      "eco": "B23",
+      "opening": "Sicilian Defense: Closed, Traditional",
+      "plies": 70
     },
     {
       "id": "BBfd1JzY",
@@ -343,7 +402,10 @@
       "eventName": "2026 Chinese Chess League Division A | Finals",
       "date": "2026-11-26",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/round-2-game-2/ynjlasfq/BBfd1JzY"
+      "source": "https://lichess.org/broadcast/2026-chinese-chess-league-division-a-finals/round-2-game-2/ynjlasfq/BBfd1JzY",
+      "eco": "D37",
+      "opening": "Queen's Gambit Declined: Barmen Variation",
+      "plies": 69
     },
     {
       "id": "rLP8NfRg",
@@ -356,7 +418,11 @@
       "eventName": "Campeonato de España por Equipos de Club División de Honor",
       "date": "2026-11-26",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-7/N9iUpe7T/rLP8NfRg"
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-7/N9iUpe7T/rLP8NfRg",
+      "eco": "D37",
+      "opening": "Queen's Gambit Declined: Three Knights Variation",
+      "plies": 99,
+      "endgame": "mixed"
     },
     {
       "id": "b8KMfSC0",
@@ -369,7 +435,11 @@
       "eventName": "Campeonato de España por Equipos de Club División de Honor",
       "date": "2026-11-26",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-7/N9iUpe7T/b8KMfSC0"
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-7/N9iUpe7T/b8KMfSC0",
+      "eco": "C70",
+      "opening": "Ruy Lopez: Morphy Defense, Cozio Defense",
+      "plies": 116,
+      "endgame": "mixed"
     },
     {
       "id": "o3PVfI2u",
@@ -382,7 +452,11 @@
       "eventName": "London Chess Classic 2026: Challengers",
       "date": "2026-11-26",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-2/e9QH1cVl/o3PVfI2u"
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-2/e9QH1cVl/o3PVfI2u",
+      "eco": "B52",
+      "opening": "Sicilian Defense: Moscow Variation, Main Line",
+      "plies": 101,
+      "endgame": "queen"
     },
     {
       "id": "0wop8mKf",
@@ -395,7 +469,10 @@
       "eventName": "Jerusalem Masters 2026 | Finals and third-place match",
       "date": "2026-11-26",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-finals-and-third-place-match/round-1/TsfQBbPC/0wop8mKf"
+      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-finals-and-third-place-match/round-1/TsfQBbPC/0wop8mKf",
+      "eco": "E21",
+      "opening": "Nimzo-Indian Defense: Three Knights Variation",
+      "plies": 64
     },
     {
       "id": "HHKCIJKI",
@@ -408,7 +485,10 @@
       "eventName": "London Chess Classic 2026: Masters",
       "date": "2026-11-26",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-2/VFLLL2lK/HHKCIJKI"
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-2/VFLLL2lK/HHKCIJKI",
+      "eco": "B23",
+      "opening": "Sicilian Defense: Closed",
+      "plies": 73
     },
     {
       "id": "RD8sbYw1",
@@ -421,7 +501,11 @@
       "eventName": "FIDE World Chess Championship 2026",
       "date": "2026-11-26",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-3/fnmEB1kH/RD8sbYw1"
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-3/fnmEB1kH/RD8sbYw1",
+      "eco": "C67",
+      "opening": "Ruy Lopez: Berlin Defense, Cordel Variation",
+      "plies": 120,
+      "endgame": "minor"
     },
     {
       "id": "YE0DYLPr",
@@ -435,7 +519,11 @@
       "eventName": "Campeonato de España por Equipos de Club División de Honor",
       "date": "2026-11-25",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-6/NZBBDgNp/YE0DYLPr"
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-6/NZBBDgNp/YE0DYLPr",
+      "eco": "D21",
+      "opening": "Queen's Gambit Accepted: Gunsberg Defense",
+      "plies": 114,
+      "endgame": "mixed"
     },
     {
       "id": "wgNrGjBz",
@@ -448,7 +536,11 @@
       "eventName": "London Chess Classic 2026: Challengers",
       "date": "2026-11-25",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-1/YB3bnsyR/wgNrGjBz"
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-challengers/round-1/YB3bnsyR/wgNrGjBz",
+      "eco": "A16",
+      "opening": "English Opening: Anglo-Indian Defense, Anglo-Grünfeld Variation",
+      "plies": 78,
+      "endgame": "mixed"
     },
     {
       "id": "b1qydhm0",
@@ -461,7 +553,11 @@
       "eventName": "Jerusalem Masters 2026 | Round Robin",
       "date": "2026-11-25",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-round-robin/round-8/j4j26cXv/b1qydhm0"
+      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-round-robin/round-8/j4j26cXv/b1qydhm0",
+      "eco": "A13",
+      "opening": "English Opening: Agincourt Defense",
+      "plies": 83,
+      "endgame": "mixed"
     },
     {
       "id": "siROVmUB",
@@ -474,7 +570,10 @@
       "eventName": "Jerusalem Masters 2026 | Round Robin",
       "date": "2026-11-25",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-round-robin/round-9/2ocTgkED/siROVmUB"
+      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-round-robin/round-9/2ocTgkED/siROVmUB",
+      "eco": "B90",
+      "opening": "Sicilian Defense: Najdorf Variation, English Attack",
+      "plies": 81
     },
     {
       "id": "ov0JykSY",
@@ -487,7 +586,10 @@
       "eventName": "Jerusalem Masters 2026 | Round Robin",
       "date": "2026-11-25",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-round-robin/round-10/gvNv6kQ3/ov0JykSY"
+      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-round-robin/round-10/gvNv6kQ3/ov0JykSY",
+      "eco": "C90",
+      "opening": "Ruy Lopez: Closed, Pilnik Variation",
+      "plies": 38
     },
     {
       "id": "QFtTOvlT",
@@ -500,7 +602,11 @@
       "eventName": "Jerusalem Masters 2026 | Round Robin",
       "date": "2026-11-25",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-round-robin/round-11/5oYp4Dsm/QFtTOvlT"
+      "source": "https://lichess.org/broadcast/jerusalem-masters-2026-round-robin/round-11/5oYp4Dsm/QFtTOvlT",
+      "eco": "B52",
+      "opening": "Sicilian Defense: Moscow Variation, Main Line",
+      "plies": 80,
+      "endgame": "mixed"
     },
     {
       "id": "hDjdPFxP",
@@ -513,7 +619,10 @@
       "eventName": "London Chess Classic 2026: Masters",
       "date": "2026-11-25",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-1/UammWeOl/hDjdPFxP"
+      "source": "https://lichess.org/broadcast/london-chess-classic-2026-masters/round-1/UammWeOl/hDjdPFxP",
+      "eco": "A36",
+      "opening": "English Opening: Symmetrical Variation, Ultra-Symmetrical Variation",
+      "plies": 85
     },
     {
       "id": "p6HX9bPF",
@@ -526,7 +635,10 @@
       "eventName": "FIDE World Chess Championship 2026",
       "date": "2026-11-25",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-2/L3j03TZq/p6HX9bPF"
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-2/L3j03TZq/p6HX9bPF",
+      "eco": "D02",
+      "opening": "Queen's Pawn Game: London System",
+      "plies": 40
     },
     {
       "id": "cINsw4Yj",
@@ -539,7 +651,11 @@
       "eventName": "Campeonato de España por Equipos de Club División de Honor",
       "date": "2026-11-24",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-5/ekKocLMZ/cINsw4Yj"
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-5/ekKocLMZ/cINsw4Yj",
+      "eco": "D37",
+      "opening": "Queen's Gambit Declined: Barmen Variation",
+      "plies": 101,
+      "endgame": "mixed"
     },
     {
       "id": "FR2g2knj",
@@ -552,7 +668,11 @@
       "eventName": "Campeonato de España por Equipos de Club División de Honor",
       "date": "2026-11-24",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-5/ekKocLMZ/FR2g2knj"
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-5/ekKocLMZ/FR2g2knj",
+      "eco": "C41",
+      "opening": "Philidor Defense: Exchange Variation",
+      "plies": 132,
+      "endgame": "queen"
     },
     {
       "id": "j7pdr7s2",
@@ -565,7 +685,10 @@
       "eventName": "FIDE World Chess Championship 2026",
       "date": "2026-11-24",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-1/xLgOJ6cb/j7pdr7s2"
+      "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026/game-1/xLgOJ6cb/j7pdr7s2",
+      "eco": "C67",
+      "opening": "Ruy Lopez: Berlin Defense, l'Hermet Variation, Berlin Wall Defense",
+      "plies": 76
     },
     {
       "id": "nt2tvWdS",
@@ -578,7 +701,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
       "date": "2026-11-23",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-armageddon/KjFECCeD/nt2tvWdS"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-armageddon/KjFECCeD/nt2tvWdS",
+      "eco": "C50",
+      "opening": "Italian Game: Giuoco Pianissimo, Normal",
+      "plies": 110,
+      "endgame": "mixed"
     },
     {
       "id": "uqHzRKNz",
@@ -591,7 +718,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
       "date": "2026-11-23",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-1/CY39vwTg/uqHzRKNz"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-1/CY39vwTg/uqHzRKNz",
+      "eco": "C55",
+      "opening": "Italian Game: Two Knights Defense, Modern Bishop's Opening",
+      "plies": 135,
+      "endgame": "rook"
     },
     {
       "id": "3t78W0TG",
@@ -604,7 +735,10 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
       "date": "2026-11-23",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-2/pB3bZOyR/3t78W0TG"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-2/pB3bZOyR/3t78W0TG",
+      "eco": "B90",
+      "opening": "Sicilian Defense: Najdorf Variation, English Attack",
+      "plies": 69
     },
     {
       "id": "z5e2iUIj",
@@ -617,7 +751,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
       "date": "2026-11-23",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-1/CY39vwTg/z5e2iUIj"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-1/CY39vwTg/z5e2iUIj",
+      "eco": "C84",
+      "opening": "Ruy Lopez: Closed, Martinez Variation",
+      "plies": 117,
+      "endgame": "rook"
     },
     {
       "id": "unBbbW7i",
@@ -630,7 +768,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
       "date": "2026-11-23",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-2/pB3bZOyR/unBbbW7i"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-2/pB3bZOyR/unBbbW7i",
+      "eco": "B92",
+      "opening": "Sicilian Defense: Najdorf Variation, Opocensky Variation",
+      "plies": 96,
+      "endgame": "mixed"
     },
     {
       "id": "wGRHoTl0",
@@ -643,7 +785,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
       "date": "2026-11-23",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/semifinals-game-1/kKDRMmOs/wGRHoTl0"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/semifinals-game-1/kKDRMmOs/wGRHoTl0",
+      "eco": "B33",
+      "opening": "Sicilian Defense: Lasker-Pelikan Variation, Sveshnikov Variation, Chelyabinsk Variation",
+      "plies": 127,
+      "endgame": "rook"
     },
     {
       "id": "OxJ9kZYE",
@@ -656,7 +802,10 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
       "date": "2026-11-23",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/semifinals-game-2/djuPp6AS/OxJ9kZYE"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/semifinals-game-2/djuPp6AS/OxJ9kZYE",
+      "eco": "C45",
+      "opening": "Scotch Game: Mieses Variation",
+      "plies": 57
     },
     {
       "id": "H2IPi8Xn",
@@ -669,7 +818,10 @@
       "eventName": "Campeonato de España por Equipos de Club División de Honor",
       "date": "2026-11-23",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-4/Twdo2Zok/H2IPi8Xn"
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-4/Twdo2Zok/H2IPi8Xn",
+      "eco": "B50",
+      "opening": "Sicilian Defense: Modern Variations",
+      "plies": 71
     },
     {
       "id": "Nne3jSFa",
@@ -682,7 +834,11 @@
       "eventName": "Campeonato de España por Equipos de Club División de Honor",
       "date": "2026-11-23",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-4/Twdo2Zok/Nne3jSFa"
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-4/Twdo2Zok/Nne3jSFa",
+      "eco": "D30",
+      "opening": "Queen's Gambit Declined",
+      "plies": 99,
+      "endgame": "mixed"
     },
     {
       "id": "xxaPJ9K2",
@@ -695,7 +851,10 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
       "date": "2026-11-23",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-1/CY39vwTg/xxaPJ9K2"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-1/CY39vwTg/xxaPJ9K2",
+      "eco": "C45",
+      "opening": "Scotch Game: Schmidt Variation",
+      "plies": 58
     },
     {
       "id": "1xxux59v",
@@ -708,7 +867,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Rapid",
       "date": "2026-11-23",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-2/pB3bZOyR/1xxux59v"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-rapid/quarterfinals-game-2/pB3bZOyR/1xxux59v",
+      "eco": "B22",
+      "opening": "Sicilian Defense: Alapin Variation",
+      "plies": 166,
+      "endgame": "rook"
     },
     {
       "id": "Ao1sYD4J",
@@ -721,7 +884,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
       "date": "2026-11-22",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-1/HN33rn6i/Ao1sYD4J"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-1/HN33rn6i/Ao1sYD4J",
+      "eco": "B06",
+      "opening": "Modern Defense: Standard Defense",
+      "plies": 77,
+      "endgame": "mixed"
     },
     {
       "id": "H5qMhKdQ",
@@ -734,7 +901,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
       "date": "2026-11-22",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-2/7aSs7a09/H5qMhKdQ"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-2/7aSs7a09/H5qMhKdQ",
+      "eco": "C22",
+      "opening": "Center Game: Hall Variation",
+      "plies": 113,
+      "endgame": "rook"
     },
     {
       "id": "uIbEtQOp",
@@ -747,7 +918,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
       "date": "2026-11-22",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-3/9Dbg7F5e/uIbEtQOp"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-3/9Dbg7F5e/uIbEtQOp",
+      "eco": "B06",
+      "opening": "Modern Defense: Standard Defense",
+      "plies": 109,
+      "endgame": "mixed"
     },
     {
       "id": "Ljc0qu8f",
@@ -760,7 +935,10 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
       "date": "2026-11-22",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-4/FmHpBMKr/Ljc0qu8f"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-4/FmHpBMKr/Ljc0qu8f",
+      "eco": "C26",
+      "opening": "Vienna Game: Falkbeer Variation",
+      "plies": 68
     },
     {
       "id": "HECuB0Vk",
@@ -774,7 +952,10 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
       "date": "2026-11-22",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-1/HN33rn6i/HECuB0Vk"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-1/HN33rn6i/HECuB0Vk",
+      "eco": "C47",
+      "opening": "Four Knights Game",
+      "plies": 50
     },
     {
       "id": "hiwuZTyH",
@@ -787,7 +968,11 @@
       "eventName": "Campeonato de España por Equipos de Club División de Honor",
       "date": "2026-11-22",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-3/dnGoAY3L/hiwuZTyH"
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-3/dnGoAY3L/hiwuZTyH",
+      "eco": "A45",
+      "opening": "Indian Defense: Accelerated London System",
+      "plies": 97,
+      "endgame": "mixed"
     },
     {
       "id": "TKTbo16T",
@@ -800,7 +985,11 @@
       "eventName": "Campeonato de España por Equipos de Club División de Honor",
       "date": "2026-11-22",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-3/dnGoAY3L/TKTbo16T"
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-3/dnGoAY3L/TKTbo16T",
+      "eco": "C26",
+      "opening": "Bishop's Opening: Vienna Hybrid, Spielmann Attack",
+      "plies": 87,
+      "endgame": "rook"
     },
     {
       "id": "mx6l71Lf",
@@ -814,7 +1003,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
       "date": "2026-11-22",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-2/7aSs7a09/mx6l71Lf"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-2/7aSs7a09/mx6l71Lf",
+      "eco": "C70",
+      "opening": "Ruy Lopez: Morphy Defense, Classical Defense Deferred",
+      "plies": 175,
+      "endgame": "rook"
     },
     {
       "id": "jiGmahUJ",
@@ -828,7 +1021,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
       "date": "2026-11-22",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-3/9Dbg7F5e/jiGmahUJ"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-3/9Dbg7F5e/jiGmahUJ",
+      "eco": "C47",
+      "opening": "Four Knights Game",
+      "plies": 120,
+      "endgame": "mixed"
     },
     {
       "id": "gUyyjsDf",
@@ -841,7 +1038,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
       "date": "2026-11-21",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-1/HN33rn6i/gUyyjsDf"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-1/HN33rn6i/gUyyjsDf",
+      "eco": "B29",
+      "opening": "Sicilian Defense: Nimzowitsch Variation, Main Line",
+      "plies": 110,
+      "endgame": "rook"
     },
     {
       "id": "UcEcnQmq",
@@ -854,7 +1055,11 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
       "date": "2026-11-21",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-2/7aSs7a09/UcEcnQmq"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-2/7aSs7a09/UcEcnQmq",
+      "eco": "B45",
+      "opening": "Sicilian Defense: Four Knights Variation, Exchange Variation",
+      "plies": 71,
+      "endgame": "mixed"
     },
     {
       "id": "gaogt567",
@@ -867,7 +1072,10 @@
       "eventName": "WR Women's Chess Tour 2026 - Grand Final | Blitz",
       "date": "2026-11-21",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-3/9Dbg7F5e/gaogt567"
+      "source": "https://lichess.org/broadcast/wr-womens-chess-tour-2026-grand-final-blitz/quarterfinals-game-3/9Dbg7F5e/gaogt567",
+      "eco": "B29",
+      "opening": "Sicilian Defense: Nimzowitsch Variation, Main Line",
+      "plies": 55
     },
     {
       "id": "C550MmFO",
@@ -880,7 +1088,10 @@
       "eventName": "Campeonato de España por Equipos de Club División de Honor",
       "date": "2026-11-21",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-2/a7870t4d/C550MmFO"
+      "source": "https://lichess.org/broadcast/campeonato-de-espana-por-equipos-de-club-division-de-honor/round-2/a7870t4d/C550MmFO",
+      "eco": "D58",
+      "opening": "Queen's Gambit Declined: Tartakower Defense",
+      "plies": 114
     },
     {
       "id": "xEBTZPuQ",
@@ -893,7 +1104,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-20",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/armageddon/NP95wvlW/xEBTZPuQ"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/armageddon/NP95wvlW/xEBTZPuQ",
+      "eco": "A01",
+      "opening": "Nimzo-Larsen Attack: Polish Variation",
+      "plies": 109,
+      "endgame": "rook"
     },
     {
       "id": "oYkfPVM7",
@@ -907,7 +1122,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-20",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/armageddon/NP95wvlW/oYkfPVM7"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/armageddon/NP95wvlW/oYkfPVM7",
+      "eco": "E04",
+      "opening": "Catalan Opening: Open Defense",
+      "plies": 69
     },
     {
       "id": "MYRoVH0n",
@@ -920,7 +1138,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-20",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/armageddon/NP95wvlW/MYRoVH0n"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/armageddon/NP95wvlW/MYRoVH0n",
+      "eco": "A20",
+      "opening": "English Opening: King's English Variation, Nimzowitsch-Flohr Variation",
+      "plies": 114,
+      "endgame": "queen"
     },
     {
       "id": "g8Z9nZXH",
@@ -933,7 +1155,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/g8Z9nZXH"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/g8Z9nZXH",
+      "eco": "D01",
+      "opening": "Rapport-Jobava System",
+      "plies": 104,
+      "endgame": "mixed"
     },
     {
       "id": "0Yrv4nAC",
@@ -946,7 +1172,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/0Yrv4nAC"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/0Yrv4nAC",
+      "eco": "E10",
+      "opening": "Indian Defense: Anti-Nimzo-Indian",
+      "plies": 76
     },
     {
       "id": "nzOiYbIo",
@@ -959,7 +1188,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/nzOiYbIo"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/nzOiYbIo",
+      "eco": "B52",
+      "opening": "Sicilian Defense: Moscow Variation, Sokolsky Variation",
+      "plies": 59
     },
     {
       "id": "cclmza4X",
@@ -972,7 +1204,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/cclmza4X"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/cclmza4X",
+      "eco": "D37",
+      "opening": "Queen's Gambit Declined: Harrwitz Attack, Main Line",
+      "plies": 58
     },
     {
       "id": "NtAbogDb",
@@ -985,7 +1220,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-5-rapid/OLkWRjOE/NtAbogDb"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-5-rapid/OLkWRjOE/NtAbogDb",
+      "eco": "B51",
+      "opening": "Sicilian Defense: Moscow Variation",
+      "plies": 73
     },
     {
       "id": "UUfgdeTF",
@@ -999,7 +1237,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/UUfgdeTF"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/UUfgdeTF",
+      "eco": "C41",
+      "opening": "Philidor Defense: Lion Variation",
+      "plies": 58
     },
     {
       "id": "RayHyfxU",
@@ -1012,7 +1253,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/RayHyfxU"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/RayHyfxU",
+      "eco": "B13",
+      "opening": "Caro-Kann Defense: Exchange Variation",
+      "plies": 88
     },
     {
       "id": "2pQVfnrK",
@@ -1025,7 +1269,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/2pQVfnrK"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/2pQVfnrK",
+      "eco": "A04",
+      "opening": "Zukertort Opening: Dutch Variation",
+      "plies": 68
     },
     {
       "id": "hEuT02RP",
@@ -1038,7 +1285,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/hEuT02RP"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/hEuT02RP",
+      "eco": "C24",
+      "opening": "Bishop's Opening: Berlin Defense",
+      "plies": 104,
+      "endgame": "mixed"
     },
     {
       "id": "iwEcJOOj",
@@ -1051,7 +1302,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/iwEcJOOj"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/iwEcJOOj",
+      "eco": "D13",
+      "opening": "Slav Defense: Exchange Variation",
+      "plies": 126,
+      "endgame": "pawn"
     },
     {
       "id": "We58gZwN",
@@ -1064,7 +1319,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/We58gZwN"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/We58gZwN",
+      "eco": "C79",
+      "opening": "Ruy Lopez: Morphy Defense, Steinitz Deferred",
+      "plies": 130,
+      "endgame": "mixed"
     },
     {
       "id": "AOWa7iNu",
@@ -1077,7 +1336,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/AOWa7iNu"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/AOWa7iNu",
+      "eco": "B54",
+      "opening": "Sicilian Defense: Prins Variation",
+      "plies": 78,
+      "endgame": "mixed"
     },
     {
       "id": "pK0qQALO",
@@ -1090,7 +1353,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/pK0qQALO"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/pK0qQALO",
+      "eco": "C50",
+      "opening": "Italian Game: Giuoco Pianissimo, Normal",
+      "plies": 98,
+      "endgame": "queen"
     },
     {
       "id": "OUa593WR",
@@ -1103,7 +1370,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/OUa593WR"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/OUa593WR",
+      "eco": "B97",
+      "opening": "Sicilian Defense: Najdorf Variation, Poisoned Pawn Accepted",
+      "plies": 134,
+      "endgame": "minor"
     },
     {
       "id": "pWJHYEcz",
@@ -1116,7 +1387,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-5-rapid/OLkWRjOE/pWJHYEcz"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-5-rapid/OLkWRjOE/pWJHYEcz",
+      "eco": "C79",
+      "opening": "Ruy Lopez: Morphy Defense, Steinitz Deferred",
+      "plies": 67
     },
     {
       "id": "gVMYQDtf",
@@ -1130,7 +1404,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/gVMYQDtf"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/gVMYQDtf",
+      "eco": "A07",
+      "opening": "King's Indian Attack, with e6",
+      "plies": 89,
+      "endgame": "mixed"
     },
     {
       "id": "gliIutDe",
@@ -1143,7 +1421,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/gliIutDe"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/gliIutDe",
+      "eco": "A13",
+      "opening": "English Opening: Agincourt Defense",
+      "plies": 126,
+      "endgame": "mixed"
     },
     {
       "id": "dlCmrc4S",
@@ -1156,7 +1438,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/dlCmrc4S"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/dlCmrc4S",
+      "eco": "C54",
+      "opening": "Italian Game: Classical Variation, Giuoco Pianissimo",
+      "plies": 180,
+      "endgame": "rook"
     },
     {
       "id": "OVLuy9OS",
@@ -1169,7 +1455,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/OVLuy9OS"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/OVLuy9OS",
+      "eco": "A15",
+      "opening": "English Opening: Anglo-Indian Defense, King's Indian Formation",
+      "plies": 117,
+      "endgame": "mixed"
     },
     {
       "id": "iGyxd5Ea",
@@ -1182,7 +1472,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/iGyxd5Ea"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/iGyxd5Ea",
+      "eco": "E11",
+      "opening": "Bogo-Indian Defense: Grünfeld Variation",
+      "plies": 136,
+      "endgame": "rook"
     },
     {
       "id": "pRu999UG",
@@ -1195,7 +1489,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-5-rapid/OLkWRjOE/pRu999UG"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-5-rapid/OLkWRjOE/pRu999UG",
+      "eco": "C25",
+      "opening": "Vienna Game: Max Lange Defense",
+      "plies": 103
     },
     {
       "id": "cVEmxhq4",
@@ -1208,7 +1505,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/cVEmxhq4"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/cVEmxhq4",
+      "eco": "A06",
+      "opening": "Nimzo-Larsen Attack: Classical Variation",
+      "plies": 96,
+      "endgame": "mixed"
     },
     {
       "id": "XoTCwD68",
@@ -1221,7 +1522,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/XoTCwD68"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/XoTCwD68",
+      "eco": "E10",
+      "opening": "Indian Defense: Anti-Nimzo-Indian",
+      "plies": 98,
+      "endgame": "minor"
     },
     {
       "id": "GGAvYpp4",
@@ -1234,7 +1539,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/GGAvYpp4"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/GGAvYpp4",
+      "eco": "A06",
+      "opening": "Nimzo-Larsen Attack: Classical Variation",
+      "plies": 47
     },
     {
       "id": "QXGLRDRd",
@@ -1247,7 +1555,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/QXGLRDRd"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/QXGLRDRd",
+      "eco": "A13",
+      "opening": "English Opening: Agincourt Defense",
+      "plies": 151,
+      "endgame": "rook"
     },
     {
       "id": "1lIndxhv",
@@ -1260,7 +1572,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-5-rapid/OLkWRjOE/1lIndxhv"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-5-rapid/OLkWRjOE/1lIndxhv",
+      "eco": "B22",
+      "opening": "Sicilian Defense: Alapin Variation, Barmen Defense",
+      "plies": 112,
+      "endgame": "mixed"
     },
     {
       "id": "Rl1xjunn",
@@ -1273,7 +1589,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/Rl1xjunn"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-1-blitz/7nz7m7pM/Rl1xjunn",
+      "eco": "B92",
+      "opening": "Sicilian Defense: Najdorf Variation, Opocensky Variation, Traditional Line",
+      "plies": 73,
+      "endgame": "mixed"
     },
     {
       "id": "G8JJLceH",
@@ -1286,7 +1606,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/G8JJLceH"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-2-blitz/3ZezyGLU/G8JJLceH",
+      "eco": "C65",
+      "opening": "Ruy Lopez: Berlin Defense, Anti-Berlin Variation",
+      "plies": 116
     },
     {
       "id": "7FS3u25g",
@@ -1299,7 +1622,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/7FS3u25g"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-3-blitz/ETbzbctk/7FS3u25g",
+      "eco": "C54",
+      "opening": "Italian Game: Classical Variation, Giuoco Pianissimo",
+      "plies": 83
     },
     {
       "id": "RhnzXrYp",
@@ -1312,7 +1638,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Finals",
       "date": "2026-11-19",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/RhnzXrYp"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-finals/game-4-blitz/Jete9dc8/RhnzXrYp",
+      "eco": "C67",
+      "opening": "Ruy Lopez: Berlin Defense, Rio Gambit Accepted",
+      "plies": 19
     },
     {
       "id": "i5ZyLvkB",
@@ -1326,7 +1655,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
       "date": "2026-11-18",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/armageddon/o7LXkpXS/i5ZyLvkB"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/armageddon/o7LXkpXS/i5ZyLvkB",
+      "eco": "C50",
+      "opening": "Italian Game: Giuoco Pianissimo, Normal",
+      "plies": 87
     },
     {
       "id": "9H1ywbDN",
@@ -1340,7 +1672,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
       "date": "2026-11-17",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-1-blitz/y9lgfuAm/9H1ywbDN"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-1-blitz/y9lgfuAm/9H1ywbDN",
+      "eco": "A07",
+      "opening": "King's Indian Attack: Double Fianchetto",
+      "plies": 113,
+      "endgame": "rook"
     },
     {
       "id": "tfbJz2Fh",
@@ -1354,7 +1690,10 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
       "date": "2026-11-17",
       "result": "0-1",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-2-blitz/7i3RrzzY/tfbJz2Fh"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-2-blitz/7i3RrzzY/tfbJz2Fh",
+      "eco": "B48",
+      "opening": "Sicilian Defense: Taimanov Variation, Bastrikov Variation, English Attack",
+      "plies": 74
     },
     {
       "id": "fUi97vtH",
@@ -1368,7 +1707,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
       "date": "2026-11-17",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-3-blitz/M965QsFx/fUi97vtH"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-3-blitz/M965QsFx/fUi97vtH",
+      "eco": "A07",
+      "opening": "King's Indian Attack: Double Fianchetto",
+      "plies": 125,
+      "endgame": "mixed"
     },
     {
       "id": "vDj2IMfX",
@@ -1381,7 +1724,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
       "date": "2026-11-17",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-1-blitz/y9lgfuAm/vDj2IMfX"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-1-blitz/y9lgfuAm/vDj2IMfX",
+      "eco": "D27",
+      "opening": "Queen's Gambit Accepted: Furman Variation",
+      "plies": 147,
+      "endgame": "mixed"
     },
     {
       "id": "XvukwbO2",
@@ -1394,7 +1741,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
       "date": "2026-11-15",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-2-blitz/7i3RrzzY/XvukwbO2"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-2-blitz/7i3RrzzY/XvukwbO2",
+      "eco": "C78",
+      "opening": "Ruy Lopez: Morphy Defense, Møller Variation",
+      "plies": 148,
+      "endgame": "rook"
     },
     {
       "id": "Ou6X1Ckj",
@@ -1407,7 +1758,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
       "date": "2026-11-15",
       "result": "1-0",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-3-blitz/M965QsFx/Ou6X1Ckj"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-3-blitz/M965QsFx/Ou6X1Ckj",
+      "eco": "D85",
+      "opening": "Grünfeld Defense: Exchange Variation, Modern Exchange Variation",
+      "plies": 67,
+      "endgame": "mixed"
     },
     {
       "id": "yzNbiNYW",
@@ -1420,7 +1775,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
       "date": "2026-11-15",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-4-blitz/MlzaWZ8A/yzNbiNYW"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-4-blitz/MlzaWZ8A/yzNbiNYW",
+      "eco": "C45",
+      "opening": "Scotch Game: Tartakower Variation",
+      "plies": 116,
+      "endgame": "mixed"
     },
     {
       "id": "mhn6Xpwt",
@@ -1433,7 +1792,11 @@
       "eventName": "Total Chess World Championship Tour Pilot 2026 | Semifinals",
       "date": "2026-11-15",
       "result": "1/2-1/2",
-      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-5-rapid/6xJnfY26/mhn6Xpwt"
+      "source": "https://lichess.org/broadcast/total-chess-world-championship-tour-pilot-2026-semifinals/game-5-rapid/6xJnfY26/mhn6Xpwt",
+      "eco": "D27",
+      "opening": "Queen's Gambit Accepted: Furman Variation",
+      "plies": 143,
+      "endgame": "rook"
     }
   ]
 }

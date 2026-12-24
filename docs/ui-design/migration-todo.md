@@ -1,5 +1,7 @@
 # UI migration to-do
 
+[Local Learn and Review audit](next-wave-review.md) covers blind decisions, practice streaks, v4 sacrifice checks, catalogue safeguards and [pending validation](next-todo.md#local-verification).
+
 Update this checklist as work progresses. Add reproductions, commit links, screenshots and test results to the [progress log](progress.md). Check off an item when its acceptance checks pass.
 
 ## Portrait follow-up

@@ -110,14 +110,28 @@ for (const width of [360, 390, 407]) {
       await page.getByRole("button", { name: "All openings" }).click();
       await page.getByRole("button", { name: "Back to Learn" }).click();
       await page.getByRole("button", { name: "Endgames", exact: true }).click();
+      await page.getByRole("button", { name: /Take the opposition/ }).click();
       await check(
         ".learning-hub .study-board,.learning-hub .learn-board-navigation",
       );
       await page.getByText("Lesson idea", { exact: true }).click();
       await expect(page.getByText(/Place the kings/)).toBeVisible();
+      await page.getByRole("button", { name: "Back to Endgames" }).click();
+      await page.getByRole("button", { name: "Back to Learn" }).click();
+      await page
+        .getByRole("button", { name: "Middlegames", exact: true })
+        .click();
+      await page.getByRole("button", { name: /Isolated queen’s pawn/ }).click();
+      await check(
+        ".learning-hub .study-board,.learning-hub .learn-board-navigation",
+      );
+      await page.getByRole("button", { name: "Back to Middlegames" }).click();
       await page.getByRole("button", { name: "Back to Learn" }).click();
       await page
         .getByRole("button", { name: "Championship training", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: /Capablanca’s rook activity/ })
         .click();
       await check(
         ".learning-hub .study-board,.learning-hub .learn-board-navigation",

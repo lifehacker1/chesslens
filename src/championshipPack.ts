@@ -1,8 +1,32 @@
+import { Chess } from "chess.js";
 import { parseGame } from "./game";
 import { masterGames } from "./masterGames";
 import original from "./championshipPack.json";
 import additions from "./championshipGames.json";
-export const championshipPacks = [original, ...additions];
+
+type RawCheckpoint = {
+  id: string;
+  phase: string;
+  ply: number;
+  move: string;
+  alternates?: string[];
+  refutations?: Record<string, string>;
+  title: string;
+  prompt: string;
+  explanation: string;
+};
+
+type RawPack = {
+  version: number;
+  match: string;
+  id: string;
+  gameId: string;
+  title: string;
+  difficulty: string;
+  checkpoints: RawCheckpoint[];
+};
+
+export const championshipPacks: readonly RawPack[] = [original, ...additions];
 export function isChampionshipId(value: unknown): value is string {
   return championshipPacks.some((item) => item.id === value);
 }
@@ -41,6 +65,18 @@ export function buildChampionshipPack(id = original.id) {
       (index > 0 && pack.checkpoints[index - 1].ply >= point.ply)
     )
       throw Error("Invalid championship checkpoint: " + point.id);
+    const alternateUcis = (point.alternates ?? []).map((san) => {
+      const probe = new Chess(fen);
+      const parsed = probe.move(san);
+      return parsed.from + parsed.to + (parsed.promotion ?? "");
+    });
+    const refutationUcis: Record<string, string> = {};
+    for (const [san, reason] of Object.entries(point.refutations ?? {})) {
+      const probe = new Chess(fen);
+      const parsed = probe.move(san);
+      refutationUcis[parsed.from + parsed.to + (parsed.promotion ?? "")] =
+        reason;
+    }
     ids.add(point.id);
     positions.add(position);
     return {
@@ -49,6 +85,8 @@ export function buildChampionshipPack(id = original.id) {
       fen,
       recorded: move,
       uci: move.from + move.to + (move.promotion ?? ""),
+      alternateUcis,
+      refutationUcis,
     };
   });
   if (

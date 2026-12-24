@@ -23,8 +23,8 @@ describe("Havana championship training", () => {
 });
 
 it("checks each championship lesson against its attributed score", () => {
-  expect(championshipPacks).toHaveLength(3);
-  expect(new Set(championshipPacks.map((pack) => pack.id)).size).toBe(3);
+  expect(championshipPacks).toHaveLength(4);
+  expect(new Set(championshipPacks.map((pack) => pack.id)).size).toBe(4);
   for (const item of championshipPacks) {
     const pack = buildChampionshipPack(item.id);
     expect(pack.source.source).toMatch(/^https:/);

@@ -1,5 +1,11 @@
 # UI migration progress
 
+[Local Learn and Review audit](next-wave-review.md) covers blind decisions, practice streaks, v4 sacrifice checks, catalogue safeguards and [pending validation](next-todo.md#local-verification).
+
+## Learn classroom navigation
+
+[Portrait comparison and checks](audits/learn-lists/README.md). The three lists replace the previous lesson picker. Four championship games are available with 16 decisions. The earlier release notes below describe the previous flow.
+
 ## Play, Review and Learn
 
 [Changes, training data, test results and screenshots](play-review-learn.md). Recovered sessions now open paused. New Game supports optional Stockfish Elo targets. Review has speed control and updated special labels. Championship training offers three historical games, thirteen positions, a horizontal decision strip and full game replay. Endgames and championship training share a lesson picker.

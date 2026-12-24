@@ -156,8 +156,8 @@ export function describeEvaluation(
     return {
       heading: "Brilliant move",
       detail:
-        "A strong piece sacrifice verified in the engine continuation. ChessLens uses a conservative local heuristic.",
-      deltaText: "Verified sacrifice",
+        "A strong move offers material. The analysed line accepts it, or taking the piece allows a tactical reply.",
+      deltaText: "Piece sacrifice",
     };
   if (grade === "Great")
     return {

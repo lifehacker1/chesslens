@@ -20,6 +20,10 @@ Every screen that presents a game score must expose an action to open Game Revie
 Reuse the shared study board, icon buttons and theme tokens. Replay controls support first, previous, next, last, jump to move and flip. Flipping a study board preserves the selected position and independent board and piece settings.
 
 
+## Learn classroom navigation
+
+Use a page of tappable rows for Middlegames, Endgames and Championship training. The title above the board is plain text. Keep categories on the list and timer presets directly accessible. Do not put a dropdown or a modal chooser between these lists and their boards. The heading arrow and system Back return to the list with the filter, focus and page position restored. Returning from a saved position or the scorecard can open the board directly.
+
 ## Learn mobile replay controls
 
 Keep the Game Review layout and app dock (including scroll auto-hide) unchanged.
