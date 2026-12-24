@@ -1,5 +1,7 @@
 # Master Games archive
 
+For the proposed 100+ grandmaster catalogue, 10,000+ game target, GitHub-to-phone pack delivery and bot validation, see the [new Grandmasters intelligence roadmap](grandmasters-intelligence-plan.md). This is planning only; the starter archive remains unchanged.
+
 Build a browsable archive under **Learn → Master Games**. Let players search for a game, read a champion’s achievements and study focus, or explore a World Championship match. From a profile or match, open a curated game, try the move at a key position, and replay the complete game. Back should return to the profile or match with the catalogue search preserved.
 
 ## Starter collection
