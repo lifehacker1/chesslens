@@ -11,8 +11,8 @@
   }
   @media (max-width: 600px) and (max-height: 740px) {
     .app .play-workspace:has([data-live]):not([data-play-focus]) {
-      gap: 4px;
-      padding-block: 4px;
+      gap: 2px;
+      padding-block: 2px;
     }
     .app
       .play-workspace:has([data-live]):not([data-play-focus])
@@ -29,7 +29,7 @@
     }
     .app[data-app-theme] .play-workspace [data-live] .play-player {
       padding: 3px 8px;
-      margin: 2px 0;
+      margin: 0;
       min-height: 36px;
       gap: 6px;
     }
@@ -37,16 +37,15 @@
       display: none;
     }
     .app[data-app-theme] .play-workspace [data-live] .study-position {
-      margin: 4px auto;
-      padding: 4px;
-      width: min(100%, max(248px, 100dvh - 342px));
+      /* Keep the same board width and frame padding as setup. */
+      margin: 0 auto;
     }
     .app[data-app-theme]
       .play-workspace:has([data-live])
       .play-status[role="status"] {
-      padding: 4px 6px;
+      padding: 2px 6px;
       font-size: 14px;
-      min-height: 30px;
+      min-height: 24px;
     }
   }
 }
@@ -593,7 +592,20 @@
       margin: 0;
     }
     .app .learning-hub .learn-lesson-frame:has(.learn-training-copy) {
-      gap: 3px;
+      gap: 2px;
+    }
+    /* Reclaim frame spacing rather than shrinking the board or touch targets. */
+    .app[data-app-theme]
+      .learning-hub
+      .learn-lesson-frame:has(.learn-training-copy)
+      > .ui-tab-strip {
+      padding-block: 2px;
+    }
+    .app.review-layout
+      .learning-hub
+      .learn-lesson-frame:has(.learn-training-copy)
+      .learn-board-navigation {
+      margin-top: 4px;
     }
     .app .learning-hub .learn-training-copy p {
       margin: 0;
