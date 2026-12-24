@@ -6,6 +6,15 @@ test("mobile tabs organise screens, preserve the game and persist comfort prefer
 }) => {
   test.skip(!isMobile, "The app navigation is specific to mobile layouts.");
   await page.goto("/");
+  // Prevent the mobile gate from silently becoming a resized desktop browser.
+  const profile = await page.evaluate(() => ({
+    touchPoints: navigator.maxTouchPoints,
+    coarsePointer: matchMedia("(pointer: coarse)").matches,
+    viewportWidth: innerWidth,
+  }));
+  expect(profile.touchPoints).toBeGreaterThan(0);
+  expect(profile.coarsePointer).toBe(true);
+  expect(profile.viewportWidth).toBe(390);
   const nav = page.getByRole("navigation", { name: "App navigation" });
   await expect(nav).toBeVisible();
   await expect(

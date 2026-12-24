@@ -40,8 +40,11 @@ jobs:
       - name: Install test browser
         run: npx playwright install --with-deps chromium
 
-      - name: Run desktop and mobile browser tests
-        run: npm run test:e2e
+      - name: Run mobile browser tests (primary gate)
+        run: npm run test:e2e -- --project=mobile
+
+      - name: Run desktop browser tests
+        run: npm run test:e2e -- --project=desktop
 
       - name: Upload browser test diagnostics
         if: failure()

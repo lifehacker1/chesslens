@@ -26,7 +26,6 @@ export default defineConfig({
         reuseExistingServer: !process.env.CI,
       },
   projects: [
-    { name: "desktop" },
     {
       name: "mobile",
       use: {
@@ -35,5 +34,6 @@ export default defineConfig({
         hasTouch: true,
       },
     },
+    { name: "desktop" },
   ],
 });

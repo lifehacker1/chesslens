@@ -14,10 +14,17 @@ change explicitly and expand its regression coverage before proceeding.
 ## Automated gates
 
 - `npm test`: scoring, rules, storage validation and other existing unit tests.
-- `npm run test:ui -- --workers=2`: production build plus focused desktop/mobile
-  navigation, play, recovery, persistence, review and variation tests.
-- `npm run test:e2e`: full browser suite before release; the existing deployment
-  workflow already runs it before publishing.
+- Mobile first: `npm run test:ui -- --project=mobile --workers=2`, followed by
+  `npm run test:ui -- --project=desktop --workers=2`. Both projects are required.
+- Full release suite: `npm run test:e2e -- --project=mobile`, followed by
+  `npm run test:e2e -- --project=desktop`. The deployment workflow must finish
+  both successfully before publishing; mobile failure blocks desktop and deployment.
+- Mobile uses Chromium in mobile rendering mode (`isMobile: true`,
+  `hasTouch: true`) with a default 390 × 844 CSS viewport. This is touch-capable
+  browser emulation on a computer, not the Android OS/browser shell. The
+  portrait regression covers 360 × 640, 390 × 844 and 407 × 904; landscape
+  rotation and dock clearance are tested separately. Record screenshots and
+  measurements in CSS pixels. Emulation is not physical Android acceptance.
 - `.github/workflows/ui-regression.yml`: focused gate on pull requests to main,
   with diagnostics on failure. Direct main pushes use the existing full deployment
   gate. This workflow does not configure GitHub branch protection or prevent a
