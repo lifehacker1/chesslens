@@ -41,11 +41,13 @@ Position scores are normalized to White's perspective. ChessLens estimates expec
 
 The standard cutoffs follow the public [Chess.com classification guide](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc): Excellent ≤0.02, Good ≤0.05, Inaccuracy ≤0.10, Mistake ≤0.20, otherwise Blunder. Best matches the engine's top recommendation. **The curve is a local ChessLens estimate, not Chess.com's proprietary rating-trained model.** Scores and special labels may differ.
 
-Special labels are deliberately conservative:
+[New Game and Learn guide](docs/ui-design/play-review-learn.md) covers clock recovery, optional opponent Elo, the championship games and portrait screenshots.
+
+The v3 special labels use these rules.
 
 - **Great:** the engine's best move preserves at least an equal expected outcome, while every other returned candidate is below 0.45 and trails by at least 0.15 expected points.
 - **Brilliant:** a near-best move offers a non-pawn piece that the engine continuation actually captures on its next move, for a net material sacrifice of more than one point. The resulting position must remain sound, and alternatives must not all be completely winning. Declined or delayed sacrifices are not labelled Brilliant by this heuristic.
-- **Miss:** the opponent's last move creates a winning chance (expected points ≥0.75 from a prior position ≤0.60), but the played move drops back to ≤0.55 and loses at least 0.10 expected points.
+- **Miss** marks an opponent-created chance to win that returns to roughly equal play, or a newly available defensive save that slips away. A direct reversal from winning to losing remains a Blunder. See [scoring thresholds and examples](docs/ui-design/play-review-learn.md#review-scoring).
 
 Per-move accuracy is `100 * exp(-6 * expected-point loss)`; game accuracy is its mean across analysed moves. Both are ChessLens estimates. Partial results remain marked as partial, and unanalysed moves receive no invented classification or board badge. Independent depth/time-limited searches can be noisy. Longer games use more battery; analysis starts automatically for newly loaded reviews, and remembered-user latest-game sync runs when analysis resources are available. Both reuse compatible saved results. No opening book or cloud engine is used.
 
@@ -77,6 +79,8 @@ The worker caches the built shell and assets at installation, then caches the lo
 App code: MIT. Stockfish: GPLv3, with license, notices, corresponding source, embedded network and build instructions supplied with every build. **Deploy the complete engine directory, including source and license files.** See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for distribution requirements. The in-app footer exposes the license and source download.
 
 ## Review workspace and engine options
+
+Choose **Review tools → Autoplay speed** for 0.5×, 1×, 1.5×, 2× or 3× playback. The speed applies to the game and engine variations. Leaving Review or hiding the page pauses playback. Pressing Play at the end restarts the current line.
 
 The board and replay controls stay pinned while the move list scrolls normally. Use Previous/Next, autoplay, the keyboard, or select a move directly to change the board position. Scrolling does not select moves. Every analysed move displays its individual accuracy estimate; position details show review loss. Accuracy is an estimate, not a rating.
 

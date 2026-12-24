@@ -39,6 +39,23 @@ export const bundledEngines: EngineConfig[] = [
     url: "./engine/lozza/lozzaHCE.js",
   },
 ];
+export const eloRange = { min: 1320, max: 3190 };
+export function supportsTargetElo(engine: EngineConfig) {
+  return bundledEngines.some(
+    (e) =>
+      e.id.startsWith("stockfish-19-") &&
+      e.id === engine.id &&
+      e.url === engine.url,
+  );
+}
+export function validTargetElo(elo: number, engine: EngineConfig) {
+  return (
+    supportsTargetElo(engine) &&
+    Number.isInteger(elo) &&
+    elo >= eloRange.min &&
+    elo <= eloRange.max
+  );
+}
 export const readCustomEngines = () => {
   try {
     const saved = JSON.parse(localStorage.getItem("chesslens-engines") || "[]");
@@ -125,8 +142,16 @@ async function analyseUnlocked(
   options: AnalysisOptions = defaultOptions,
   completed: Record<number, Evaluation> = {},
   onDownload?: (message: string) => void,
+  targetElo?: number,
 ) {
   if (signal.aborted) throw new Error("Analysis stopped.");
+  if (
+    targetElo !== undefined &&
+    (!validTargetElo(targetElo, options.engine) ||
+      options.useCache !== false ||
+      options.multiPV !== 1)
+  )
+    throw Error("Invalid opponent Elo search.");
   const pending: number[] = [];
   for (let i = 0; i < fens.length; i++) {
     if (signal.aborted) throw new Error("Analysis stopped.");
@@ -162,6 +187,7 @@ async function analyseUnlocked(
         pool.signal,
         options,
         next,
+        targetElo,
       ),
   );
   try {
@@ -182,6 +208,7 @@ async function analyseWorker(
   signal: AbortSignal,
   options: AnalysisOptions,
   takeNext: () => number,
+  targetElo?: number,
 ) {
   if (signal.aborted) throw new Error("Analysis stopped.");
   const worker = new Worker(engineUrl(options.engine.url, document.baseURI));
@@ -256,7 +283,14 @@ async function analyseWorker(
       worker.postMessage(`setoption name Hash value ${options.hash}`);
     if (supported.has("MultiPV"))
       worker.postMessage(`setoption name MultiPV value ${options.multiPV}`);
-    if (supported.has("UCI_AnalyseMode"))
+    if (targetElo !== undefined) {
+      if (!supported.has("UCI_LimitStrength") || !supported.has("UCI_Elo"))
+        throw Error(
+          "This engine cannot set an Elo target. Choose a preset instead.",
+        );
+      worker.postMessage("setoption name UCI_LimitStrength value true");
+      worker.postMessage(`setoption name UCI_Elo value ${targetElo}`);
+    } else if (supported.has("UCI_AnalyseMode"))
       worker.postMessage("setoption name UCI_AnalyseMode value true");
     await wait("isready", (line) => line === "readyok");
     for (let i = takeNext(); i < fens.length; i = takeNext()) {

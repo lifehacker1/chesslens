@@ -1,0 +1,85 @@
+[
+  {
+    "version": 1,
+    "match": "Botvinnik vs Tal · World Championship 1960",
+    "id": "moscow-1960-game-6-v1",
+    "gameId": "tal-botvinnik-1960-game-6",
+    "title": "Tal’s counterattack",
+    "difficulty": "Advanced",
+    "checkpoints": [
+      {
+        "id": "central-challenge",
+        "phase": "Opening",
+        "ply": 13,
+        "move": "e5",
+        "title": "Challenge the centre",
+        "prompt": "White has castled. How does Black challenge d4?",
+        "explanation": "7…e5 puts pressure on d4. The knight on d7 supports the pawn and the g7 bishop waits for the centre to open."
+      },
+      {
+        "id": "knight-offer",
+        "phase": "Middlegame",
+        "ply": 41,
+        "move": "Nf4",
+        "title": "Open the diagonal",
+        "prompt": "Which knight move invites White to weaken the kingside?",
+        "explanation": "21…Nf4 invites gxf4. After …exf4 the bishop on g7 looks down the long diagonal."
+      },
+      {
+        "id": "counterthreat",
+        "phase": "Middlegame",
+        "ply": 47,
+        "move": "f3",
+        "title": "Race the queens",
+        "prompt": "White attacks your queen. Can you create a stronger threat?",
+        "explanation": "24…f3 attacks the queen on e2. After each side takes a queen, Black has a passed pawn one step from promotion."
+      },
+      {
+        "id": "passer",
+        "phase": "Endgame",
+        "ply": 89,
+        "move": "c3",
+        "title": "Create a promotion threat",
+        "prompt": "White’s rook attacks along the seventh rank. How does Black gain time?",
+        "explanation": "45…c3 brings the passed pawn closer to promotion. White has to turn the rook back towards the c-file."
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "match": "Fischer vs Spassky · World Championship 1972",
+    "id": "reykjavik-1972-game-6-v1",
+    "gameId": "fischer-spassky-1972-game-6",
+    "title": "Fischer’s central breakthrough",
+    "difficulty": "Intermediate",
+    "checkpoints": [
+      {
+        "id": "exchange",
+        "phase": "Opening",
+        "ply": 14,
+        "move": "cxd5",
+        "title": "Clarify the centre",
+        "prompt": "Black has just played …b6. How does White resolve the central tension?",
+        "explanation": "8.cxd5 invites …Nxd5. White can now trade the bishop on h4 for Black’s bishop on e7."
+      },
+      {
+        "id": "break",
+        "phase": "Middlegame",
+        "ply": 38,
+        "move": "e4",
+        "title": "Challenge the pawns",
+        "prompt": "Which central advance challenges d5 and makes room for an attack?",
+        "explanation": "20.e4 contests d5. After …d4, White supports the next advance with f4."
+      },
+      {
+        "id": "double",
+        "phase": "Middlegame",
+        "ply": 54,
+        "move": "Rcf1",
+        "title": "Bring in the second rook",
+        "prompt": "How does White reinforce the rook on f5?",
+        "explanation": "28.Rcf1 doubles the rooks on the f-file while leaving the rook on f5 in attacking range."
+      }
+    ]
+  }
+]

@@ -123,7 +123,7 @@ export function playDetails(play: PlaySession) {
                   : undefined;
   return {
     Engine: play.options.engine.name,
-    Strength: describePlayStrength(play.options),
+    Strength: describePlayStrength(play.options,play.targetElo),
     Started: date(play.createdAt),
     "Last played": date(play.updatedAt),
     Ended: play.status !== "in-progress" ? date(play.updatedAt) : undefined,

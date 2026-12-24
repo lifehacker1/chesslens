@@ -1,5 +1,10 @@
 import { Chess, DEFAULT_POSITION } from "chess.js";
-import { defaultOptions, engineUrl, type AnalysisOptions } from "./engine";
+import {
+  validTargetElo,
+  defaultOptions,
+  engineUrl,
+  type AnalysisOptions,
+} from "./engine";
 import { sameOptions, validOptions } from "./reviewStorage";
 import {
   clockRemaining,
@@ -28,7 +33,11 @@ export const playStrengthPresets = [
 
 export type PlayStrengthId = (typeof playStrengthPresets)[number]["id"];
 
-export function describePlayStrength(options: Pick<AnalysisOptions, "depth">) {
+export function describePlayStrength(
+  options: Pick<AnalysisOptions, "depth">,
+  targetElo?: number,
+) {
+  if (targetElo !== undefined) return `Target ${targetElo} Elo`;
   const match = playStrengthPresets.find((p) => p.depth === options.depth);
   return match ? match.label : `Custom · Depth ${options.depth}`;
 }
@@ -100,6 +109,7 @@ export interface PlaySession {
   id: string;
   revision: number;
   strengthId?: PlayStrengthId;
+  targetElo?: number;
   title?: string;
   taggedPgn?: boolean;
   sessionType?: PlaySessionType;
@@ -181,6 +191,7 @@ export function gameResult(board: Chess) {
 }
 
 export interface PlaySessionInit {
+  targetElo?: number;
   engine?: AnalysisOptions["engine"];
   sessionType?: PlaySessionType;
   practiceSource?: PlayPracticeSource;
@@ -255,6 +266,11 @@ export function newPlaySession(
     priorFen,
     priorMoves,
   });
+  if (init?.targetElo !== undefined) {
+    if (!validTargetElo(init.targetElo, init.engine ?? defaultOptions.engine))
+      throw Error("Invalid opponent Elo.");
+    strength = "max";
+  }
   const preset =
     playStrengthPresets.find((p) => p.id === strength) ??
     playStrengthPresets[2];
@@ -263,6 +279,7 @@ export function newPlaySession(
     id: newPlayId(),
     revision: 0,
     strengthId: preset.id,
+    targetElo: init?.targetElo,
     taggedPgn: true,
     sessionType,
     startingFen,
@@ -419,7 +436,7 @@ export function settlePlayTimeout(
   s: PlaySession,
   now = Date.now(),
 ): PlaySession {
-  if (!s.clock || s.clock.startedAt === null || s.status !== "in-progress")
+  if (!s.clock || s.status !== "in-progress")
     return s;
   const turn = playBoard(s).turn();
   if (clockRemaining(s.clock, turn, now)[turn] > 0) return s;
@@ -429,7 +446,7 @@ export function settlePlayTimeout(
     status: "completed",
     result: turn === "w" ? "0-1" : "1-0",
     endedBy: "timeout",
-    updatedAt: s.clock.startedAt! + s.clock.remaining[turn],
+    updatedAt: (s.clock.startedAt ?? now) + s.clock.remaining[turn],
   };
 }
 
@@ -528,6 +545,7 @@ export function playPgn(s: PlaySession) {
   );
   if (!s.moves.length && s.status !== "in-progress")
     board.setHeader("ChessLensStatus", "finished");
+  if (s.targetElo) board.setHeader("ChessLensTargetElo", String(s.targetElo));
   if (s.taggedPgn) board.setHeader("ChessLensId", s.id);
   if (s.clock) {
     const base = s.clock.initialMs / 1000;
@@ -773,6 +791,14 @@ export function validatePlay(value: unknown): PlaySession {
     )
   )
     throw Error("Invalid play difficulty.");
+  if (
+    s.targetElo !== undefined &&
+    (s.strengthId !== "max" ||
+      !validTargetElo(s.targetElo, s.options.engine) ||
+      s.options.useCache !== false ||
+      s.options.multiPV !== 1)
+  )
+    throw Error("Invalid opponent Elo.");
   const startBoard = new Chess(s.startingFen);
   if (s.priorFen !== undefined && typeof s.priorFen !== "string")
     throw Error("Invalid prior FEN.");

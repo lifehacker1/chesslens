@@ -1,3 +1,4 @@
+import { NextActivity } from "./LessonPicker";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
@@ -247,6 +248,10 @@ export function TrainingScorecard({
             This small pilot measures first decisions, not your rating or
             whether you can play out the whole ending.
           </p>
+          <NextActivity
+            label="Practise a championship ending"
+            onClick={onTrain}
+          />
           <details className="learn-disclosure">
             <summary>Review the decisions</summary>
             <ol>

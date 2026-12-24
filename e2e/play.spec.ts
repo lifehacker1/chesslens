@@ -197,6 +197,10 @@ test("offline game clocks pause across app views, hidden pages and saved-game re
   await page.clock.setFixedTime(start + 1509_000);
   await page.reload();
   await openMobileTab(page, "New game");
+  await expect(white).not.toHaveAttribute("data-running", "true");
+  await page.clock.setFixedTime(start + 1550_000);
+  await expect(white).toHaveText("2:51");
+  await play.getByRole("button", { name: "Resume play" }).click();
   await expect(white).toHaveAttribute("data-running", "true");
   await expect(white).toHaveText("2:51");
   await openPlayMenu(play);
@@ -498,6 +502,9 @@ test.describe(() => {
       expect(sessionId).toBeTruthy();
       const beforeReload = requestCount;
       await page.reload();
+      await expect(dialog.getByRole("status")).toContainText("Paused");
+      expect(requestCount).toBe(beforeReload);
+      await dialog.getByRole("button", { name: "Resume play" }).click();
       await expect(dialog.getByRole("status")).toContainText("Engine thinking");
       await expect.poll(() => requestCount).toBeGreaterThan(beforeReload);
       await expect(dialog.getByLabel("Played moves")).toHaveText(

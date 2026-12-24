@@ -33,6 +33,7 @@ import {
   type LearnRestoreRequest,
   type LearnTab,
 } from "./LearningHub";
+import { isReplaySpeed, type ReplaySpeed } from "./replaySpeed";
 import { useSettingsPage, usePreference, isBoolean } from "./preferences";
 import { AnalysisStatus } from "./AnalysisStatus";
 import { SavedGames } from "./SavedGames";
@@ -492,6 +493,12 @@ function App({
     isBoolean,
     setStorageError,
   );
+  const [speed, setSpeed] = usePreference<ReplaySpeed>(
+    "chesslens-replay-speed-v1",
+    "1",
+    isReplaySpeed,
+    setStorageError,
+  );
   const [isPlaying, setIsPlaying] = useState(false);
 
   useEffect(() => {
@@ -615,40 +622,47 @@ function App({
     setSelected(null);
   };
 
+  const replayLength = betterMovesOpen
+    ? (activeAlternative?.moves.length ?? 0)
+    : game.moves.length;
+  const replayIndex = betterMovesOpen ? alternativeStep : ply;
   useEffect(() => {
     if (!isPlaying) return;
-    if (betterMovesOpen && activeAlternative) {
-      if (alternativeStep >= activeAlternative.moves.length) {
-        setIsPlaying(false);
-        return;
-      }
-      const timer = setInterval(() => {
-        setAlternativeStep((step) => step + 1);
-        playMoveSound(touchPreferences.sounds);
-      }, 1400);
-      return () => clearInterval(timer);
-    }
-    if (ply >= game.moves.length) {
+    if (
+      document.hidden ||
+      mobileView !== "review" ||
+      replayIndex >= replayLength
+    ) {
       setIsPlaying(false);
       return;
     }
-    const timer = setInterval(() => {
-      setPly((prev) => {
-        if (prev >= game.moves.length - 1) {
-          setIsPlaying(false);
-          return game.moves.length;
-        }
-        return prev + 1;
-      });
-    }, 1400);
-    return () => clearInterval(timer);
+    const pause = () => {
+      if (document.hidden) setIsPlaying(false);
+    };
+    document.addEventListener("visibilitychange", pause);
+    const timer = setTimeout(
+      () => {
+        if (document.hidden) return;
+        const next = replayIndex + 1;
+        if (betterMovesOpen) setAlternativeStep(next);
+        else setPly(next);
+        playMoveSound(touchPreferences.sounds, next === replayLength);
+        if (next === replayLength) setIsPlaying(false);
+      },
+      1400 / Number(speed),
+    );
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", pause);
+    };
   }, [
     isPlaying,
-    ply,
-    game.moves.length,
+    mobileView,
+    replayIndex,
+    replayLength,
+    speed,
     betterMovesOpen,
-    activeAlternative,
-    alternativeStep,
+    touchPreferences.sounds,
   ]);
 
   useEffect(() => {
@@ -1300,7 +1314,7 @@ function App({
           unfinished.find((s) => s.id === previous) || unfinished[0];
         setPlayRequest(
           previous !== "setup" && active
-            ? { session: active }
+            ? { session: active, automatic: true }
             : { fen: DEFAULT_POSITION },
         );
       })
@@ -1626,6 +1640,8 @@ function App({
       }
       branch={!!branch}
       playing={isPlaying}
+      speed={speed}
+      onSpeed={setSpeed}
       arrows={arrowsEnabled}
       running={running}
       complete={complete}
@@ -1723,6 +1739,10 @@ function App({
       onFlip={() => setFlipped(!flipped)}
       onArrows={() => setArrowsEnabled(!arrowsEnabled)}
       onPlay={() => {
+        if (!isPlaying && replayIndex >= replayLength) {
+          if (betterMovesOpen) setAlternativeStep(0);
+          else setPly(0);
+        }
         if (betterMovesOpen) {
           setIsPlaying(!isPlaying);
           return;
@@ -2652,6 +2672,7 @@ function App({
                 changeAnalysisOptions(defaultOptions);
                 setFlipped(false);
                 setArrowsEnabled(true);
+                setSpeed("1");
                 setCriticalOnly(false);
                 setNotice("Settings reset. Saved games kept.");
               }}
@@ -2722,10 +2743,10 @@ function App({
               Grades use a fixed expected-points estimate from engine
               evaluation: Excellent ≤0.02, Good ≤0.05, Inaccuracy ≤0.10, Mistake
               ≤0.20, otherwise Blunder. Best matches the engine recommendation.
-              Great requires a clearly unique sound engine line; Brilliant
-              requires a verified piece sacrifice; Miss flags a dropped winning
-              chance after the opponent’s error. These are conservative
-              ChessLens heuristics, not Chess.com’s rating-trained model.
+              Great needs a clear gap between comparable engine lines. Brilliant
+              checks the sacrifice and immediate material recovery. Miss marks
+              a new chance to win or save a game after an opponent’s error.
+              ChessLens uses its own estimates.
               Accuracy averages 100 × exp(−6 × expected-point loss). Equal-depth
               alternatives from the same search are preferred when available;
               otherwise two position searches are compared. Depth/time-limited

@@ -1,5 +1,9 @@
 # UI migration progress
 
+## Play, Review and Learn
+
+[Changes, training data, test results and screenshots](play-review-learn.md). Recovered sessions now open paused. New Game supports optional Stockfish Elo targets. Review has speed control and updated special labels. Championship training offers three historical games, thirteen positions, a horizontal decision strip and full game replay. Endgames and championship training share a lesson picker.
+
 ## Games bookmarks and deployment review
 
 [Before and after screenshots, control map and failure history](audits/cross-tab-2026-12-24/bookmarks/README.md). Reproduced duplicate Chess.com rows after Save and an ignored live-play spacing rule. The saved filter now uses one bookmark button. The active list owns search, filtering, pagination and export. The saved icon and analysis badge have separate meanings.

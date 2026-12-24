@@ -1,3 +1,4 @@
+import { NextActivity } from "./LessonPicker";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { GamePlayers } from "./GameWinner";
 import { LearnExerciseActions } from "./LearnBoardActions";
@@ -256,6 +257,7 @@ function OpeningLesson({
               </>
             ) : completed ? (
               <ActionButton
+                variant="primary"
                 onClick={() =>
                   onPlay({
                     fen: drillFen,
@@ -330,6 +332,12 @@ function OpeningLesson({
               label: moveLabel(line[point - 1]),
             }))}
           />
+          {ply === (isModel ? replay.moves.length : line.length) && (
+            <NextActivity
+              label={isModel ? "Drill this opening" : "Study the model game"}
+              onClick={() => setMode(isModel ? "drill" : "model")}
+            />
+          )}
           {portrait && modelCredit}
           {checkpoint && (
             <p className="opening-checkpoint">{checkpoint.explanation}</p>

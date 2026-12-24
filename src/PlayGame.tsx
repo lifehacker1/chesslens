@@ -13,7 +13,13 @@ import { GameIcon } from "./GameIcon";
 import { BoardStep, ControlIcon } from "./ReplayNavigation";
 import { useHistoryBack } from "./appHistory";
 import { Chess, DEFAULT_POSITION } from "chess.js";
-import { analyse, bundledEngines, readCustomEngines } from "./engine";
+import {
+  eloRange,
+  supportsTargetElo,
+  analyse,
+  bundledEngines,
+  readCustomEngines,
+} from "./engine";
 import { StudyBoard } from "./StudyBoard";
 import { CapturedMaterial } from "./CapturedMaterial";
 import { capturedPieces, materialCount } from "./material";
@@ -77,7 +83,8 @@ export type PlayHandoff = {
   initialTimeControl?: (typeof playTimeControls)[number]["id"];
 };
 
-export type PlayRequest = PlayHandoff | { session: PlaySession };
+export type PlayRequest =
+  PlayHandoff | { session: PlaySession; automatic?: boolean };
 
 function PlayerClock({
   session,
@@ -136,10 +143,13 @@ export function PlayGame({
     meta?: { sessionType: PlaySessionType; practiceSourceLabel?: string },
   ) => void;
 }) {
+  const waitingForResume = useRef("session" in request && !!request.automatic);
   const [session, setSession] = useState<PlaySession | null>(() => {
     if (!("session" in request)) return null;
     const saved = readSavedPlay(request.session);
-    return active && !document.hidden ? resumePlayClocks(saved) : saved;
+    return active && !document.hidden && !waitingForResume.current
+      ? resumePlayClocks(saved)
+      : saved;
   });
   const sessionRef = useRef(session);
   const flight = useRef<PlaySession | null>(null);
@@ -183,6 +193,7 @@ export function PlayGame({
   const category =
     Object.keys(categories).find((k) => categories[k].includes(timeControl)) ||
     "Untimed";
+  const [targetElo, setTargetElo] = useState<number>();
   const [strength, setStrength] = useState<PlayStrengthId>("master");
   const preset = playTimeControls.find(({ id }) => id === timeControl);
   const [saving, setSaving] = useState(false),
@@ -216,7 +227,9 @@ export function PlayGame({
     playing.current = next;
     const now = Date.now();
     const transition = (s: PlaySession) =>
-      next ? resumePlayClocks(s, now) : pausePlayClocks(s, now);
+      next && !waitingForResume.current
+        ? resumePlayClocks(s, now)
+        : pausePlayClocks(s, now);
     if (flight.current) flight.current = transition(flight.current);
     if (sessionRef.current) {
       const updated = transition(sessionRef.current);
@@ -246,7 +259,12 @@ export function PlayGame({
     window.addEventListener("pagehide", hide);
     window.addEventListener("pageshow", visibility);
     const checkpoint = window.setInterval(() => {
-      if (playing.current && sessionRef.current && !busy.current)
+      if (
+        playing.current &&
+        !waitingForResume.current &&
+        sessionRef.current &&
+        !busy.current
+      )
         checkpointPlayClocks(sessionRef.current);
     }, 1000);
     return () => {
@@ -261,13 +279,18 @@ export function PlayGame({
     if (
       !active ||
       !session?.clock ||
-      session.clock.startedAt === null ||
       session.status !== "in-progress" ||
       saving ||
       pending
     )
       return;
     const turn = playBoard(session).turn();
+    // Page hide can checkpoint zero just before the timeout callback runs.
+    if (session.clock.startedAt === null) {
+      const expired = settlePlayTimeout(session);
+      if (expired !== session) change(expired);
+      return;
+    }
     const deadline = session.clock.startedAt + session.clock.remaining[turn];
     function checkTimeout() {
       if (
@@ -361,6 +384,7 @@ export function PlayGame({
   }
   async function commit(next: PlaySession) {
     if (busy.current) return;
+    waitingForResume.current = false;
     busy.current = true;
     setSaving(true);
     setError("");
@@ -435,6 +459,9 @@ export function PlayGame({
       },
       abort.signal,
       opponentSearchOptions(session),
+      {},
+      undefined,
+      session.targetElo,
     )
       .then(async () => {
         if (
@@ -778,7 +805,10 @@ export function PlayGame({
             <select
               aria-label="Opponent engine"
               value={engine.id}
-              onChange={(e) => setEngineId(e.target.value)}
+              onChange={(e) => {
+                setEngineId(e.target.value);
+                setTargetElo(undefined);
+              }}
             >
               {engines.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -809,22 +839,53 @@ export function PlayGame({
             </div>
           )}
           <div className="play-strength-control">
-            <span>Opponent strength</span>
-            <TabStrip
-              label="Opponent strength"
-              active={strength}
-              items={playStrengthPresets.map((p) => ({
-                id: p.id,
-                label: p.label.split(" · ")[0],
-              }))}
-              onSelect={setStrength}
-            />
+            <div className="strength-mode">
+              <span>
+                {targetElo !== undefined
+                  ? `Target ${targetElo} Elo`
+                  : "Opponent strength"}
+              </span>
+              {supportsTargetElo(engine) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTargetElo(targetElo === undefined ? 1600 : undefined)
+                  }
+                >
+                  {targetElo === undefined ? "Target Elo" : "Use presets"}
+                </button>
+              )}
+            </div>
+            {targetElo !== undefined ? (
+              <label className="elo-range">
+                <input
+                  type="range"
+                  aria-label="Opponent Elo"
+                  {...eloRange}
+                  step={10}
+                  value={targetElo}
+                  onChange={(e) => setTargetElo(e.target.valueAsNumber)}
+                />
+              </label>
+            ) : (
+              <TabStrip
+                label="Opponent strength"
+                active={strength}
+                items={playStrengthPresets.map((p) => ({
+                  id: p.id,
+                  label: p.label.split(" · ")[0],
+                }))}
+                onSelect={setStrength}
+              />
+            )}
             <small className="play-setup-note">
-              {strength === "casual"
-                ? "More forgiving: the opponent can miss stronger moves."
-                : strength === "club"
-                  ? "Closer to the best move, with room for small mistakes."
-                  : "Plays the best move the engine finds."}
+              {targetElo !== undefined
+                ? "Approximate strength at this search time."
+                : strength === "casual"
+                  ? "More forgiving: the opponent can miss stronger moves."
+                  : strength === "club"
+                    ? "Closer to the best move, with room for small mistakes."
+                    : "Plays the best move the engine finds."}
             </small>
           </div>
           {board.isGameOver() && (
@@ -851,6 +912,7 @@ export function PlayGame({
                   "fen" in request
                     ? {
                         engine,
+                        targetElo,
                         sessionType: isPractice
                           ? "position-practice"
                           : "new-game",
@@ -878,17 +940,33 @@ export function PlayGame({
       )}
       {shown && (
         <p className="play-status" role="status">
-          {saving
-            ? "Saving game…"
-            : pending
-              ? "Not saved — retry before leaving"
-              : thinking
-                ? "Engine thinking…"
-                : shown.status === "completed"
-                  ? `Game over · ${shown.endedBy === "timeout" ? "Time expired" : shown.endedBy === "resign" ? "Resigned" : shown.endedBy === "draw" ? "Draw agreed" : board.isCheckmate() ? "Checkmate" : "Draw"} · ${shown.result}`
-                  : shown.status === "abandoned"
-                    ? "Game ended"
-                    : `${board.turn() === shown.side ? "Your turn" : "Engine turn"}${board.isCheck() ? " · Check" : ""} · Saved on this device`}
+          {saving ? (
+            "Saving game…"
+          ) : pending ? (
+            "Not saved — retry before leaving"
+          ) : waitingForResume.current && shown.status === "in-progress" ? (
+            <>
+              {board.turn() === shown.side ? "Your turn" : "Engine turn"} ·
+              Paused{" "}
+              <button
+                className="resume-clock"
+                onClick={() => {
+                  waitingForResume.current = false;
+                  replaceSession(resumePlayClocks(shown));
+                }}
+              >
+                Resume play
+              </button>
+            </>
+          ) : thinking ? (
+            "Engine thinking…"
+          ) : shown.status === "completed" ? (
+            `Game over · ${shown.endedBy === "timeout" ? "Time expired" : shown.endedBy === "resign" ? "Resigned" : shown.endedBy === "draw" ? "Draw agreed" : board.isCheckmate() ? "Checkmate" : "Draw"} · ${shown.result}`
+          ) : shown.status === "abandoned" ? (
+            "Game ended"
+          ) : (
+            `${board.turn() === shown.side ? "Your turn" : "Engine turn"}${board.isCheck() ? " · Check" : ""} · Saved on this device`
+          )}
         </p>
       )}
       <div
@@ -918,9 +996,11 @@ export function PlayGame({
             </strong>
             <span>
               {shown
-                ? describePlayStrength(shown.options)
-                : (playStrengthPresets.find((p) => p.id === strength)?.label ??
-                  "Local opponent")}
+                ? describePlayStrength(shown.options, shown.targetElo)
+                : targetElo !== undefined
+                  ? `Target ${targetElo} Elo`
+                  : (playStrengthPresets.find((p) => p.id === strength)
+                      ?.label ?? "Local opponent")}
             </span>
             {shown && (
               <CapturedMaterial
@@ -948,7 +1028,7 @@ export function PlayGame({
           onMove={
             session &&
             !previewing &&
-            playClockRunning(session) &&
+            (playClockRunning(session) || waitingForResume.current) &&
             session.status === "in-progress" &&
             board.turn() === session.side &&
             !saving &&

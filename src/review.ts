@@ -16,7 +16,7 @@ export function expectedPoints(evaluation: Evaluation, white = true) {
         (1 + Math.exp(-Math.max(-10000, Math.min(10000, evaluation.cp)) / 250));
   return white ? whitePoints : 1 - whitePoints;
 }
-export const REVIEW_MODEL = "chesslens-expected-score-v2";
+export const REVIEW_MODEL = "chesslens-expected-score-v3";
 /** Compare alternatives from the same search before falling back to two searches. */
 export function compareMove(
   before: Evaluation,
@@ -97,17 +97,41 @@ function verifiedSacrifice(
   white: boolean,
   context: ReviewContext,
 ) {
-  const line =
-    before.lines?.find((line) => line.best === uci) ||
-    (before.best === uci ? before : undefined);
   if (
-    !line?.pv?.[1] ||
-    line.pv[0] !== uci ||
-    expectedPoints(after, white) < 0.5
+    context.move.lan !== uci ||
+    context.move.color !== (white ? "w" : "b") ||
+    context.move.piece === "p"
   )
     return false;
+  const comparison = compareMove(before, after, white, uci);
+  if (
+    expectedPoints(comparison.played, white) < 0.5 ||
+    comparison.engineMismatch
+  )
+    return false;
+  const sameEngine =
+    !before.engine || !after.engine || before.engine === after.engine;
+  const comparable = sameEngine && after.depth >= before.depth;
+  if (comparable && expectedPoints(after, white) < 0.45) return false;
+  const line =
+    before.lines?.find(
+      (candidate) =>
+        candidate.depth === before.depth &&
+        candidate.best === uci &&
+        candidate.pv?.[0] === uci,
+    ) ?? (before.best === uci && before.pv?.[0] === uci ? before : undefined);
+  const continuation = line?.pv?.[1]
+    ? line.pv.slice(1)
+    : comparable && after.best && after.pv?.[0] === after.best
+      ? after.pv
+      : undefined;
+  // Exclude replies elsewhere before building a board for every reviewed ply.
+  if (!continuation?.length || continuation[0].slice(2, 4) !== context.move.to)
+    return false;
   const alternatives =
-    before.lines?.filter((candidate) => candidate.best !== uci) || [];
+    before.lines?.filter(
+      (candidate) => candidate.depth === before.depth && candidate.best !== uci,
+    ) || [];
   if (
     alternatives.length
       ? alternatives.every(
@@ -124,19 +148,22 @@ function verifiedSacrifice(
       promotion: uci[4],
     });
     if (offered.piece === "p") return false;
-    const reply = line.pv[1];
+    const reply = continuation[0];
     const taken = board.move({
       from: reply.slice(0, 2),
       to: reply.slice(2, 4),
       promotion: reply[4],
     });
-    return (
-      taken.to === offered.to &&
-      !!taken.captured &&
-      taken.captured !== "p" &&
-      pieceValues[taken.captured] >
-        (offered.captured ? pieceValues[offered.captured] : 0) + 1
-    );
+    if (taken.to !== offered.to || !taken.captured) return false;
+    let cost =
+      pieceValues[taken.captured] -
+      (offered.captured ? pieceValues[offered.captured] : 0);
+    // Discount immediate material recovery, including a capture elsewhere.
+    if (continuation[1]) {
+      const recovery = board.move(continuation[1]);
+      if (recovery.captured) cost -= pieceValues[recovery.captured];
+    }
+    return cost >= 2;
   } catch {
     return false;
   }
@@ -155,11 +182,14 @@ export function classifyReview(
   if (
     context &&
     delta <= 0.02 &&
-    verifiedSacrifice(before, played, uci, white, context)
+    verifiedSacrifice(before, after, uci, white, context)
   )
     return "Brilliant";
   if (best) {
-    const runners = before.lines?.filter((line) => line.best !== uci) || [];
+    const runners =
+      before.lines?.filter(
+        (line) => line.depth === before.depth && line.best !== uci,
+      ) || [];
     if (context && runners.length && expectedPoints(played, white) >= 0.5) {
       const second = Math.max(
         ...runners.map((line) => expectedPoints(line, white)),
@@ -169,13 +199,23 @@ export function classifyReview(
     }
     return "Best";
   }
+  const previous = context?.previous;
   if (
-    context?.previous &&
-    expectedPoints(context.previous, white) <= 0.6 &&
-    expectedPoints(before, white) >= 0.75 &&
-    expectedPoints(played, white) <= 0.55 &&
-    delta >= 0.1
-  )
-    return "Miss";
+    previous &&
+    delta >= 0.1 &&
+    !comparison.engineMismatch &&
+    comparison.depthGap <= 2 &&
+    Math.abs(previous.depth - before.depth) <= 2 &&
+    (!previous.engine || !before.engine || previous.engine === before.engine)
+  ) {
+    const prior = expectedPoints(previous, white),
+      chance = expectedPoints(before, white),
+      outcome = expectedPoints(played, white);
+    const missedWin =
+      prior <= 0.6 && chance >= 0.75 && outcome <= 0.55 && outcome >= 0.25;
+    const missedSave =
+      prior <= 0.25 && chance >= 0.45 && chance <= 0.6 && outcome <= 0.25;
+    if (missedWin || missedSave) return "Miss";
+  }
   return classifyExpectedLoss(delta);
 }

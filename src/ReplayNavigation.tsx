@@ -2,7 +2,10 @@ import { usePortraitPhone } from "./usePortraitPhone";
 import { GameIcon } from "./GameIcon";
 import { touchTick } from "./MobileShell";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { replaySpeeds, type ReplaySpeed } from "./replaySpeed";
 interface Props {
+  speed: ReplaySpeed;
+  onSpeed: (speed: ReplaySpeed) => void;
   ply: number;
   moves: string[];
   branch: boolean;
@@ -91,6 +94,19 @@ export function ReplayNavigation(p: Props) {
       <BoardTools label="Review tools" haptics={p.haptics}>
         {(run) => (
           <>
+            <label className="replay-speed">
+              Autoplay speed
+              <select
+                value={p.speed}
+                onChange={(e) => p.onSpeed(e.target.value as ReplaySpeed)}
+              >
+                {replaySpeeds.map((speed) => (
+                  <option key={speed} value={speed}>
+                    {speed}×
+                  </option>
+                ))}
+              </select>
+            </label>
             {p.focused && p.branch && (
               <button onClick={() => run(p.onReturn)}>
                 {portrait && <GameIcon name="undo" />} Return to game

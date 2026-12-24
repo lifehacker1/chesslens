@@ -1,6 +1,11 @@
 import { parseGame } from "./game";
 import { masterGames } from "./masterGames";
-import pack from "./championshipPack.json";
+import original from "./championshipPack.json";
+import additions from "./championshipGames.json";
+export const championshipPacks = [original, ...additions];
+export function isChampionshipId(value: unknown): value is string {
+  return championshipPacks.some((item) => item.id === value);
+}
 
 export type TrainingPhase = "Opening" | "Middlegame" | "Endgame";
 export const trainingPhases: readonly { id: TrainingPhase; label: string }[] = [
@@ -9,7 +14,9 @@ export const trainingPhases: readonly { id: TrainingPhase; label: string }[] = [
   { id: "Endgame", label: "Endgame" },
 ];
 
-export function buildChampionshipPack() {
+export function buildChampionshipPack(id = original.id) {
+  const pack = championshipPacks.find((item) => item.id === id);
+  if (!pack) throw Error("Unknown championship lesson.");
   const source = masterGames.find((game) => game.id === pack.gameId);
   if (!source) throw Error("Championship score is missing.");
   const game = parseGame(source.pgn);
@@ -47,7 +54,8 @@ export function buildChampionshipPack() {
   if (
     pack.version !== 1 ||
     !source.source ||
-    !trainingPhases.every(({ id }) => checkpoints.some((p) => p.phase === id))
+    !checkpoints.some((p) => p.phase === "Middlegame") ||
+    checkpoints.length < 2
   )
     throw Error("Invalid championship pack.");
   return { ...pack, checkpoints, source, game };

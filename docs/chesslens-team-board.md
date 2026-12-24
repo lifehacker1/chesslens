@@ -4,6 +4,8 @@ One place for priorities, acceptance criteria and decisions. The [product plan](
 
 **Current priority:** Finish the [Learn UI parity pass](ui-design/migration-todo.md) before new training feature work. Existing lessons and the first-move scorecard remain available.
 
+[Local implementation and verification](ui-design/play-review-learn.md) adds two more championship games, selectable Stockfish strength and follow-up activities. This expands the original CL-01 pack. CL-03 skill assessment remains separate.
+
 ## Delivery queue
 
 | ID | Status | Work | Acceptance and review |

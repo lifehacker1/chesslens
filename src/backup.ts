@@ -1,3 +1,4 @@
+import { isReplaySpeed } from "./replaySpeed";
 import {
   listPlaySessions,
   savePlaySession,
@@ -45,6 +46,7 @@ import {
 export const BACKUP_LIMIT = 50 * 1024 * 1024;
 export const preferenceKeys = [
   "chesslens-game-facets",
+  "chesslens-replay-speed-v1",
   "chesslens-study-minutes",
   "chesslens-cache-retention-v1",
   "chesslens-auto-sync-v1",
@@ -199,6 +201,8 @@ function settings(value: unknown): Record<string, string> {
         (typeof parsed !== "string" || parsed.length > 2000)
       )
         return fail("invalid text preference.");
+      if (key === "chesslens-replay-speed-v1" && !isReplaySpeed(parsed))
+        return fail("invalid replay speed.");
       if (key === "chesslens-study-minutes" && ![0,1,3,5,10].includes(parsed))
         return fail("invalid exercise timer.");
       if (key === "chesslens-game-facets" && !Object.entries(parsed).every(([name,value]) =>

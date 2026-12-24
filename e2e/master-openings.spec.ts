@@ -20,7 +20,7 @@ test("Learn Home lists each activity once and resumes the current opening checkp
     "Openings",
     "Championship training",
     "Endgames",
-    "Master Games",
+    "Grand Masters",
     "Training scorecard",
   ]) {
     await expect(

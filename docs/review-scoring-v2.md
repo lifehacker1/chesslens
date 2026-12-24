@@ -1,5 +1,7 @@
 # Review scoring v2: foundation release
 
+The current classifier is [v3](ui-design/play-review-learn.md#review-scoring). It updates the evidence for special labels. The v2 accuracy curve, comparison order and saved evaluations still apply.
+
 ## Problem and acceptance criteria
 ChessLens showed an uncalibrated Elo estimate derived from accuracy. In the inspected PA555555/zohhon game, Chess.com displayed 350/350 while ChessLens displayed approximately 1675/1900. The current accuracy, move classification and rating systems are separate from Chess.com's proprietary models. Increasing engine power does not calibrate a rating formula.
 

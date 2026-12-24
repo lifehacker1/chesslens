@@ -2,6 +2,18 @@
 
 Prioritized plan combining user feedback, bug fixes, and improvised UX improvements.
 
+## New Game, Review and Learn
+
+[Implementation plan, verification and portrait evidence](play-review-learn.md) · [Original request](<to do .txt>)
+
+- [x] Pause automatically recovered games until explicit resume or a legal move. Settle an expired clock before play.
+- [x] Offer an optional native Stockfish Elo target and retain it on resume. Keep existing difficulty presets and engines.
+- [x] Refine Brilliant, Great, Miss and Blunder decisions. Share classification context with the player dashboard.
+- [x] Persist replay speed, pause in the background and restart from the end. The final autoplay note was incomplete.
+- [x] Rename the archive to Grand Masters. Offer three championship games and a separate full replay. Keep progress isolated and answers hidden during retries.
+- [x] Replace the Endgames dropdown with a lesson list and offer follow-up activities.
+- [ ] Verify touch and PWA recovery on a physical Android phone. Benchmark Elo targets and scoring thresholds against a labelled sample before making calibration claims.
+
 ## P0 · Bug Fixes & Immediate Polish
 
 - [x] **Fix `Start game` button not working in New Game (`src/PlayGame.tsx`)**

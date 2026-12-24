@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   buildChampionshipPack,
+  championshipPacks,
+  isChampionshipId,
   trainingPhases,
   type TrainingPhase,
 } from "./championshipPack";
+import { useHistoryBack } from "./appHistory";
+import { LessonPicker, NextActivity } from "./LessonPicker";
+import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
 import { LearnLessonFrame } from "./LearnLessonFrame";
 import {
   LearnBoardControls,
@@ -42,22 +47,56 @@ export function ChampionshipTraining({
   onRestoreHandled: () => void;
   onScorecard: () => void;
 }) {
+  const [saveError, setSaveError] = useState("");
+  const [selected, select] = usePreference(
+    "chesslens-championship-pack-v1",
+    championshipPacks[0].id,
+    isChampionshipId,
+    setSaveError,
+  );
+  const activeId = isChampionshipId(restore?.packId)
+    ? restore.packId
+    : selected;
+  useEffect(() => {
+    if (activeId !== selected) select(activeId);
+  }, [activeId, selected, select]);
   const pack = useMemo(() => {
     try {
-      return buildChampionshipPack();
+      return buildChampionshipPack(activeId);
     } catch {
       return null;
     }
-  }, []);
+  }, [activeId]);
   return (
     <LearnLessonFrame
       title={championshipTrainingTitle}
       heading={pack?.title ?? championshipTrainingTitle}
+      picker={
+        <LessonPicker
+          title="Choose championship game"
+          value={activeId}
+          onSelect={select}
+          options={championshipPacks.map((p) => ({
+            id: p.id,
+            title: p.title,
+            detail: p.match + " · " + p.checkpoints.length + " positions",
+          }))}
+        />
+      }
       onBack={onBack}
     >
       {pack ? (
         <TrainingLesson
+          key={pack.id}
           pack={pack}
+          nextGame={() => {
+            const next =
+              championshipPacks[
+                championshipPacks.findIndex((p) => p.id === pack.id) + 1
+              ];
+            if (next) select(next.id);
+            else onScorecard();
+          }}
           onReviewGame={onReviewGame}
           onPlay={onPlay}
           restore={restore}
@@ -69,6 +108,7 @@ export function ChampionshipTraining({
           try again.
         </StatusBanner>
       )}
+      {saveError && <StatusBanner tone="alert">{saveError}</StatusBanner>}
       <ActionGroup
         className="board-controls board-action-row"
         aria-label="Training scorecard access"
@@ -83,12 +123,14 @@ export function ChampionshipTraining({
 
 function TrainingLesson({
   pack,
+  nextGame,
   onReviewGame,
   onPlay,
   restore,
   onRestoreHandled,
 }: {
   pack: Pack;
+  nextGame: () => void;
   onReviewGame: (pgn: string, ply: number) => void;
   onPlay: (request: PlayHandoff) => void;
   restore?: Restore;
@@ -115,6 +157,7 @@ function TrainingLesson({
     },
     () => setError("Progress could not be saved on this device."),
   );
+  const [replay, setReplay] = useState<number | null>(null);
   const [shown, setShown] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [flipped, setFlipped] = useState(false);
@@ -135,6 +178,7 @@ function TrainingLesson({
       restore.packId === pack.id &&
       pack.checkpoints.some((p) => p.id === restore.checkpointId)
     ) {
+      setReplay(null);
       setProgress({ ...progress, active: restore.checkpointId });
       setShown(false);
       setFeedback("");
@@ -143,7 +187,10 @@ function TrainingLesson({
   }, [restore, pack, progress, setProgress, onRestoreHandled]);
   function selectPhase(phase: TrainingPhase) {
     const first = pack.checkpoints.find((p) => p.phase === phase);
-    if (phase !== point.phase && first) open(first);
+    if (phase !== point.phase && first) {
+      open(first);
+      window.scrollTo(0, 0);
+    }
   }
   function attempt(uci: string) {
     if (uci !== point.uci) {
@@ -158,25 +205,46 @@ function TrainingLesson({
     if (!progress.solved.includes(point.id))
       setProgress({ ...progress, solved: [...progress.solved, point.id] });
   }
+  useHistoryBack(replay !== null, () => setReplay(null), 4);
+  const remaining = [
+    ...pack.checkpoints.slice(index + 1),
+    ...pack.checkpoints.slice(0, index),
+  ].find((p) => !progress.solved.includes(p.id));
+  if (replay !== null)
+    return (
+      <>
+        <ActionButton onClick={() => setReplay(null)}>
+          Back to training
+        </ActionButton>
+        <MasterGameReplay
+          {...pack.game}
+          label="Championship replay board"
+          ply={replay}
+          onPly={setReplay}
+          onReview={() => onReviewGame(pack.source.pgn, replay)}
+          keyPositions={pack.checkpoints.map((p) => ({
+            index: p.ply,
+            label: p.title,
+          }))}
+        />
+        {replay === pack.game.moves.length && (
+          <NextActivity
+            label="Train the key positions"
+            onClick={() => setReplay(null)}
+          />
+        )}
+      </>
+    );
   return (
     <>
-      <TabStrip
-        label="Training phase"
-        items={trainingPhases}
-        active={point.phase}
-        onSelect={selectPhase}
-      />
       <div className="learn-training-copy">
         <h3>{point.title}</h3>
         <p>{point.prompt}</p>
         <p className="muted">
-          {point.recorded.color === "b" ? "Black" : "White"} to move ·{" "}
-          {inPhase.indexOf(point) + 1}/{inPhase.length} in{" "}
-          {point.phase.toLowerCase()} · {progress.solved.length}/
-          {pack.checkpoints.length} solved
+          {point.recorded.color === "b" ? "Black" : "White"} to move
         </p>
       </div>
-      <LearnBoardPanel>
+      <LearnBoardPanel expandable>
         <StudyBoard
           label="Championship training board"
           fen={shown ? after : point.fen}
@@ -192,6 +260,11 @@ function TrainingLesson({
             index,
             last: pack.checkpoints.length - 1,
             unit: "position",
+            labels: pack.checkpoints.map((p) =>
+              (p === point ? shown : progress.solved.includes(p.id))
+                ? moveLabel(p.recorded)
+                : `${Math.floor(p.ply / 2) + 1}${p.ply % 2 ? "…" : "."} ?`,
+            ),
             onNavigate: (next) => open(pack.checkpoints[next]),
           }}
         />
@@ -236,9 +309,48 @@ function TrainingLesson({
       </LearnExerciseActions>
       {feedback && <StatusBanner>{feedback}</StatusBanner>}
       {shown && <StatusBanner>{point.explanation}</StatusBanner>}
+      {shown && progress.solved.includes(point.id) && (
+        <NextActivity
+          label={
+            remaining
+              ? remaining.title
+              : pack.id === championshipPacks.at(-1)?.id
+                ? "Training scorecard"
+                : "Another championship game"
+          }
+          onClick={() => {
+            if (remaining) open(remaining);
+            else nextGame();
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
+      <div className="training-phases">
+        <small>
+          Jump to phase · {inPhase.indexOf(point) + 1}/{inPhase.length} in{" "}
+          {point.phase.toLowerCase()} · {progress.solved.length}/
+          {pack.checkpoints.length} solved
+        </small>
+        <TabStrip
+          label="Training phase"
+          items={trainingPhases.filter((phase) =>
+            pack.checkpoints.some((p) => p.phase === phase.id),
+          )}
+          active={point.phase}
+          onSelect={selectPhase}
+        />
+      </div>
+      <ActionButton
+        onClick={() => {
+          setReplay(reviewPly);
+          window.scrollTo(0, 0);
+        }}
+      >
+        Replay full game
+      </ActionButton>
       {error && <StatusBanner tone="alert">{error}</StatusBanner>}
       <p className="muted">
-        Lasker vs Capablanca · World Championship 1921 · {pack.difficulty}
+        {pack.match} · {pack.difficulty}
       </p>
       <p className="muted">
         <a href={pack.source.source} target="_blank" rel="noreferrer">

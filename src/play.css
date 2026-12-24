@@ -749,3 +749,40 @@
 .play-clock-category {grid-column:1/-1; min-width:0}
 .play-clock-category .ui-tab-strip {display:flex; flex-wrap:wrap}
 .play-clock-category button {min-height:44px}
+
+.play-setup .strength-mode,
+.replay-menu-content .replay-speed {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: var(--ui-text);
+}
+.strength-mode button,
+.play-status .resume-clock,
+.replay-speed select {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--ui-control-radius);
+  border: 1px solid var(--ui-border-subtle);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+.play-status .resume-clock {
+  color: var(--ui-accent);
+  border-color: currentColor;
+}
+.play-setup .elo-range input {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--ui-accent);
+}
+.replay-menu-content .replay-speed {
+  padding: 4px 8px;
+  font-size: 14px;
+}
+.replay-menu-content .replay-speed select {
+  width: auto;
+  padding-right: 28px;
+}

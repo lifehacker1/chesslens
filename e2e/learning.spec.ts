@@ -355,7 +355,7 @@ test("learn 2.0 master games guess-the-move and play-vs-stockfish bridge work en
   await expect(
     page.getByRole("button", { name: "Start 3-min warmup", exact: true }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Master Games", exact: true }).click();
+  await page.getByRole("button", { name: "Grand Masters", exact: true }).click();
   await page
     .getByRole("button", { name: /Paul Morphy · Opera Game \(1858\)/ })
     .click();

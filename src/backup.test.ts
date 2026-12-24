@@ -31,6 +31,7 @@ const data = () => ({
 it("validates full backups and recalculates game identities", () => {
   const preferences = {
     "chesslens-study-minutes": "3",
+    "chesslens-replay-speed-v1": JSON.stringify("1.5"),
     "chesslens-game-facets": JSON.stringify({ Source: "ChessLens" }),
   };
   const backup = parseBackup(JSON.stringify({ ...data(), preferences }));
@@ -38,6 +39,17 @@ it("validates full backups and recalculates game identities", () => {
   expect(backup.games[0].id).not.toBe("untrusted-id");
   expect(backup.current?.ply).toBe(1);
   expect(backup.analyses[0].evaluations[0].depth).toBe(12);
+});
+it("rejects invalid or unbounded autoplay speeds", () => {
+  for (const speed of ["0", "NaN", 3, "40"])
+    expect(() =>
+      parseBackup(
+        JSON.stringify({
+          ...data(),
+          preferences: { "chesslens-replay-speed-v1": JSON.stringify(speed) },
+        }),
+      ),
+    ).toThrow();
 });
 it("rejects future formats and malformed analysis before writes", () => {
   expect(() => parseBackup("{bad")).toThrow();
@@ -322,12 +334,26 @@ it("validates scorecard attempts and keeps pre-scorecard backups compatible", ()
 });
 
 it("validates the optional Rounded Classic design without changing independent preferences", () => {
-  const board = { theme: "blue", badges: true, pieceFinish: "flat", pieceDesign: "rounded-classic" };
-  const parse = (pieceDesign?: string) => parseBackup(JSON.stringify({
-    ...data(),
-    preferences: { "chesslens-board": JSON.stringify({ ...board, pieceDesign }) },
-  }));
-  expect(JSON.parse(parse(board.pieceDesign).preferences["chesslens-board"])).toEqual(board);
-  expect(JSON.parse(parse().preferences["chesslens-board"])).not.toHaveProperty("pieceDesign");
+  const board = {
+    theme: "blue",
+    badges: true,
+    pieceFinish: "flat",
+    pieceDesign: "rounded-classic",
+  };
+  const parse = (pieceDesign?: string) =>
+    parseBackup(
+      JSON.stringify({
+        ...data(),
+        preferences: {
+          "chesslens-board": JSON.stringify({ ...board, pieceDesign }),
+        },
+      }),
+    );
+  expect(
+    JSON.parse(parse(board.pieceDesign).preferences["chesslens-board"]),
+  ).toEqual(board);
+  expect(JSON.parse(parse().preferences["chesslens-board"])).not.toHaveProperty(
+    "pieceDesign",
+  );
   expect(() => parse("toString")).toThrow("invalid board preferences");
 });

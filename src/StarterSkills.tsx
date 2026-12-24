@@ -1,3 +1,4 @@
+import { NextActivity } from "./LessonPicker";
 import { useState } from "react";
 import { Chess } from "chess.js";
 import { LearnHeading } from "./LearnHeading";
@@ -87,6 +88,7 @@ export function StarterSkills({
       </details>
     );
   const position = skillPosition(pack, black);
+  const next = skillPacks[(skillPacks.indexOf(pack) + 1) % skillPacks.length];
   return (
     <section className="learning-card">
       <LearnHeading
@@ -98,7 +100,7 @@ export function StarterSkills({
         {pack.goal} {black ? "Black" : "White"} to move.
       </p>
       <TimedStudyBoard
-        key={String(black)}
+        key={pack.name + black}
         finished={!!after}
         fen={after || position.fen}
         flipped={black}
@@ -118,6 +120,16 @@ export function StarterSkills({
         }
       />
       <p role="status">{message}</p>
+      {after && (
+        <NextActivity
+          label={next.name}
+          onClick={() => {
+            setAfter("");
+            setMessage("");
+            onSelect(next.name);
+          }}
+        />
+      )}
       <button
         onClick={() => {
           setBlack(!black);

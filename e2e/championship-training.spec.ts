@@ -60,6 +60,11 @@ test("championship lesson uses shared controls and resumes the source position",
   await square("c5").click();
   await expect(pack.getByRole("status")).toContainText("7…c5");
   await expect(pack).toContainText("1/6 solved");
+  await expect(btn("Next · Open the centre")).toBeVisible();
+  await btn("Retry position").click();
+  await expect(
+    pack.getByRole("group", { name: "Scrollable moves" }),
+  ).not.toContainText("c5");
 
   await tabs.getByRole("button", { name: "Endgame", exact: true }).click();
   await expect(
@@ -262,4 +267,59 @@ test("Rapid 15+10 preserves a divergent training line through Games and Review",
   expect(reviewed).toEqual(
     position.map((label) => label?.replace(/ empty$/, "")).sort(),
   );
+});
+
+test("championship game selection isolates progress, masks answers and supports full replay", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  const button = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: typeof name === "string" });
+  await button("Championship training").click();
+  await button(/Choose championship game/).click();
+  await button(/Tal’s counterattack/).click();
+  const strip = page.getByRole("group", { name: "Scrollable moves" });
+  await expect(strip.getByRole("button")).toHaveCount(4);
+  await expect(strip).not.toContainText("Nf4");
+  await button("Show game move").click();
+  await expect(strip).toContainText("Nf4");
+  await button("Replay full game").click();
+  await expect(strip.getByRole("button")).toHaveCount(94);
+  await button("Back to training").click();
+  await button(/Choose championship game/).click();
+  await button(/Fischer’s central breakthrough/).click();
+  await expect(button("Endgame")).toHaveCount(0);
+  await expect(strip.getByRole("button")).toHaveCount(3);
+  await page.reload();
+  await openMobileTab(page, "Learn");
+  await button("Championship training").click();
+  await expect(button(/Choose championship game/)).toContainText("Fischer");
+  await expect(strip).not.toContainText("e4");
+});
+
+test("endgame picker and completion lead to another lesson", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Endgames", exact: true }).click();
+  const board = page.getByRole("group", {
+    name: "Study position",
+    exact: true,
+  });
+  for (const square of ["e3", "e4"])
+    await board.locator('[data-square="' + square + '"]').click();
+  await page
+    .getByRole("button", { name: /Next · Advance a passed pawn/ })
+    .click();
+  const picker = page.getByRole("button", { name: /Choose endgame lesson/ });
+  await expect(picker).toContainText("Advance a passed pawn");
+  await picker.click();
+  const row = page
+    .getByRole("dialog")
+    .getByRole("button", { name: /Take the opposition/ });
+  await expect(row).toContainText("✓");
+  await row.click();
+  await expect(picker).toContainText("Take the opposition");
 });

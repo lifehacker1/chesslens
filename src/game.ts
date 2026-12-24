@@ -170,7 +170,7 @@ export function describeEvaluation(
     return {
       heading: "Missed opportunity",
       detail:
-        "The previous move offered a winning chance, but this move lets that chance slip back to an equal or worse position.",
+        "The opponent gave you a chance to win or save the game. Compare the engine line to see how to take it.",
       deltaText: `−${deltaFormatted} cp swing`,
       betterMoveUci: betterUci,
     };

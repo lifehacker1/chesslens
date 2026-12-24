@@ -23,6 +23,16 @@ import {
   validatePlay,
 } from "./playStorage";
 describe("played games", () => {
+  it("adjudicates a zero clock checkpoint before a paused game can move", () => {
+    const game = newPlaySession(undefined, "w", undefined, fiveMinutes);
+    const paused = pausePlayClocks(game, game.clock!.startedAt! + fiveMinutes);
+    expect(paused.clock?.startedAt).toBeNull();
+    expect(settlePlayTimeout(paused)).toMatchObject({
+      result: "0-1",
+      endedBy: "timeout",
+    });
+    expect(advancePlay(paused, "e2e4").moves).toEqual([]);
+  });
   it("adds the preset increment to the mover and preserves it through a saved game", () => {
     const start = newPlaySession(undefined, "w", undefined, 180_000, 2_000);
     const after = advancePlay(start, "e2e4", start.clock!.startedAt! + 1000);
@@ -312,4 +322,33 @@ describe("played games", () => {
     expect(pgn).toContain('[Event "ChessLens position practice"]');
     expect(pgn).toContain('[Result "1/2-1/2"]');
   });
+});
+
+it("validates opponent Elo separately from unrestricted review options", () => {
+  const session = newPlaySession(
+    undefined,
+    "w",
+    undefined,
+    undefined,
+    undefined,
+    "club",
+    { targetElo: 1610 },
+  );
+  expect(validatePlay(JSON.parse(JSON.stringify(session))).targetElo).toBe(
+    1610,
+  );
+  expect(playPgn(session)).toContain('ChessLensTargetElo "1610"');
+  expect(session.options).not.toHaveProperty("targetElo");
+  for (const targetElo of [1319, 3191, 1900.5, NaN]) {
+    expect(() => validatePlay({ ...session, targetElo })).toThrow();
+  }
+  expect(() =>
+    validatePlay({
+      ...session,
+      options: {
+        ...session.options,
+        engine: { ...session.options.engine, id: "lozza" },
+      },
+    }),
+  ).toThrow();
 });

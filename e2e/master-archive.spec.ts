@@ -11,7 +11,7 @@ test("current masters load the selected event on demand and open its score in Re
   });
   await page.goto("/");
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Master Games", exact: true }).click();
+  await page.getByRole("button", { name: "Grand Masters", exact: true }).click();
   await page
     .getByRole("button", { name: "Current players", exact: true })
     .click();
@@ -49,10 +49,10 @@ test("browses a player and championship, then studies a recorded game", async ({
 }) => {
   await page.goto("/");
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Master Games", exact: true }).click();
-  const catalogue = page.getByRole("group", { name: "Master Games catalogue" });
+  await page.getByRole("button", { name: "Grand Masters", exact: true }).click();
+  const catalogue = page.getByRole("group", { name: "Grand Masters catalogue" });
   const search = page.getByRole("searchbox", {
-    name: "Search Master Games catalogue",
+    name: "Search Grand Masters catalogue",
   });
   await catalogue.getByRole("button", { name: "Players", exact: true }).click();
   await search.fill("jose");
@@ -174,7 +174,7 @@ test("the current World Championship games use the official round dates", async 
   ] as const;
   await page.goto("/");
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Master Games", exact: true }).click();
+  await page.getByRole("button", { name: "Grand Masters", exact: true }).click();
   await page
     .getByRole("button", { name: "Current players", exact: true })
     .click();
@@ -212,7 +212,7 @@ test("tournament labels distinguish matching scores and open the chosen move in 
 }) => {
   await page.goto("/");
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Master Games", exact: true }).click();
+  await page.getByRole("button", { name: "Grand Masters", exact: true }).click();
   await page
     .getByRole("button", { name: "Current players", exact: true })
     .click();
@@ -279,11 +279,11 @@ test("Anand calculation study preserves the exact position through coaching and 
 }) => {
   await page.goto("/");
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Master Games", exact: true }).click();
-  const catalogue = page.getByRole("group", { name: "Master Games catalogue" });
+  await page.getByRole("button", { name: "Grand Masters", exact: true }).click();
+  const catalogue = page.getByRole("group", { name: "Grand Masters catalogue" });
   await catalogue.getByRole("button", { name: "Players", exact: true }).click();
   await page
-    .getByRole("searchbox", { name: "Search Master Games catalogue" })
+    .getByRole("searchbox", { name: "Search Grand Masters catalogue" })
     .fill("Anand");
   await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
   await page
