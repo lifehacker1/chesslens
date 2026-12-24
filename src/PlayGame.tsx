@@ -890,7 +890,10 @@ export function PlayGame({
                     : `${board.turn() === shown.side ? "Your turn" : "Engine turn"}${board.isCheck() ? " · Check" : ""} · Saved on this device`}
         </p>
       )}
-      <div className="play-board-panel">
+      <div
+        className="play-board-panel"
+        data-live={shown?.status === "in-progress" || undefined}
+      >
         <div
           className="play-player"
           data-turn={(!!liveTurn && liveTurn !== playerSide) || undefined}

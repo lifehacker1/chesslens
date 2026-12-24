@@ -1,0 +1,8 @@
+new games tab:
+    1. the clock start as soon as i open the page.
+    2. the engine settings like difficult hard medium , are not accurate .. need more tuning , like a elo level tuning if possible.
+Game review tb:
+    1. the insights also needs to be fine tuned. like the brilliant moves are not recognised correctly, the blunders ,and misses are also not calculated like chess.com
+
+learn tab:
+    

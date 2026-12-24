@@ -55,24 +55,13 @@ export function EvalGraph({
     });
   }
 
-  // Build SVG path string
-  const polylineStr = points
-    .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-    .join(" ");
-
-  // Build area under line
-  const whiteAreaStr =
-    `0,${midY} ` +
-    points
-      .map((p) => `${p.x.toFixed(1)},${Math.min(midY, p.y).toFixed(1)}`)
-      .join(" ") +
-    ` ${width},${midY}`;
-  const blackAreaStr =
-    `0,${midY} ` +
-    points
-      .map((p) => `${p.x.toFixed(1)},${Math.max(midY, p.y).toFixed(1)}`)
-      .join(" ") +
-    ` ${width},${midY}`;
+  // Preserve gaps in sparse/parallel analysis, including the filled areas.
+  const segments: (typeof points)[] = [];
+  for (const point of points) {
+    if (!point.eval) continue;
+    if (!points[point.ply - 1]?.eval) segments.push([]);
+    segments[segments.length - 1].push(point);
+  }
 
   const currentPt = points[currentPly] || points[0];
   const activePly = hoverPly !== null ? hoverPly : currentPly;
@@ -85,7 +74,7 @@ export function EvalGraph({
       ? `M${activeEval.mate}`
       : activeEval
         ? `${activeEval.cp >= 0 ? "+" : ""}${(activeEval.cp / 100).toFixed(2)}`
-        : "—";
+        : "Pending";
 
   return (
     <div className="eval-graph-card">
@@ -94,7 +83,7 @@ export function EvalGraph({
           <h2 className="eyebrow">Advantage timeline</h2>
           <span className="graph-hover-info">
             {activePly === 0 ? (
-              <span>Start of game</span>
+              <span>Start of game · {evalText}</span>
             ) : (
               <span>
                 Move {Math.ceil(activePly / 2)}
@@ -112,7 +101,9 @@ export function EvalGraph({
             )}
           </span>
         </div>
-        <span className="graph-hint muted">Select a point to review its move</span>
+        <span className="graph-hint muted">
+          Select a point to review its move
+        </span>
       </div>
 
       <div className="eval-graph-svg-wrap">
@@ -126,16 +117,27 @@ export function EvalGraph({
           aria-valuemin={0}
           aria-valuemax={totalPlies}
           aria-valuenow={activePly}
-          aria-valuetext={activeMove ? `Move ${Math.ceil(activePly / 2)} · ${activeMove.san}` : "Starting position"}
+          aria-valuetext={`${activeMove ? `Move ${Math.ceil(activePly / 2)} · ${activeMove.san}` : "Starting position"} · ${evalText}`}
           onKeyDown={(event) => {
             switch (event.key) {
-              case "ArrowLeft": setHoverPly(Math.max(0, activePly - 1)); break;
-              case "ArrowRight": setHoverPly(Math.min(totalPlies, activePly + 1)); break;
-              case "Home": setHoverPly(0); break;
-              case "End": setHoverPly(totalPlies); break;
+              case "ArrowLeft":
+                setHoverPly(Math.max(0, activePly - 1));
+                break;
+              case "ArrowRight":
+                setHoverPly(Math.min(totalPlies, activePly + 1));
+                break;
+              case "Home":
+                setHoverPly(0);
+                break;
+              case "End":
+                setHoverPly(totalPlies);
+                break;
               case "Enter":
-              case " ": onSelectPly(activePly); break;
-              default: return;
+              case " ":
+                onSelectPly(activePly);
+                break;
+              default:
+                return;
             }
             event.preventDefault();
           }}
@@ -185,23 +187,58 @@ export function EvalGraph({
             strokeWidth="1.2"
           />
 
-          {/* Area fills */}
-          <polygon points={whiteAreaStr} fill="url(#white-adv-grad)" />
-          <polygon points={blackAreaStr} fill="url(#black-adv-grad)" />
-
-          {/* Main timeline trend line */}
-          <polyline
-            points={polylineStr}
-            fill="none"
-            stroke="var(--ui-accent, #8ce4c2)"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-
+          {segments.map((segment) => {
+            const first = segment[0],
+              last = segment[segment.length - 1];
+            const coords = (limit: (y: number) => number) =>
+              segment.map((p) => p.x + "," + limit(p.y)).join(" ");
+            const area = (limit: (y: number) => number) =>
+              first.x +
+              "," +
+              midY +
+              " " +
+              coords(limit) +
+              " " +
+              last.x +
+              "," +
+              midY;
+            return (
+              <g
+                key={first.ply}
+                data-evaluated-from={first.ply}
+                data-evaluated-to={last.ply}
+              >
+                <polygon
+                  points={area((y) => Math.min(y, midY))}
+                  fill="url(#white-adv-grad)"
+                />
+                <polygon
+                  points={area((y) => Math.max(y, midY))}
+                  fill="url(#black-adv-grad)"
+                />
+                {segment.length === 1 ? (
+                  <circle
+                    cx={first.x}
+                    cy={first.y}
+                    r="3"
+                    fill="var(--ui-accent, #8ce4c2)"
+                  />
+                ) : (
+                  <polyline
+                    points={coords((y) => y)}
+                    fill="none"
+                    stroke="var(--ui-accent, #8ce4c2)"
+                    strokeWidth="2.4"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                )}
+              </g>
+            );
+          })}
           {/* Critical moment marker dots (Blunder, Mistake, Inaccuracy) */}
           {points.map((p) => {
-            if (!p.grade) return null;
+            if (!p.eval || !p.grade) return null;
             if (["Brilliant", "Great", "Miss"].includes(p.grade))
               return (
                 <circle
@@ -275,14 +312,16 @@ export function EvalGraph({
             strokeDasharray="3,2"
             opacity={0.85}
           />
-          <circle
-            cx={activePt.x}
-            cy={activePt.y}
-            r="6"
-            fill="var(--ui-solid, #ffffff)"
-            stroke="var(--ui-accent, #8ce4c2)"
-            strokeWidth="2.5"
-          />
+          {activeEval && (
+            <circle
+              cx={activePt.x}
+              cy={activePt.y}
+              r="6"
+              fill="var(--ui-solid, #ffffff)"
+              stroke="var(--ui-accent, #8ce4c2)"
+              strokeWidth="2.5"
+            />
+          )}
         </svg>
       </div>
 

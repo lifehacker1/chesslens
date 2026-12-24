@@ -1,3 +1,4 @@
+import { usePortraitPhone } from "./usePortraitPhone";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { LearnLessonFrame } from "./LearnLessonFrame";
@@ -39,6 +40,7 @@ export function TrainingScorecard({
   onBack: () => void;
   onTrain: () => void;
 }) {
+  const portrait = usePortraitPhone();
   const [attempts, setAttempts] = useState<ScorecardAttempt[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -181,7 +183,9 @@ export function TrainingScorecard({
                 >
                   {next.number === 1
                     ? next.stage === "before"
-                      ? "Start baseline"
+                      ? portrait
+                        ? "Start first check"
+                        : "Start baseline"
                       : "Start second check without practice"
                     : "Start next position"}
                 </ActionButton>

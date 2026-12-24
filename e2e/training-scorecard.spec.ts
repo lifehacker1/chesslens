@@ -50,7 +50,7 @@ test("scorecard keeps first decisions and restores them on a clean profile", asy
     }
   };
   await expect(board).toHaveCount(0);
-  await start("Start baseline");
+  await start("Start first check");
   await expect(board).toBeVisible();
   const controls = page.getByRole("group", { name: "Board controls" });
   const menu = controls.locator("summary");

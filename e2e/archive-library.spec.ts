@@ -1,3 +1,4 @@
+import { openSavedOnline } from "./mobile-helpers";
 import { seedDownload } from "./download-fixture";
 import { test, expect } from "@playwright/test";
 import { openMobileTab } from "./mobile-helpers";
@@ -36,9 +37,7 @@ test("archive download deduplicates, resumes after a rate limit, exports and per
     .selectOption("battery");
   await openMobileTab(page, "Games");
   await page.getByRole("button", { name: "Chess.com", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Saved & downloads", exact: true })
-    .click();
+  await openSavedOnline(page);
 
   await page
     .getByRole("button", { name: "Resume download", exact: true })

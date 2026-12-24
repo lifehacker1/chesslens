@@ -1,3 +1,8 @@
+import {
+  openSavedOnline,
+  showGamesSearch,
+  showListActions,
+} from "./mobile-helpers";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { openMobileTab } from "./mobile-helpers";
@@ -41,8 +46,10 @@ test("recent game filters control downloads, export and auto-saved analysis", as
   await expect(
     page.getByRole("button", { name: "Downloads", exact: true }),
   ).toHaveCount(0);
+  await showGamesSearch(page);
   await page.getByLabel("Search games", { exact: true }).fill("Opponent1");
   const download = page.waitForEvent("download");
+  await showListActions(page);
   await page
     .getByRole("button", { name: "Export filtered games PGN", exact: true })
     .click();
@@ -50,6 +57,7 @@ test("recent game filters control downloads, export and auto-saved analysis", as
   const text = await readFile((await file.path())!, "utf8");
   expect(text).toContain("Opponent1");
   expect(text).not.toContain("Opponent2");
+  await showListActions(page);
   await page
     .getByRole("button", { name: "Analyse filtered games", exact: true })
     .click();
@@ -59,9 +67,7 @@ test("recent game filters control downloads, export and auto-saved analysis", as
     }),
   ).toBeVisible({ timeout: 60000 });
   await page.getByRole("button", { name: "Chess.com", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Saved & downloads", exact: true })
-    .click();
+  await openSavedOnline(page);
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   await page.getByRole("button", { name: "Open review", exact: true }).click();
   await openMobileTab(page, "Insights");

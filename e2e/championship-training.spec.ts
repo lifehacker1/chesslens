@@ -7,10 +7,22 @@ test("championship lesson uses shared controls and resumes the source position",
 }) => {
   await page.goto("/");
   await openMobileTab(page, "Learn");
-  const entry = page.getByRole("button", { name: "Middlegames", exact: true });
+  const entry = page.getByRole("button", {
+    name:
+      page.viewportSize()!.width <= 600
+        ? "Championship training"
+        : "Middlegames",
+    exact: true,
+  });
   await entry.click();
   await expect(
-    page.getByRole("heading", { name: "Middlegames", exact: true }),
+    page.getByRole("heading", {
+      name:
+        page.viewportSize()!.width <= 600
+          ? "Championship training"
+          : "Middlegames",
+      exact: true,
+    }),
   ).toBeFocused();
   const pack = page.getByRole("region", { name: "Capablanca’s rook activity" });
   const board = pack.getByRole("group", {
@@ -97,7 +109,15 @@ test("the cached lesson opens offline in Frosted Ivory with solid surfaces", asy
   await context.setOffline(true);
   await page.reload();
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Middlegames", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name:
+        page.viewportSize()!.width <= 600
+          ? "Championship training"
+          : "Middlegames",
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".app")).toHaveAttribute("data-app-theme", "ivory");
   await expect(page.locator(".app")).toHaveAttribute(
     "data-solid-surfaces",
@@ -124,7 +144,15 @@ test("Rapid 15+10 preserves a divergent training line through Games and Review",
   await page.clock.setFixedTime(start);
   await page.goto("./");
   await openMobileTab(page, "Learn");
-  await page.getByRole("button", { name: "Middlegames", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name:
+        page.viewportSize()!.width <= 600
+          ? "Championship training"
+          : "Middlegames",
+      exact: true,
+    })
+    .click();
   const pack = page.getByRole("region", { name: "Capablanca’s rook activity" });
   await pack.getByRole("button", { name: "Opening", exact: true }).click();
   await pack

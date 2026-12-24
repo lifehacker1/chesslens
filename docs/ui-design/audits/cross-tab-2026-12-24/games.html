@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ChessLens · Games concept</title>
+  <style>
+    @font-face {
+      font-family: DM;
+      src: url(../../../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2);
+    }
+    @font-face {
+      font-family: Space;
+      src: url(../../../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --line: #2a473c;
+      --accent: #5dd4a1;
+      --muted: #adc5bb;
+    }
+    body {
+      margin: auto;
+      max-width: 520px;
+      background:
+        radial-gradient(ellipse at 90% 0, #103729, transparent 65%), #07140f;
+      min-height: 100dvh;
+      color: #edf8f3;
+      font:
+        16px DM,
+        system-ui;
+      padding-bottom: 96px;
+    }
+    header,
+    .bar,
+    article,
+    nav,
+    footer {
+      display: flex;
+      align-items: center;
+    }
+    header {
+      height: 56px;
+      background: #0e211a;
+      border-bottom: 1px solid var(--line);
+      padding: 0 16px;
+      font:
+        700 19px Space,
+        system-ui;
+      gap: 10px;
+    }
+    header span {
+      font-size: 20px;
+      background: #15392c;
+      color: var(--accent);
+      border-radius: 8px;
+      padding: 2px 6px;
+    }
+    main {
+      padding: 10px 16px;
+    }
+    h1 {
+      font:
+        700 26px Space,
+        system-ui;
+      margin: 0 auto 0 0;
+    }
+    .bar {
+      min-height: 52px;
+    }
+    button,
+    input {
+      font: inherit;
+      background: none;
+      border: none;
+      color: inherit;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    button:hover,
+    button:focus-visible {
+      background: #23453a;
+    }
+    nav {
+      margin: 8px 0 12px;
+      padding: 4px;
+      border-radius: 26px;
+      border: 1px solid var(--line);
+      background: #0a1e17;
+    }
+    nav button {
+      flex: 1;
+      font-weight: 650;
+      font-size: 13px;
+      padding: 0;
+      border-radius: 22px;
+    }
+    nav [aria-pressed="true"] {
+      background: var(--accent);
+      color: #082419;
+    }
+    svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vertical-align: middle;
+    }
+    #view {
+      color: var(--accent);
+      padding: 0 4px;
+      font-weight: 650;
+    }
+    #count {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    h2 {
+      font-size: 13px;
+      margin: 18px 0 3px;
+      color: var(--muted);
+      font-weight: 550;
+    }
+    article {
+      border-bottom: 1px solid var(--line);
+      padding: 8px 0;
+      gap: 4px;
+    }
+    article > button:first-child {
+      flex: 1;
+      text-align: left;
+      font-weight: 650;
+      padding: 6px 0;
+    }
+    small {
+      font-size: 13px;
+      color: var(--muted);
+      display: block;
+      font-weight: 450;
+      margin-top: 5px;
+    }
+    em {
+      font:
+        600 12px DM,
+        system-ui;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: #edf5ef;
+      border-radius: 50%;
+      border: 1px solid #bfd0c8;
+      margin-right: 7px;
+    }
+    i.black {
+      background: #101b16;
+    }
+    footer {
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(504px, calc(100% - 16px));
+      height: 64px;
+      border-radius: 22px;
+      padding: 5px;
+      border: 1px solid var(--line);
+      background: #0e211a;
+    }
+    footer span {
+      text-align: center;
+      flex: 1;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 7px 0;
+    }
+    footer svg {
+      display: block;
+      margin: 0 auto 4px;
+    }
+    footer span:nth-child(2) {
+      background: var(--accent);
+      color: #09251b;
+      border-radius: 12px;
+    }
+    dialog {
+      color: inherit;
+      background: #10281e;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      width: min(400px, 93%);
+      padding: 16px;
+    }
+    dialog::backdrop {
+      background: #010b08aa;
+    }
+    dialog button {
+      display: block;
+      text-align: left;
+      width: 100%;
+      padding: 10px;
+    }
+    dialog strong {
+      display: block;
+      padding: 8px 10px;
+    }
+    dialog [value="Close"] {
+      text-align: center;
+      color: var(--accent);
+    }
+    input {
+      background: #10281e;
+      padding: 10px;
+      width: 100%;
+      border: 1px solid var(--line);
+    }
+    #notice {
+      color: var(--muted);
+      font-size: 14px;
+    }
+  </style>
+  <header><span>♞</span>ChessLens</header>
+  <main>
+    <div class="bar">
+      <h1>Games</h1>
+      <button aria-label="Search" id="search"></button
+      ><button aria-label="Filters" id="filter"></button
+      ><button aria-label="List actions" id="actions"></button>
+    </div>
+    <input
+      hidden
+      aria-label="Find game"
+      type="search"
+      placeholder="Search opponent or opening"
+    />
+    <nav aria-label="Source">
+      <button>ChessLens</button><button>Chess.com</button
+      ><button>PGN imports</button>
+    </nav>
+    <div class="bar"><button id="view"></button><span id="count"></span></div>
+    <div id="notice" role="status"></div>
+    <section></section>
+  </main>
+  <footer aria-label="Dock preview"></footer>
+  <dialog><form method="dialog"></form></dialog>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const icon = (d) =>
+      '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
+    const more = icon("M5 12h.5m6.5 0h.5m6.5 0h.5").replace(
+      "<path",
+      '<path style="stroke-width:3"',
+    );
+    $("#search").innerHTML = icon(
+      "M17 17l4 4 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0",
+    );
+    $("#filter").innerHTML = icon(
+      "M3 7h5m4 0h9M3 17h9m4 0h5M8 5h4v4H8zM12 15h4v4h-4z",
+    );
+    $("#actions").innerHTML = more;
+    $("footer").innerHTML = ["Review", "Games", "New game", "Learn", "More"]
+      .map(
+        (x, i) =>
+          "<span>" +
+          (i === 4
+            ? more
+            : icon(
+                [
+                  "M5 20v-8m7 8V4m7 16V8",
+                  "M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5",
+                  "M12 5v14M5 12h14",
+                  "M2 9l10-5 10 5-10 5zM6 12v5l6 3 6-3v-5",
+                ][i],
+              )) +
+          x +
+          "</span>",
+      )
+      .join("");
+    const names = [
+      "MapleKnight",
+      "QuietRook",
+      "BlueTempo",
+      "CedarFile",
+      "KingWalk",
+      "JuneBishop",
+      "NightPawn",
+      "SwiftCastle",
+    ];
+    const openings = [
+      "Italian Game",
+      "Caro–Kann",
+      "Queen’s Gambit",
+      "Sicilian",
+      "Scotch Game",
+      "London",
+      "Ruy López",
+      "French",
+    ];
+    let source = 1,
+      saved = false,
+      filter = "All";
+    const menu = (title, items, choose) => {
+      const form = $("form");
+      form.replaceChildren();
+      const head = document.createElement("strong");
+      head.textContent = title;
+      form.append(head);
+      for (const label of [...items, "Close"]) {
+        const b = document.createElement("button");
+        b.textContent = label;
+        b.value = label;
+        b.onclick = () => {
+          if (label === "Close") return;
+          if (choose) choose(label);
+          else $("#notice").textContent = "Preview only · " + label;
+        };
+        form.append(b);
+      }
+      $("dialog").showModal();
+    };
+    const tabs = [...document.querySelectorAll("nav button")];
+    tabs.forEach(
+      (el, i) =>
+        (el.onclick = () => {
+          source = i;
+          filter = "All";
+          $("input").value = "";
+          $("#notice").textContent = "";
+          render();
+        }),
+    );
+    $("#search").onclick = () => {
+      const q = $("input");
+      q.hidden = !q.hidden;
+      if (!q.hidden) q.focus();
+      else {
+        q.value = "";
+        render();
+      }
+    };
+    $("input").oninput = render;
+    $("#filter").onclick = () =>
+      menu("Analysis status", ["All", "Analysed", "Pending"], (choice) => {
+        filter = choice;
+        render();
+      });
+    $("#view").onclick = () =>
+      menu("Chess.com games", ["Recent", "Saved & downloads"], (choice) => {
+        saved = choice !== "Recent";
+        render();
+      });
+    $("#actions").onclick = () =>
+      menu(
+        "List actions",
+        [
+          ["New game"],
+          [
+            "Load games",
+            ...(saved ? [] : ["Download matching games"]),
+            "Manage downloads",
+          ],
+          ["Import PGN"],
+        ][source].concat([
+          "Select games",
+          "Analyse matching games",
+          "Export matching PGN",
+        ]),
+      );
+    function render() {
+      tabs.forEach((el, i) => el.setAttribute("aria-pressed", i === source));
+      $("#view").hidden = source !== 1;
+      $("#view").innerHTML =
+        (saved ? "Saved & downloads" : "Recent") + icon("M7 10l5 5 5-5");
+      const list = $("section");
+      list.replaceChildren();
+      let last = "",
+        count = 0;
+      names.forEach((name, i) => {
+        if (source === 1 && saved && i % 2) return;
+        if (source === 0) name = ["Stockfish Lite", "Lozza"][i % 2];
+        if (source === 2) name = "Example match " + (i + 1);
+        const done = i % 3 !== 1;
+        if (
+          (filter !== "All" && done !== (filter === "Analysed")) ||
+          !(name + " " + openings[i])
+            .toLowerCase()
+            .includes($("input").value.toLowerCase())
+        )
+          return;
+        count++;
+        const group = i < 3 ? "Today" : "Yesterday";
+        if (group !== last) {
+          const h = document.createElement("h2");
+          h.textContent = last = group;
+          list.append(h);
+        }
+        const row = document.createElement("article");
+        row.innerHTML =
+          '<button aria-label="Review ' +
+          name +
+          '"><i class="' +
+          (i % 2 ? "black" : "") +
+          '"></i>' +
+          name +
+          "<small>" +
+          ["Win", "Loss", "Draw"][i % 3] +
+          " · 10 min · " +
+          openings[i] +
+          "</small></button>" +
+          (done ? "<em>✓ Analysed</em>" : "") +
+          '<button aria-label="Actions for ' +
+          name +
+          '">' +
+          more +
+          "</button>";
+        row.firstChild.onclick = () =>
+          ($("#notice").textContent = "Preview only · Review " + name);
+        row.lastChild.onclick = () =>
+          menu(name, [
+            "Review game",
+            source === 1 && !saved ? "Save game" : "Rename",
+            "Export PGN",
+            "Details",
+            ...(source !== 1 || saved ? ["Delete"] : []),
+          ]);
+        list.append(row);
+      });
+      $("#count").textContent =
+        (filter === "All" ? "" : filter + " · ") +
+        count +
+        (count === 1 ? " game" : " games");
+      if (!count) list.textContent = "No matches. Change search or filters.";
+    }
+    render();
+  </script>
+</html>

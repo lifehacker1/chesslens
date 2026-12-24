@@ -1,3 +1,4 @@
+import { openSavedOnline, showListActions } from "./mobile-helpers";
 import { test, expect } from "@playwright/test";
 import { build } from "esbuild";
 import { openMobileTab } from "./mobile-helpers";
@@ -61,9 +62,7 @@ test("library shows accurate completion, one current card and selection-scoped e
   await page.goto("/");
   await openMobileTab(page, "Games");
   await page.getByRole("button", { name: "Chess.com", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Saved & downloads", exact: true })
-    .click();
+  await openSavedOnline(page);
   const progress = page.getByRole("group", {
     name: "Saved game analysis progress",
   });
@@ -94,18 +93,26 @@ test("library shows accurate completion, one current card and selection-scoped e
   await expect(
     complete.locator(".review-badge").filter({ hasText: "Analysed" }),
   ).toBeVisible();
+  await showListActions(page);
   await page.getByRole("button", { name: "Select games", exact: true }).click();
   await page
     .getByRole("button", { name: "Select all matching (3)", exact: true })
     .click();
   await expect(page.getByText("3 selected", { exact: true })).toBeVisible();
+  const listMenu = page.getByRole("button", {
+    name: "List actions",
+    exact: true,
+  });
+  if (await listMenu.isVisible()) await listMenu.click();
   await expect(
     page.getByRole("button", { name: "Export filtered PGN", exact: true }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Export selected PGN", exact: true }),
   ).toHaveCount(1);
-  await page.getByText("Filters", { exact: true }).click();
+  if (await page.getByRole("dialog", { name: "List actions" }).isVisible())
+    await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await page.getByLabel("Review status").selectOption("analysed");
   await page.getByLabel("ChessLens collection").selectOption("fixture");
   await expect(page.locator(".saved-game-card")).toHaveCount(1);

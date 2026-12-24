@@ -1,4 +1,6 @@
+import { usePortraitPhone } from "./usePortraitPhone";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { GameIcon } from "./GameIcon";
 import { SurfacePanel } from "./uiPrimitives";
 import navReviewUrl from "./assets/stitch/nav-review.svg";
 import navGamesUrl from "./assets/stitch/nav-games.svg";
@@ -121,7 +123,8 @@ export function MobileNavigation({
 
     const keyboardOpen = () =>
       isTextInput(document.activeElement) ||
-      window.innerHeight - (window.visualViewport?.height ?? window.innerHeight) >
+      window.innerHeight -
+        (window.visualViewport?.height ?? window.innerHeight) >
         120;
 
     const evaluateTarget = (target: EventTarget) => {
@@ -312,6 +315,7 @@ export function MoreNavigation({
 }: {
   onSelect: (view: MobileView) => void;
 }) {
+  const portrait = usePortraitPhone();
   return (
     <SurfacePanel className="more-page" aria-label="More destinations">
       <h1>More</h1>
@@ -330,10 +334,23 @@ export function MoreNavigation({
             },
           ] as const
         ).map((item) => (
-          <button key={item.id} onClick={() => onSelect(item.id)}>
+          <button
+            key={item.id}
+            data-destination={item.id}
+            onClick={() => onSelect(item.id)}
+          >
+            {portrait && (
+              <i className="learn-row-icon">
+                <GameIcon
+                  name={item.id === "settings" ? "settings" : "analyse"}
+                />
+              </i>
+            )}
             <strong>{item.title}</strong>
             <span>{item.detail}</span>
-            <b aria-hidden="true">→</b>
+            <b aria-hidden="true">
+              {portrait ? <GameIcon name="next" /> : "→"}
+            </b>
           </button>
         ))}
       </div>

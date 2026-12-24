@@ -2,6 +2,11 @@
 
 Update this checklist as work progresses. Add reproductions, commit links, screenshots and test results to the [progress log](progress.md). Check off an item when its acceptance checks pass.
 
+## Portrait follow-up
+
+- [x] [Run the cross-tab portrait pass](audits/cross-tab-2026-12-24/portrait.md) at 360 × 640, 390 × 844 and 407 × 904. Check board edges as well as page width. Verify opening handoff, game recovery, Compare, list actions and return focus.
+- [ ] Check the same tasks on physical Android, including system text scaling and touch targets. Complete broader release checks separately. Keep desktop and landscape outside this pass.
+
 ## Done
 
 - [x] Add the Stitch references and opt-in light and dark themes.

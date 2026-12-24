@@ -1,3 +1,4 @@
+import { usePortraitPhone } from "./usePortraitPhone";
 import { TrainingScorecard } from "./TrainingScorecard";
 import championshipSource from "./championshipPack.json";
 import { GamePlayers } from "./GameWinner";
@@ -977,6 +978,7 @@ function Endgames({
     source: Extract<PlayPracticeSource, { kind: "endgame" }>;
   };
 }) {
+  const portrait = usePortraitPhone();
   const [id, setId] = useState(lessons[0].id),
     [hint, setHint] = useState(false),
     [message, setMessage] = useState(""),
@@ -1039,7 +1041,7 @@ function Endgames({
           {lessonIdx + 1}/{lessons.length}
         </span>
       </div>
-      <p>{lesson.text}</p>
+      {!portrait && <p>{lesson.text}</p>}
       <p className="learn-turn">
         {lessonTurn === "w" ? "White" : "Black"} to move
         {data.completed.includes(lesson.id) ? " · Completed ✓" : ""}
@@ -1085,6 +1087,12 @@ function Endgames({
         }
       />
       <p role="status">{message}</p>
+      {portrait && (
+        <details key={id} className="learn-disclosure">
+          <summary>Lesson idea</summary>
+          <p>{lesson.text}</p>
+        </details>
+      )}
       <LearnExerciseActions label="Endgame lesson actions">
         <button onClick={() => setHint(true)}>Lesson hint</button>
         <button
@@ -1187,6 +1195,7 @@ export function LearningHub({
     [notice, setNotice] = useState(""),
     [active, setActive] = useState<string | null>(null),
     [dueOnly, setDueOnly] = useState(false);
+  const portrait = usePortraitPhone();
   const [reverseCoachBoard, setReverseCoachBoard] = useState(false);
   const [warmupEndAt, setWarmupEndAt] = useState<number | null>(null);
   const [warmupStats, setWarmupStats] = useState({ solved: 0, attempted: 0 });
@@ -1455,7 +1464,9 @@ export function LearningHub({
     master: "Players & championships",
     practice: `${duePuzzles.length} due`,
     openings: `${masterOpenings.length} openings`,
-    middlegames: "Championship training",
+    middlegames: portrait
+      ? "Opening, middlegame and endgame"
+      : "Championship training",
     scorecard: "Compare first moves before and after practice",
     endgames: `${data.completed.length} of ${lessons.length}`,
   };
@@ -1604,16 +1615,22 @@ export function LearningHub({
                 <span className="learn-row-icon" aria-hidden="true">
                   <GameIcon
                     name={
-                      id === "master" || id === "middlegames"
-                        ? "coach"
-                        : id === "scorecard"
-                          ? "analyse"
-                          : id
+                      portrait && id === "middlegames"
+                        ? "end"
+                        : id === "master" || id === "middlegames"
+                          ? "coach"
+                          : id === "scorecard"
+                            ? "analyse"
+                            : id
                     }
                   />
                 </span>
                 <span className="learn-home-row-copy">
-                  <strong id={`learn-label-${id}`}>{label}</strong>
+                  <strong id={`learn-label-${id}`}>
+                    {portrait && id === "middlegames"
+                      ? "Championship training"
+                      : label}
+                  </strong>
                   <small id={`learn-detail-${id}`}>{activityDetails[id]}</small>
                 </span>
                 <GameIcon name="next" />
@@ -1730,7 +1747,7 @@ export function LearningHub({
                         <MoveGradeIcon grade={grade} /> {grade}
                       </div>
                     )}
-                    <p>{observation}</p>
+                    <p className="coach-observation">{observation}</p>
                     <details className="learn-disclosure">
                       <summary>Move evidence</summary>
                       {explanation
@@ -2004,6 +2021,11 @@ export function LearningHub({
                     </ActionButton>
                   </ActionGroup>
                 </div>
+                {portrait && !data.puzzles.length && (
+                  <small className="muted">
+                    Save a position or build drills to unlock warmup.
+                  </small>
+                )}
               </section>
               <section
                 className="learning-card practice-queue"
@@ -2011,14 +2033,16 @@ export function LearningHub({
               >
                 <div className="practice-queue-heading">
                   <h2 id="practice-queue-title">Practice from your games</h2>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={dueOnly}
-                      onChange={(e) => setDueOnly(e.target.checked)}
-                    />{" "}
-                    Due now only
-                  </label>
+                  {(!portrait || data.puzzles.length > 0) && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={dueOnly}
+                        onChange={(e) => setDueOnly(e.target.checked)}
+                      />{" "}
+                      Due now only
+                    </label>
+                  )}
                 </div>
                 {!data.puzzles.length && (
                   <p>
@@ -2091,11 +2115,13 @@ export function LearningHub({
   );
 }
 export function WeaknessDashboard({
+  onGames,
   onOpen,
   currentPlayers = [],
   preferredPlayer = "",
 }: {
   onOpen: (session: ReviewSession) => void;
+  onGames?: () => void;
   currentPlayers?: string[];
   preferredPlayer?: string;
 }) {
@@ -2440,7 +2466,16 @@ export function WeaknessDashboard({
       {preparing && <p role="status">Preparing patterns from saved games...</p>}
       {error && <p role="alert">{error}</p>}
       {!names.length ? (
-        <p>Save analysed games with player names to start tracking patterns.</p>
+        <>
+          <p>
+            Save analysed games with player names to start tracking patterns.
+          </p>
+          {onGames && (
+            <ActionButton variant="primary" onClick={onGames}>
+              Browse games
+            </ActionButton>
+          )}
+        </>
       ) : (
         <>
           <div className="weakness-controls">

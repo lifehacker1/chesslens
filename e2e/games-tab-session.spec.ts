@@ -1,3 +1,4 @@
+import { openSavedOnline } from "./mobile-helpers";
 import { test, expect } from "@playwright/test";
 import { openMobileTab } from "./mobile-helpers";
 
@@ -39,7 +40,10 @@ test("game sources stay separate and Chess.com pages reset when filtering", asyn
   await expect(cards).toHaveCount(30);
   // Recent Chess.com cards reuse the saved-game action group and opaque row.
   const rowActions = cards.first().locator(".library-card-actions");
-  await expect(rowActions.getByRole("button")).toHaveCount(3);
+  const menu = rowActions.getByRole("button", { name: "Game actions" });
+  await expect(rowActions.getByRole("button")).toHaveCount(
+    (await menu.isVisible()) ? 2 : 3,
+  );
   await expect(
     rowActions.getByRole("button", { name: "Review game" }),
   ).toBeVisible();
@@ -49,6 +53,7 @@ test("game sources stay separate and Chess.com pages reset when filtering", asyn
   await pagination.getByRole("button", { name: "Next page" }).click();
   await expect(cards).toHaveCount(5);
   await expect(pagination).toContainText("31–35 of 35");
+  if (await menu.isVisible()) await menu.click();
   await cards
     .first()
     .getByRole("button", { name: "Save game", exact: true })
@@ -66,7 +71,7 @@ test("game sources stay separate and Chess.com pages reset when filtering", asyn
   await expect(cards).toHaveCount(0);
   await page.getByRole("button", { name: "Reset filters" }).click();
   await expect(cards).toHaveCount(30);
-  await page.getByRole("button", { name: "Saved & downloads" }).click();
+  await openSavedOnline(page);
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   await expect(page.locator("[data-game-id^='play:']")).toHaveCount(0);
   await tabs.getByRole("button", { name: "ChessLens", exact: true }).click();

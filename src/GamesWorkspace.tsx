@@ -1,3 +1,4 @@
+import { usePortraitPhone } from "./usePortraitPhone";
 import { GamePlayers } from "./GameWinner";
 import {
   readRecentSession,
@@ -14,7 +15,14 @@ import {
 import { saveFilteredGames } from "./filteredGames";
 import { GameIcon } from "./GameIcon";
 import { readPgnDraft, storePgnDraft, PGN_DRAFT_LIMIT } from "./pgnDraft";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { parseGame, demo } from "./game";
 import {
   canonicalPgn,
@@ -189,6 +197,9 @@ export function GamesWorkspace({
   const [importOpen, setImportOpen] = useState(false),
     [draft, setDraft] = useState(readPgnDraft),
     [importError, setImportError] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  const [rowMenu, setRowMenu] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [selection, setSelection] = useState<string[]>([]);
@@ -425,6 +436,9 @@ export function GamesWorkspace({
           .toLowerCase()
           .includes(onlineQuery.toLowerCase())),
   );
+  const portrait = usePortraitPhone();
+  const searching =
+    !portrait || searchOpen || !!(recentView ? onlineQuery : query);
   const total = recentView ? visibleOnline.length : rows.length;
   const activePage = Math.min(
     page,
@@ -686,12 +700,156 @@ export function GamesWorkspace({
       backup ? "application/json" : "application/x-chess-pgn",
     );
   }
+  useEffect(() => {
+    setRowMenu(null);
+    setListOpen(false);
+  }, [portrait]);
+  const listCommands = (
+    <>
+      {" "}
+      {recentView ? (
+        <>
+          {" "}
+          {visibleOnline.length > 0 && (
+            <>
+              <button
+                aria-label="Download filtered games"
+                title="Save matching Chess.com games"
+                disabled={busy || !!job || onlineBusy || !visibleOnline.length}
+                onClick={() => void filteredAction(false)}
+              >
+                <GameIcon name="save" /> Download {visibleOnline.length}{" "}
+                matching games
+              </button>
+              <button
+                aria-label="Export filtered games PGN"
+                title="Export matching games as PGN"
+                disabled={onlineBusy || !visibleOnline.length}
+                onClick={() =>
+                  downloadFile(
+                    profile + "-filtered.pgn",
+                    visibleOnline.map((g) => g.pgn).join("\n\n"),
+                    "application/x-chess-pgn",
+                  )
+                }
+              >
+                <GameIcon name="export" /> Export matching PGN
+              </button>
+              <button
+                aria-label="Analyse filtered games"
+                title="Analyse and automatically save matching games"
+                disabled={
+                  running || !!job || onlineBusy || !visibleOnline.length
+                }
+                onClick={() => void filteredAction(true)}
+              >
+                <GameIcon name="analyse" />
+                Analyse and save {visibleOnline.length} matching games
+              </button>
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          {" "}
+          {(rows.length > 0 || selecting) && (
+            <button
+              aria-pressed={selecting}
+              onClick={() => {
+                setSelecting(!selecting);
+                setSelection([]);
+              }}
+            >
+              {selecting ? "Done selecting" : "Select games"}
+            </button>
+          )}
+          {(selecting ? selectedGames.length > 0 : rows.length > 0) && (
+            <button
+              aria-label={
+                selecting ? "Export selected PGN" : "Export filtered PGN"
+              }
+              title={
+                selecting
+                  ? "Export selected games as PGN"
+                  : "Export matching games as PGN"
+              }
+              onClick={() =>
+                downloadFile(
+                  "chesslens-library.pgn",
+                  (selecting ? selectedGames : rows)
+                    .map((g) => g.pgn)
+                    .join("\n\n"),
+                  "application/x-chess-pgn",
+                )
+              }
+            >
+              <GameIcon name="export" /> Export
+            </button>
+          )}
+        </>
+      )}
+    </>
+  );
+  const changeView = (saved: boolean) => {
+    setSavedOnline(saved);
+    setCollectionFilter("all");
+    setSearchOpen(false);
+    setSelection([]);
+    setSelecting(false);
+  };
   return (
     <div className="games-workspace">
       <div className="games-heading">
-        <div>
-          <h1>Games</h1>
-        </div>
+        <h1>Games</h1>
+        {portrait && (
+          <div className="games-tools">
+            <button
+              aria-label="Search"
+              aria-expanded={searching}
+              title="Search"
+              onClick={() => {
+                if (searching) recentView ? setOnlineQuery("") : setQuery("");
+                setSearchOpen(!searching);
+              }}
+            >
+              <GameIcon name="search" />
+            </button>
+            <button
+              aria-label="Filters"
+              title="Filters"
+              onClick={() => setFiltersOpen(true)}
+            >
+              <GameIcon name="filter" />
+            </button>
+            {(total > 0 || selecting) && (
+              <button
+                title="List actions"
+                aria-label="List actions"
+                onClick={() => setListOpen(true)}
+              >
+                <GameIcon name="more" />
+              </button>
+            )}
+          </div>
+        )}
+        {listOpen && (
+          <Dialog title="List actions" onClose={() => setListOpen(false)}>
+            {recentView && (running || job || onlineBusy) && (
+              <p className="muted">
+                Wait for the current job to finish before starting batch
+                analysis.
+              </p>
+            )}
+            <div
+              className="list-commands"
+              onClick={(e) => {
+                if ((e.target as Element).closest("button")) setListOpen(false);
+              }}
+            >
+              {listCommands}
+            </div>
+          </Dialog>
+        )}
       </div>
       <TabStrip
         className="games-tabs"
@@ -703,6 +861,7 @@ export function GamesWorkspace({
           { id: "imports", label: "PGN imports" },
         ]}
         onSelect={(id) => {
+          setSearchOpen(false);
           setSection(id);
           setCollectionFilter("all");
           setSelecting(false);
@@ -723,7 +882,7 @@ export function GamesWorkspace({
         </p>
       )}
       {notice && <p role="status">{notice}</p>}
-      {section === "chesscom" && (
+      {section === "chesscom" && !portrait && (
         <TabStrip
           label="Chess.com views"
           active={savedOnline ? "saved" : "recent"}
@@ -731,13 +890,23 @@ export function GamesWorkspace({
             { id: "recent", label: "Recent games" },
             { id: "saved", label: "Saved & downloads" },
           ]}
-          onSelect={(id) => {
-            setSavedOnline(id === "saved");
-            setCollectionFilter("all");
-            setSelection([]);
-            setSelecting(false);
-          }}
+          onSelect={(id) => changeView(id === "saved")}
         />
+      )}
+      {section === "chesscom" && portrait && (
+        <div className="games-scope">
+          <select
+            aria-label="Chess.com views"
+            value={savedOnline ? "saved" : "recent"}
+            onChange={(e) => changeView(e.target.value === "saved")}
+          >
+            <option value="recent">Recent games</option>
+            <option value="saved">Saved &amp; downloads</option>
+          </select>
+          <span>
+            {total} {total === 1 ? "game" : "games"}
+          </span>
+        </div>
       )}
       {!recentView && (
         <section aria-label="Saved games">
@@ -747,13 +916,21 @@ export function GamesWorkspace({
             aria-label="Saved game analysis progress"
           >
             {section === "library" && (
-              <button onClick={onNewGame}>New game</button>
+              <button className={portrait ? "primary" : ""} onClick={onNewGame}>
+                New game
+              </button>
             )}
             <span>
-              {reviewed} of {allRows.length} fully analysed
+              {(!portrait || allRows.length > 0) && (
+                <>
+                  {reviewed} of {allRows.length} fully analysed
+                  {portrait &&
+                    " · " + Math.round((100 * reviewed) / allRows.length) + "%"}
+                </>
+              )}
             </span>
             <button
-              className="primary"
+              className={section === "imports" || !portrait ? "primary" : ""}
               onClick={() => {
                 setImportError("");
                 setImportOpen(true);
@@ -763,13 +940,18 @@ export function GamesWorkspace({
             </button>
           </div>
           <div className="games-toolbar">
-            <input
-              aria-label="Search saved games"
-              placeholder="Search players, engines, games…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <button onClick={() => setFiltersOpen(true)}>Filters</button>
+            {searching && (
+              <input
+                autoFocus={searchOpen}
+                aria-label="Search saved games"
+                placeholder="Search players, engines, games…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            )}
+            {!portrait && (
+              <button onClick={() => setFiltersOpen(true)}>Filters</button>
+            )}
             {filtersOpen && (
               <Dialog title="Filters" onClose={() => setFiltersOpen(false)}>
                 <div className="library-filter-fields">
@@ -888,46 +1070,18 @@ export function GamesWorkspace({
             </div>
           )}
           <div className="library-result-actions">
-            {" "}
-            <p className="muted" role="status">
+            {!portrait && listCommands}{" "}
+            <p
+              className="muted"
+              role="status"
+              hidden={
+                portrait && !library.loading && rows.length === allRows.length
+              }
+            >
               {library.loading
                 ? "Loading games…"
                 : `${rows.length} of ${allRows.length} games`}
             </p>{" "}
-            {(rows.length > 0 || selecting) && (
-              <button
-                aria-pressed={selecting}
-                onClick={() => {
-                  setSelecting(!selecting);
-                  setSelection([]);
-                }}
-              >
-                {selecting ? "Done selecting" : "Select games"}
-              </button>
-            )}
-            {(selecting ? selectedGames.length > 0 : rows.length > 0) && (
-              <button
-                aria-label={
-                  selecting ? "Export selected PGN" : "Export filtered PGN"
-                }
-                title={
-                  selecting
-                    ? "Export selected games as PGN"
-                    : "Export matching games as PGN"
-                }
-                onClick={() =>
-                  downloadFile(
-                    "chesslens-library.pgn",
-                    (selecting ? selectedGames : rows)
-                      .map((g) => g.pgn)
-                      .join("\n\n"),
-                    "application/x-chess-pgn",
-                  )
-                }
-              >
-                <GameIcon name="export" /> Export
-              </button>
-            )}
           </div>
           {!library.loading && !rows.length && (
             <p>{allRows.length ? "No matches." : "No saved games yet."}</p>
@@ -954,153 +1108,173 @@ export function GamesWorkspace({
             </div>
           )}
           <div className="games-list" ref={listRef}>
-            {rows.slice(pageStart, pageStart + pageSize).map((r) => (
-              <article
-                className={
-                  "game-row saved-game-card" +
-                  (r.saved?.id === currentId ? " is-current" : "")
-                }
-                aria-current={r.saved?.id === currentId ? "true" : undefined}
-                key={r.id}
-                aria-label={r.title}
-                data-game-id={r.id}
-              >
-                <div className="game-row-info">
-                  {selecting && (
-                    <label className="game-select">
-                      <input
-                        type="checkbox"
-                        aria-label={"Select " + r.title}
-                        checked={selection.includes(r.id)}
-                        onChange={(e) =>
-                          setSelection((prev) =>
-                            e.target.checked
-                              ? [...prev, r.id]
-                              : prev.filter((id) => id !== r.id),
-                          )
-                        }
-                      />{" "}
-                      Select game
-                    </label>
+            {rows.slice(pageStart, pageStart + pageSize).map((r, i) => (
+              <Fragment key={r.id}>
+                {portrait &&
+                  sort === "played" &&
+                  (i === 0 ||
+                    rows[pageStart + i - 1]?.dateLabel !== r.dateLabel) && (
+                    <h3 className="games-day">{r.dateLabel}</h3>
                   )}
-                  <strong className="library-row-title">
-                    <GamePlayers
-                      white={r.h.White || "White"}
-                      black={r.h.Black || "Black"}
-                      result={r.status === "Completed" ? r.result : undefined}
-                    />{" "}
-                    <span className="library-outcome">
-                      {r.status === "In progress"
-                        ? r.status
-                        : r.result === "*"
+                <article
+                  className={
+                    "game-row saved-game-card" +
+                    (r.saved?.id === currentId ? " is-current" : "")
+                  }
+                  aria-current={r.saved?.id === currentId ? "true" : undefined}
+                  key={r.id}
+                  aria-label={r.title}
+                  data-game-id={r.id}
+                >
+                  <div className="game-row-info">
+                    {selecting && (
+                      <label className="game-select">
+                        <input
+                          type="checkbox"
+                          aria-label={"Select " + r.title}
+                          checked={selection.includes(r.id)}
+                          onChange={(e) =>
+                            setSelection((prev) =>
+                              e.target.checked
+                                ? [...prev, r.id]
+                                : prev.filter((id) => id !== r.id),
+                            )
+                          }
+                        />{" "}
+                        Select game
+                      </label>
+                    )}
+                    <strong className="library-row-title">
+                      <GamePlayers
+                        white={r.h.White || "White"}
+                        black={r.h.Black || "Black"}
+                        result={r.status === "Completed" ? r.result : undefined}
+                      />{" "}
+                      <span className="library-outcome">
+                        {r.status === "In progress"
                           ? r.status
-                          : r.result}
-                    </span>
-                    {r.review === "Analysed" && (
-                      <span className="review-badge">
-                        <GameIcon name="analyse" /> Analysed
+                          : r.result === "*"
+                            ? r.status
+                            : r.result}
                       </span>
-                    )}
-                  </strong>
-                  {r.title !== r.players && <small>{r.title}</small>}
-                  <small>
-                    {r.dateLabel} · {r.control}
-                    {r.saved?.id === currentId && (
-                      <span className="current-game-label">Current review</span>
-                    )}
-                  </small>
-                </div>
-                <div className="library-card-actions">
-                  <button
-                    className={
-                      r.status === "In progress" ? "primary" : undefined
-                    }
-                    disabled={busy}
-                    aria-label={
-                      r.status === "In progress" ? "Resume game" : "Open review"
-                    }
-                    onClick={() =>
-                      void action(async () => {
-                        try {
-                          sessionStorage.setItem(
-                            "chesslens-games-scroll-" + section,
-                            String(scrollY),
-                          );
-                        } catch {}
-                        if (r.play) {
-                          const latest = await getPlaySession(r.play.id);
-                          if (!latest)
-                            throw Error("This game is no longer saved.");
-                          const settled = settlePlayTimeout(latest);
-                          if (settled.status === "in-progress") {
-                            onPlay(latest);
-                            return;
-                          }
-                          if (settled !== latest) {
-                            await savePlaySession(settled);
-                            onInvalidatePlay(settled.id);
-                          }
-                          const pgn = playPgn(settled);
-                          const review = await getSavedGame(pgn);
-                          onOpen(
-                            review?.session ?? {
-                              ...newSession(pgn, options),
-                              source: "pgn",
-                              sessionType: settled.sessionType,
-                              practiceSourceLabel:
-                                settled.practiceSource?.label,
-                              running: true,
-                            },
-                          );
-                          return;
-                        }
-                        const review = await getSavedGame(r.id);
-                        if (!review)
-                          throw Error("This game is no longer saved.");
-                        onOpen(review.session);
-                      }, "")
-                    }
-                  >
-                    <GameIcon name="play" />{" "}
-                    {r.status === "In progress" ? "Resume" : "Review"}
-                  </button>
-                  {r.play && r.status === "In progress" && (
+                      {r.review === "Analysed" && (
+                        <span className="review-badge">
+                          <GameIcon name="analyse" /> Analysed
+                        </span>
+                      )}
+                    </strong>
+                    {r.title !== r.players && <small>{r.title}</small>}
+                    <small>
+                      {(!portrait || sort !== "played") && r.dateLabel + " · "}
+                      {r.control}
+                      {r.saved?.id === currentId && (
+                        <span className="current-game-label">
+                          Current review
+                        </span>
+                      )}
+                    </small>
+                  </div>
+                  <div className="library-card-actions">
                     <button
-                      aria-label="Open review"
-                      title={
-                        r.play.moves.length
-                          ? "Review played moves"
-                          : "Play a move to open Review"
+                      className={
+                        r.status === "In progress" ? "primary" : undefined
                       }
-                      disabled={busy || !r.play.moves.length}
+                      disabled={busy}
+                      aria-label={
+                        r.status === "In progress"
+                          ? "Resume game"
+                          : "Open review"
+                      }
                       onClick={() =>
                         void action(async () => {
-                          const played = await getPlaySession(r.play!.id);
-                          if (!played?.moves.length)
-                            throw Error(
-                              "No saved moves are available to review.",
+                          try {
+                            sessionStorage.setItem(
+                              "chesslens-games-scroll-" + section,
+                              String(scrollY),
                             );
-                          const pgn = playPgn({ ...played, taggedPgn: true });
-                          const saved = await getSavedGame(pgn);
-                          onOpen({
-                            ...(saved?.session ?? {
-                              ...newSession(pgn, options),
-                              source: "pgn",
-                              sessionType: played.sessionType,
-                              practiceSourceLabel: played.practiceSource?.label,
-                              running: true,
-                            }),
-                            ply: played.moves.length,
-                          });
+                          } catch {}
+                          if (r.play) {
+                            const latest = await getPlaySession(r.play.id);
+                            if (!latest)
+                              throw Error("This game is no longer saved.");
+                            const settled = settlePlayTimeout(latest);
+                            if (settled.status === "in-progress") {
+                              onPlay(latest);
+                              return;
+                            }
+                            if (settled !== latest) {
+                              await savePlaySession(settled);
+                              onInvalidatePlay(settled.id);
+                            }
+                            const pgn = playPgn(settled);
+                            const review = await getSavedGame(pgn);
+                            onOpen(
+                              review?.session ?? {
+                                ...newSession(pgn, options),
+                                source: "pgn",
+                                sessionType: settled.sessionType,
+                                practiceSourceLabel:
+                                  settled.practiceSource?.label,
+                                running: true,
+                              },
+                            );
+                            return;
+                          }
+                          const review = await getSavedGame(r.id);
+                          if (!review)
+                            throw Error("This game is no longer saved.");
+                          onOpen(review.session);
                         }, "")
                       }
                     >
-                      <GameIcon name="analyse" /> Review
+                      <GameIcon name="play" />{" "}
+                      {r.status === "In progress" ? "Resume" : "Review"}
                     </button>
-                  )}
-                  <button onClick={() => setDetails(r)}>Details</button>
-                </div>
-              </article>
+                    {r.play && r.status === "In progress" && (
+                      <button
+                        aria-label="Open review"
+                        title={
+                          r.play.moves.length
+                            ? "Review played moves"
+                            : "Play a move to open Review"
+                        }
+                        disabled={busy || !r.play.moves.length}
+                        onClick={() =>
+                          void action(async () => {
+                            const played = await getPlaySession(r.play!.id);
+                            if (!played?.moves.length)
+                              throw Error(
+                                "No saved moves are available to review.",
+                              );
+                            const pgn = playPgn({ ...played, taggedPgn: true });
+                            const saved = await getSavedGame(pgn);
+                            onOpen({
+                              ...(saved?.session ?? {
+                                ...newSession(pgn, options),
+                                source: "pgn",
+                                sessionType: played.sessionType,
+                                practiceSourceLabel:
+                                  played.practiceSource?.label,
+                                running: true,
+                              }),
+                              ply: played.moves.length,
+                            });
+                          }, "")
+                        }
+                      >
+                        <GameIcon name="analyse" /> Review
+                      </button>
+                    )}
+                    <button
+                      aria-label="Details"
+                      title="Details"
+                      onClick={() => setDetails(r)}
+                    >
+                      {portrait ? <GameIcon name="more" /> : "Details"}
+                    </button>
+                  </div>
+                </article>
+              </Fragment>
             ))}
           </div>
           {pagination}
@@ -1163,7 +1337,7 @@ export function GamesWorkspace({
       )}
       {recentView && (
         <section className="games-online" aria-label="Chess.com import">
-          <div className="games-toolbar">
+          <div className="games-toolbar account-tools">
             <form
               style={{ display: "contents" }}
               onSubmit={(e) => {
@@ -1189,18 +1363,24 @@ export function GamesWorkspace({
                 title="Load latest games (refresh results)"
                 disabled={onlineBusy || !!job || !username.trim()}
               >
-                <GameIcon name="search" /> Load games
+                <GameIcon name={profile ? "refresh" : "search"} />
+                {(!portrait || !profile) && " Load games"}
               </button>
             </form>
           </div>
           <div className="games-toolbar">
-            <input
-              aria-label="Search games"
-              placeholder="Opponent or ECO…"
-              value={onlineQuery}
-              onChange={(e) => setOnlineQuery(e.target.value)}
-            />
-            <button onClick={() => setFiltersOpen(true)}>Filters</button>
+            {searching && (
+              <input
+                autoFocus={searchOpen}
+                aria-label="Search games"
+                placeholder="Opponent or ECO…"
+                value={onlineQuery}
+                onChange={(e) => setOnlineQuery(e.target.value)}
+              />
+            )}
+            {!portrait && (
+              <button onClick={() => setFiltersOpen(true)}>Filters</button>
+            )}
             {filtersOpen && (
               <Dialog title="Filters" onClose={() => setFiltersOpen(false)}>
                 <div className="library-filter-fields">
@@ -1290,44 +1470,10 @@ export function GamesWorkspace({
             className="games-actions filtered-actions"
             aria-label="Filtered game actions"
           >
-            <span>{visibleOnline.length} matching games</span>
-            {visibleOnline.length > 0 && (
+            {!portrait && (
               <>
-                <button
-                  aria-label="Download filtered games"
-                  title="Save matching Chess.com games"
-                  disabled={
-                    busy || !!job || onlineBusy || !visibleOnline.length
-                  }
-                  onClick={() => void filteredAction(false)}
-                >
-                  <GameIcon name="save" />
-                </button>
-                <button
-                  aria-label="Export filtered games PGN"
-                  title="Export matching games as PGN"
-                  disabled={onlineBusy || !visibleOnline.length}
-                  onClick={() =>
-                    downloadFile(
-                      profile + "-filtered.pgn",
-                      visibleOnline.map((g) => g.pgn).join("\n\n"),
-                      "application/x-chess-pgn",
-                    )
-                  }
-                >
-                  <GameIcon name="export" /> Export
-                </button>
-                <button
-                  aria-label="Analyse filtered games"
-                  title="Analyse and automatically save matching games"
-                  disabled={
-                    running || !!job || onlineBusy || !visibleOnline.length
-                  }
-                  onClick={() => void filteredAction(true)}
-                >
-                  <GameIcon name="analyse" />
-                  <span>{visibleOnline.length}</span>
-                </button>
+                <span>{visibleOnline.length} matching games</span>
+                {listCommands}
               </>
             )}
             {job && (
@@ -1348,66 +1494,24 @@ export function GamesWorkspace({
           )}
           {onlineBusy && <p role="status">Loading games…</p>}
           {!onlineBusy && profile && (
-            <small>
+            <small className={portrait ? "sr-only" : ""}>
               {online.length} recent games loaded for {profile}
             </small>
           )}
           <div className="games-list" ref={listRef}>
-            {visibleOnline.slice(pageStart, pageStart + pageSize).map((g) => {
-              const h = headers(g.pgn),
-                result = formatResult(g, profile);
-              return (
-                <article
-                  key={g.url}
-                  className={
-                    "game-row cc-game-card outcome-" +
-                    result.outcome +
-                    (onlineIds.get(g.url) === currentId ? " is-current" : "")
-                  }
-                  aria-current={
-                    onlineIds.get(g.url) === currentId ? "true" : undefined
-                  }
-                >
-                  <div className="game-row-info">
-                    <strong>
-                      <GamePlayers
-                        white={g.white.username}
-                        black={g.black.username}
-                        result={
-                          h.Result ??
-                          (g.white.result === "win"
-                            ? "1-0"
-                            : g.black.result === "win"
-                              ? "0-1"
-                              : undefined)
-                        }
-                      />{" "}
-                      · {result.label}
-                    </strong>
-                    <small>
-                      {formatTimeControl(g.time_control, g.time_class)} ·{" "}
-                      {new Date(g.end_time * 1000).toLocaleDateString()}
-                    </small>
-                    {onlineAnalysed(g) && (
-                      <span className="review-badge">
-                        <GameIcon name="analyse" /> Analysed
-                      </span>
-                    )}
-                    {h.ECO && <small>{h.ECO}</small>}
-                  </div>
-                  <div className="library-card-actions">
-                    <button
-                      className="primary"
-                      aria-label="Review game"
-                      title="Review game"
-                      onClick={() => onImport(g.pgn, "chesscom")}
-                    >
-                      <GameIcon name="play" /> Review
-                    </button>
+            {visibleOnline
+              .slice(pageStart, pageStart + pageSize)
+              .map((g, i) => {
+                const h = headers(g.pgn),
+                  result = formatResult(g, profile);
+                const commands = (
+                  <>
+                    {" "}
                     <button
                       aria-label="Save game"
                       title="Save game"
-                      onClick={() =>
+                      onClick={() => {
+                        setRowMenu(null);
                         void action(
                           () =>
                             saveGame(
@@ -1424,10 +1528,11 @@ export function GamesWorkspace({
                               },
                             ),
                           "Game saved.",
-                        )
-                      }
+                        );
+                      }}
                     >
                       <GameIcon name="save" />
+                      {portrait && " Save game"}
                     </button>
                     <button
                       aria-label="Export PGN"
@@ -1440,12 +1545,94 @@ export function GamesWorkspace({
                         )
                       }
                     >
-                      <GameIcon name="export" /> Export
+                      <GameIcon name="export" /> Export{portrait && " PGN"}
                     </button>
-                  </div>
-                </article>
-              );
-            })}
+                  </>
+                );
+                const day = new Date(g.end_time * 1000).toLocaleDateString();
+                return (
+                  <Fragment key={g.url}>
+                    {portrait &&
+                      (i === 0 ||
+                        new Date(
+                          visibleOnline[pageStart + i - 1].end_time * 1000,
+                        ).toLocaleDateString() !== day) && (
+                        <h3 className="games-day">{day}</h3>
+                      )}
+                    <article
+                      key={g.url}
+                      className={
+                        "game-row cc-game-card outcome-" +
+                        result.outcome +
+                        (onlineIds.get(g.url) === currentId
+                          ? " is-current"
+                          : "")
+                      }
+                      aria-current={
+                        onlineIds.get(g.url) === currentId ? "true" : undefined
+                      }
+                    >
+                      <div className="game-row-info">
+                        <strong>
+                          <GamePlayers
+                            white={g.white.username}
+                            black={g.black.username}
+                            result={
+                              h.Result ??
+                              (g.white.result === "win"
+                                ? "1-0"
+                                : g.black.result === "win"
+                                  ? "0-1"
+                                  : undefined)
+                            }
+                          />{" "}
+                          · {result.label}
+                        </strong>
+                        <small>
+                          {formatTimeControl(g.time_control, g.time_class)}
+                          {!portrait && " · " + day}
+                          {h.ECO && " · " + h.ECO}
+                        </small>
+                        {onlineAnalysed(g) && (
+                          <span className="review-badge">
+                            <GameIcon name="analyse" /> Analysed
+                          </span>
+                        )}
+                      </div>
+                      <div className="library-card-actions">
+                        <button
+                          className={portrait ? "row-review" : "primary"}
+                          aria-label="Review game"
+                          title="Review game"
+                          onClick={() => onImport(g.pgn, "chesscom")}
+                        >
+                          <GameIcon name="play" />
+                          {!portrait && " Review"}
+                        </button>
+                        {!portrait ? (
+                          commands
+                        ) : (
+                          <button
+                            aria-label="Game actions"
+                            title="Game actions"
+                            onClick={() => setRowMenu(g.url)}
+                          >
+                            <GameIcon name="more" />
+                          </button>
+                        )}
+                        {rowMenu === g.url && (
+                          <Dialog
+                            title="Game actions"
+                            onClose={() => setRowMenu(null)}
+                          >
+                            <div className="list-commands">{commands} </div>
+                          </Dialog>
+                        )}
+                      </div>
+                    </article>
+                  </Fragment>
+                );
+              })}
           </div>
           {pagination}
           {!onlineBusy && profile && !visibleOnline.length && (

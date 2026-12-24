@@ -1,6 +1,7 @@
+import { openSavedOnline } from "./mobile-helpers";
 import { test, expect } from "@playwright/test";
 import { openMobileTab } from "./mobile-helpers";
-test("one Load action refreshes results and card save/export need no menu", async ({
+test("one Load action refreshes results and card actions support save/export", async ({
   page,
 }) => {
   await page.addInitScript(() =>
@@ -44,6 +45,13 @@ test("one Load action refreshes results and card save/export need no menu", asyn
     page.getByRole("button", { name: "Refresh", exact: true }),
   ).toHaveCount(0);
   await expect(page.getByText("@buttonuser", { exact: true })).toHaveCount(0);
+  const actions = card.getByRole("button", { name: "Game actions" });
+  if (await actions.isVisible()) {
+    await expect(card.getByRole("button", { name: "Save game" })).toHaveCount(
+      0,
+    );
+    await actions.click();
+  }
   await expect(
     card.getByRole("button", { name: "Save game", exact: true }),
   ).toBeVisible();
@@ -53,13 +61,14 @@ test("one Load action refreshes results and card save/export need no menu", asyn
   await expect(card.locator("details")).toHaveCount(0);
   await card.getByRole("button", { name: "Save game", exact: true }).click();
   await expect(page.getByText("Game saved.", { exact: true })).toBeVisible();
+  if (await actions.isVisible()) await actions.click();
   const pending = page.waitForEvent("download");
   await card.getByRole("button", { name: "Export PGN", exact: true }).click();
   expect((await pending).suggestedFilename()).toBe("game.pgn");
+  if (await card.getByRole("dialog").isVisible())
+    await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Chess.com", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Saved & downloads", exact: true })
-    .click();
+  await openSavedOnline(page);
   const saved = page
     .locator(".saved-game-card")
     .filter({ hasText: "Opponent2" });

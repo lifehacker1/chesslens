@@ -1,3 +1,4 @@
+import { usePortraitPhone } from "./usePortraitPhone";
 import { GameWinner } from "./GameWinner";
 import { LearnHeading } from "./LearnHeading";
 import brandKnightUrl from "./assets/stitch/brand-knight.svg";
@@ -115,6 +116,7 @@ import { initAppHistory, useHistoryBack } from "./appHistory";
 import "./style.css";
 import "./review-workspace.css";
 import "./app-appearance.css";
+import "./workspace-layout.css";
 
 function App({
   restored,
@@ -162,6 +164,7 @@ function App({
   const resumePending = useRef(restored?.running || false);
   const compatible = restored && sameOptions(restored.options, initialOptions);
 
+  const portrait = usePortraitPhone();
   const [mobileView, setMobileView] = useState<MobileView>(
     restored?.view || "review",
   );
@@ -215,6 +218,16 @@ function App({
       setStorageError("Touch settings could not be saved on this device.");
     }
   };
+  const returnToMore = () => {
+    selectMobileView("more");
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLButtonElement>(
+          `.more-destinations [data-destination="${mobileView}"]`,
+        )
+        ?.focus(),
+    );
+  };
   useEffect(() => initAppHistory(), []);
   useHistoryBack(
     mobileView !== "review",
@@ -225,7 +238,9 @@ function App({
         );
         return false;
       }
-      selectMobileView("review");
+      if (portrait && (mobileView === "settings" || mobileView === "patterns"))
+        returnToMore();
+      else selectMobileView("review");
     },
     1,
   );
@@ -1828,7 +1843,53 @@ function App({
               {game.fens.length} positions <span>Open review →</span>
             </button>
           )}
-        {mobileView === "settings" && (
+        {mobileView === "settings" && portrait && (
+          <>
+            <LearnHeading
+              title="Settings"
+              back="Back to More"
+              onBack={returnToMore}
+            />
+            <select
+              className="settings-index"
+              aria-label="Jump to settings section"
+              value=""
+              onChange={(e) => {
+                const target = document.querySelector<HTMLElement>(
+                  e.currentTarget.value,
+                );
+                if (!target) return;
+                if (target instanceof HTMLDetailsElement) target.open = true;
+                const focus =
+                  target.querySelector<HTMLElement>(
+                    "summary,h2,button,select",
+                  ) ?? target;
+                if (!focus.matches("summary,button,select"))
+                  focus.tabIndex = -1;
+                focus.focus({ preventScroll: true });
+                target.scrollIntoView({ block: "start", behavior: "instant" });
+              }}
+            >
+              <option value="" disabled>
+                Jump to a setting…
+              </option>
+              <option value=".app-appearance">App appearance</option>
+              <option value=".sync-settings">Latest game sync</option>
+              <option value=".board-appearance">Board &amp; pieces</option>
+              <option value=".engine-settings-page .engine-settings">
+                Engine &amp; analysis
+              </option>
+              <option value=".touch-settings">Touch &amp; display</option>
+              <option value=".device-preferences">Device storage</option>
+              <option value='[aria-label="Job manager"]'>Job manager</option>
+              <option value='[aria-label="Storage management"]'>
+                Storage management
+              </option>
+              <option value=".backup-settings">Backup &amp; restore</option>
+            </select>
+          </>
+        )}
+        {mobileView === "settings" && !portrait && (
           <div className="intro">
             <div>
               <p className="eyebrow">YOUR GAME. A CLEARER PICTURE.</p>
@@ -2348,7 +2409,12 @@ function App({
                     <dl>
                       {[
                         ["Result", game.headers.Result || "*"],
-                        ["Date", game.headers.Date || "Unknown"],
+                        [
+                          "Date",
+                          game.headers.Date?.match(/\d/)
+                            ? game.headers.Date.replace(/\?+/g, "–")
+                            : "Unknown",
+                        ],
                         ["Event", game.headers.Event || "Imported game"],
                         ["Time control", game.headers.TimeControl || "Unknown"],
                         [
@@ -2485,9 +2551,10 @@ function App({
             <LearnHeading
               title="My Patterns"
               back="Back to More"
-              onBack={() => selectMobileView("more")}
+              onBack={returnToMore}
             />
             <WeaknessDashboard
+              onGames={portrait ? () => selectMobileView("games") : undefined}
               onOpen={openSavedReview}
               currentPlayers={[whiteName, blackName]}
               preferredPlayer={rememberedUsername()}
@@ -2556,7 +2623,7 @@ function App({
           </div>
         )}
         {mobileView === "settings" && (
-          <section className="panel">
+          <section className="panel device-preferences">
             <h2>Device storage</h2>
             <p role="status">
               {storageError

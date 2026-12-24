@@ -2,6 +2,9 @@ export function GameIcon({
   name,
 }: {
   name:
+    | "filter"
+    | "more"
+    | "settings"
     | "refresh"
     | "search"
     | "save"
@@ -15,6 +18,9 @@ export function GameIcon({
     | "coach"
     | "practice"
     | "openings"
+    | "expand"
+    | "collapse"
+    | "arrows"
     | "first"
     | "last"
     | "previous"
@@ -22,6 +28,9 @@ export function GameIcon({
     | "endgames";
 }) {
   const paths = {
+    filter: "M3 7h5m4 0h9M3 17h9m4 0h5M8 5h4v4H8zM12 15h4v4h-4z",
+    more: "M5 12h.6M12 12h.6M19 12h.6",
+    settings: "M4 5h16M4 12h16M4 19h16M8 3v4M16 10v4M10 17v4",
     refresh:
       "M20 7v5h-5 M4 17v-5h5 M6 8a7 7 0 0 1 12-2l2 2 M4 16l2 2a7 7 0 0 0 12-2",
     search: "m20 20-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0",
@@ -37,6 +46,9 @@ export function GameIcon({
     practice:
       "M20.5 12a8.5 8.5 0 1 1-8.5-8.5 M16 12a4 4 0 1 1-4-4 M12 12l8-8 M16 4h4v4",
     openings: "M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14",
+    expand: "M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6",
+    collapse: "M10 4v6H4M14 4v6h6M20 14h-6v6M4 14h6v6",
+    arrows: "M4 20 20 4M10 4h10v10",
     first: "M5 5v14 m12-14-7 7 7 7",
     last: "M19 5v14 M7 5l7 7-7 7",
     previous: "m15 5-7 7 7 7",

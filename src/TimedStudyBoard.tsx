@@ -1,4 +1,9 @@
-import { useEffect, useState, type ComponentProps } from "react";
+import {
+  useEffect,
+  useState,
+  type ReactNode,
+  type ComponentProps,
+} from "react";
 import { StudyBoard } from "./StudyBoard";
 import { formatPlayTime } from "./playClock";
 import {
@@ -11,11 +16,13 @@ export function TimedStudyBoard({
   finished,
   onReview,
   navigation,
+  belowBoardControls,
   ...board
 }: ComponentProps<typeof StudyBoard> & {
   finished: boolean;
   onReview?: () => void;
   navigation?: LearnBoardNavigation;
+  belowBoardControls?: ReactNode;
 }) {
   const [minutes, setMinutes] = useState(() => {
     try {
@@ -47,43 +54,46 @@ export function TimedStudyBoard({
     if (!finished) reset();
     else setNow(Date.now());
   }, [finished]);
+  const clock = (
+    <div className="study-clock">
+      <label>
+        Exercise timer{" "}
+        <select
+          disabled={finished}
+          value={minutes}
+          onChange={(e) => {
+            const value = Number(e.target.value);
+            setMinutes(value);
+            try {
+              localStorage.setItem("chesslens-study-minutes", String(value));
+            } catch {}
+            reset();
+          }}
+        >
+          {[0, 1, 3, 5, 10].map((n) => (
+            <option key={n} value={n}>
+              {n ? n + " min" : "Untimed"}
+            </option>
+          ))}
+        </select>
+      </label>
+      {minutes > 0 && !finished && (
+        <span role="timer">
+          {formatPlayTime(Math.max(0, minutes * 60000 - elapsed))}
+        </span>
+      )}
+      {(finished || expired) && (
+        <span role="status">
+          {finished ? "Completed" : "Time expired"} · {moves}{" "}
+          {moves === 1 ? "move" : "moves"} tried · {formatPlayTime(elapsed)}
+        </span>
+      )}
+      {expired && !finished && <button onClick={reset}>Restart timer</button>}
+    </div>
+  );
   return (
     <>
-      <div className="study-clock">
-        <label>
-          Exercise timer{" "}
-          <select
-            disabled={finished}
-            value={minutes}
-            onChange={(e) => {
-              const value = Number(e.target.value);
-              setMinutes(value);
-              try {
-                localStorage.setItem("chesslens-study-minutes", String(value));
-              } catch {}
-              reset();
-            }}
-          >
-            {[0, 1, 3, 5, 10].map((n) => (
-              <option key={n} value={n}>
-                {n ? n + " min" : "Untimed"}
-              </option>
-            ))}
-          </select>
-        </label>
-        {minutes > 0 && !finished && (
-          <span role="timer">
-            {formatPlayTime(Math.max(0, minutes * 60000 - elapsed))}
-          </span>
-        )}
-        {(finished || expired) && (
-          <span role="status">
-            {finished ? "Completed" : "Time expired"} · {moves}{" "}
-            {moves === 1 ? "move" : "moves"} tried · {formatPlayTime(elapsed)}
-          </span>
-        )}
-        {expired && !finished && <button onClick={reset}>Restart timer</button>}
-      </div>
+      {!belowBoardControls && clock}
       <LearnBoardPanel>
         <StudyBoard
           {...board}
@@ -101,6 +111,12 @@ export function TimedStudyBoard({
               : undefined
           }
         />
+        {belowBoardControls && (
+          <div className="exercise-controls">
+            {belowBoardControls}
+            {clock}
+          </div>
+        )}
         <LearnBoardControls
           flipped={flipped}
           onFlip={() => setReversed(!reversed)}

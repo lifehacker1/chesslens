@@ -1,3 +1,8 @@
+import {
+  openSavedOnline,
+  showGamesSearch,
+  showListActions,
+} from "./mobile-helpers";
 import { seedDownload } from "./download-fixture";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
@@ -43,6 +48,7 @@ test("current game remains manageable and filters match visible results", async 
   await page.getByLabel("Game name", { exact: true }).fill("My study");
   await page.getByRole("button", { name: "Save name", exact: true }).click();
   await expect(row).toContainText("My study");
+  await showGamesSearch(page);
   await page.getByLabel("Search saved games").fill("absent");
   await expect(row).toHaveCount(0);
   await expect(page.getByText("No matches.", { exact: false })).toBeVisible();
@@ -81,11 +87,14 @@ test("unfinished drafts survive reload and selected export includes only chosen 
     .click();
   await importAndSave(page, "Alpha");
   await importAndSave(page, "Beta");
+  await showListActions(page);
   await page.getByRole("button", { name: "Select games", exact: true }).click();
   await page.getByRole("checkbox", { name: /Select Alpha/ }).check();
+  await showGamesSearch(page);
   await page.getByLabel("Search saved games").fill("Beta");
   await expect(page.getByText("1 selected", { exact: true })).toBeVisible();
   const event = page.waitForEvent("download");
+  await showListActions(page);
   await page
     .getByRole("button", { name: "Export selected PGN", exact: true })
     .click();
@@ -122,9 +131,7 @@ test("download refresh failure releases job controls and reports failure", async
     .selectOption("battery");
   await openMobileTab(page, "Games");
   await page.getByRole("button", { name: "Chess.com", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Saved & downloads", exact: true })
-    .click();
+  await openSavedOnline(page);
 
   await page
     .getByRole("button", { name: "Resume download", exact: true })

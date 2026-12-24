@@ -18,7 +18,7 @@ test("Learn Home lists each activity once and resumes the current opening checkp
   for (const name of [
     "Practice",
     "Openings",
-    "Middlegames",
+    page.viewportSize()!.width <= 600 ? "Championship training" : "Middlegames",
     "Endgames",
     "Master Games",
     "Training scorecard",
@@ -290,7 +290,7 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
   const played = library.locator("[data-game-id^='play:']");
   await expect(played).toHaveCount(2);
   for (const type of ["Standard", "Position practice"]) {
-    await library.getByRole("button", { name: "Filters" }).click();
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
     await page
       .getByRole("combobox", { name: "Game type", exact: true })
       .selectOption(type);

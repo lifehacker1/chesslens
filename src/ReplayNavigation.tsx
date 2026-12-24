@@ -1,3 +1,4 @@
+import { usePortraitPhone } from "./usePortraitPhone";
 import { GameIcon } from "./GameIcon";
 import { touchTick } from "./MobileShell";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -31,6 +32,7 @@ interface Props {
   onBetter: () => void;
 }
 export function ReplayNavigation(p: Props) {
+  const portrait = usePortraitPhone();
   const feedback = (action: () => void) => {
     touchTick(p.haptics);
     action();
@@ -90,22 +92,24 @@ export function ReplayNavigation(p: Props) {
         {(run) => (
           <>
             {p.focused && p.branch && (
-              <button onClick={() => run(p.onReturn)}>Return to game</button>
+              <button onClick={() => run(p.onReturn)}>
+                {portrait && <GameIcon name="undo" />} Return to game
+              </button>
             )}
             <button onClick={() => run(p.onPractice)}>
-              Play from this position
+              {portrait && <GameIcon name="play" />} Play from this position
             </button>
             <button
               disabled={!p.explainAvailable}
               onClick={() => run(p.onLearn)}
             >
-              Explain move
+              {portrait && <GameIcon name="coach" />} Explain move
             </button>
             <button
               onClick={() => run(p.onDetails)}
               aria-label="Position details"
             >
-              Position details
+              {portrait && <GameIcon name="search" />} Position details
             </button>
             <button
               onClick={() => run(p.onAnalyse)}
@@ -114,55 +118,69 @@ export function ReplayNavigation(p: Props) {
               }
               disabled={p.running}
             >
+              {portrait && <GameIcon name="analyse" />}
               {p.running
                 ? "Analysis in progress"
                 : p.complete
-                  ? "↗ Analyse again"
-                  : "↗ Analyse game"}
+                  ? portrait
+                    ? "Analyse again"
+                    : "↗ Analyse again"
+                  : portrait
+                    ? "Analyse game"
+                    : "↗ Analyse game"}
             </button>
             <button
               disabled={!p.ply && !p.branch}
               onClick={() => run(() => p.onNavigate(0))}
               aria-label="First position"
             >
-              ⇤ First position
+              {portrait ? <GameIcon name="first" /> : "⇤ "}First position
             </button>
             <button
               disabled={p.ply === p.moves.length && !p.branch}
               onClick={() => run(() => p.onNavigate(p.moves.length))}
               aria-label="Last position"
             >
-              ⇥ Last position
+              {portrait ? <GameIcon name="last" /> : "⇥ "}Last position
             </button>
             <button
               onClick={() => run(p.onFocus)}
               aria-label={p.focused ? "Exit focus view" : "Expand board"}
             >
-              {p.focused ? "↙ Exit focus" : "⛶ Expand board"}
+              {portrait ? (
+                <GameIcon name={p.focused ? "collapse" : "expand"} />
+              ) : p.focused ? (
+                "↙ "
+              ) : (
+                "⛶ "
+              )}
+              {p.focused ? "Exit focus" : "Expand board"}
             </button>
             <button onClick={() => run(p.onFlip)} aria-label="Flip board">
-              ↻ Flip board
+              {portrait ? <GameIcon name="refresh" /> : "↻ "}Flip board
             </button>
             <button
               onClick={() => run(p.onArrows)}
               aria-label="Toggle tactical arrows"
               aria-pressed={p.arrows}
             >
-              Arrows {p.arrows ? "on" : "off"}
+              {portrait && <GameIcon name="arrows" />} Arrows{" "}
+              {p.arrows ? "on" : "off"}
             </button>
             <button
               disabled={!p.ply || p.branch}
               onClick={() => run(() => p.onSeek(-1))}
               aria-label="Previous blunder"
             >
-              ← Previous key move
+              {portrait ? <GameIcon name="previous" /> : "← "}Previous key move
             </button>
             <button
               disabled={p.ply >= p.moves.length || p.branch}
               onClick={() => run(() => p.onSeek(1))}
               aria-label="Next blunder"
             >
-              Next key move →
+              {portrait && <GameIcon name="next" />} Next key move
+              {!portrait && " →"}
             </button>
           </>
         )}

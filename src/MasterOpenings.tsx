@@ -1,3 +1,4 @@
+import { usePortraitPhone } from "./usePortraitPhone";
 import { GamePlayers } from "./GameWinner";
 import { LearnExerciseActions } from "./LearnBoardActions";
 import { TimedStudyBoard } from "./TimedStudyBoard";
@@ -51,6 +52,7 @@ function OpeningLesson({
   onPreview: (preview: OpeningPreview) => void;
   restore?: OpeningRestoreRequest;
 }) {
+  const portrait = usePortraitPhone();
   useHistoryBack(active, onBack);
   const [mode, setMode] = useState<Mode>("study");
   const [studyPly, setStudyPly] = useState(0);
@@ -131,6 +133,43 @@ function OpeningLesson({
     setHint(false);
   }
 
+  const drillControls = (
+    <div className="opening-drill-bar">
+      <label className="opening-field">
+        Practise as
+        <select
+          value={side}
+          onChange={(event) => resetDrill(event.target.value as Color)}
+        >
+          <option value="w">White</option>
+          <option value="b">Black</option>
+        </select>
+      </label>
+      <div className="learn-progress-meter" aria-hidden="true">
+        <div
+          style={{
+            width: `${Math.round((drillPly / Math.max(1, line.length)) * 100)}%`,
+          }}
+        />
+      </div>
+    </div>
+  );
+  const modelCredit = isModel && (
+    <p>
+      <strong>
+        <GamePlayers
+          white={opening.model.white}
+          black={opening.model.black}
+          result={opening.model.result}
+        />{" "}
+        · {opening.model.event}
+      </strong>{" "}
+      · {opening.model.result} ·{" "}
+      <a href={opening.model.source} target="_blank" rel="noreferrer">
+        Game source
+      </a>
+    </p>
+  );
   return (
     <section
       className="learning-card master-openings opening-lesson"
@@ -154,26 +193,9 @@ function OpeningLesson({
       />
       {mode === "drill" ? (
         <>
-          <div className="opening-drill-bar">
-            <label className="opening-field">
-              Practise as
-              <select
-                value={side}
-                onChange={(event) => resetDrill(event.target.value as Color)}
-              >
-                <option value="w">White</option>
-                <option value="b">Black</option>
-              </select>
-            </label>
-            <div className="learn-progress-meter" aria-hidden="true">
-              <div
-                style={{
-                  width: `${Math.round((drillPly / Math.max(1, line.length)) * 100)}%`,
-                }}
-              />
-            </div>
-          </div>
+          {!portrait && drillControls}
           <TimedStudyBoard
+            belowBoardControls={portrait ? drillControls : undefined}
             key={side}
             finished={completed}
             play
@@ -267,22 +289,7 @@ function OpeningLesson({
         </>
       ) : (
         <>
-          {isModel && (
-            <p>
-              <strong>
-                <GamePlayers
-                  white={opening.model.white}
-                  black={opening.model.black}
-                  result={opening.model.result}
-                />{" "}
-                · {opening.model.event}
-              </strong>{" "}
-              · {opening.model.result} ·{" "}
-              <a href={opening.model.source} target="_blank" rel="noreferrer">
-                Game source
-              </a>
-            </p>
-          )}
+          {!portrait && modelCredit}
           <MasterGameReplay
             label={isModel ? "Opening model game board" : "Opening study board"}
             moves={isModel ? replay.moves : line}
@@ -323,6 +330,7 @@ function OpeningLesson({
               label: moveLabel(line[point - 1]),
             }))}
           />
+          {portrait && modelCredit}
           {checkpoint && (
             <p className="opening-checkpoint">{checkpoint.explanation}</p>
           )}

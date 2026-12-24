@@ -2,6 +2,12 @@
 
 Use these primitives and semantic CSS variables for all new UI work (New Game polish, Learn 2.0, Games, Insights, and Settings) so every feature automatically adapts across **Current**, **Light Glass** (`jade`, `ivory`, `sky`), and **Dark Glass** (`obsidian-jade`, `smoked-espresso`, `abyssal-sapphire`).
 
+## Portrait phones
+
+Use `usePortraitPhone()` for conditional controls and the matching `(max-width: 600px) and (orientation: portrait)` in `src/workspace-layout.css`. Keep state and commands in the workspace. Share actions between inline and menu presentations. Keep accessible names on icon buttons, 44px targets, distinct list and row menus, and a route back to the invoking control.
+
+Constrain board grids with `minmax(0, 1fr)`. Check the visible board edges and controls against the dock before scrolling. A clipped child can pass a document-width check. See `e2e/portrait-layout.spec.ts` and the [portrait evidence](audits/cross-tab-2026-12-24/portrait.md).
+
 ## Shared Primitives (`src/uiPrimitives.tsx`)
 
 | Primitive | Purpose | Styling contract |

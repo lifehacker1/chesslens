@@ -119,7 +119,7 @@ test("Learn boards keep the Review toolbar contract across lesson types", async 
   await page
     .getByRole("button", { name: "Back to Learn", exact: true })
     .click();
-  await choose("Middlegames");
+  await choose("Championship training");
   await inspect(
     page.getByRole("group", {
       name: "Championship training board",
@@ -142,7 +142,7 @@ test("Learn boards keep the Review toolbar contract across lesson types", async 
     .click();
   await choose("Training scorecard");
   await page
-    .getByRole("button", { name: "Start baseline", exact: true })
+    .getByRole("button", { name: "Start first check", exact: true })
     .click();
   await inspect(
     page.getByRole("group", { name: "Scorecard board", exact: true }),

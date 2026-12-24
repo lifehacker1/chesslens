@@ -1,3 +1,4 @@
+import { usePortraitPhone } from "./usePortraitPhone";
 import type { CSSProperties } from "react";
 
 const themes = {
@@ -97,12 +98,43 @@ export function AppAppearanceSettings({
   onChange: (next: AppAppearance) => void;
   compact?: boolean;
 }) {
+  const portrait = usePortraitPhone();
+  const presets = (
+    <div
+      className="theme-preset-grid"
+      role="group"
+      aria-label="Glass theme presets"
+    >
+      {glassPresets.map((preset) => (
+        <button
+          type="button"
+          key={preset.id}
+          className="theme-preset-chip"
+          aria-pressed={value.theme === preset.id}
+          onClick={() => onChange({ ...value, theme: preset.id })}
+        >
+          <span
+            className="theme-preset-orb"
+            style={
+              {
+                "--orb-canvas": preset.canvas,
+                "--orb-accent": preset.accent,
+              } as CSSProperties
+            }
+            aria-hidden="true"
+          />
+          <span>{preset.label}</span>
+        </button>
+      ))}
+    </div>
+  );
   return (
     <section
       className={`app-appearance ${compact ? "compact" : "panel"}`}
       aria-label="App appearance"
     >
-      {!compact && (
+      {!compact && portrait && <h2>App appearance</h2>}
+      {!compact && !portrait && (
         <>
           <div className="appearance-header">
             <h2>App appearance</h2>
@@ -114,33 +146,7 @@ export function AppAppearanceSettings({
             Choose a dark or light glass theme. Your board palette and pieces
             stay independent.
           </p>
-          <div
-            className="theme-preset-grid"
-            role="group"
-            aria-label="Glass theme presets"
-          >
-            {glassPresets.map((preset) => (
-              <button
-                type="button"
-                key={preset.id}
-                className="theme-preset-chip"
-                aria-pressed={value.theme === preset.id}
-                onClick={() => onChange({ ...value, theme: preset.id })}
-              >
-                <span
-                  className="theme-preset-orb"
-                  style={
-                    {
-                      "--orb-canvas": preset.canvas,
-                      "--orb-accent": preset.accent,
-                    } as CSSProperties
-                  }
-                  aria-hidden="true"
-                />
-                <span>{preset.label}</span>
-              </button>
-            ))}
-          </div>
+          {presets}
         </>
       )}
       <label className="appearance-select-row">
@@ -157,11 +163,17 @@ export function AppAppearanceSettings({
         >
           {Object.entries(themes).map(([id, name]) => (
             <option key={id} value={id}>
-              {name}
+              {portrait ? shortThemeLabels[id as AppTheme] : name}
             </option>
           ))}
         </select>
       </label>
+      {!compact && portrait && (
+        <details className="theme-preview">
+          <summary>Preview glass themes</summary>
+          {presets}
+        </details>
+      )}
       <label className="appearance-solid">
         <span>Solid surfaces</span>
         <input

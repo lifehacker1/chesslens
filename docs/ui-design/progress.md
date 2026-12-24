@@ -1,5 +1,13 @@
 # UI migration progress
 
+## Phone portrait implementation
+
+[Control map, screenshots, validation and remaining checks](audits/cross-tab-2026-12-24/portrait.md). Layout changes apply at up to 600 CSS px in portrait. The original audit below records the pre-change baseline. No changes to engine search, saved-game formats, difficulty or clock rules.
+
+## 24 December 2026 · Cross-tab baseline
+
+[Audit at 25ab857](audits/cross-tab-2026-12-24/README.md) covers nine supplied images and 115 local Edge observations. The [Games layout proposal](audits/cross-tab-2026-12-24/plan.md) passed local prototype interaction checks at 320, 360 and 390 CSS px. No product code changed. Production release checks and physical Android acceptance remain separate.
+
 ## Review alternate-move compact layout
 
 At the 407 × 904 Motorola Edge 50 emulated viewport, the variation summary now fits beside a labelled return icon. The line counter stays on the compare control. Only the selected line expands its moves. Classification icons replace repeated grade labels in the move chips, and accuracy is displayed below the board while the destination square keeps its grade icon. Line depth and evaluation perspective remain available in Line details.

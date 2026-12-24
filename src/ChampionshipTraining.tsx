@@ -1,3 +1,4 @@
+import { usePortraitPhone } from "./usePortraitPhone";
 import { useEffect, useMemo, useState } from "react";
 import {
   buildChampionshipPack,
@@ -40,6 +41,7 @@ export function ChampionshipTraining({
   onRestoreHandled: () => void;
   onScorecard: () => void;
 }) {
+  const portrait = usePortraitPhone();
   const pack = useMemo(() => {
     try {
       return buildChampionshipPack();
@@ -49,7 +51,7 @@ export function ChampionshipTraining({
   }, []);
   return (
     <LearnLessonFrame
-      title="Middlegames"
+      title={portrait ? "Championship training" : "Middlegames"}
       heading={pack?.title ?? "Championship training"}
       onBack={onBack}
     >

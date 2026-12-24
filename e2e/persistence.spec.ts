@@ -1,3 +1,4 @@
+import { showGamesSearch } from "./mobile-helpers";
 import { test, expect } from "@playwright/test";
 import { openMobileTab, clickReviewTool } from "./mobile-helpers";
 const pgn =
@@ -54,6 +55,7 @@ test("saved library survives reload and opens original game after importing anot
   await expect(page.locator(".saved-game-card")).toHaveCount(2);
   await page.reload();
   await expect(page.locator(".saved-game-card")).toHaveCount(2);
+  await showGamesSearch(page);
   await page.getByLabel("Search saved games").fill("Persistent Alice");
   await page.getByRole("button", { name: "Open review", exact: true }).click();
   await expect(page.getByLabel("d4 White p", { exact: true })).toBeVisible();

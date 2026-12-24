@@ -65,3 +65,37 @@ export async function explainReviewMove(page: Page) {
     await page.getByRole("button", { name: "Next move", exact: true }).click();
   await clickReviewTool(page, "Explain move");
 }
+
+export async function openSavedOnline(page: Page) {
+  if (
+    await page
+      .getByLabel("Chess.com views", { exact: true })
+      .and(page.locator("select"))
+      .isVisible()
+  )
+    await page
+      .getByLabel("Chess.com views", { exact: true })
+      .selectOption("saved");
+  else
+    await page
+      .getByRole("button", { name: "Saved & downloads", exact: true })
+      .click();
+}
+
+export async function showGamesSearch(page: Page) {
+  if (
+    await page.getByRole("button", { name: "Search", exact: true }).isVisible()
+  )
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+}
+
+export async function showListActions(page: Page) {
+  if (
+    await page
+      .getByRole("button", { name: "List actions", exact: true })
+      .isVisible()
+  )
+    await page
+      .getByRole("button", { name: "List actions", exact: true })
+      .click();
+}

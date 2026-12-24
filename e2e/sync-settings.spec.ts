@@ -1,3 +1,4 @@
+import { openSavedOnline } from "./mobile-helpers";
 import { test, expect } from "@playwright/test";
 import { openMobileTab } from "./mobile-helpers";
 test("sync opt-out persists and explicit checks fetch newer games without enabling automation", async ({
@@ -108,8 +109,6 @@ test("sync opt-out persists and explicit checks fetch newer games without enabli
   expect(calls).toBe(4);
   await openMobileTab(page, "Games");
   await page.getByRole("button", { name: "Chess.com", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Saved & downloads", exact: true })
-    .click();
+  await openSavedOnline(page);
   await expect(page.locator(".saved-game-card")).toHaveCount(2);
 });

@@ -1,6 +1,10 @@
 # ChessLens UI design handoff
 
-Status: three light and three dark themes are opt-in. Current stays the default pending physical Android acceptance. See the [progress log](progress.md) for the latest verified checkpoint and next steps, and the [stage one release](stage-one-release.md) for the original New Game preview.
+At `25ab857`, the fallback in AppAppearance.tsx is Obsidian Jade. Current remains selectable. Earlier plans describe a different default. Physical Android acceptance is still pending.
+
+Start with the [cross-tab UX audit](audits/cross-tab-2026-12-24/README.md), [Games prototype and improvement plan](audits/cross-tab-2026-12-24/plan.md) and [progress log](progress.md). The [stage one release](stage-one-release.md) covers the original New Game preview.
+
+See the [portrait implementation and action map](audits/cross-tab-2026-12-24/portrait.md) for the current phone layout and local checks.
 
 ## Read in order
 

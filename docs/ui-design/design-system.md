@@ -1,5 +1,7 @@
 # Light glass design system
 
+This is the original proposal. For current behaviour and proposed shared patterns see the [cross-tab audit](audits/cross-tab-2026-12-24/README.md) and [improvement plan](audits/cross-tab-2026-12-24/plan.md). The app currently falls back to Obsidian Jade.
+
 ## Direction
 
 Jade Glass is the first proposed theme. Frosted Ivory and Sky Glass reuse the same components with different tokens. Retain the current theme until the new appearance passes acceptance. App theme, board palette and piece set are independent preferences; recommended pairings require an explicit choice.
@@ -19,6 +21,6 @@ Reuse existing React components and handlers. Introduce small presentation primi
 - Preserve save errors and recovery controls. Do not communicate state through color alone.
 - Reduced motion disables decorative transitions. Avoid animated gradients and whole-screen blur.
 
-Navigation remains Review, Games, New game, Learn, More. Insights and Settings remain under More. Challenge stays future scope.
+Navigation remains Review, Games, New game, Learn, More. Game Insights opens from Review. More contains My Patterns and Settings.
 
 Clocks, engine Elo and Hint in the generated image are illustrative and must not be added through styling work.

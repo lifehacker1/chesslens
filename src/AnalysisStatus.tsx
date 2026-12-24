@@ -1,3 +1,4 @@
+import { usePortraitPhone } from "./usePortraitPhone";
 import { cpuBudget } from "./cpuBudget";
 import { useEffect, useState } from "react";
 import type { AnalysisOptions } from "./engine";
@@ -16,6 +17,7 @@ export function AnalysisStatus({
   startedAt: number;
   initialCompleted: number;
 }) {
+  const portrait = usePortraitPhone();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -35,6 +37,24 @@ export function AnalysisStatus({
   const seconds = Math.max(1, Math.ceil(estimatedMs / 1000));
   const estimate =
     seconds >= 60 ? `${Math.ceil(seconds / 60)} min` : `${seconds} sec`;
+  const stats = (
+    <>
+      <small>
+        {!portrait && (
+          <>
+            {completed}/{total} positions · Depth {options.depth} ·{" "}
+          </>
+        )}
+        {options.multiPV} candidate {options.multiPV === 1 ? "line" : "lines"} ·{" "}
+        {options.hash} MB hash/worker
+      </small>
+      <small>
+        Up to {workers} local {workers === 1 ? "worker" : "workers"} ·{" "}
+        {options.movetime / 1000}s search limit/position · Time remaining is an
+        estimate
+      </small>
+    </>
+  );
   return (
     <div
       className="analysis-live"
@@ -52,15 +72,16 @@ export function AnalysisStatus({
         </span>
       </div>
       {download && <small role="status">{download}</small>}
-      <small>
-        {completed}/{total} positions · Depth {options.depth} ·{" "}
-        {options.multiPV} candidate {options.multiPV === 1 ? "line" : "lines"} ·{" "}
-        {options.hash} MB hash/worker
-      </small>
-      <small>
-        Up to {workers} local workers · {options.movetime / 1000}s search
-        limit/position · Time remaining is an estimate
-      </small>
+      {portrait ? (
+        <details className="analysis-specs">
+          <summary>
+            {completed}/{total} positions · Depth {options.depth}
+          </summary>
+          {stats}
+        </details>
+      ) : (
+        stats
+      )}
     </div>
   );
 }
