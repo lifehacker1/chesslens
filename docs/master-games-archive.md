@@ -13,11 +13,11 @@ Build a browsable archive under **Learn → Master Games**. Let players search f
 
 Profiles use the [FIDE World Champions timeline](https://worldchesschampionship2023.fide.com/chess-champions). The 1972 match details were cross-checked with the [OlimpBase match record](https://www.olimpbase.org/~B-FISH/ind-wcc/wc1972-wch.html). The app transcribes historical move scores and basic match facts, and provides original study notes. The bundle includes no third-party annotations, media, or database exports.
 
-| Game | Full score | Study positions |
-| --- | --- | --- |
-| Lasker vs Capablanca, 1921 game 10 | [ChessBase](https://en.chessbase.com/newsroom/post/lasker-capablanca-solved?page=0) and [1921 match archive](https://classicchess.com/events/wcc-1921-capablanca-lasker/games/) | 32…a4, 38…Ra2 |
-| Botvinnik vs Tal, 1960 game 6 | [ChessKage game record](https://chesskage.com/en/games/botvinnik-tal-1960-game-6) | 21…Nf4, 24…f3 |
-| Fischer vs Spassky, 1972 game 6 | [ChessBase](https://en.chessbase.com/newsroom/post/50-years-ago-today-fischer-spassky-game-six?page=0) and [LaviChess score](https://lavichess.com/famous-games/fischer-spassky-1972) | 20.e4, 28.Rcf1 |
+| Game                               | Full score                                                                                                                                                                            | Study positions |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Lasker vs Capablanca, 1921 game 10 | [ChessBase](https://en.chessbase.com/newsroom/post/lasker-capablanca-solved?page=0) and [1921 match archive](https://classicchess.com/events/wcc-1921-capablanca-lasker/games/)       | 32…a4, 38…Ra2   |
+| Botvinnik vs Tal, 1960 game 6      | [ChessKage game record](https://chesskage.com/en/games/botvinnik-tal-1960-game-6)                                                                                                     | 21…Nf4, 24…f3   |
+| Fischer vs Spassky, 1972 game 6    | [ChessBase](https://en.chessbase.com/newsroom/post/50-years-ago-today-fischer-spassky-game-six?page=0) and [LaviChess score](https://lavichess.com/famous-games/fischer-spassky-1972) | 20.e4, 28.Rcf1  |
 
 ## Verification
 
@@ -39,3 +39,37 @@ node scripts/build-current-masters.mjs /path/to/broadcast.pgn.zst /path/to/ratin
 The generator uses Node 24 and checks that all chosen scores can be replayed legally. It selects records, removes PGN comments and normalizes notation. Broadcast data is licensed CC BY-SA 4.0. See the [dataset notice](../public/data/masters/NOTICE.txt) for attribution and licensing.
 
 For rounds 1–5 of the 2026 FIDE World Championship, the catalogue and PGN date tags use the [official round dates](https://worldchampionship.fide.com/games). The November export repeats an incorrect date across those rounds; the generator corrects these games by broadcast ID and omits the unverified UTC time. The move scores and original broadcast links are unchanged.
+
+## Next-wave expansion: more Grandmasters & safe 1,000s-of-games pipeline
+
+### 1. Historical World Champions & Landmark Matches Expansion
+
+Extend `src/masterArchive.ts` and `src/masterGames.ts` across classical and modern eras using verified historical move scores (all third-party commentary stripped) and original ChessLens turning-point prompts:
+
+- **Grandmaster Profiles to Add:** Paul Morphy, Wilhelm Steinitz, Alexander Alekhine, Vasily Smyslov, Tigran Petrosian, Anatoly Karpov, Garry Kasparov, Vladimir Kramnik, Magnus Carlsen, Ding Liren, Gukesh Dommaraju, Judit Polgár, Hou Yifan, and Ju Wenjun.
+- **Championships & Landmark Tournaments to Add:** 1927 Buenos Aires (Capablanca vs. Alekhine), Zürich 1953 Candidates, 1985 Moscow (Karpov vs. Kasparov), 2000 London (Kasparov vs. Kramnik), 2013 Chennai (Anand vs. Carlsen), and 2024 Singapore (Ding vs. Gukesh).
+
+### 2. Architecture for Safely Collecting & Serving 1,000s of Games (`2,500–5,000+` Initial Target)
+
+Scaling from 100 games to **2,500–5,000+ verified GM games** (and later 10,000+) must respect legal licensing, upstream server limits, Git repository hygiene, and mobile browser performance:
+
+1. **License & Provenance Safety (Zero Proprietary Scraping):**
+   - Ingest **only** from pinned, explicitly licensed open data exports downloaded offline once per refresh cycle:
+     - **Lichess Open Broadcast Database** (`.pgn.zst`, **CC BY-SA 4.0**) — retain `public/data/masters/NOTICE.txt`, CC BY-SA 4.0 license links, and per-game broadcast URLs.
+     - **Lichess Open Puzzle & Opening Databases** (`.csv.zst` / TSV, **CC0 Public Domain**) — safe source for Stockfish-verified tactical/brilliancy positions and ECO names.
+     - **FIDE Official Rating Lists** (`.zip`, factual IDs, federations, titles, and monthly ratings).
+     - **Verified Historical Tournament Scores** — bare factual moves + headers only.
+   - Strip all third-party prose comments (`{...}`), variations (`(...)`), and NAG symbols (`$1..$255`) during ingestion. Never run runtime or build-time web scrapers against third-party sites.
+
+2. **Offline Stream Ingestion, Replay Verification & Deduplication (`scripts/build-masters-corpus.mjs`):**
+   - Verify SHA-256 checksums of local `.zst` inputs (raw multi-GB archives stay out of Git via `.gitignore`).
+   - Stream-decompress zstd frames in Node without loading full dumps into RAM.
+   - Enforce strict quality gates: `Variant === "Standard"`, valid finished result (`1-0`, `0-1`, `1/2-1/2`), minimum length (`>= 15` plies to exclude walkovers/short draws where configured), verified FIDE GM ID or rating floor, and **full `chess.js` legal replay** from move 1 to final result.
+   - Deduplicate across monthly exports by canonical normalized move-sequence hash + player/date fingerprint.
+   - Auto-enrich each record at build time with **ECO code + Opening name** (matched against `src/openings.json`), ply count, and endgame material signature (e.g., rook ending, opposite-colour bishops).
+
+3. **Zero-Bundle-Bloat Static Sharding & CI Gate:**
+   - **Never bundle bulk PGNs into `src/*.ts`.** Initial JS bundle impact remains **0 KB**.
+   - Emit one compact search index (`public/data/masters/index.json`, ~150–300 KB gzipped for 5,000 games) plus lazy-loaded event/era shards (`public/data/masters/shards/<shard-id>.json`, ~50–150 KB each) storing compact move strings and minimal headers.
+   - `CurrentMasters.tsx` loads only `index.json` on entry, supports client-side search/filtering (**Player, Opening/ECO, Year/Event, Result**) with **30-per-page pagination**, fetches only the selected game's shard on click, and caches viewed shards on-demand for offline replay.
+   - Add `scripts/verify-masters-corpus.mjs` in CI to assert schema validity, attribution/license completeness, duplicate-free IDs/move hashes, legal move replay, and maximum shard/total byte budgets well below GitHub Pages limits.

@@ -14,4 +14,82 @@ learn tab:
     4. End games are dispalyed in dropdown not consistent with other UI.
 
     5. After completing any learn activity suggest next activty .
-    
+
+====================================================================
+NEXT WAVE TO-DO (IMPROVISED CURRICULUM, BRILLIANCY, CORPUS & BOTS)
+====================================================================
+
+1. Learn Tab — Separate Middlegames Classroom vs. Championship Training:
+    a. Clarify architecture: right now internal "middlegames" route was renamed to "Championship training", leaving Learn with Openings + Endgames and NO standalone Middlegames section.
+    b. Split into TWO distinct Learn entries (preserving existing saved progress keys):
+        - Middlegames (Dedicated Classroom — learn one strategic theme at a time, like Openings & Endgames)
+        - Championship training (Full-Game Tournament Simulation — connected Opening -> Middlegame -> Endgame decisions under clock & no-hint calculation discipline)
+    c. Define Championship Training clearly:
+        - Contender simulation across a full classical championship game showing how opening pawn structures shape middlegame plans and endgame conversion/defence.
+        - Blind / no-hint calculation mode with decision timer (90s / 3m) and 15+10 rapid sparring handoff.
+        - Prompts for "Find the opponent's threat" and "Why the tempting move fails", accepting Stockfish-verified equivalent alternatives (<= 0.02 expected-point loss).
+        - Linked before/after readiness check via Training Scorecard.
+    d. Middlegames Classroom — 12 Core Lessons to Add (3 Modules):
+        - Module 1 (Pawn Structures & Breaks):
+            1) Isolated Queen's Pawn (IQP: d4-d5 break vs. d5 blockade)
+            2) Minority Attack (Carlsbad b4-b5 creating backward c6)
+            3) Hanging Pawns (c4+d4 advance vs. piece pressure)
+            4) Closed Centre & Flank Pawn Storms (French / King's Indian f4-f5 vs. c5/b5)
+        - Module 2 (Piece Activity & Weak Squares):
+            5) Outposts & Good Knight vs. Bad Bishop (anchoring on d5/e5)
+            6) The Bishop Pair (opening diagonals with pawn breaks)
+            7) Open Files, Rook Lifts & 7th-Rank Invasion
+            8) Improving Your Worst-Placed Piece
+        - Module 3 (King Attack, Prophylaxis & Endgame Transition):
+            9) Opposite-Side Castling & Hook Pawns (h4-h5 / g4-g5 line opening)
+            10) Central King Punishment (opening files before opponent castles)
+            11) Prophylaxis ("Stop the opponent's plan before pushing yours")
+            12) Simplifying into a Won Endgame (when to trade queens vs. keep pieces)
+
+2. Practice & Game Review — Advanced Tactics & "Find the Brilliant Move (!!)":
+    a. Learn / Practice Track — Multi-Ply GM Calculation & Brilliancy Packs (3-7 plies vs. toughest defence):
+        - "Find the Brilliant Move (!!)" Pack:
+            * Sound accepted & declined sacrifices (Greek Gift Bxh7+, Nxf7/Bxf7+ king walks, double-rook / exchange sacrifices Rxc3!)
+            * Cross-board / leave-it-en-prise brilliancies (leaving a queen or rook attacked while playing a lethal quiet or attacking move elsewhere)
+            * Clearance, Deflection & Decoy sacrifices
+        - GM Tactical Motifs Pack:
+            * Zwischenzug (intermediate check/threat before recapturing)
+            * Quiet Killer Moves (non-check, non-capture dual threats in sharp positions)
+            * Interference, X-Ray & Windmill combinations
+            * Defensive Brilliance / Only-Move Saves (sole resource or counter-sacrifice under heavy attack)
+        - UX support for complex calculation:
+            * Difficulty tiers (Club / Master / GM Brilliance) + optional calculation clock (3m / 5m / Untimed)
+            * 3-step progressive hints (1: Theme/motif -> 2: Candidate piece/threat -> 3: Refutation / full line)
+            * "Why the tempting move fails" refutation feedback
+    b. Game Review Classifier Upgrade (review.ts -> v4 Brilliancy Detection):
+        - Detect declined sacrifices (when an offered non-pawn piece is legally capturable for >= 2 pawns net cost, even if engine PV declines capture because taking loses to mate or collapse).
+        - Detect leaving another pre-existing piece en prise for a counter-attack, not just the moved piece itself.
+        - Inspect 3-4 PV plies for delayed tactical recovery while filtering out routine trades and already-crushing (>0.88 expected points) positions.
+        - Benchmark against canonical GM brilliancies (Morphy Opera 16.Qb8+!!, Byrne-Fischer 17...Be6!!, Kasparov-Topalov 24.Rxd4!!, Aronian-Anand 16...Nde5!!).
+
+3. Content Expansion — Add More Openings & Endgames:
+    a. Openings Expansion (11 -> 24+ Openings + White/Black Repertoire Filters):
+        - Add White (1.e4, 1.d4, Flank) & Black (vs 1.e4, vs 1.d4) filters + links to resulting Middlegame pawn structures.
+        - Open Games (1.e4 e5): Ruy Lopez Closed/Morphy (C84), Italian Evans Gambit / Two Knights (C51/C57), Petrov's Defense (C42), Vienna / King's Gambit (C25/C30).
+        - Semi-Open (1.e4): Sicilian Najdorf (B90), Sicilian Dragon (B70), French Winawer / Advance (C18/C02), Caro-Kann Advance (B12), Scandinavian (B01), Pirc (B07).
+        - Closed / Indian / Flank: Queen's Gambit Declined Orthodox/Tartakower (D53/D58), Nimzo-Indian (E20), Grunfeld (D85), Queen's Indian (E15), Benko/Benoni (A57), Catalan (E04), Reti (A09).
+    b. Endgames Expansion (16 -> 30+ Multi-Move Practical Conversions & Defences, Grouped by Category):
+        - King & Pawn: Square of the Pawn, Key Squares (6th-rank rule), Outside Passed Pawn Decoy, Mutual Zugzwang / Trebuchet.
+        - Rook Endgames: Lucena Full Multi-Move Bridge, Philidor 6th-to-1st Rank Defence, Vancura Defence, Short-Side vs. Long-Side Defence, Checking Distance & Active Rook Sacrifice.
+        - Minor Pieces & Queen: Opposite-Colored Bishops (Fortress vs. Two Weaknesses), Same-Colored Bishops (Fixing Pawns), Good Knight vs. Bad Bishop in Blocked Chains, Dominating a Rim Knight, Queen vs. Rook/Bishop Pawn on 7th (Stalemate Traps).
+
+4. Grand Masters Expansion & Safe Plan to Collect 1,000s of Games:
+    a. Add Historical World Champions & Challengers:
+        - Morphy, Steinitz, Alekhine, Smyslov, Petrosian, Karpov, Kasparov, Kramnik, Carlsen, Ding Liren, Gukesh D, Judit Polgar, Hou Yifan, Ju Wenjun.
+        - Landmark Championships & Tournaments: 1927 Buenos Aires, 1953 Zurich, 1985 Moscow, 2000 London, 2013 Chennai, 2024 Singapore.
+    b. Safe Pipeline for Collecting & Serving 1,000s of Games (2,500-5,000+ initial target):
+        - Legal & License Safety: Use ONLY open-licensed bulk dumps (Lichess Broadcasts .pgn.zst under CC BY-SA 4.0 with NOTICE.txt + broadcast URL attribution; Lichess Puzzles/Openings under CC0; FIDE rating snapshots for factual IDs/ratings; verified public-domain historical scores). Strip all third-party comments/NAGs; write 100% original ChessLens study notes. Never scrape proprietary sites at runtime or build time.
+        - Offline Ingestion & Verification (scripts/build-masters-corpus.mjs): Pin SHA-256 checksums -> stream-decompress .zst -> strip comments/variations -> replay every move legally with chess.js -> enforce min ply count & standard variant -> deduplicate by canonical move hash -> auto-tag ECO opening & endgame material signature.
+        - Zero-Bundle-Bloat Sharding: Keep raw dumps out of Git (.gitignore). Emit one compact search index (public/data/masters/index.json) + lazy-loaded ~50-150 KB event/era JSON shards (public/data/masters/shards/*.json) cached on demand via Cache API / IndexedDB, with 30/page pagination & GM/ECO/Year filters in CurrentMasters.
+
+5. [SEPARATE FEATURE — NOT PROGRESSED / PARKED R&D TRACK] Engine / Bot Optimizations like Grandmasters:
+    - Keep explicitly separate from Learn, Review, and Corpus releases so R&D never blocks shipping training content.
+    - Sub-track A (Human-Like Sub-1320 Playability): Tune playDifficulty.ts MultiPV candidate selection below Stockfish's 1320 UCI_Elo floor by phase & complexity so Casual/Club levels feel human rather than alternating GM moves with random blunders.
+    - Sub-track B (Grandmaster Style Sparring Bots — Anand, Tal, Carlsen, Capablanca):
+        * Currently offline / not progressed (initial 128-position Anand v1/v2 pilots were too small to beat baseline Stockfish match rates).
+        * Revisit only after the 1,000s-of-games GM corpus is live, using a 3-layer design: (1) Authentic GM Opening Repertoire Book from real recorded games, (2) Bounded MultiPV style affinity (e.g. Tal sacrifice/king-attack sharpness vs. Capablanca endgame clarity) guarded by mate/loss caps in styleSparring.ts, and (3) Transparent "Style-Inspired Sparring" lab badge once held-out game-level benchmarks pass.

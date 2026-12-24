@@ -8,13 +8,23 @@ One place for priorities, acceptance criteria and decisions. The [product plan](
 
 ## Delivery queue
 
-| ID | Status | Work | Acceptance and review |
-| --- | --- | --- | --- |
-| CL-01 | Live | Shared Learn layout and Capablanca training pack | CI passes; mobile Pages walkthrough verifies the six checkpoints, reload recovery and exact-ply Review handoff. |
-| CL-02 | Coach live; bot offline | Anand-inspired coach and sparring pilot | One coach lesson with an original explanation, candidate lines and a handoff to a sparring match from the learner's position. The opponent's move preferences must be measured, not inferred from difficulty or a theme label. |
-| CL-03 | 15+10 pilot playable; skill levels next | Skill levels and connected 15+10 challenge | The pilot carries the learner’s line into a resumable game and back to Review. Endgame coverage and level unlocks on unseen decisions are still open. |
-| CL-04 | First-decision pilot | Before-and-after scorecard | Compare the first committed moves on three matched rook-ending positions per check, at 90 seconds each. Full play-out and rating calibration are separate. |
-| CL-05 | Later | Magnus and Tal coach/bot pairs | Repeat coach quality, style evidence, latency and phone UI gates independently for each. |
+| ID    | Status                                  | Work                                                          | Acceptance and review                                                                                                                                                                                                                                                               |
+| ----- | --------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CL-01 | Live                                    | Shared Learn layout and Capablanca training pack              | CI passes; mobile Pages walkthrough verifies the six checkpoints, reload recovery and exact-ply Review handoff.                                                                                                                                                                     |
+| CL-02 | Coach live; bot offline                 | Anand-inspired coach and sparring pilot                       | One coach lesson with an original explanation, candidate lines and a handoff to a sparring match from the learner's position. The opponent's move preferences must be measured, not inferred from difficulty or a theme label.                                                      |
+| CL-03 | 15+10 pilot playable; skill levels next | Skill levels and connected 15+10 challenge                    | The pilot carries the learner’s line into a resumable game and back to Review. Endgame coverage and level unlocks on unseen decisions are still open.                                                                                                                               |
+| CL-04 | First-decision pilot                    | Before-and-after scorecard                                    | Compare the first committed moves on three matched rook-ending positions per check, at 90 seconds each. Full play-out and rating calibration are separate.                                                                                                                          |
+| CL-06 | Queued                                  | Dedicated Middlegames classroom & Championship training split | Separate standalone Middlegames classroom (12 multi-move lessons across Pawn Structures, Piece Activity, and Attack/Prophylaxis) from full-game Championship training simulation while preserving existing `chesslens-training-*` saves.                                            |
+| CL-07 | Queued                                  | Advanced Tactics, Find the Brilliant Move (`!!`) & Review v4  | Multi-ply GM calculation & brilliancy packs (3–7 plies, progressive hints, refutations) in Practice plus upgraded `verifiedSacrifice` in `src/review.ts` covering declined sacrifices, cross-board _en prise_ offers, and multi-ply recovery against a GM brilliancy fixture suite. |
+| CL-08 | Queued                                  | Openings (24+) & Endgames (30+) expansion                     | Repertoire-filtered openings linked to middlegame structures and categorized multi-move endgame conversion/defence drills verified for legal/tablebase-equivalent alternatives.                                                                                                     |
+| CL-09 | Queued                                  | Expanded Grand Masters & safe sharded 1,000s-of-games corpus  | Add historical World Champions/matches plus offline SHA-256-pinned Lichess CC BY-SA 4.0 / CC0 sharded ingestion (`2,500–5,000+` games in ~50–150 KB lazy-loaded event shards, comments stripped, `chess.js` verified, deduplicated, paginated).                                     |
+
+## Separate feature track (parked / not progressed — independent of Learn releases)
+
+| ID            | Status                                         | Work                                                              | Guardrails and resume criteria                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------- | ---------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BOT-01        | Parked / Not progressed                        | Human-like sub-1320 engine calibration (`src/playDifficulty.ts`)  | Tune MultiPV candidate weighting below Stockfish's `1320` `UCI_Elo` floor by phase and complexity; benchmark on controlled test games before changing rating labels.                                                                                                                                                                                                                                                 |
+| CL-02 / CL-05 | Coach live; style bots parked (not progressed) | Grandmaster style sparring bots (Anand, Tal, Carlsen, Capablanca) | Kept explicitly separate from Learn, Review, and Corpus releases. Initial 128-position pilots showed no GM-specific lift over baseline Stockfish (`76/128` vs `78`). Do not resume fitting until `CL-09` supplies `1,000+` unforced held-out positions per GM; combine an authentic recorded GM opening book with bounded `styleSparring.ts` MultiPV affinity under transparent _"Style-Inspired Sparring"_ framing. |
 
 ## Tracked follow-on scope
 
@@ -31,7 +41,7 @@ One place for priorities, acceptance criteria and decisions. The [product plan](
 
 ## CL-03 playable pilot
 
-In Learn, select **Middlegames → Opening** under *Capablanca’s rook activity*.
+In Learn, select **Middlegames → Opening** under _Capablanca’s rook activity_.
 Select **Play 15+10 → Start game** to start from the original checkpoint,
 even if you revealed the historical move. The 15+10 preset and the side to
 move are selected in the existing game setup. **Open in Review** is still
@@ -72,10 +82,10 @@ new board design, online evaluation dependency or level unlock is required.
 
 ## Games backlog (22 December 2026 IST)
 
-| ID | Status | Work | Acceptance and review |
-| --- | --- | --- | --- |
-| GL-01 | Queued | Group Games → Chess.com by year and month | Optional chronological grouping by played date (newest first), with undated games in a separate group. Preserve filters, search, pagination, review and export. |
-| GL-02 | Queued | Game activity calendar | GitHub-style daily heatmap of unique played games, starting in Games → Chess.com. Year/month selection, accessible day counts and tap a day to filter the real games. No invented dates, duplicate counts or account uploads. |
+| ID    | Status | Work                                      | Acceptance and review                                                                                                                                                                                                         |
+| ----- | ------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GL-01 | Queued | Group Games → Chess.com by year and month | Optional chronological grouping by played date (newest first), with undated games in a separate group. Preserve filters, search, pagination, review and export.                                                               |
+| GL-02 | Queued | Game activity calendar                    | GitHub-style daily heatmap of unique played games, starting in Games → Chess.com. Year/month selection, accessible day counts and tap a day to filter the real games. No invented dates, duplicate counts or account uploads. |
 
 Both features must use the existing Games design system, responsive layouts and dock behavior. Review the mobile design before implementing; these are queued, not part of the clock fix or a new training release.
 
