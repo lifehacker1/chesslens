@@ -7,7 +7,10 @@ import {
   LearnBoardPanel,
   LearnExerciseActions,
 } from "./LearnBoardActions";
-import { ChampionshipTraining } from "./ChampionshipTraining";
+import {
+  ChampionshipTraining,
+  championshipTrainingTitle,
+} from "./ChampionshipTraining";
 import { CurrentMasters } from "./CurrentMasters";
 import { TimedStudyBoard } from "./TimedStudyBoard";
 import { StarterSkills } from "./StarterSkills";
@@ -1154,7 +1157,8 @@ export type LearnTab =
 const learnActivities = [
   { id: "practice", label: "Practice" },
   { id: "openings", label: "Openings" },
-  { id: "middlegames", label: "Middlegames" },
+  // Keep the original activity ID for saved routes and progress.
+  { id: "middlegames", label: championshipTrainingTitle },
   { id: "master", label: "Master Games" },
   { id: "endgames", label: "Endgames" },
   { id: "scorecard", label: "Training scorecard" },
@@ -1464,9 +1468,7 @@ export function LearningHub({
     master: "Players & championships",
     practice: `${duePuzzles.length} due`,
     openings: `${masterOpenings.length} openings`,
-    middlegames: portrait
-      ? "Opening, middlegame and endgame"
-      : "Championship training",
+    middlegames: "Opening, middlegame and endgame",
     scorecard: "Compare first moves before and after practice",
     endgames: `${data.completed.length} of ${lessons.length}`,
   };
@@ -1615,9 +1617,9 @@ export function LearningHub({
                 <span className="learn-row-icon" aria-hidden="true">
                   <GameIcon
                     name={
-                      portrait && id === "middlegames"
+                      id === "middlegames"
                         ? "end"
-                        : id === "master" || id === "middlegames"
+                        : id === "master"
                           ? "coach"
                           : id === "scorecard"
                             ? "analyse"
@@ -1626,11 +1628,7 @@ export function LearningHub({
                   />
                 </span>
                 <span className="learn-home-row-copy">
-                  <strong id={`learn-label-${id}`}>
-                    {portrait && id === "middlegames"
-                      ? "Championship training"
-                      : label}
-                  </strong>
+                  <strong id={`learn-label-${id}`}>{label}</strong>
                   <small id={`learn-detail-${id}`}>{activityDetails[id]}</small>
                 </span>
                 <GameIcon name="next" />

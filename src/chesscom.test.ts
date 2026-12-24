@@ -9,10 +9,14 @@ import {
 describe("chesscom helper functions", () => {
   it("formats archive URL into friendly label", () => {
     expect(
-      formatArchiveLabel("https://api.chess.com/pub/player/hikaru/games/2026/10"),
+      formatArchiveLabel(
+        "https://api.chess.com/pub/player/hikaru/games/2026/10",
+      ),
     ).toBe("October 2026");
     expect(
-      formatArchiveLabel("https://api.chess.com/pub/player/hikaru/games/2024/01"),
+      formatArchiveLabel(
+        "https://api.chess.com/pub/player/hikaru/games/2024/01",
+      ),
     ).toBe("January 2024");
   });
 
@@ -21,6 +25,19 @@ describe("chesscom helper functions", () => {
     expect(formatTimeControl("600", "rapid")).toBe("10 min · Rapid");
     expect(formatTimeControl("60", "bullet")).toBe("1 min · Bullet");
     expect(formatTimeControl("1/86400", "daily")).toBe("Daily");
+  });
+
+  it("uses PGN results for incomplete archive records without inventing draws", () => {
+    const incomplete = { pgn: "1. e4 e5 *" } as ChessComGame;
+    const tags = { White: "Alice", Black: "Bob", Result: "0-1" };
+    expect(formatResult(incomplete, "ALICE", tags).outcome).toBe("loss");
+    expect(formatResult(incomplete, "Bob", tags).outcome).toBe("win");
+    expect(
+      formatResult(incomplete, "Alice", { ...tags, Result: "*" }).outcome,
+    ).toBe("unknown");
+    expect(
+      formatResult(incomplete, "Alice", { ...tags, Result: "1/2-1/2" }).outcome,
+    ).toBe("draw");
   });
 
   it("correctly identifies win, loss, and draw outcomes", () => {

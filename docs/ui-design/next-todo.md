@@ -68,8 +68,9 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
 
 - [x] [Audit all destinations and compare nine phone captures](audits/cross-tab-2026-12-24/README.md). [Portrait implementation and control map](audits/cross-tab-2026-12-24/portrait.md).
 - [x] NG2, NG3, IN1, RV1, RV2 — fit both clocks, separate setup actions, show gaps in the timeline, collapse engine details and standardize Review tools on phones.
-- [x] GA1, GA2 — display one source strip, Recent / Saved & downloads picker, search, filter, list and game menus. Keep download recovery, PGN, selection and filtered analysis.
+- [x] GA1, GA2 — display one source strip, [bookmark filter and saved icons](audits/cross-tab-2026-12-24/bookmarks/README.md), search, filter, list and game menus. Keep download recovery, PGN, selection and filtered analysis.
 - [x] CO1, LE1–LE5 — keep Compare and opening boards stable, compact Endgames, distinguish Championship training, simplify Master Games and Practice, align the first check label.
+- [x] Use one Championship training title for Learn home and the lesson at every width. Keep the original activity ID and saved progress.
 - [x] MO1, ST1 — restore More focus, link empty Patterns to Games, offer settings jumps and preserve all theme options.
 - [ ] Verify high-volume saved games, long names and populated Practice queues with large system text. Consider live summaries for Settings after testing the section picker.
 - [ ] NG1 is landscape-only and outside the portrait pass. Desktop remains deferred.

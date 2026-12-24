@@ -7,8 +7,11 @@ Game review tb:
     3. whne in auto play 
 learn tab:
     1.Master Games Rename to Grand Masters
-    2.Championship training only game and not consistent with UI like other tabs,
+    2. Championship trainin. it has  only one game and not consistent with UI like other tabs,
     3. Improvise Championship training :
         1. why do we have opening , middle and endgame in it?
-        2.the moves are not dispalyed in the horizontal line like other 
-    4
+        2.the moves are not dispalyed in the horizontal line like other boards, is it bug?
+    4. End games are dispalyed in dropdown not consistent with other UI.
+
+    5. After completing any learn activity suggest next activty .
+    

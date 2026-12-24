@@ -78,6 +78,13 @@ for (const width of [360, 390, 407]) {
       );
       await start.click();
       await expect(page.locator(".play-clock")).toHaveCount(2);
+      if (width === 360) {
+        await expect(page.locator(".app main")).toHaveCSS("padding-top", "2px");
+        expect(
+          (await page.locator(".play-workspace .study-board").boundingBox())!
+            .width,
+        ).toBeGreaterThan(300);
+      }
       await check(
         ".play-player .play-clock,.play-workspace .study-board,.play-control-panel",
       );

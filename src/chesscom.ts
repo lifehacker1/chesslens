@@ -129,13 +129,26 @@ export function formatArchiveLabel(url: string): string {
 export function formatResult(
   game: ChessComGame,
   targetUsername: string,
-): { outcome: "win" | "loss" | "draw"; reason: string; label: string } {
+  pgnHeaders?: Record<string, string>,
+): {
+  outcome: "win" | "loss" | "draw" | "unknown";
+  reason: string;
+  label: string;
+} {
   const clean = (targetUsername || "").trim().toLowerCase();
   const white = game.white ?? { username: "", rating: 0, result: "" };
   const black = game.black ?? { username: "", rating: 0, result: "" };
-  const isWhite = (white.username || "").toLowerCase() === clean;
-  const isBlack = (black.username || "").toLowerCase() === clean;
-  const playerSide = isWhite ? white : isBlack ? black : white;
+  const isWhite =
+    (white.username || pgnHeaders?.White || "").toLowerCase() === clean;
+  const isBlack =
+    (black.username || pgnHeaders?.Black || "").toLowerCase() === clean;
+  const unknown = {
+    outcome: "unknown",
+    reason: "",
+    label: "Result unknown",
+  } as const;
+  if (!clean || (!isWhite && !isBlack)) return unknown;
+  const playerSide = isWhite ? white : black;
   const opponentSide = isWhite ? black : white;
 
   if (playerSide.result === "win") {
@@ -166,12 +179,23 @@ export function formatResult(
     return { outcome: "loss", reason, label: "Loss" };
   }
 
+  if (!playerSide.result || !opponentSide.result) {
+    const result = pgnHeaders?.Result;
+    if (result === "1-0" || result === "0-1") {
+      return (result === "1-0") === isWhite
+        ? { outcome: "win", reason: "won", label: "Win" }
+        : { outcome: "loss", reason: "lost", label: "Loss" };
+    }
+    if (result !== "1/2-1/2") return unknown;
+  }
   return { outcome: "draw", reason: playerSide.result || "", label: "Draw" };
 }
 
 export function formatTimeControl(tc: string, timeClass: string): string {
   const cls = timeClass || "";
-  const capitalized = cls ? cls.charAt(0).toUpperCase() + cls.slice(1) : "Chess";
+  const capitalized = cls
+    ? cls.charAt(0).toUpperCase() + cls.slice(1)
+    : "Chess";
   if (!tc) return capitalized;
   if (tc.includes("/")) {
     return capitalized;

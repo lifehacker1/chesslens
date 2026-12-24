@@ -615,6 +615,8 @@
 .review-badge, .saved-badge {display:inline-flex;align-items:center;gap:.25rem;font-size:.75rem;color:var(--ui-muted)}
 .review-badge svg, .saved-badge svg {width:1em;height:1em}
 .saved-badge {color:var(--ui-accent, #5fd39f)}
+.saved-badge svg {width:16px;height:16px;fill:currentColor}
+.games-heading button[aria-pressed="true"] svg {fill:currentColor}
 .games-pagination {
   display: flex;
   align-items: center;

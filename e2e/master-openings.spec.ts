@@ -18,7 +18,7 @@ test("Learn Home lists each activity once and resumes the current opening checkp
   for (const name of [
     "Practice",
     "Openings",
-    page.viewportSize()!.width <= 600 ? "Championship training" : "Middlegames",
+    "Championship training",
     "Endgames",
     "Master Games",
     "Training scorecard",

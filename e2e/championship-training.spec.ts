@@ -8,19 +8,13 @@ test("championship lesson uses shared controls and resumes the source position",
   await page.goto("/");
   await openMobileTab(page, "Learn");
   const entry = page.getByRole("button", {
-    name:
-      page.viewportSize()!.width <= 600
-        ? "Championship training"
-        : "Middlegames",
+    name: "Championship training",
     exact: true,
   });
   await entry.click();
   await expect(
     page.getByRole("heading", {
-      name:
-        page.viewportSize()!.width <= 600
-          ? "Championship training"
-          : "Middlegames",
+      name: "Championship training",
       exact: true,
     }),
   ).toBeFocused();
@@ -36,6 +30,9 @@ test("championship lesson uses shared controls and resumes the source position",
   await expect(board.locator(".board-coordinate")).toHaveCount(16);
   const viewport = page.viewportSize()!;
   await page.setViewportSize({ width: 360, height: 640 });
+  await expect(
+    page.getByRole("heading", { name: "Championship training", exact: true }),
+  ).toBeVisible();
   await expect(btn("Show game move")).toBeVisible();
   expect(
     (await btn("Show game move").boundingBox())!.height,
@@ -111,10 +108,7 @@ test("the cached lesson opens offline in Frosted Ivory with solid surfaces", asy
   await openMobileTab(page, "Learn");
   await page
     .getByRole("button", {
-      name:
-        page.viewportSize()!.width <= 600
-          ? "Championship training"
-          : "Middlegames",
+      name: "Championship training",
       exact: true,
     })
     .click();
@@ -146,10 +140,7 @@ test("Rapid 15+10 preserves a divergent training line through Games and Review",
   await openMobileTab(page, "Learn");
   await page
     .getByRole("button", {
-      name:
-        page.viewportSize()!.width <= 600
-          ? "Championship training"
-          : "Middlegames",
+      name: "Championship training",
       exact: true,
     })
     .click();

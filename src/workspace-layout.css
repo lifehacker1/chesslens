@@ -12,9 +12,8 @@
   @media (max-width: 600px) and (max-height: 740px) {
     /* Keep the full-width board and clocks clear of the dock by using
        the space between the header and live workspace, not smaller squares. */
-    .app[data-mobile-view="play"] main:has(
-        .play-workspace:has([data-live]):not([data-play-focus])
-      ) {
+    .app[data-mobile-view="play"]
+      main:has(.play-workspace:not([data-play-focus]) [data-live]) {
       padding-top: 2px;
     }
     .app .play-workspace:has([data-live]):not([data-play-focus]) {
@@ -66,8 +65,7 @@
   .app .games-workspace > .games-heading h1 {
     font-size: 24px;
   }
-  .games-tools,
-  .games-scope {
+  .games-tools {
     display: flex;
     align-items: center;
   }
@@ -91,21 +89,6 @@
   .app .games-workspace .games-tabs {
     margin-bottom: 8px;
     position: static;
-  }
-  .games-scope {
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 14px;
-    color: var(--ui-muted);
-  }
-  .app[data-app-theme] .games-scope select {
-    color: var(--ui-accent);
-    background: var(--ui-solid);
-    border: 0;
-    max-width: 70%;
-    font-weight: 600;
-    padding: 4px;
-    min-height: 44px;
   }
   .app .games-toolbar:empty,
   .app .filtered-actions:empty,
@@ -608,12 +591,14 @@
       > .ui-tab-strip {
       padding-block: 2px;
     }
-    .app .learning-hub .learn-detail-heading:has(
-        + .learn-lesson-frame .learn-training-copy
-      ) {
+    .app
+      .learning-hub
+      .learn-detail-heading:has(+ .learn-lesson-frame .learn-training-copy) {
       margin-bottom: 4px;
     }
-    .app .learning-hub .learning-card.learn-lesson-frame:has(.learn-training-copy) {
+    .app
+      .learning-hub
+      .learning-card.learn-lesson-frame:has(.learn-training-copy) {
       margin-top: 0;
       padding-top: 4px;
     }

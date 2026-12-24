@@ -59,6 +59,14 @@ test("game sources stay separate and Chess.com pages reset when filtering", asyn
     .getByRole("button", { name: "Save game", exact: true })
     .click();
   await expect(page.getByText("Game saved.", { exact: true })).toBeVisible();
+  await expect(
+    cards.first().getByRole("img", { name: "Saved", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Saved", exact: true }),
+  ).toHaveCount(1);
+  await expect(pagination).toHaveCount(1);
+  await expect(pagination).toContainText("31–35 of 35");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   const filters = page.getByRole("dialog", { name: "Filters" });
   await filters.getByLabel("Review status").selectOption("analysed");

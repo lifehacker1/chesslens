@@ -1,5 +1,9 @@
 # UI migration progress
 
+## Games bookmarks and deployment review
+
+[Before and after screenshots, control map and failure history](audits/cross-tab-2026-12-24/bookmarks/README.md). Reproduced duplicate Chess.com rows after Save and an ignored live-play spacing rule. The saved filter now uses one bookmark button. The active list owns search, filtering, pagination and export. The saved icon and analysis badge have separate meanings.
+
 ## Phone portrait implementation
 
 [Control map, screenshots, validation and remaining checks](audits/cross-tab-2026-12-24/portrait.md). Layout changes apply at up to 600 CSS px in portrait. The original audit below records the pre-change baseline. No changes to engine search, saved-game formats, difficulty or clock rules.

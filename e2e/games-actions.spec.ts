@@ -40,6 +40,11 @@ test("one Load action refreshes results and card actions support save/export", a
   await expect(card).toContainText("Opponent1");
   await page.getByRole("button", { name: "Load games", exact: true }).click();
   await expect(card).toContainText("Opponent2");
+  const mark = card.getByRole("img", { name: "Saved", exact: true });
+  await expect(mark).toHaveCount(0);
+  await expect(
+    page.getByRole("combobox", { name: "Chess.com views" }),
+  ).toHaveCount(0);
   expect(loads).toBe(2);
   await expect(
     page.getByRole("button", { name: "Refresh", exact: true }),
@@ -61,6 +66,10 @@ test("one Load action refreshes results and card actions support save/export", a
   await expect(card.locator("details")).toHaveCount(0);
   await card.getByRole("button", { name: "Save game", exact: true }).click();
   await expect(page.getByText("Game saved.", { exact: true })).toBeVisible();
+  await expect(mark).toBeVisible();
+  await expect(mark).toHaveText("");
+  await expect(card.locator(".review-badge")).toHaveCount(0);
+  await expect(page.locator(".game-row")).toHaveCount(1);
   if (await actions.isVisible()) await actions.click();
   const pending = page.waitForEvent("download");
   await card.getByRole("button", { name: "Export PGN", exact: true }).click();
@@ -68,6 +77,16 @@ test("one Load action refreshes results and card actions support save/export", a
   if (await card.getByRole("dialog").isVisible())
     await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+  await openSavedOnline(page);
+  await expect(card).toHaveCount(0);
+  await expect(page.locator(".game-row")).toHaveCount(1);
+  const bookmark = page.getByRole("button", {
+    name: "Saved games and downloads",
+  });
+  await expect(bookmark).toHaveAttribute("aria-pressed", "true");
+  await bookmark.click();
+  await expect(mark).toBeVisible();
+  expect(loads).toBe(2);
   await openSavedOnline(page);
   const saved = page
     .locator(".saved-game-card")

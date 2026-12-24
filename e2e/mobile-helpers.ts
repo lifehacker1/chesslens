@@ -67,11 +67,14 @@ export async function explainReviewMove(page: Page) {
 }
 
 export async function openSavedOnline(page: Page) {
+  const toggle = page.getByRole("button", {
+    name: "Saved games and downloads",
+    exact: true,
+  });
+  if ((await toggle.getAttribute("aria-pressed")) !== "true")
+    await toggle.click();
   await page
-    .locator(
-      'section[aria-label="Saved games"], section[aria-label="Download manager"]',
-    )
-    .first()
+    .getByRole("region", { name: "Saved games", exact: true })
     .waitFor({ state: "visible" });
 }
 

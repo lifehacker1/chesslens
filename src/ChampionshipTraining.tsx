@@ -1,4 +1,3 @@
-import { usePortraitPhone } from "./usePortraitPhone";
 import { useEffect, useMemo, useState } from "react";
 import {
   buildChampionshipPack,
@@ -26,6 +25,8 @@ type Checkpoint = Pack["checkpoints"][number];
 type Restore = { packId: string; checkpointId: string };
 type Progress = { active: string; solved: string[] };
 
+export const championshipTrainingTitle = "Championship training";
+
 export function ChampionshipTraining({
   onBack,
   onReviewGame,
@@ -41,7 +42,6 @@ export function ChampionshipTraining({
   onRestoreHandled: () => void;
   onScorecard: () => void;
 }) {
-  const portrait = usePortraitPhone();
   const pack = useMemo(() => {
     try {
       return buildChampionshipPack();
@@ -51,8 +51,8 @@ export function ChampionshipTraining({
   }, []);
   return (
     <LearnLessonFrame
-      title={portrait ? "Championship training" : "Middlegames"}
-      heading={pack?.title ?? "Championship training"}
+      title={championshipTrainingTitle}
+      heading={pack?.title ?? championshipTrainingTitle}
       onBack={onBack}
     >
       {pack ? (

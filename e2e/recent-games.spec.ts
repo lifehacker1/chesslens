@@ -67,6 +67,13 @@ test("recent game filters control downloads, export and auto-saved analysis", as
     }),
   ).toBeVisible({ timeout: 60000 });
   await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+  const analysed = page
+    .locator(".cc-game-card")
+    .filter({ hasText: "Opponent1" });
+  await expect(
+    analysed.getByRole("img", { name: "Saved", exact: true }),
+  ).toBeVisible();
+  await expect(analysed.locator(".review-badge")).toHaveText("Analysed");
   await openSavedOnline(page);
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   await page.getByRole("button", { name: "Open review", exact: true }).click();

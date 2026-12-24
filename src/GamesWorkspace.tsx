@@ -74,6 +74,14 @@ function gameStatus(session: ReviewSession) {
       ? "Partial · " + count + "/" + total
       : "Not analysed";
 }
+function SavedMarker() {
+  return (
+    <span className="saved-badge" role="img" aria-label="Saved" title="Saved">
+      <GameIcon name="bookmark" />
+    </span>
+  );
+}
+
 export function GamesWorkspace({
   current,
   onOpen,
@@ -107,6 +115,16 @@ export function GamesWorkspace({
     setError,
   );
   const isChessCom = section === "chesscom";
+  const [savedOnly, setSavedOnly] = usePreference(
+    "chesslens-chesscom-saved-view",
+    false,
+    (value): value is boolean => typeof value === "boolean",
+    setError,
+  );
+  const recentView = isChessCom && !savedOnly;
+  const scrollKey =
+    "chesslens-games-scroll-" +
+    (isChessCom && savedOnly ? "chesscom-saved" : section);
   const savedSource =
     section === "chesscom"
       ? "Chess.com"
@@ -227,10 +245,12 @@ export function GamesWorkspace({
   }, [library.played, clockTick]);
   const allRows = useMemo(
     () =>
-      libraryRows(library.games, library.played).filter(
-        (row) => row.source === savedSource,
-      ),
-    [library.games, library.played, clockTick, savedSource],
+      recentView
+        ? []
+        : libraryRows(library.games, library.played).filter(
+            (row) => row.source === savedSource,
+          ),
+    [library.games, library.played, clockTick, savedSource, recentView],
   );
   const selectedGames = allRows.filter((g) => selection.includes(g.id));
   const controls = [...new Set(allRows.map((r) => r.control))].sort();
@@ -290,7 +310,7 @@ export function GamesWorkspace({
   }, [job, onlineBusy, onActivity]);
   useLayoutEffect(() => {
     if (library.loading) return;
-    const key = "chesslens-games-scroll-" + section;
+    const key = scrollKey;
     let timer: ReturnType<typeof setTimeout>;
     const frame = requestAnimationFrame(() =>
       window.scrollTo({
@@ -318,7 +338,7 @@ export function GamesWorkspace({
       clearTimeout(timer);
       window.removeEventListener("scroll", save);
     };
-  }, [section, library.loading]);
+  }, [scrollKey, library.loading]);
   const lastCriteria = useRef("");
   useEffect(() => {
     const criteria = JSON.stringify([
@@ -332,6 +352,7 @@ export function GamesWorkspace({
       outcome,
       onlineReview,
       profile,
+      recentView,
       section,
     ]);
     if (lastCriteria.current && lastCriteria.current !== criteria) setPage(0);
@@ -347,6 +368,7 @@ export function GamesWorkspace({
     outcome,
     onlineReview,
     profile,
+    recentView,
     section,
   ]);
   async function action(work: () => Promise<unknown>, message: string) {
@@ -416,22 +438,32 @@ export function GamesWorkspace({
     const saved = savedById.get(onlineIds.get(g.url) || "");
     return !!saved && gameStatus(saved.session) === "Analysed";
   }
+  const onlineHeaders = useMemo(
+    () => new Map(online.map((g) => [g, headers(g.pgn)])),
+    [online],
+  );
   const visibleOnline = online.filter(
     (g) =>
       (onlineReview === "all" ||
         onlineAnalysed(g) === (onlineReview === "analysed")) &&
       (speed === "all" || g.time_class === speed) &&
-      (outcome === "all" || formatResult(g, profile).outcome === outcome) &&
+      (outcome === "all" ||
+        formatResult(g, profile, onlineHeaders.get(g)).outcome === outcome) &&
       (!onlineQuery ||
-        [g.white?.username, g.black?.username, g.eco]
+        [
+          g.white?.username || onlineHeaders.get(g)?.White,
+          g.black?.username || onlineHeaders.get(g)?.Black,
+          g.eco,
+          onlineHeaders.get(g)?.ECO,
+        ]
           .join(" ")
           .toLowerCase()
           .includes(onlineQuery.toLowerCase())),
   );
   const portrait = usePortraitPhone();
   const searching =
-    !portrait || searchOpen || !!(isChessCom ? onlineQuery : query);
-  const total = isChessCom ? visibleOnline.length : rows.length;
+    !portrait || searchOpen || !!(recentView ? onlineQuery : query);
+  const total = recentView ? visibleOnline.length : rows.length;
   const activePage = Math.min(
     page,
     Math.max(0, Math.ceil(total / pageSize) - 1),
@@ -527,8 +559,9 @@ export function GamesWorkspace({
   useEffect(() => {
     if (section === "downloads") {
       setSection("chesscom");
+      setSavedOnly(true);
     }
-    if (!isChessCom || !username) return;
+    if (!recentView || !username) return;
     const saved = readRecentSession(username);
     if (saved) {
       setOnline(saved.games);
@@ -538,13 +571,13 @@ export function GamesWorkspace({
       const timer = window.setTimeout(() => void fetchGames(), 0);
       return () => window.clearTimeout(timer);
     }
-  }, [section, isChessCom]);
+  }, [section, recentView]);
   useEffect(() => {
     locatedCurrent.current = false;
-  }, [section, currentId]);
+  }, [section, recentView, currentId]);
   useEffect(() => {
     if (library.loading || onlineBusy || locatedCurrent.current) return;
-    const index = isChessCom
+    const index = recentView
       ? visibleOnline.findIndex((g) => onlineIds.get(g.url) === currentId)
       : rows.findIndex((r) => r.saved?.id === currentId);
     if (index < 0) return;
@@ -568,7 +601,7 @@ export function GamesWorkspace({
     rows,
     visibleOnline,
     currentId,
-    isChessCom,
+    recentView,
     activePage,
   ]);
   async function filteredAction(analyseGames: boolean) {
@@ -769,24 +802,39 @@ export function GamesWorkspace({
       )}
     </>
   );
-  const listCommands = (
-    <>
-      {isChessCom && onlineCommands}
-      {savedCommands}
-    </>
+  const savedToggle = isChessCom && (
+    <button
+      type="button"
+      aria-label="Saved games and downloads"
+      title={savedOnly ? "Show recent games" : "Saved games and downloads"}
+      aria-pressed={savedOnly}
+      disabled={!!job}
+      onClick={() => {
+        setSavedOnly(!savedOnly);
+        setSearchOpen(false);
+        setCollectionFilter("all");
+        setSelecting(false);
+        setSelection([]);
+        setNotice("");
+      }}
+    >
+      <GameIcon name="bookmark" />
+    </button>
   );
   return (
     <div className="games-workspace">
       <div className="games-heading">
         <h1>Games</h1>
+        {!portrait && savedToggle}
         {portrait && (
           <div className="games-tools">
+            {savedToggle}
             <button
               aria-label="Search"
               aria-expanded={searching}
               title="Search"
               onClick={() => {
-                if (searching) isChessCom ? setOnlineQuery("") : setQuery("");
+                if (searching) recentView ? setOnlineQuery("") : setQuery("");
                 setSearchOpen(!searching);
               }}
             >
@@ -799,7 +847,7 @@ export function GamesWorkspace({
             >
               <GameIcon name="filter" />
             </button>
-            {(total > 0 || rows.length > 0 || selecting) && (
+            {(total > 0 || selecting) && (
               <button
                 title="List actions"
                 aria-label="List actions"
@@ -812,7 +860,7 @@ export function GamesWorkspace({
         )}
         {listOpen && (
           <Dialog title="List actions" onClose={() => setListOpen(false)}>
-            {isChessCom && (running || job || onlineBusy) && (
+            {recentView && (running || job || onlineBusy) && (
               <p className="muted">
                 Wait for the current job to finish before starting batch
                 analysis.
@@ -824,7 +872,7 @@ export function GamesWorkspace({
                 if ((e.target as Element).closest("button")) setListOpen(false);
               }}
             >
-              {listCommands}
+              {recentView ? onlineCommands : savedCommands}
             </div>
           </Dialog>
         )}
@@ -860,10 +908,7 @@ export function GamesWorkspace({
         </p>
       )}
       {notice && <p role="status">{notice}</p>}
-      {(!isChessCom ||
-        allRows.length > 0 ||
-        downloads.length > 0 ||
-        collectionFilter !== "all") && (
+      {!recentView && (
         <section aria-label="Saved games">
           <div
             className="games-heading"
@@ -904,10 +949,10 @@ export function GamesWorkspace({
                 onChange={(e) => setQuery(e.target.value)}
               />
             )}
-            {!portrait && !isChessCom && (
+            {!portrait && (
               <button onClick={() => setFiltersOpen(true)}>Filters</button>
             )}
-            {!isChessCom && filtersOpen && (
+            {filtersOpen && (
               <Dialog title="Filters" onClose={() => setFiltersOpen(false)}>
                 <div className="library-filter-fields">
                   {Object.entries(choices).map(([label, values]) => (
@@ -1062,21 +1107,15 @@ export function GamesWorkspace({
               )}
             </div>
           )}
-          <div className="games-list" ref={isChessCom ? undefined : listRef}>
-            {rows
-              .slice(
-                isChessCom ? 0 : pageStart,
-                isChessCom ? rows.length : pageStart + pageSize,
-              )
-              .map((r, i) => (
-                <Fragment key={r.id}>
-                  {portrait &&
-                    sort === "played" &&
-                    (i === 0 ||
-                      rows[(isChessCom ? 0 : pageStart) + i - 1]?.dateLabel !==
-                        r.dateLabel) && (
-                      <h3 className="games-day">{r.dateLabel}</h3>
-                    )}
+          <div className="games-list" ref={listRef}>
+            {rows.slice(pageStart, pageStart + pageSize).map((r, i) => (
+              <Fragment key={r.id}>
+                {portrait &&
+                  sort === "played" &&
+                  (i === 0 ||
+                    rows[pageStart + i - 1]?.dateLabel !== r.dateLabel) && (
+                    <h3 className="games-day">{r.dateLabel}</h3>
+                  )}
                 <article
                   className={
                     "game-row saved-game-card" +
@@ -1118,11 +1157,7 @@ export function GamesWorkspace({
                             ? r.status
                             : r.result}
                       </span>
-                      {r.saved && (
-                        <span className="saved-badge" title="Saved">
-                          <GameIcon name="save" /> Saved
-                        </span>
-                      )}
+                      {r.saved && <SavedMarker />}
                       {r.review === "Analysed" && (
                         <span className="review-badge">
                           <GameIcon name="analyse" /> Analysed
@@ -1154,10 +1189,7 @@ export function GamesWorkspace({
                       onClick={() =>
                         void action(async () => {
                           try {
-                            sessionStorage.setItem(
-                              "chesslens-games-scroll-" + section,
-                              String(scrollY),
-                            );
+                            sessionStorage.setItem(scrollKey, String(scrollY));
                           } catch {}
                           if (r.play) {
                             const latest = await getPlaySession(r.play.id);
@@ -1301,7 +1333,7 @@ export function GamesWorkspace({
           )}
         </section>
       )}
-      {isChessCom && (
+      {recentView && (
         <section className="games-online" aria-label="Chess.com import">
           <div className="games-toolbar account-tools">
             <form
@@ -1375,33 +1407,14 @@ export function GamesWorkspace({
                   <label>
                     Review status
                     <select
-                      value={online.length > 0 ? onlineReview : filter}
-                      onChange={(e) => {
-                        if (online.length > 0) setOnlineReview(e.target.value);
-                        else setFilter(e.target.value);
-                      }}
+                      value={onlineReview}
+                      onChange={(e) => setOnlineReview(e.target.value)}
                     >
                       <option value="all">All games</option>
                       <option value="analysed">Analysed</option>
                       <option value="pending">Pending</option>
                     </select>
                   </label>
-                  {downloads.length > 0 && (
-                    <label>
-                      ChessLens collection
-                      <select
-                        value={collectionFilter}
-                        onChange={(e) => setCollectionFilter(e.target.value)}
-                      >
-                        <option value="all">All collections</option>
-                        {downloads.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.username}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
                 </div>
                 <div className="library-filter-footer">
                   <p role="status">
@@ -1412,9 +1425,7 @@ export function GamesWorkspace({
                     className="primary"
                     onClick={() => setFiltersOpen(false)}
                   >
-                    {online.length === 0 && rows.length > 0
-                      ? "Show games"
-                      : "Done"}
+                    Done
                   </button>
                 </div>
               </Dialog>
@@ -1489,8 +1500,8 @@ export function GamesWorkspace({
             {visibleOnline
               .slice(pageStart, pageStart + pageSize)
               .map((g, i) => {
-                const h = headers(g.pgn),
-                  result = formatResult(g, profile),
+                const h = onlineHeaders.get(g)!,
+                  result = formatResult(g, profile, h),
                   savedGame = savedById.get(onlineIds.get(g.url) || "");
                 const commands = (
                   <>
@@ -1581,25 +1592,28 @@ export function GamesWorkspace({
                           {!portrait && " · " + day}
                           {h.ECO && " · " + h.ECO}
                         </small>
-                        <div className="game-status-badges">
-                          {savedGame && (
-                            <span className="saved-badge" title="Saved">
-                              <GameIcon name="save" /> Saved
-                            </span>
-                          )}
-                          {onlineAnalysed(g) && (
-                            <span className="review-badge">
-                              <GameIcon name="analyse" /> Analysed
-                            </span>
-                          )}
-                        </div>
+                        {savedGame && (
+                          <div className="game-status-badges">
+                            <SavedMarker />
+                            {onlineAnalysed(g) && (
+                              <span className="review-badge">
+                                <GameIcon name="analyse" /> Analysed
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                       <div className="library-card-actions">
                         <button
                           className={portrait ? "row-review" : "primary"}
                           aria-label="Review game"
                           title="Review game"
-                          onClick={() => onImport(g.pgn, "chesscom")}
+                          onClick={() =>
+                            savedGame &&
+                            gameStatus(savedGame.session) === "Analysed"
+                              ? onOpen(savedGame.session)
+                              : onImport(g.pgn, "chesscom")
+                          }
                         >
                           <GameIcon name="play" />
                           {!portrait && " Review"}
@@ -1635,7 +1649,7 @@ export function GamesWorkspace({
           )}
         </section>
       )}
-      {isChessCom && downloads.length > 0 && (
+      {isChessCom && savedOnly && downloads.length > 0 && (
         <section aria-label="Download manager">
           <h2>Saved download collections</h2>
 

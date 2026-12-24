@@ -8,7 +8,7 @@ The phone layout applies up to 600 CSS pixels wide in portrait. The five dock de
 
 | Area | Path in the portrait layout | What remains available |
 | --- | --- | --- |
-| Games · GA1, GA2 | Choose ChessLens, Chess.com or PGN imports. On Chess.com the picker switches between Recent games and Saved & downloads. | Editable player, explicit load/refresh, search, filters, analysed status, result counts, current game highlight, paging and saved download collections. Tab switches reuse the existing session. |
+| Games · GA1, GA2 | Choose ChessLens, Chess.com or PGN imports. On Chess.com the [bookmark button](bookmarks/README.md) filters to saved games and downloads. Press it again to see recent games. | Editable player, explicit load/refresh, search, filters, analysed status, result counts, current game highlight, paging and saved download collections. Tab switches reuse the existing session. |
 | Recent Chess.com games | Tap the row to review. Open its three dots for **Game actions**. Open the heading’s three dots for **List actions**. | Save or export one game. Download, export or analyse and save all matching results. The menu shows the affected count. Stop and job status remain on the page. |
 | Saved games | Review or Resume on the row. Row dots open **Details**. Heading dots open **List actions**. | Inspect metadata, export PGN, rename or delete. Select games, select all matching, export selected or export filtered. The menu is contextual when no games match. |
 | Review · RV1, RV2 | Open the progress line for engine details. Open Review tools for labelled commands. | Engine and ETA, stop, depth, worker, memory, candidate lines and search limits. First, last, key moves, focus, flip, arrows, practice, Explain, analysis and details remain accessible. |
@@ -18,6 +18,8 @@ The phone layout applies up to 600 CSS pixels wide in portrait. The five dock de
 | More · MO1, ST1 | Settings has a section picker, one theme chooser and optional preview swatches. Empty My Patterns links to Games. | Seven themes, board and piece settings, jobs, storage, backups and engine controls. Both visible Back and browser Back restore focus on More. |
 
 ## Matched captures
+
+The captures below document the first portrait pass. See [Games bookmarks](bookmarks/README.md) for updated Games and New game captures.
 
 Default Obsidian Jade, Classic Green and local sample data in fresh Edge profiles. Online rows use a fictional account with mocked responses. Engine progress can differ between captures.
 
