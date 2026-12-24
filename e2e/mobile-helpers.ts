@@ -67,19 +67,12 @@ export async function explainReviewMove(page: Page) {
 }
 
 export async function openSavedOnline(page: Page) {
-  if (
-    await page
-      .getByLabel("Chess.com views", { exact: true })
-      .and(page.locator("select"))
-      .isVisible()
-  )
-    await page
-      .getByLabel("Chess.com views", { exact: true })
-      .selectOption("saved");
-  else
-    await page
-      .getByRole("button", { name: "Saved & downloads", exact: true })
-      .click();
+  await page
+    .locator(
+      'section[aria-label="Saved games"], section[aria-label="Download manager"]',
+    )
+    .first()
+    .waitFor({ state: "visible" });
 }
 
 export async function showGamesSearch(page: Page) {
