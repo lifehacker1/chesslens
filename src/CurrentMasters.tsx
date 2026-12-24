@@ -12,6 +12,7 @@ import {
   groupMasterDatePage,
   masterDateLabel,
   masterDateOptions,
+  masterDateScopeLabel,
 } from "./masterDateGroups";
 
 import {
@@ -166,6 +167,7 @@ export function CurrentMasters({
   >("all");
   const [dateFilter, setDateFilter] = useState(ALL_MASTER_DATES);
   const [playerDateFilter, setPlayerDateFilter] = useState(ALL_MASTER_DATES);
+  const [savedDateScope, setSavedDateScope] = useState<string>();
   const [page, setPage] = useState(0);
   const [playerPage, setPlayerPage] = useState(0);
   const [error, setError] = useState("");
@@ -179,6 +181,7 @@ export function CurrentMasters({
       setReplay(undefined);
     } else {
       setPlayer(undefined);
+      setSavedDateScope(undefined);
       if (catalogue === "downloads") {
         setRelease(undefined);
         setSaved(undefined);
@@ -282,6 +285,7 @@ export function CurrentMasters({
     setResultFilter("all");
     setDateFilter(ALL_MASTER_DATES);
     setPlayerDateFilter(ALL_MASTER_DATES);
+    setSavedDateScope(undefined);
     setPage(0);
     setPlayerPage(0);
     setError("");
@@ -347,20 +351,28 @@ export function CurrentMasters({
               <button
                 type="button"
                 className="master-game-row"
-                key={entry.release.manifest.version + ":" + entry.player.id}
+                key={
+                  entry.release.manifest.version +
+                  ":" +
+                  entry.player.id +
+                  ":" +
+                  (entry.dateScope ?? "all")
+                }
                 onClick={() => {
                   shardCache.current.clear();
                   setRelease(entry.release);
                   setPlayerPage(0);
-                  setPlayerDateFilter(ALL_MASTER_DATES);
+                  setSavedDateScope(entry.dateScope);
+                  setPlayerDateFilter(entry.dateScope ?? ALL_MASTER_DATES);
                   setPlayer(entry.player);
                 }}
               >
                 <span className="master-game-row-text">
                   <strong>{displayName(entry.player.name)}</strong>
                   <small>
-                    {entry.gameCount} games in saved pack ·{" "}
-                    {entry.release.manifest.gameCount}-game catalogue
+                    {masterDateScopeLabel(entry.dateScope)} · {entry.gameCount}{" "}
+                    games in saved pack · {entry.release.manifest.gameCount}
+                    -game catalogue
                   </small>
                   <small>
                     Version {entry.release.manifest.version.slice(0, 8)}
@@ -483,7 +495,16 @@ export function CurrentMasters({
     const playerGames = index.games.filter((entry) =>
       entry.players.includes(player.id),
     );
-    const games = filterMasterDates(playerGames, playerDateFilter);
+    const games = filterMasterDates(
+      playerGames,
+      savedDateScope ?? playerDateFilter,
+    );
+    const downloadDateScope =
+      catalogue === "downloads"
+        ? savedDateScope
+        : playerDateFilter === ALL_MASTER_DATES
+          ? undefined
+          : playerDateFilter;
     const pagedPlayerGames = games.slice(
       playerPage * PAGE_SIZE,
       (playerPage + 1) * PAGE_SIZE,
@@ -501,6 +522,7 @@ export function CurrentMasters({
           <small>
             Saved {release?.manifest.gameCount}-game catalogue ·{" "}
             {release?.manifest.version.slice(0, 8)}
+            {savedDateScope && <> · {masterDateScopeLabel(savedDateScope)}</>}
           </small>
         )}
         <p>
@@ -513,22 +535,31 @@ export function CurrentMasters({
         >
           FIDE profile and achievements
         </a>
+        {!savedDateScope && (
+          <MasterDateFilter
+            games={playerGames}
+            value={playerDateFilter}
+            onChange={(next) => {
+              setPlayerDateFilter(next);
+              setPlayerPage(0);
+            }}
+          />
+        )}
         {active && release && (
           <MasterPlayerDownload
-            key={release.manifest.version + ":" + player.id}
+            key={
+              release.manifest.version +
+              ":" +
+              player.id +
+              ":" +
+              (downloadDateScope ?? "all")
+            }
             release={release}
             playerId={player.id}
+            dateScope={downloadDateScope}
             onRemoved={() => shardCache.current.clear()}
           />
         )}
-        <MasterDateFilter
-          games={playerGames}
-          value={playerDateFilter}
-          onChange={(next) => {
-            setPlayerDateFilter(next);
-            setPlayerPage(0);
-          }}
-        />
         <div className="master-games-list">
           {renderDateGroups(pagedPlayerGames)}
           {!games.length && <p role="status">No games match this date.</p>}

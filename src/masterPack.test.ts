@@ -134,8 +134,14 @@ describe("versioned master packs", () => {
         players: [player, { ...player, id: "456", name: "Other, B" }],
         games: [
           { ...game, players: ["123", "456"] },
-          { ...game, id: "gameB", players: ["123"] },
-          { ...game, id: "gameC", players: ["456"], event: "second" },
+          { ...game, id: "gameB", date: "2026-10-22", players: ["123"] },
+          {
+            ...game,
+            id: "gameC",
+            date: "2026-10-22",
+            players: ["456"],
+            event: "second",
+          },
         ],
       },
       manifest,
@@ -152,6 +158,38 @@ describe("versioned master packs", () => {
       scoreBytes: 170,
       shardIds: ["event", "second"],
     });
+    expect(planMasterPlayerPack({ manifest, index }, "123", "2026-10")).toEqual(
+      {
+        playerId: "123",
+        dateScope: "2026-10",
+        gameCount: 1,
+        scoreBytes: 80,
+        shardIds: ["event"],
+      },
+    );
+    expect(planMasterPlayerPack({ manifest, index }, "456", "2026-10")).toEqual(
+      {
+        playerId: "456",
+        dateScope: "2026-10",
+        gameCount: 1,
+        scoreBytes: 90,
+        shardIds: ["second"],
+      },
+    );
+    expect(
+      planMasterPlayerPack({ manifest, index }, "456", "2026").gameCount,
+    ).toBe(2);
+    for (const invalid of [
+      "2026-13",
+      "all",
+      "../2026-10",
+      "2025-01",
+      "undated",
+    ]) {
+      expect(() =>
+        planMasterPlayerPack({ manifest, index }, "123", invalid),
+      ).toThrow();
+    }
     expect(() => planMasterPlayerPack({ manifest, index }, "other")).toThrow();
   });
   test("verifies exact bytes and SHA-256, rejects same-size alteration and cancelled reads", async () => {

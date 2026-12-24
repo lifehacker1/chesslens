@@ -85,3 +85,12 @@ export function groupMasterDatePage<T extends DatedGame>(games: readonly T[]) {
   }
   return groups;
 }
+
+/** Download scopes use a whole year or month, never an inferred date. */
+export function masterDateScopeLabel(scope?: string): string {
+  return !scope
+    ? "All dates"
+    : scope.length === 4
+      ? scope
+      : masterDateLabel(scope);
+}

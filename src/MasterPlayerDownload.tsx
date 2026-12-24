@@ -8,19 +8,22 @@ import {
   type PlayerPackStatus,
 } from "./masterPack";
 import { ActionButton, ActionGroup } from "./uiPrimitives";
+import { masterDateScopeLabel } from "./masterDateGroups";
 
 export function MasterPlayerDownload({
   release,
   playerId,
+  dateScope,
   onRemoved,
 }: {
   release: MasterRelease;
   playerId: string;
+  dateScope?: string;
   onRemoved: () => void;
 }) {
   const plan = useMemo(
-    () => planMasterPlayerPack(release, playerId),
-    [release, playerId],
+    () => planMasterPlayerPack(release, playerId, dateScope),
+    [release, playerId, dateScope],
   );
   const [status, setStatus] = useState<PlayerPackStatus | "checking">(
     "checking",
@@ -43,6 +46,7 @@ export function MasterPlayerDownload({
         release,
         playerId,
         controller.signal,
+        dateScope,
       );
       if (operation.current === controller && !controller.signal.aborted)
         setStatus(next);
@@ -62,7 +66,7 @@ export function MasterPlayerDownload({
       operation.current?.abort();
       operation.current = undefined;
     };
-  }, [release, playerId]);
+  }, [release, playerId, dateScope]);
 
   async function download() {
     const controller = begin();
@@ -79,6 +83,7 @@ export function MasterPlayerDownload({
           if (operation.current === controller && !controller.signal.aborted)
             setProgress(done);
         },
+        dateScope,
       );
     } catch {
       if (operation.current === controller) {
@@ -108,6 +113,7 @@ export function MasterPlayerDownload({
         release,
         playerId,
         controller.signal,
+        dateScope,
       );
       onRemoved();
       if (operation.current !== controller) return;
@@ -166,7 +172,7 @@ export function MasterPlayerDownload({
           </ActionButton>
         )}
         <small className="muted">
-          {plan.gameCount} games · {size}
+          {masterDateScopeLabel(dateScope)} · {plan.gameCount} games · {size}
         </small>
       </ActionGroup>
       <small className="muted" role="status">

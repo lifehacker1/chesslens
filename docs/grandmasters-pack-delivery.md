@@ -267,3 +267,40 @@ filter (57 scores; pages of 30 and 27), white wins (21), Jerusalem search (6),
 Pia Cramling's November/October groups (4/7), saved versions, and the exact
 Review position. Browser touch/viewport emulation is not physical Android
 acceptance. CI and deployment are verified separately.
+
+
+### Date-scoped player downloads
+
+Selecting a civil year or month before downloading from Starter or Expanded
+changes the explicit pack scope and game count. Byte estimates remain the
+whole required verified score files (a multi-month event shard can contain
+scores from other dates); selecting a filter alone makes no score request.
+The date selector precedes the existing shared download action rather than
+adding another toolbar. The action is bound to the selected scope and aborted
+when the scope/player changes. Full-player pins keep their original v1 key
+`pins/<version>/player-<id>.json` and absent dateScope. Scoped v1 pins use
+`player-<id>-date-<YYYY[-MM]>.json` and strict matching dateScope metadata.
+The immutable index validates the scope, number of games and all shard IDs
+before activation. Unknown or mismatched pin metadata cannot authorize
+deleting score bytes.
+
+Downloads list each exact version/player/date scope. A scoped entry opens
+only its recorded games and cannot broaden into unsaved dates; a full-player
+entry can browse date filters but management still applies to the full opened
+pin. Removing a full pack keeps any score file needed by scoped or other player
+pins and vice versa, across the same immutable version. Existing pins and
+engine/private data are not migrated or uploaded. Version updates and event
+scope remain follow-ons.
+
+Local evidence on `c579de4`: baseline Pia Cramling October filter offered
+the entire 11-game pack; the adapted screen offers 7 October games and the
+same 30 KiB event dependency. Before/after captures at 360×640, 390×844,
+407×904, 844×390 and desktop had no horizontal overflow and 44 px download
+targets. Unit suite: 202 tests across 45 files; production bundle; all 12
+master archive browser cases mobile first and then 12 desktop. The real Ding
+Liren 13-game full-player / 8-game October regression removed each overlapping
+pack in turn, verified the remaining pinned score files and reclaimed the
+full-only dependency, then reopened the scoped entry offline after deleting
+latest pointers and handed the exact ply 2 to Review. Existing cancellation,
+quota, corruption, eviction and old full-player/version tests still pass.
+Physical Android acceptance and full successor release CI remain separate.

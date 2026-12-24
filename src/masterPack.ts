@@ -1,3 +1,5 @@
+import { filterMasterDates } from "./masterDateGroups";
+
 export interface Player {
   id: string;
   name: string;
@@ -438,6 +440,7 @@ export async function loadMasterShard(
 
 export interface PlayerPackPlan {
   playerId: string;
+  dateScope?: string;
   gameCount: number;
   scoreBytes: number;
   shardIds: string[];
@@ -445,21 +448,28 @@ export interface PlayerPackPlan {
 export function planMasterPlayerPack(
   release: MasterRelease,
   playerId: string,
+  dateScope?: string,
 ): PlayerPackPlan {
   if (
     !/^\d+$/.test(playerId) ||
     !release.index.players.some((p) => p.id === playerId)
   )
     throw Error("Unknown player");
-  const games = release.index.games.filter((game) =>
+  if (dateScope !== undefined && !isPlayerDateScope(dateScope))
+    throw Error("Invalid player pack date scope");
+  const playerGames = release.index.games.filter((game) =>
     game.players.includes(playerId),
   );
+  const games = dateScope
+    ? filterMasterDates(playerGames, dateScope)
+    : playerGames;
   const ids = new Set(games.map((g) => g.shard || g.event));
   const shards = release.manifest.shards.filter((shard) => ids.has(shard.id));
   if (!games.length || shards.length !== ids.size)
     throw Error("Missing player pack scores");
   return {
     playerId,
+    ...(dateScope ? { dateScope } : {}),
     gameCount: games.length,
     scoreBytes: shards.reduce((sum, shard) => sum + shard.bytes, 0),
     shardIds: shards.map((shard) => shard.id),
@@ -470,6 +480,7 @@ interface PlayerPin {
   version: string;
   manifest: FileRef;
   playerId: string;
+  dateScope?: string;
   gameCount: number;
   shardIds: string[];
   savedAt: number;
@@ -477,10 +488,39 @@ interface PlayerPin {
 export type PlayerPackStatus =
   "not-downloaded" | "ready" | "incomplete" | "unavailable";
 const PIN_BYTES = 256 * 1024;
-function pinUrl(base: URL, version: string, playerId: string) {
-  if (!HASH.test(version) || !/^\d+$/.test(playerId))
+function isPlayerDateScope(value: string) {
+  return /^\d{4}(?:-(?:0[1-9]|1[0-2]))?$/.test(value);
+}
+function pinUrl(
+  base: URL,
+  version: string,
+  playerId: string,
+  dateScope?: string,
+) {
+  if (
+    !HASH.test(version) ||
+    !/^\d+$/.test(playerId) ||
+    (dateScope !== undefined && !isPlayerDateScope(dateScope))
+  )
     throw Error("Invalid player pack identity");
-  return new URL("pins/" + version + "/player-" + playerId + ".json", base);
+  // Unscoped records retain the original v1 key and metadata.
+  return new URL(
+    "pins/" +
+      version +
+      "/player-" +
+      playerId +
+      (dateScope ? "-date-" + dateScope : "") +
+      ".json",
+    base,
+  );
+}
+function parsePinKey(fileName: string) {
+  const match =
+    /^player-(\d+)(?:-date-(\d{4}(?:-(?:0[1-9]|1[0-2]))?))?\.json$/.exec(
+      fileName,
+    );
+  if (!match) throw Error("Unknown download record");
+  return { playerId: match[1], dateScope: match[2] };
 }
 function versionRoot(base: URL, release: MasterRelease) {
   return new URL("versions/" + release.manifest.version + "/", base);
@@ -495,6 +535,7 @@ function parsePin(
     value.schemaVersion !== 1 ||
     value.version !== release.manifest.version ||
     value.playerId !== plan.playerId ||
+    value.dateScope !== plan.dateScope ||
     value.gameCount !== plan.gameCount ||
     !file(value.manifest, "manifest.json", MANIFEST_BYTES) ||
     value.manifest.sha256 !== release.manifestRef?.sha256 ||
@@ -515,7 +556,7 @@ async function getPin(
   signal: AbortSignal,
 ) {
   const response = await cache.match(
-    pinUrl(base, release.manifest.version, plan.playerId).href,
+    pinUrl(base, release.manifest.version, plan.playerId, plan.dateScope).href,
   );
   return response
     ? parsePin(
@@ -559,7 +600,11 @@ async function verifyPlayerFiles(
     index: index.value,
     manifestRef: release.manifestRef,
   };
-  const verifiedPlan = planMasterPlayerPack(verifiedRelease, plan.playerId);
+  const verifiedPlan = planMasterPlayerPack(
+    verifiedRelease,
+    plan.playerId,
+    plan.dateScope,
+  );
   if (JSON.stringify(verifiedPlan) !== JSON.stringify(plan))
     throw Error("Player pack changed");
   progress?.(0, plan.shardIds.length);
@@ -656,12 +701,13 @@ export async function masterPlayerPackStatus(
   release: MasterRelease,
   playerId: string,
   signal: AbortSignal,
+  dateScope?: string,
 ): Promise<PlayerPackStatus> {
   if (!supportsMasterPlayerPacks()) return "unavailable";
   const base = packBase(),
     cache = await packCache(base);
   if (!cache) return "unavailable";
-  const plan = planMasterPlayerPack(release, playerId);
+  const plan = planMasterPlayerPack(release, playerId, dateScope);
   return playerPackLock(base, signal, async () => {
     try {
       if (!(await getPin(cache, base, release, plan, signal)))
@@ -680,9 +726,10 @@ export async function downloadMasterPlayerPack(
   playerId: string,
   signal: AbortSignal,
   progress?: (done: number, total: number) => void,
+  dateScope?: string,
 ) {
   const base = packBase(),
-    plan = planMasterPlayerPack(release, playerId);
+    plan = planMasterPlayerPack(release, playerId, dateScope);
   return playerPackLock(base, signal, async () => {
     const cache = await packCache(base);
     if (!cache) throw Error("Local storage unavailable");
@@ -704,11 +751,12 @@ export async function downloadMasterPlayerPack(
       version: release.manifest.version,
       manifest: release.manifestRef!,
       playerId,
+      ...(dateScope ? { dateScope } : {}),
       gameCount: plan.gameCount,
       shardIds: plan.shardIds,
       savedAt: Date.now(),
     };
-    const url = pinUrl(base, pin.version, playerId);
+    const url = pinUrl(base, pin.version, playerId, dateScope);
     const bytes = new TextEncoder().encode(JSON.stringify(pin));
     if (bytes.length > PIN_BYTES || !(await save(cache, url, bytes)))
       throw Error("Could not save offline download");
@@ -720,28 +768,26 @@ export async function removeMasterPlayerPack(
   release: MasterRelease,
   playerId: string,
   signal: AbortSignal,
+  dateScope?: string,
 ) {
   const base = packBase(),
-    plan = planMasterPlayerPack(release, playerId);
+    plan = planMasterPlayerPack(release, playerId, dateScope);
   return playerPackLock(base, signal, async () => {
     const cache = await packCache(base);
     if (!cache) throw Error("Local storage unavailable");
-    const target = pinUrl(base, release.manifest.version, playerId);
+    const target = pinUrl(base, release.manifest.version, playerId, dateScope);
     const shared = new Set<string>();
     let safeToDelete = true;
     const prefix = new URL("pins/" + release.manifest.version + "/", base).href;
     for (const key of await cache.keys()) {
       if (!key.url.startsWith(prefix) || key.url === target.href) continue;
       try {
-        const id = key.url
-          .slice(prefix.length)
-          .match(/^player-(\d+)\.json$/)?.[1];
-        if (!id) throw Error("Unknown download record");
+        const otherKey = parsePinKey(key.url.slice(prefix.length));
         const other = await getPin(
           cache,
           base,
           release,
-          planMasterPlayerPack(release, id),
+          planMasterPlayerPack(release, otherKey.playerId, otherKey.dateScope),
           signal,
         );
         if (!other) throw Error("Missing download record");
@@ -770,6 +816,7 @@ export async function removeMasterPlayerPack(
 export interface SavedMasterPlayer {
   release: MasterRelease;
   player: Player;
+  dateScope?: string;
   gameCount: number;
   savedAt: number;
 }
@@ -788,13 +835,14 @@ export async function listSavedMasterPlayers(
     if (!request.url.startsWith(prefix)) continue;
     const match = request.url
       .slice(prefix.length)
-      .match(/^([0-9a-f]{64})\/player-(\d+)\.json$/);
+      .match(/^([0-9a-f]{64})\/(.+)$/);
     if (!match) {
       unavailable++;
       continue;
     }
-    const [, version, playerId] = match;
+    const [, version, fileName] = match;
     try {
+      const { playerId, dateScope } = parsePinKey(fileName);
       const response = await cache.match(request);
       if (!response) throw Error("Missing pin");
       const value = decode(await readBytes(response, PIN_BYTES, signal));
@@ -818,12 +866,13 @@ export async function listSavedMasterPlayers(
         release = { ...result.release, savedVersion: true };
         versions.set(key, release);
       }
-      const plan = planMasterPlayerPack(release, playerId);
+      const plan = planMasterPlayerPack(release, playerId, dateScope);
       const pin = parsePin(value, release, plan);
       const player = release.index.players.find((p) => p.id === playerId)!;
       players.push({
         release,
         player,
+        ...(dateScope ? { dateScope } : {}),
         gameCount: pin.gameCount,
         savedAt: pin.savedAt,
       });
@@ -834,7 +883,9 @@ export async function listSavedMasterPlayers(
   }
   players.sort(
     (a, b) =>
-      b.savedAt - a.savedAt || a.player.name.localeCompare(b.player.name),
+      b.savedAt - a.savedAt ||
+      a.player.name.localeCompare(b.player.name) ||
+      (a.dateScope ?? "").localeCompare(b.dateScope ?? ""),
   );
   return { players, unavailable };
 }

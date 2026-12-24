@@ -844,3 +844,155 @@ test("master dates group civil months, compose filters and preserve the exact re
     .click();
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
 });
+
+test("date-scoped offline packs keep full-player pins compatible and shared scores intact", async ({
+  page,
+  context,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.url().includes("/data/master-packs/versions/") &&
+      request.url().includes("/events/")
+    )
+      requests.push(request.url());
+  });
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+  const open = async () => {
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Grand Masters", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Current players", exact: true })
+      .click();
+  };
+  const download = page.getByRole("region", {
+    name: "Player offline download",
+  });
+  const date = page.getByLabel("Game date filter");
+  const rows = page.locator(".master-games-list .master-game-row");
+  const status = download.getByRole("status");
+  const downloadPack = async () => {
+    await download
+      .getByRole("button", { name: "Download for offline" })
+      .click();
+    await expect(status).toContainText("Saved for offline");
+  };
+  const snapshot = async () =>
+    page.evaluate(async () => {
+      const name = (await caches.keys()).find((k) =>
+        k.startsWith("chesslens-public-master-packs-v1:"),
+      )!;
+      const cache = await caches.open(name);
+      const keys = await cache.keys();
+      const pins = await Promise.all(
+        keys
+          .filter((k) => k.url.includes("/pins/"))
+          .map(async (key) => ({
+            path: new URL(key.url).pathname,
+            ...(await (await cache.match(key))!.json()),
+          })),
+      );
+      return { pins, paths: keys.map((k) => new URL(k.url).pathname) };
+    });
+  await open();
+  await page.getByRole("button", { name: "Expanded", exact: true }).click();
+  await page
+    .getByRole("searchbox", { name: "Search current players" })
+    .fill("Ding Liren");
+  await page.getByRole("button", { name: /Liren Ding/ }).click();
+  await expect(download).toContainText("All dates · 13 games");
+  await downloadPack();
+  const before = await snapshot();
+  expect(before.pins).toHaveLength(1);
+  expect(before.pins[0].dateScope).toBeUndefined();
+  expect(before.pins[0].path).toMatch(/\/player-\d+\.json$/);
+  const requestCount = requests.length;
+  await date.selectOption("2026-10");
+  await expect(download).toContainText("October 2026 · 8 games");
+  await expect(rows).toHaveCount(8);
+  expect(requests).toHaveLength(requestCount);
+  const selected = await rows.first().getAttribute("aria-label");
+  await downloadPack();
+  const both = await snapshot();
+  expect(both.pins).toHaveLength(2);
+  const month = both.pins.find((pin) => pin.dateScope === "2026-10");
+  expect(month.gameCount).toBe(8);
+  expect(month.path).toMatch(/\/player-\d+-date-2026-10\.json$/);
+  const full = both.pins.find((pin) => !pin.dateScope);
+  expect(full.gameCount).toBe(13);
+  const exclusive = full.shardIds.filter(
+    (id: string) => !month.shardIds.includes(id),
+  );
+  expect(exclusive.length).toBeGreaterThan(0);
+  for (const id of month.shardIds) expect(full.shardIds).toContain(id);
+  await download.getByRole("button", { name: "Remove download" }).click();
+  await expect(status).toContainText("Download removed");
+  const fullOnly = await snapshot();
+  expect(fullOnly.pins).toHaveLength(1);
+  for (const id of full.shardIds)
+    expect(
+      fullOnly.paths.some((path) => path.endsWith("/events/" + id + ".json")),
+    ).toBe(true);
+  await downloadPack();
+  await date.selectOption("all");
+  await expect(status).toContainText("Saved for offline");
+  await download.getByRole("button", { name: "Remove download" }).click();
+  await expect(status).toContainText("Download removed");
+  const monthOnly = await snapshot();
+  expect(monthOnly.pins).toHaveLength(1);
+  expect(monthOnly.pins[0].dateScope).toBe("2026-10");
+  for (const id of month.shardIds)
+    expect(
+      monthOnly.paths.some((path) => path.endsWith("/events/" + id + ".json")),
+    ).toBe(true);
+  for (const id of exclusive)
+    expect(
+      monthOnly.paths.some((path) => path.endsWith("/events/" + id + ".json")),
+    ).toBe(false);
+
+  // Exact scoped version reopens offline even when latest pointers were evicted.
+  await page.evaluate(async () => {
+    const name = (await caches.keys()).find((k) =>
+      k.startsWith("chesslens-public-master-packs-v1:"),
+    )!;
+    const cache = await caches.open(name);
+    for (const req of await cache.keys())
+      if (/\/(latest|pilot)\.json$/.test(req.url)) await cache.delete(req);
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await open();
+  await page.getByRole("button", { name: "Downloads", exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("October 2026 · 8 games");
+  await rows.first().click();
+  await expect(download).toContainText("October 2026 · 8 games");
+  await expect(status).toContainText("Saved for offline");
+  await expect(date).toHaveCount(0);
+  await expect(rows).toHaveCount(8);
+  await expect(rows.first()).toHaveAttribute("aria-label", selected!);
+  expect(
+    (
+      await rows.evaluateAll((elements) =>
+        elements.map((el) => el.getAttribute("data-master-game-date")),
+      )
+    ).every((d) => d?.startsWith("2026-10")),
+  ).toBe(true);
+  await rows.first().click();
+  const nav = page.getByRole("group", {
+    name: "Tournament game board navigation",
+  });
+  await nav.locator('[data-learn-ply="2"]').click();
+  await nav.locator(".replay-menu > summary").click();
+  await nav
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+  await context.setOffline(false);
+});
