@@ -486,3 +486,163 @@ test("verified master packs reject altered score bytes, retry, and replay cached
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
   await context.setOffline(false);
 });
+
+test("player downloads activate only complete verified packs, retain shared files and survive offline reload", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+  const findPlayer = async (name: string, button: RegExp) => {
+    await page
+      .getByRole("searchbox", { name: "Search current players" })
+      .fill(name);
+    await page.getByRole("button", { name: button }).click();
+  };
+  const open = async () => {
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Grand Masters", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Current players", exact: true })
+      .click();
+  };
+  const download = page.getByRole("region", {
+    name: "Player offline download",
+  });
+  const status = download.getByRole("status");
+  const back = page.getByRole("button", { name: "Back to current players" });
+  const pinPaths = async () =>
+    page.evaluate(async () => {
+      const name = (await caches.keys()).find((k) =>
+        k.startsWith("chesslens-public-master-packs-v1:"),
+      );
+      if (!name) return [];
+      return (await (await caches.open(name)).keys())
+        .map((r) => new URL(r.url).pathname)
+        .sort();
+    });
+  const semifinal =
+    "**/data/master-packs/versions/*/events/total-chess-world-championship-tour-pilot-2026-semifinals.json";
+  const finals =
+    "/events/total-chess-world-championship-tour-pilot-2026-finals.json";
+  const semis =
+    "/events/total-chess-world-championship-tour-pilot-2026-semifinals.json";
+  await open();
+  await findPlayer("Fabiano Caruana", /Fabiano Caruana/);
+  // Cancel after the first verified file but before the second is delivered.
+  let arrived!: () => void, resume!: () => void;
+  const reached = new Promise<void>((resolve) => (arrived = resolve));
+  const go = new Promise<void>((resolve) => (resume = resolve));
+  await page.route(semifinal, async (route) => {
+    arrived();
+    await go;
+    await route.continue().catch(() => {});
+  });
+  await download.getByRole("button", { name: "Download for offline" }).click();
+  await reached;
+  await download.getByRole("button", { name: "Cancel download" }).click();
+  resume();
+  await page.unroute(semifinal);
+  await expect(status).toContainText("Download cancelled");
+  expect((await pinPaths()).filter((p) => p.includes("/pins/"))).toHaveLength(
+    0,
+  );
+  // A same-size damaged score must never create a completed pin.
+  await page.route(semifinal, async (route) => {
+    const response = await route.fetch();
+    const bytes = await response.body();
+    bytes[bytes.length - 1] = 32;
+    await route.fulfill({ response, body: bytes });
+  });
+  await download.getByRole("button", { name: "Retry download" }).click();
+  await expect(status).toContainText("Download incomplete");
+  expect((await pinPaths()).filter((p) => p.includes("/pins/"))).toHaveLength(
+    0,
+  );
+  await page.unroute(semifinal);
+  // Refused quota/metadata writes must also leave a pin uncommitted.
+  await page.evaluate(() => {
+    const original = Cache.prototype.put;
+    (window as Window & { restorePackPut?: () => void }).restorePackPut =
+      () => {
+        Cache.prototype.put = original;
+      };
+    Cache.prototype.put = function (key, response) {
+      if (String(key).includes("/pins/"))
+        return Promise.reject(
+          new DOMException("Test quota", "QuotaExceededError"),
+        );
+      return original.call(this, key, response);
+    };
+  });
+  await download.getByRole("button", { name: "Retry download" }).click();
+  await expect(status).toContainText("Download incomplete");
+  expect((await pinPaths()).filter((p) => p.includes("/pins/"))).toHaveLength(
+    0,
+  );
+  await page.evaluate(() =>
+    (window as Window & { restorePackPut?: () => void }).restorePackPut?.(),
+  );
+  await page.evaluate(async () => {
+    const name = (await caches.keys()).find((k) =>
+      k.startsWith("chesslens-public-master-packs-v1:"),
+    )!;
+    const cache = await caches.open(name);
+    for (const req of await cache.keys())
+      if (req.url.endsWith("/latest.json")) await cache.delete(req);
+  });
+  await download.getByRole("button", { name: "Retry download" }).click();
+  await expect(status).toContainText("Saved for offline");
+  expect((await pinPaths()).filter((p) => p.includes("/pins/"))).toHaveLength(
+    1,
+  );
+  await back.click();
+  await findPlayer("Magnus Carlsen", /Magnus Carlsen/);
+  await download.getByRole("button", { name: "Download for offline" }).click();
+  await expect(status).toContainText("Saved for offline");
+  expect((await pinPaths()).filter((p) => p.includes("/pins/"))).toHaveLength(
+    2,
+  );
+  expect((await pinPaths()).filter((p) => p.endsWith(finals))).toHaveLength(1);
+  // Simulate storage eviction, re-open, verify incomplete then repair.
+  await page.evaluate(async (suffix) => {
+    const name = (await caches.keys()).find((k) =>
+      k.startsWith("chesslens-public-master-packs-v1:"),
+    )!;
+    const cache = await caches.open(name);
+    for (const req of await cache.keys())
+      if (req.url.endsWith(suffix)) await cache.delete(req);
+  }, semis);
+  await back.click();
+  await findPlayer("Fabiano Caruana", /Fabiano Caruana/);
+  await expect(status).toContainText("Download incomplete");
+  await download.getByRole("button", { name: "Retry download" }).click();
+  await expect(status).toContainText("Saved for offline");
+  await download.getByRole("button", { name: "Remove download" }).click();
+  await expect(status).toContainText("Download removed");
+  const paths = await pinPaths();
+  expect(paths.filter((p) => p.includes("/pins/"))).toHaveLength(1);
+  expect(paths.filter((p) => p.endsWith(finals))).toHaveLength(1);
+  expect(paths.filter((p) => p.endsWith(semis))).toHaveLength(0);
+  await context.setOffline(true);
+  await page.reload();
+  await open();
+  await findPlayer("Magnus Carlsen", /Magnus Carlsen/);
+  await expect(status).toContainText("Saved for offline");
+  await page.locator(".master-games-list .master-game-row").first().click();
+  const navigation = page.getByRole("group", {
+    name: "Tournament game board navigation",
+  });
+  await navigation.locator('[data-learn-ply="2"]').click();
+  await navigation.locator(".replay-menu > summary").click();
+  await navigation
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+  await context.setOffline(false);
+});

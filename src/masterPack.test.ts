@@ -5,6 +5,7 @@ import {
   parseManifest,
   parsePointer,
   parseShard,
+  planMasterPlayerPack,
   verifyBytes,
 } from "./masterPack";
 
@@ -113,6 +114,45 @@ describe("versioned master packs", () => {
     expect(() =>
       parseIndex({ ...valid, ratingSource: "javascript:alert(1)" }, manifest),
     ).toThrow();
+  });
+  test("player download plans count only the player's games and deduplicate shared score shards", () => {
+    const manifest = parseManifest(
+      {
+        ...metadata,
+        playerCount: 2,
+        gameCount: 3,
+        shards: [
+          { id: "event", gameCount: 2, ...ref("events/event.json", 80) },
+          { id: "second", gameCount: 1, ...ref("events/second.json", 90) },
+        ],
+      },
+      version,
+    );
+    const index = parseIndex(
+      {
+        ...valid,
+        players: [player, { ...player, id: "456", name: "Other, B" }],
+        games: [
+          { ...game, players: ["123", "456"] },
+          { ...game, id: "gameB", players: ["123"] },
+          { ...game, id: "gameC", players: ["456"], event: "second" },
+        ],
+      },
+      manifest,
+    );
+    expect(planMasterPlayerPack({ manifest, index }, "123")).toEqual({
+      playerId: "123",
+      gameCount: 2,
+      scoreBytes: 80,
+      shardIds: ["event"],
+    });
+    expect(planMasterPlayerPack({ manifest, index }, "456")).toEqual({
+      playerId: "456",
+      gameCount: 2,
+      scoreBytes: 170,
+      shardIds: ["event", "second"],
+    });
+    expect(() => planMasterPlayerPack({ manifest, index }, "other")).toThrow();
   });
   test("verifies exact bytes and SHA-256, rejects same-size alteration and cancelled reads", async () => {
     const bytes = new TextEncoder().encode('{"ok":true}\n');

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { parseGame } from "./game";
 import { GameIcon } from "./GameIcon";
 import { MasterGameReplay } from "./MasterGameReplay";
+import { MasterPlayerDownload } from "./MasterPlayerDownload";
 import { useHistoryBack } from "./appHistory";
 import { ActionButton, ActionGroup, TabStrip } from "./uiPrimitives";
 
@@ -302,6 +303,14 @@ export function CurrentMasters({
         >
           FIDE profile and achievements
         </a>
+        {active && release && (
+          <MasterPlayerDownload
+            key={release.manifest.version + ":" + player.id}
+            release={release}
+            playerId={player.id}
+            onRemoved={() => shardCache.current.clear()}
+          />
+        )}
         <div className="master-games-list">
           {pagedPlayerGames.map(renderGameRow)}
         </div>

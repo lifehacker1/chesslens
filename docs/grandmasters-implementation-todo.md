@@ -22,7 +22,8 @@ Approved to begin by Mohan on 25 December 2026 IST. This is the execution checkl
 First increment: [versioned pack delivery contract](grandmasters-pack-delivery.md). Existing 20 GMs/100 scores are repackaged, not replaced.
 
 - [x] Implement schema-v1 version pointer, manifest, build-time legal replay and content-addressed static files for existing starter; generate ID-only player/year/month/event associations and byte/hash budgets.
-- [x] Add verified selected-shard loader with independent public cache, byte/hash/schema checks, retry, cancellation and last-valid catalogue fallback.
+- [x] Add verified selected-shard loader with independent public cache, byte/hash/schema checks, retry, cancellation and last-valid catalogue fallback; [deployed run 51673345806](https://github.com/lifehacker1/chesslens/actions/runs/51673345806) verified, 196 unit/160 mobile/157 desktop plus 3 skips.
+- [x] Add explicit player download controls for the active version; atomic pin record, cancellation/retry, incomplete status on eviction, shared-shard-aware removal and quota failure handling. Month/event controls and older-version selector remain open.
 
 - [ ] Define versioned schema and latest-pointer/manifest; canonical game ID, source aliases, dates/precision, source, event/round and player associations. Separate public cache from private saves.
 - [ ] Implement immutable canonical packs and their SHA-256, bytes, game counts, license and compatible app version; verify every release at build time, size cap ≤150 KiB uncompressed per game shard; measured ≤200 KiB compressed roster/bootstrap target.

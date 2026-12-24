@@ -66,7 +66,7 @@ The viewed score can be replayed offline after reload if its verified bytes
 and catalogue are retained. Cancellation prevents stale content from
 switching the selected board on navigation.
 
-This is **not full pack pinning**: there is no explicit Download/Update/Remove
+At the first increment this was **not full pack pinning**: there was no explicit Download/Update/Remove
 UI yet, quota/eviction handling is best-effort, and a new valid catalogue
 may reference a score not yet downloaded. Previous immutable copies are
 not removed locally, but there is not yet a version selector/retention
@@ -101,4 +101,71 @@ and exact-ply Review passed. A separate touch-emulated check at 360×640,
 handoff; board widths 270, 361 and 440 CSS px respectively. Phone 390×844
 was the primary Playwright run. Physical Android acceptance remains separate.
 
-Local final verification: 196 unit tests (42 files), production build, five focused mobile Playwright cases followed by five focused desktop cases passed. The separate generator test also covers deterministic rebuild, immutable conflicts and pointer preservation. Full mobile-first release CI remains pending.
+Local final verification: 196 unit tests (42 files), production build, five focused mobile Playwright cases followed by five focused desktop cases passed. The separate generator test also covers deterministic rebuild, immutable conflicts and pointer preservation. [Release 51673345806](https://github.com/lifehacker1/chesslens/actions/runs/51673345806) passed 196 unit tests, 160 mobile first, 157 desktop and 3 existing skips; live JS/CSS and actual 100-game manifest/index, notice and selected shard bytes were independently fetched and verified.
+
+## Explicit player downloads (second increment)
+
+A selected player now offers a shared secondary **Download for offline**
+action next to the number of games and rounded decoded score-file size.
+The size covers the unique event shards required by the player, including
+scores shared with other players; already verified files need not be
+transferred again. It is not a transfer/billing estimate.
+
+- Determine required shards from the current verified index; no bulk
+  catalogue or all-player score fetch. Download sequentially, validate
+  exact bytes, SHA-256 and membership, and recheck that all dependencies
+  are present before saving a small versioned player-pin record to the
+  same public Cache Storage namespace. No duplicate game bodies in a
+  metadata store; proof of completion is the saved record and verified
+  manifest/index/shards. Repair a missing catalogue pointer only after
+  verifying those dependencies. A different valid saved version must
+  not be overwritten by a player download.
+- Cancel interrupts active/waiting downloads and preserves already
+  verified partial files for retry. Corrupt responses or refused quota
+  writes never mark an incomplete pin ready. On reopening, reverify the
+  saved record and required files; storage eviction or corruption shows
+  Download incomplete and Retry/Remove. Browser storage remains evictable.
+- Web Locks serialize explicit player download, status verification and
+  removal across tabs. Browsers without Cache Storage or Web Locks can
+  still browse when online, but the explicit offline action reports
+  unavailable rather than falsely promising persistence.
+- Remove deletes the selected player's pin, then only its unreferenced
+  score shards. Other same-version player pins retain shared shards.
+  Unexpected pin metadata prevents deleting score files (fail closed).
+  Catalogue/manifest and unrelated viewed files are unaffected; private
+  games, preferences and backups use different stores.
+- No new top-level navigation, board, dock behavior or theme. The
+  download action lives with the existing profile's FIDE/rating metadata;
+  one compact action group, with status text only when useful. Browser
+  Back or tab navigation aborts an unfinished download. The selected
+  game/review path is unchanged.
+
+Current scope is **player-level pins for the active catalogue version**.
+A month/event selector, selecting or updating an older saved catalogue
+version, storage management for unpinned partial files, and exposing the
+separate 1,150-game opt-in release still need follow-on work. A newer
+valid catalogue can keep older pin files intact but does not yet offer
+a way to reopen those versions in the app. Do not present this as fully
+implemented multi-version pack management or 1,150 live games.
+
+### Mobile-first verification
+
+Baseline from `6b31218` captured at 360×640 / 390×844 / 407×904
+before placing the new control. The existing FIDE link and game rows are
+unchanged; only the compact secondary download action and status were
+added. Touch-emulated screenshot inspection and tap checks at 360×640,
+390×844, 407×904 and landscape 844×390 measured the download action at
+183×44 CSS px, confirmed positive/in-viewport hit geometry, completed a
+Carlsen pack, and opened the same game at ply 2 in Review. Dock behavior
+was unchanged. Screenshots use the public GM starter score, no user data.
+
+Local production build and 197 unit tests (42 files) passed. Six
+focused mobile Playwright cases passed first, including the new
+Caruana/Carlsen overlap scenario: cancel waiting second shard, reject
+same-size altered score, reject a pin quota-write failure, reconstruct
+missing saved pointer after verification, retry, deduplicate a common
+finals shard, simulate exclusive shard eviction, repair, remove only
+exclusive semifinals, retain Carlsen's shared finals, offline reload
+and exact-ply Review. Physical Android remains a separate gate.
+
+The same six focused desktop Playwright cases passed after the mobile checks. Full deployment CI remains pending.

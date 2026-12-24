@@ -56,6 +56,7 @@ export interface MasterRelease {
   manifest: Manifest;
   index: MasterIndex;
   cachedCatalogue?: boolean;
+  manifestRef?: FileRef;
 }
 const HASH = /^[0-9a-f]{64}$/;
 const ID = /^[a-z0-9-]+$/i;
@@ -375,6 +376,7 @@ export async function loadMasterRelease(
       manifest: manifest.value,
       index: index.value,
       cachedCatalogue: offline,
+      manifestRef: pointer.manifest,
     };
   };
   try {
@@ -405,4 +407,332 @@ export async function loadMasterShard(
       signal,
     )
   ).value;
+}
+
+export interface PlayerPackPlan {
+  playerId: string;
+  gameCount: number;
+  scoreBytes: number;
+  shardIds: string[];
+}
+export function planMasterPlayerPack(
+  release: MasterRelease,
+  playerId: string,
+): PlayerPackPlan {
+  if (
+    !/^\d+$/.test(playerId) ||
+    !release.index.players.some((p) => p.id === playerId)
+  )
+    throw Error("Unknown player");
+  const games = release.index.games.filter((game) =>
+    game.players.includes(playerId),
+  );
+  const ids = new Set(games.map((g) => g.shard || g.event));
+  const shards = release.manifest.shards.filter((shard) => ids.has(shard.id));
+  if (!games.length || shards.length !== ids.size)
+    throw Error("Missing player pack scores");
+  return {
+    playerId,
+    gameCount: games.length,
+    scoreBytes: shards.reduce((sum, shard) => sum + shard.bytes, 0),
+    shardIds: shards.map((shard) => shard.id),
+  };
+}
+interface PlayerPin {
+  schemaVersion: 1;
+  version: string;
+  manifest: FileRef;
+  playerId: string;
+  gameCount: number;
+  shardIds: string[];
+  savedAt: number;
+}
+export type PlayerPackStatus =
+  "not-downloaded" | "ready" | "incomplete" | "unavailable";
+const PIN_BYTES = 256 * 1024;
+function pinUrl(base: URL, version: string, playerId: string) {
+  if (!HASH.test(version) || !/^\d+$/.test(playerId))
+    throw Error("Invalid player pack identity");
+  return new URL("pins/" + version + "/player-" + playerId + ".json", base);
+}
+function versionRoot(base: URL, release: MasterRelease) {
+  return new URL("versions/" + release.manifest.version + "/", base);
+}
+function parsePin(
+  value: unknown,
+  release: MasterRelease,
+  plan: PlayerPackPlan,
+): PlayerPin {
+  if (
+    !object(value) ||
+    value.schemaVersion !== 1 ||
+    value.version !== release.manifest.version ||
+    value.playerId !== plan.playerId ||
+    value.gameCount !== plan.gameCount ||
+    !file(value.manifest, "manifest.json", MANIFEST_BYTES) ||
+    value.manifest.sha256 !== release.manifestRef?.sha256 ||
+    value.manifest.bytes !== release.manifestRef?.bytes ||
+    !Array.isArray(value.shardIds) ||
+    value.shardIds.length !== plan.shardIds.length ||
+    value.shardIds.some((id, i) => id !== plan.shardIds[i]) ||
+    !count(value.savedAt)
+  )
+    throw Error("Invalid saved player pack");
+  return value as unknown as PlayerPin;
+}
+async function getPin(
+  cache: Cache,
+  base: URL,
+  release: MasterRelease,
+  plan: PlayerPackPlan,
+  signal: AbortSignal,
+) {
+  const response = await cache.match(
+    pinUrl(base, release.manifest.version, plan.playerId).href,
+  );
+  return response
+    ? parsePin(
+        decode(await readBytes(response, PIN_BYTES, signal)),
+        release,
+        plan,
+      )
+    : undefined;
+}
+async function verifyPlayerFiles(
+  base: URL,
+  cache: Cache,
+  release: MasterRelease,
+  plan: PlayerPackPlan,
+  signal: AbortSignal,
+  offline: boolean,
+  progress?: (done: number, total: number) => void,
+) {
+  if (!release.manifestRef) throw Error("No verified catalogue manifest");
+  const root = versionRoot(base, release);
+  const manifest = await verified(
+    root,
+    release.manifestRef,
+    (v) => parseManifest(v, release.manifest.version),
+    cache,
+    signal,
+    offline,
+  );
+  const index = await verified(
+    root,
+    manifest.value.index,
+    (v) => parseIndex(v, manifest.value),
+    cache,
+    signal,
+    offline,
+  );
+  if (!manifest.stored || !index.stored)
+    throw Error("Not enough local storage for catalogue");
+  const verifiedRelease = {
+    manifest: manifest.value,
+    index: index.value,
+    manifestRef: release.manifestRef,
+  };
+  const verifiedPlan = planMasterPlayerPack(verifiedRelease, plan.playerId);
+  if (JSON.stringify(verifiedPlan) !== JSON.stringify(plan))
+    throw Error("Player pack changed");
+  progress?.(0, plan.shardIds.length);
+  for (let i = 0; i < plan.shardIds.length; i++) {
+    signal.throwIfAborted();
+    const id = plan.shardIds[i];
+    const ref = manifest.value.shards.find((s) => s.id === id)!;
+    const result = await verified(
+      root,
+      ref,
+      (v) => parseShard(v, verifiedRelease, id),
+      cache,
+      signal,
+      offline,
+    );
+    if (!result.stored) throw Error("Not enough local storage for game scores");
+    progress?.(i + 1, plan.shardIds.length);
+  }
+  signal.throwIfAborted();
+}
+// Serialize explicit pin/removal across tabs. If the browser cannot coordinate
+// writes, avoid promising durable downloads or deleting shared dependencies.
+export function supportsMasterPlayerPacks() {
+  return (
+    typeof caches !== "undefined" &&
+    typeof navigator !== "undefined" &&
+    !!navigator.locks
+  );
+}
+async function playerPackLock<T>(
+  base: URL,
+  signal: AbortSignal,
+  task: () => Promise<T>,
+): Promise<T> {
+  if (!supportsMasterPlayerPacks())
+    throw Error("Offline downloads are not supported in this browser");
+  return navigator.locks.request(
+    "chesslens-master-pins:" + base.href,
+    { signal },
+    async () => {
+      signal.throwIfAborted();
+      return task();
+    },
+  );
+}
+// A ready pin must be reachable from the cached catalogue on a fresh offline
+// launch. Repair a missing/corrupt pointer only after its dependencies verify;
+// never overwrite a different valid version from a concurrent catalogue update.
+async function ensurePinPointer(
+  base: URL,
+  cache: Cache,
+  release: MasterRelease,
+  signal: AbortSignal,
+  repair: boolean,
+) {
+  if (!release.manifestRef) throw Error("No verified catalogue manifest");
+  const latest = new URL("latest.json", base);
+  const existing = await cache.match(latest.href);
+  let pointer: Pointer | undefined;
+  if (existing) {
+    try {
+      pointer = parsePointer(
+        decode(await readBytes(existing, POINTER_BYTES, signal)),
+      );
+    } catch {
+      signal.throwIfAborted();
+    }
+  }
+  if (pointer) {
+    if (
+      pointer.version !== release.manifest.version ||
+      pointer.manifest.sha256 !== release.manifestRef.sha256 ||
+      pointer.manifest.bytes !== release.manifestRef.bytes
+    )
+      throw Error("Catalogue updated; reopen current players");
+    return;
+  }
+  if (!repair) throw Error("Saved catalogue unavailable");
+  signal.throwIfAborted();
+  const bytes = new TextEncoder().encode(
+    JSON.stringify({
+      schemaVersion: 1,
+      version: release.manifest.version,
+      manifest: release.manifestRef,
+    }),
+  );
+  if (!(await save(cache, latest, bytes)))
+    throw Error("Could not save offline catalogue");
+}
+export async function masterPlayerPackStatus(
+  release: MasterRelease,
+  playerId: string,
+  signal: AbortSignal,
+): Promise<PlayerPackStatus> {
+  if (!supportsMasterPlayerPacks()) return "unavailable";
+  const base = packBase(),
+    cache = await packCache(base);
+  if (!cache) return "unavailable";
+  const plan = planMasterPlayerPack(release, playerId);
+  return playerPackLock(base, signal, async () => {
+    try {
+      if (!(await getPin(cache, base, release, plan, signal)))
+        return "not-downloaded";
+      await verifyPlayerFiles(base, cache, release, plan, signal, true);
+      await ensurePinPointer(base, cache, release, signal, false);
+      return "ready";
+    } catch {
+      signal.throwIfAborted();
+      return "incomplete";
+    }
+  });
+}
+export async function downloadMasterPlayerPack(
+  release: MasterRelease,
+  playerId: string,
+  signal: AbortSignal,
+  progress?: (done: number, total: number) => void,
+) {
+  const base = packBase(),
+    plan = planMasterPlayerPack(release, playerId);
+  return playerPackLock(base, signal, async () => {
+    const cache = await packCache(base);
+    if (!cache) throw Error("Local storage unavailable");
+    await verifyPlayerFiles(
+      base,
+      cache,
+      release,
+      plan,
+      signal,
+      false,
+      progress,
+    );
+    // Ensure every dependency remains readable before recording completion.
+    await verifyPlayerFiles(base, cache, release, plan, signal, true);
+    await ensurePinPointer(base, cache, release, signal, true);
+    signal.throwIfAborted();
+    const pin: PlayerPin = {
+      schemaVersion: 1,
+      version: release.manifest.version,
+      manifest: release.manifestRef!,
+      playerId,
+      gameCount: plan.gameCount,
+      shardIds: plan.shardIds,
+      savedAt: Date.now(),
+    };
+    const url = pinUrl(base, pin.version, playerId);
+    const bytes = new TextEncoder().encode(JSON.stringify(pin));
+    if (bytes.length > PIN_BYTES || !(await save(cache, url, bytes)))
+      throw Error("Could not save offline download");
+    // A cancellation during the final write is a completed, valid pin, not
+    // a partial pack. The UI re-reads the authoritative metadata on return.
+  });
+}
+export async function removeMasterPlayerPack(
+  release: MasterRelease,
+  playerId: string,
+  signal: AbortSignal,
+) {
+  const base = packBase(),
+    plan = planMasterPlayerPack(release, playerId);
+  return playerPackLock(base, signal, async () => {
+    const cache = await packCache(base);
+    if (!cache) throw Error("Local storage unavailable");
+    const target = pinUrl(base, release.manifest.version, playerId);
+    const shared = new Set<string>();
+    let safeToDelete = true;
+    const prefix = new URL("pins/" + release.manifest.version + "/", base).href;
+    for (const key of await cache.keys()) {
+      if (!key.url.startsWith(prefix) || key.url === target.href) continue;
+      try {
+        const id = key.url
+          .slice(prefix.length)
+          .match(/^player-(\d+)\.json$/)?.[1];
+        if (!id) throw Error("Unknown download record");
+        const other = await getPin(
+          cache,
+          base,
+          release,
+          planMasterPlayerPack(release, id),
+          signal,
+        );
+        if (!other) throw Error("Missing download record");
+        for (const shardId of other.shardIds) shared.add(shardId);
+      } catch {
+        signal.throwIfAborted();
+        // Fail closed: malformed metadata cannot authorize deleting bytes.
+        safeToDelete = false;
+      }
+    }
+    signal.throwIfAborted();
+    await cache.delete(target.href);
+    if (!safeToDelete) return { freedBytes: 0, retained: true };
+    let freedBytes = 0;
+    const root = versionRoot(base, release);
+    for (const id of plan.shardIds) {
+      if (shared.has(id)) continue;
+      const ref = release.manifest.shards.find((s) => s.id === id)!;
+      if (await cache.delete(new URL(ref.path, root).href))
+        freedBytes += ref.bytes;
+    }
+    return { freedBytes, retained: false };
+  });
 }
