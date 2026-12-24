@@ -77,7 +77,9 @@ const dates = new Map(idx.games.map((game) => [game.id, game.date]));
 for (const partition of Object.values(groups)) {
   for (const gameIds of Object.values(partition)) {
     gameIds.sort(
-      (a, b) => dates.get(b).localeCompare(dates.get(a)) || a.localeCompare(b),
+      (a, b) =>
+        dates.get(b).localeCompare(dates.get(a), "en-US") ||
+        a.localeCompare(b, "en-US"),
     );
   }
 }
@@ -92,7 +94,7 @@ const notice = add(
   32 * 1024,
 );
 const entries = [...shards]
-  .sort(([a], [b]) => a.localeCompare(b))
+  .sort(([a], [b]) => a.localeCompare(b, "en-US"))
   .map(([id, expected]) => {
     const path = "events/" + id + ".json";
     const scores = JSON.parse(readFileSync(join(source, path), "utf8"));

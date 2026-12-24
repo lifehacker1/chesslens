@@ -52,11 +52,14 @@ interface Manifest {
   notice: FileRef;
   shards: ShardRef[];
 }
+export type MasterCatalogue = "starter" | "pilot";
 export interface MasterRelease {
   manifest: Manifest;
   index: MasterIndex;
   cachedCatalogue?: boolean;
   manifestRef?: FileRef;
+  catalogue?: MasterCatalogue;
+  savedVersion?: boolean;
 }
 const HASH = /^[0-9a-f]{64}$/;
 const ID = /^[a-z0-9-]+$/i;
@@ -343,41 +346,65 @@ async function verified<T>(
   const value = check(await verifyBytes(bytes, ref, signal));
   return { value, stored: await save(cache, url, bytes) };
 }
-export async function loadMasterRelease(
+function cataloguePointer(base: URL, catalogue: MasterCatalogue = "starter") {
+  return new URL(catalogue === "pilot" ? "pilot.json" : "latest.json", base);
+}
+
+async function openMasterVersion(
+  base: URL,
+  pointer: Pointer,
+  cache: Cache | undefined,
   signal: AbortSignal,
-): Promise<MasterRelease> {
-  const base = packBase(),
-    cache = await packCache(base),
-    latest = new URL("latest.json", base);
-  const open = async (bytes: Uint8Array<ArrayBuffer>, offline: boolean) => {
-    const pointer = parsePointer(decode(bytes));
-    const versionBase = new URL("versions/" + pointer.version + "/", base);
-    const manifest = await verified(
-      versionBase,
-      pointer.manifest,
-      (value) => parseManifest(value, pointer.version),
-      cache,
-      signal,
-      offline,
-    );
-    const index = await verified(
-      versionBase,
-      manifest.value.index,
-      (value) => parseIndex(value, manifest.value),
-      cache,
-      signal,
-      offline,
-    );
-    signal.throwIfAborted();
-    // Commit the validated pointer last; incomplete downloads cannot replace it.
-    if (!offline && manifest.stored && index.stored)
-      await save(cache, latest, bytes);
-    return {
+  offline: boolean,
+) {
+  const versionBase = new URL("versions/" + pointer.version + "/", base);
+  const manifest = await verified(
+    versionBase,
+    pointer.manifest,
+    (value) => parseManifest(value, pointer.version),
+    cache,
+    signal,
+    offline,
+  );
+  const index = await verified(
+    versionBase,
+    manifest.value.index,
+    (value) => parseIndex(value, manifest.value),
+    cache,
+    signal,
+    offline,
+  );
+  signal.throwIfAborted();
+  return {
+    release: {
       manifest: manifest.value,
       index: index.value,
       cachedCatalogue: offline,
       manifestRef: pointer.manifest,
-    };
+    } satisfies MasterRelease,
+    stored: manifest.stored && index.stored,
+  };
+}
+
+export async function loadMasterRelease(
+  signal: AbortSignal,
+  catalogue: MasterCatalogue = "starter",
+): Promise<MasterRelease> {
+  const base = packBase(),
+    cache = await packCache(base),
+    latest = cataloguePointer(base, catalogue);
+  const open = async (bytes: Uint8Array<ArrayBuffer>, offline: boolean) => {
+    const pointer = parsePointer(decode(bytes));
+    const result = await openMasterVersion(
+      base,
+      pointer,
+      cache,
+      signal,
+      offline,
+    );
+    // Publish only this catalogue's validated pointer; never replace another.
+    if (!offline && result.stored) await save(cache, latest, bytes);
+    return { ...result.release, catalogue };
   };
   try {
     const response = await fetch(latest, { signal, cache: "no-store" });
@@ -589,7 +616,10 @@ async function ensurePinPointer(
   repair: boolean,
 ) {
   if (!release.manifestRef) throw Error("No verified catalogue manifest");
-  const latest = new URL("latest.json", base);
+  // A validated pin includes its immutable version reference. Downloaded
+  // profiles reopen from that record rather than either live latest pointer.
+  if (release.savedVersion) return;
+  const latest = cataloguePointer(base, release.catalogue);
   const existing = await cache.match(latest.href);
   let pointer: Pointer | undefined;
   if (existing) {
@@ -735,4 +765,76 @@ export async function removeMasterPlayerPack(
     }
     return { freedBytes, retained: false };
   });
+}
+
+export interface SavedMasterPlayer {
+  release: MasterRelease;
+  player: Player;
+  gameCount: number;
+  savedAt: number;
+}
+export async function listSavedMasterPlayers(
+  signal: AbortSignal,
+): Promise<{ players: SavedMasterPlayer[]; unavailable: number }> {
+  const base = packBase(),
+    cache = await packCache(base);
+  if (!cache) throw Error("Offline catalogue storage unavailable");
+  const players: SavedMasterPlayer[] = [];
+  const versions = new Map<string, MasterRelease>();
+  let unavailable = 0;
+  const prefix = new URL("pins/", base).href;
+  for (const request of await cache.keys()) {
+    signal.throwIfAborted();
+    if (!request.url.startsWith(prefix)) continue;
+    const match = request.url
+      .slice(prefix.length)
+      .match(/^([0-9a-f]{64})\/player-(\d+)\.json$/);
+    if (!match) {
+      unavailable++;
+      continue;
+    }
+    const [, version, playerId] = match;
+    try {
+      const response = await cache.match(request);
+      if (!response) throw Error("Missing pin");
+      const value = decode(await readBytes(response, PIN_BYTES, signal));
+      if (!object(value)) throw Error("Invalid pin");
+      const pointer = parsePointer({
+        schemaVersion: 1,
+        version,
+        manifest: value.manifest,
+      });
+      const key =
+        version + ":" + pointer.manifest.sha256 + ":" + pointer.manifest.bytes;
+      let release = versions.get(key);
+      if (!release) {
+        const result = await openMasterVersion(
+          base,
+          pointer,
+          cache,
+          signal,
+          true,
+        );
+        release = { ...result.release, savedVersion: true };
+        versions.set(key, release);
+      }
+      const plan = planMasterPlayerPack(release, playerId);
+      const pin = parsePin(value, release, plan);
+      const player = release.index.players.find((p) => p.id === playerId)!;
+      players.push({
+        release,
+        player,
+        gameCount: pin.gameCount,
+        savedAt: pin.savedAt,
+      });
+    } catch {
+      signal.throwIfAborted();
+      unavailable++;
+    }
+  }
+  players.sort(
+    (a, b) =>
+      b.savedAt - a.savedAt || a.player.name.localeCompare(b.player.name),
+  );
+  return { players, unavailable };
 }

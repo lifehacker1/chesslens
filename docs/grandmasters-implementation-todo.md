@@ -23,7 +23,8 @@ First increment: [versioned pack delivery contract](grandmasters-pack-delivery.m
 
 - [x] Implement schema-v1 version pointer, manifest, build-time legal replay and content-addressed static files for existing starter; generate ID-only player/year/month/event associations and byte/hash budgets.
 - [x] Add verified selected-shard loader with independent public cache, byte/hash/schema checks, retry, cancellation and last-valid catalogue fallback; [deployed run 51673345806](https://github.com/lifehacker1/chesslens/actions/runs/51673345806) verified, 196 unit/160 mobile/157 desktop plus 3 skips.
-- [x] Add explicit player download controls for the active version; atomic pin record, cancellation/retry, incomplete status on eviction, shared-shard-aware removal and quota failure handling. Month/event controls and older-version selector remain open.
+- [x] Add explicit player download controls for the active version; atomic pin record, cancellation/retry, incomplete status on eviction, shared-shard-aware removal and quota failure handling. [Release 51676350871](https://github.com/lifehacker1/chesslens/actions/runs/51676350871) verified: 197 unit/161 mobile/158 desktop, 3 skips.
+- [x] Prepare separate checksum-pinned normalized 1,150-game archive in Git, immutable expanded pointer and Starter/Expanded/Downloads selector; saved-version reopening independent of latest pointers. Full release verification pending. Month/event grouping, per-month/event downloads and explicit version updates remain open.
 
 - [ ] Define versioned schema and latest-pointer/manifest; canonical game ID, source aliases, dates/precision, source, event/round and player associations. Separate public cache from private saves.
 - [ ] Implement immutable canonical packs and their SHA-256, bytes, game counts, license and compatible app version; verify every release at build time, size cap ≤150 KiB uncompressed per game shard; measured ≤200 KiB compressed roster/bootstrap target.

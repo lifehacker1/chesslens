@@ -1,0 +1,7 @@
+Adapted from Lichess broadcast exports at https://database.lichess.org/#broadcasts
+lichess_db_broadcast_2026-11.pgn.zst (SHA-256 b6803dbb689344ada45fd0562a4f921a0b344596918774a1dddc09503977812d)
+Game scores and metadata retain Creative Commons Attribution-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+ChessLens removed annotations, normalized the moves and grouped selected games by event.
+Each record links to its broadcast. Ratings are from the 2026-12 FIDE standard list.
+https://ratings.fide.com/download_lists.phtml

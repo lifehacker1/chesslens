@@ -30,6 +30,8 @@ Profiles use the [FIDE World Champions timeline](https://worldchesschampionship2
 
 The **Current players** tab uses the December 2026 FIDE classical rating snapshot and the November 2026 Lichess broadcast export. The starter catalogue includes 20 grandmasters (10 women and 10 men), selected by rating among players with enough usable games in that export. It includes 100 complete scores from 11 event sections. Each profile links to FIDE, and each game links to its original broadcast.
 
+The Current players catalogue switch offers Starter (20 GMs, 100 scores), Expanded (67 GMs, 1,150 collected scores), and Downloads (verified pinned player versions). The Starter is the default; Expanded is optional and overlaps the Starter, so do not add the counts. The [normalized November pilot](../data/masters-pilot/README.md) is licensed CC BY-SA 4.0.
+
 GitHub Pages serves the existing source files and the generated versioned packs documented above. Opening Current players checks the pointer and manifest and loads only the verified starter index. Selecting a game loads its event file; verified viewed scores can be cached separately for offline replay. The replay uses the shared study board and can hand off to Review at the selected ply. The public catalogue needs no server database.
 
 For a refresh, download the [Lichess broadcast export](https://database.lichess.org/#broadcasts) and extract the text file from the [FIDE standard rating download](https://ratings.fide.com/download/standard_dec26frl.zip). Run the generator with the paths and rating month, then review the output and commit the refreshed files. Review obsolete event files when publishing a new snapshot.

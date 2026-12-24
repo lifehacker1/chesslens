@@ -69,3 +69,7 @@ Anand's separate existing historical research corpus remains intact. More verifi
 - Added tests for minimum target failure, explicit staged output (published sentinel unchanged), exact date rejection, same-line distinct games, duplicate identity, selected profile coverage and time-control reporting. Existing pinned archive/frame tests retained.
 - Focused importer tests: 6 passed. Full unit suite: 192 passed across 40 files. Production build passed; existing starter corpus independently re-verified at 20 GMs/100 legal games/11 shards. No app source UI changed; full mobile-first CI remains the release gate.
 - Reproduction output and full report are retained off Git for the next approved increment. No bulk score files, new player profiles or weights were published by this change; no paid compute or training was started.
+
+### Delivery follow-up (25 December IST)
+
+The verified corpus is now packaged as a compact, separately reviewed gzip JSON source under [data/masters-pilot](../data/masters-pilot/README.md), preserving its attribution and exact version. The separate expanded catalogue is in release testing; Starter remains the default and overlaps this pilot. See [delivery contract](grandmasters-pack-delivery.md). No claim of curated best-game coverage or a style-trained bot.

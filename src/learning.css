@@ -1161,3 +1161,14 @@
 .master-player-download > small:empty {
   display: none;
 }
+
+/* Separate catalogue selection from player/game filters; same shared tabs. */
+.master-catalogue-switch {
+  margin-block: 8px;
+  flex-wrap: wrap;
+}
+.master-catalogue-switch button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  min-width: 44px;
+}

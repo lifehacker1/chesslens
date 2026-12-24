@@ -646,3 +646,113 @@ test("player downloads activate only complete verified packs, retain shared file
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
   await context.setOffline(false);
 });
+
+test("expanded catalogue is opt-in and saved players reopen their exact versions after offline reload", async ({
+  page,
+  context,
+}) => {
+  const requested: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/data/master-packs/"))
+      requested.push(new URL(request.url()).pathname);
+  });
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+  const open = async () => {
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Grand Masters", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Current players", exact: true })
+      .click();
+  };
+  const catalogue = page.getByRole("group", { name: "Master game catalogue" });
+  const playerSearch = page.getByRole("searchbox", {
+    name: "Search current players",
+  });
+  const profile = page.locator(".master-archive-profile");
+  const download = page.getByRole("region", {
+    name: "Player offline download",
+  });
+  const first = page.locator(".master-games-list .master-game-row").first();
+  const findCarlsen = async () => {
+    await playerSearch.fill("Magnus Carlsen");
+    await page.getByRole("button", { name: /Magnus Carlsen/ }).click();
+  };
+  await open();
+  await expect(
+    page.getByRole("button", { name: "Players (20)", exact: true }),
+  ).toBeVisible();
+  expect(requested.some((p) => p.endsWith("/pilot.json"))).toBe(false);
+  await findCarlsen();
+  const starterGame = (await first.getAttribute("aria-label"))!;
+  await download.getByRole("button", { name: "Download for offline" }).click();
+  await expect(download.getByRole("status")).toContainText("Saved for offline");
+  await page.getByRole("button", { name: "Back to current players" }).click();
+  requested.length = 0;
+  await catalogue
+    .getByRole("button", { name: "Expanded", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Players (67)", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "All games (1150)", exact: true }),
+  ).toBeVisible();
+  await findCarlsen();
+  expect(requested.some((p) => p.endsWith("/pilot.json"))).toBe(true);
+  expect(requested.filter((p) => p.includes("/events/"))).toHaveLength(0);
+  await expect(download).toContainText("43 games");
+  const expandedGame = (await first.getAttribute("aria-label"))!;
+  await first.click();
+  const nav = page.getByRole("group", {
+    name: "Tournament game board navigation",
+  });
+  await nav.locator('[data-learn-ply="2"]').click();
+  expect(requested.filter((p) => p.includes("/events/"))).toHaveLength(1);
+  await page.getByRole("button", { name: "Back to player" }).click();
+  await download.getByRole("button", { name: "Download for offline" }).click();
+  await expect(download.getByRole("status")).toContainText("Saved for offline");
+  // Simulate an unavailable/evicted latest pointer. Old saved pins' own
+  // validated immutable version references must remain usable independently.
+  await page.evaluate(async () => {
+    const name = (await caches.keys()).find((k) =>
+      k.startsWith("chesslens-public-master-packs-v1:"),
+    )!;
+    const cache = await caches.open(name);
+    for (const req of await cache.keys())
+      if (/\/(latest|pilot)\.json$/.test(req.url)) await cache.delete(req);
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await open();
+  await catalogue
+    .getByRole("button", { name: "Downloads", exact: true })
+    .click();
+  const saved = page.locator(".master-games-list .master-game-row");
+  await expect(saved).toHaveCount(2);
+  await saved.filter({ hasText: "100-game catalogue" }).click();
+  await expect(profile).toContainText("Saved 100-game catalogue");
+  await expect(download.getByRole("status")).toContainText("Saved for offline");
+  await expect(first).toHaveAttribute("aria-label", starterGame);
+  await first.click();
+  await nav.locator('[data-learn-ply="2"]').click();
+  await page.getByRole("button", { name: "Back to player" }).click();
+  await page.getByRole("button", { name: "Back to downloads" }).click();
+  await saved.filter({ hasText: "1150-game catalogue" }).click();
+  await expect(profile).toContainText("Saved 1150-game catalogue");
+  await expect(download.getByRole("status")).toContainText("Saved for offline");
+  await expect(first).toHaveAttribute("aria-label", expandedGame);
+  await first.click();
+  await nav.locator('[data-learn-ply="2"]').click();
+  await nav.locator(".replay-menu > summary").click();
+  await nav
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+  await context.setOffline(false);
+});

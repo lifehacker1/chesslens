@@ -10,6 +10,9 @@ import { ActionButton, ActionGroup, TabStrip } from "./uiPrimitives";
 import {
   loadMasterRelease,
   loadMasterShard,
+  listSavedMasterPlayers,
+  type SavedMasterPlayer,
+  type MasterCatalogue,
   type Player,
   type RecordedGame,
   type MasterRelease,
@@ -83,8 +86,21 @@ export function CurrentMasters({
   active: boolean;
   onReviewGame: (pgn: string, ply: number) => void;
 }) {
+  const [catalogue, setCatalogue] = useState<MasterCatalogue | "downloads">(
+    "starter",
+  );
   const [release, setRelease] = useState<MasterRelease>();
-  const index = release?.index;
+  const index =
+    release &&
+    (catalogue === "downloads"
+      ? release.savedVersion
+      : release.catalogue === catalogue)
+      ? release.index
+      : undefined;
+  const [saved, setSaved] = useState<{
+    players: SavedMasterPlayer[];
+    unavailable: number;
+  }>();
   const [browseMode, setBrowseMode] = useState<"players" | "games">("players");
   const [player, setPlayer] = useState<Player>();
   const [game, setGame] = useState<RecordedGame>();
@@ -108,14 +124,21 @@ export function CurrentMasters({
     if (game) {
       setGame(undefined);
       setReplay(undefined);
-    } else setPlayer(undefined);
+    } else {
+      setPlayer(undefined);
+      if (catalogue === "downloads") {
+        setRelease(undefined);
+        setSaved(undefined);
+        shardCache.current.clear();
+      }
+    }
   }
   useHistoryBack(active && (!!player || !!game), back, game ? 6 : 5);
 
   useEffect(() => {
-    if (index || !active) return;
+    if (index || !active || catalogue === "downloads") return;
     const controller = new AbortController();
-    void loadMasterRelease(controller.signal)
+    void loadMasterRelease(controller.signal, catalogue)
       .then((next) => {
         if (!controller.signal.aborted) setRelease(next);
       })
@@ -124,12 +147,28 @@ export function CurrentMasters({
           setError("Could not load current players.");
       });
     return () => controller.abort();
-  }, [active, index, retry]);
+  }, [active, index, retry, catalogue]);
+
+  useEffect(() => {
+    if (!active || catalogue !== "downloads" || player || game) return;
+    const controller = new AbortController();
+    setSaved(undefined);
+    void listSavedMasterPlayers(controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setSaved(result);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError("Could not load downloaded players.");
+      });
+    return () => controller.abort();
+  }, [active, catalogue, player, game, retry]);
 
   useEffect(() => {
     if (!active || !game || !release) return;
     const shardId = game.shard || game.event;
-    const cachedShard = shardCache.current.get(shardId);
+    const cacheKey = release.manifest.version + "/" + shardId;
+    const cachedShard = shardCache.current.get(cacheKey);
     if (cachedShard && cachedShard[game.id]) {
       const pgn = cachedShard[game.id];
       setReplay({ pgn, parsed: parseGame(pgn) });
@@ -139,7 +178,7 @@ export function CurrentMasters({
     void loadMasterShard(release, shardId, controller.signal)
       .then((games) => {
         if (controller.signal.aborted) return;
-        shardCache.current.set(shardId, games);
+        shardCache.current.set(cacheKey, games);
         const pgn = games[game.id];
         const parsed = parseGame(pgn);
         if (!controller.signal.aborted) setReplay({ pgn, parsed });
@@ -173,26 +212,116 @@ export function CurrentMasters({
     [index, normalizedQuery, resultFilter],
   );
 
+  function selectCatalogue(next: MasterCatalogue | "downloads") {
+    if (next === catalogue) return;
+    setCatalogue(next);
+    setRelease(undefined);
+    setSaved(undefined);
+    setPlayer(undefined);
+    setGame(undefined);
+    setReplay(undefined);
+    setPly(0);
+    setQuery("");
+    setBrowseMode("players");
+    setResultFilter("all");
+    setPage(0);
+    setPlayerPage(0);
+    setError("");
+    shardCache.current.clear();
+  }
+  const catalogueNav = (
+    <TabStrip
+      label="Master game catalogue"
+      className="master-catalogue-switch"
+      active={catalogue}
+      items={[
+        { id: "starter", label: "Starter" },
+        { id: "pilot", label: "Expanded" },
+        { id: "downloads", label: "Downloads" },
+      ]}
+      onSelect={selectCatalogue}
+    />
+  );
+
   if (error)
     return (
-      <div className="learning-actions">
-        <p role="alert">{error}</p>
-        {game && (
-          <ActionButton onClick={back}>
-            {player ? "Back to player" : "Back to games"}
+      <>
+        {!player && !game && catalogueNav}
+        <div className="learning-actions">
+          <p role="alert">{error}</p>
+          {game && (
+            <ActionButton onClick={back}>
+              {player ? "Back to player" : "Back to games"}
+            </ActionButton>
+          )}
+          <ActionButton
+            onClick={() => {
+              setError("");
+              setRetry((n) => n + 1);
+            }}
+          >
+            Retry
           </ActionButton>
-        )}
-        <ActionButton
-          onClick={() => {
-            setError("");
-            setRetry((n) => n + 1);
-          }}
-        >
-          Retry
-        </ActionButton>
-      </div>
+        </div>
+      </>
     );
-  if (!index) return <p role="status">Loading current players…</p>;
+  if (catalogue === "downloads" && !player && !game) {
+    return (
+      <>
+        {catalogueNav}
+        {!saved ? (
+          <p role="status">Loading downloaded players…</p>
+        ) : (
+          <div className="master-games-list">
+            {saved.unavailable > 0 && (
+              <p role="status">
+                {saved.unavailable} saved download records could not be opened.
+                Catalogue files may have been evicted.
+              </p>
+            )}
+            {!saved.players.length && (
+              <p role="status">
+                No downloaded players available. Open a player in Starter or
+                Expanded to download games.
+              </p>
+            )}
+            {saved.players.map((entry) => (
+              <button
+                type="button"
+                className="master-game-row"
+                key={entry.release.manifest.version + ":" + entry.player.id}
+                onClick={() => {
+                  shardCache.current.clear();
+                  setRelease(entry.release);
+                  setPlayerPage(0);
+                  setPlayer(entry.player);
+                }}
+              >
+                <span className="master-game-row-text">
+                  <strong>{displayName(entry.player.name)}</strong>
+                  <small>
+                    {entry.gameCount} games in saved pack ·{" "}
+                    {entry.release.manifest.gameCount}-game catalogue
+                  </small>
+                  <small>
+                    Version {entry.release.manifest.version.slice(0, 8)}
+                  </small>
+                </span>
+                <GameIcon name="next" />
+              </button>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  }
+  if (!index)
+    return (
+      <>
+        {catalogueNav}
+        <p role="status">Loading current players…</p>
+      </>
+    );
   if (game) {
     const round = broadcastRound(game.source);
     return (
@@ -290,9 +419,18 @@ export function CurrentMasters({
     return (
       <section className="master-archive-profile">
         <ActionButton onClick={back}>
-          <GameIcon name="previous" /> Back to current players
+          <GameIcon name="previous" />{" "}
+          {catalogue === "downloads"
+            ? "Back to downloads"
+            : "Back to current players"}
         </ActionButton>
         <h2>{displayName(player.name)}</h2>
+        {catalogue === "downloads" && (
+          <small>
+            Saved {release?.manifest.gameCount}-game catalogue ·{" "}
+            {release?.manifest.version.slice(0, 8)}
+          </small>
+        )}
         <p>
           GM · {player.country} · {player.rating} classical
         </p>
@@ -334,6 +472,7 @@ export function CurrentMasters({
 
   return (
     <>
+      {catalogueNav}
       <div className="master-archive-tools">
         <TabStrip
           label="Current masters view"
@@ -388,6 +527,11 @@ export function CurrentMasters({
           Classical ratings ·{" "}
           <a href={index.ratingSource}>{index.ratingMonth}</a>
         </small>
+        {catalogue === "pilot" && (
+          <small>
+            Expanded broadcast pilot · collected games, not curated highlights
+          </small>
+        )}
         {release?.cachedCatalogue && (
           <small role="status">Saved catalogue · latest unavailable</small>
         )}

@@ -140,11 +140,11 @@ transferred again. It is not a transfer/billing estimate.
   Back or tab navigation aborts an unfinished download. The selected
   game/review path is unchanged.
 
-Current scope is **player-level pins for the active catalogue version**.
+At the second increment, scope was **player-level pins for the active catalogue version**.
 A month/event selector, selecting or updating an older saved catalogue
 version, storage management for unpinned partial files, and exposing the
-separate 1,150-game opt-in release still need follow-on work. A newer
-valid catalogue can keep older pin files intact but does not yet offer
+separate 1,150-game opt-in release were follow-on work. A newer
+valid catalogue could keep older pin files intact but the second increment did not yet offer
 a way to reopen those versions in the app. Do not present this as fully
 implemented multi-version pack management or 1,150 live games.
 
@@ -168,4 +168,72 @@ finals shard, simulate exclusive shard eviction, repair, remove only
 exclusive semifinals, retain Carlsen's shared finals, offline reload
 and exact-ply Review. Physical Android remains a separate gate.
 
-The same six focused desktop Playwright cases passed after the mobile checks. Full deployment CI remains pending.
+The same six focused desktop Playwright cases passed after the mobile checks. [Release 51676350871](https://github.com/lifehacker1/chesslens/actions/runs/51676350871) then passed 197 unit, 161 mobile first, 158 desktop and 3 existing skips. Deployed JS/CSS and the starter pointer/index were verified by HTTP. Direct live Chromium networking returned ERR_EMPTY_RESPONSE, so live phone-browser smoke was not established; the local production browser checks did pass.
+
+## Separate expanded catalogue and saved-version recovery (third increment)
+
+The reviewed November pilot is now prepared as a separate, opt-in delivery.
+The 100-score Starter remains the default, unchanged. Expanded has 1,150
+distinct scores and 67 GMs within its collection; it overlaps the Starter
+and the counts must not be added. These are collected, not curated highlights.
+
+- Git stores the reviewed normalized subset as a compact, 429,952-byte
+  compressed JSON envelope under [data/masters-pilot](../data/masters-pilot/README.md),
+  including the exact attribution notice and 48 score shards. No raw
+  broadcast archive, full ratings dump, personal games or analysis weights.
+  SHA-256 `02e592fa1c73d1649ec3fff74369851c3923a1d6affb52386a591a036dd3179f`.
+- The expanded build verifies the pinned compressed bytes, caps
+  decompressed size, allows only expected regular-file paths, and uses a
+  temporary directory, the existing legal replay verifier and immutable
+  pack builder. It confirms the independently verified pilot version
+  `cd8a0f9798e9f8bd57f38b0f64c8bf5d8417b13478fc3b6809039e3c86c82645`
+  and writes a separate `pilot.json` pointer **last**. Starter's
+  `latest.json` and previously versioned assets are not overwritten.
+  Generated content is delivered statically from GitHub Pages, not
+  embedded into the JS bundle or fetched from third-party APIs at runtime.
+- Under Learn → Grand Masters → Current players, the compact shared
+  catalogue tabs are Starter, Expanded and Downloads. Expanded is
+  downloaded only when selected. The 1,150-game index is still only
+  55,883 bytes gzipped; score bodies fetch selected shards on demand.
+  Actual partitioned index pages and year/month/event filters remain
+  scaling work, rather than fetching the entire corpus as PGNs.
+- Downloads enumerates independent versioned pin records, verifies each
+  immutable manifest/index reference from the local public cache, and
+  reopens the saved player at precisely that version, even when both
+  current pointers are unavailable. One player can have a Starter and
+  Expanded download; the records and score caches are version-specific.
+  The existing player action verifies complete score files on entry,
+  displays incomplete/evicted status and allows retry/remove. Unreadable
+  saved catalogue records are reported rather than silently treated as
+  zero downloads. This does not imply a canonical cross-version dedup
+  of stored bytes, or retention of obsolete server versions forever.
+- Keep existing per-player download flow, game-review handoff, dock,
+  theme and private storage unchanged. Per-month/event downloads,
+  explicit update/migration of an old version, true index partitioning,
+  additional licensed months, 100+ curated GM profiles and named-bot
+  validation remain follow-ons.
+
+### Expanded pilot verification
+
+The production build independently replayed all 1,150 games/48 shards
+and reproduced the previously verified version hash; Starter remained
+at its original hash. The generated static directory for both versions
+is approximately 2.6 MiB on the development filesystem. 198 unit tests
+across 43 files passed, including the compressed source checksum and
+exact catalogue counts. The new browser test verifies that no pilot
+pointer is fetched until explicitly selected, 67 players/1,150 games,
+43 Carlsen scores, only a selected score shard fetched initially,
+Starter/Expanded Carlsen packs both saved, both current pointers
+evicted, offline reload via Downloads, and each exact pinned version
+and source game recovered through ply 2 in Review.
+
+Seven focused mobile-browser tests passed first. Captured the unchanged
+Starter list before UI edits at 360×640, 390×844 and 407×904, inspected
+the matching shared catalogue switch and Expanded state, and
+touch-emulated 360×640, 390×844, 407×904 and 844×390 verified all new
+catalogue targets ≥44 CSS px, positive board geometry (270/344/361/440px)
+and exact Review ply 2 without changing the dock. The three catalogue
+choices use the existing shared TabStrip; no extra board implementation.
+Physical Android remains a separate acceptance gate.
+
+Seven focused desktop cases passed after the mobile/touch checks. Full deployment CI is pending.
