@@ -1,8 +1,10 @@
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { broadcastScores, verifyInput } from "./broadcastInput.mjs";
 import {
   buildOpeningMatcher,
+  canonicalGameFingerprint,
+  isExactPgnDate,
   shardEventGames,
   verifyAndNormalizeScore,
 } from "./corpusUtils.mjs";
@@ -18,11 +20,22 @@ function parseArgs(argv) {
     minPlies: 15,
     shardMaxGames: 80,
     minGamesForProfile: 3,
+    minTotalGames: 1,
+    output: "public/data/masters",
+    reportPath: "",
     expectedSha256: new Map(),
   };
   const positional = [];
   for (const arg of argv) {
-    if (arg.startsWith("--max-players-per-sex="))
+    if (arg.startsWith("--output="))
+      opts.output = arg.slice("--output=".length);
+    else if (arg.startsWith("--report="))
+      opts.reportPath = arg.slice("--report=".length);
+    else if (arg.startsWith("--min-games-for-profile="))
+      opts.minGamesForProfile = Number(arg.split("=")[1]);
+    else if (arg.startsWith("--min-games="))
+      opts.minTotalGames = Number(arg.split("=")[1]);
+    else if (arg.startsWith("--max-players-per-sex="))
       opts.maxPlayersPerSex = Number(arg.split("=")[1]);
     else if (arg.startsWith("--max-games-per-player="))
       opts.maxGamesPerPlayer = Number(arg.split("=")[1]);
@@ -41,7 +54,7 @@ function parseArgs(argv) {
   }
   if (positional.length < 3) {
     throw Error(
-      "Usage: node scripts/build-masters-corpus.mjs <fide-ratings.txt> <YYYY-MM> <broadcast-1.pgn.zst> [broadcast-2.pgn.zst ...] --sha256=<path>:<hash> (one per input) [--max-games=5000] [--max-players-per-sex=50]",
+      "Usage: node scripts/build-masters-corpus.mjs <fide-ratings.txt> <YYYY-MM> <broadcast-1.pgn.zst> [broadcast-2.pgn.zst ...] --sha256=<path>:<hash> (one per input) [--max-games=5000] [--min-games=1000] [--max-players-per-sex=50] [--min-games-for-profile=3] [--output=/staging/path] [--report=/path/report.json]",
     );
   }
   opts.ratingsPath = positional[0];
@@ -56,6 +69,8 @@ function parseArgs(argv) {
       (!Number.isSafeInteger(value) || value < 1)
     )
       throw Error("Expected a positive integer for " + name);
+  if (!opts.output || opts.minTotalGames > opts.maxTotalGames)
+    throw Error("Invalid output or minimum game target.");
   return opts;
 }
 
@@ -104,6 +119,18 @@ for (const line of ratingsLines) {
 
 const knownIds = new Set();
 const sourceChecksums = [];
+const stats = {
+  recordsScanned: 0,
+  invalidHeaders: 0,
+  invalidOrPartialDate: 0,
+  invalidSource: 0,
+  duplicateSourceId: 0,
+  noVerifiedGm: 0,
+  candidateRecords: 0,
+  replayRejected: 0,
+  tooShort: 0,
+  duplicateGame: 0,
+};
 
 for (const bPath of opts.broadcastPaths) {
   const sha256 = await verifyInput(bPath, opts.expectedSha256.get(bPath));
@@ -111,6 +138,7 @@ for (const bPath of opts.broadcastPaths) {
 
   for await (const score of broadcastScores(bPath)) {
     if (!score.trim()) continue;
+    stats.recordsScanned++;
     const tags = Object.fromEntries(
       Array.from(
         score.matchAll(/^\[(\w+) "((?:[^"\\]|\\.)*)"\]$/gm),
@@ -124,17 +152,33 @@ for (const bPath of opts.broadcastPaths) {
       tags.SetUp === "1" ||
       (tags.Variant && tags.Variant !== "Standard") ||
       !/^(?:0-1|1-0|1\/2-1\/2)$/.test(tags.Result ?? "")
-    )
+    ) {
+      stats.invalidHeaders++;
       continue;
-    if (!/^\d{4}\.\d{2}\.\d{2}$/.test(tags.Date ?? "")) continue;
+    }
+    if (!isExactPgnDate(tags.Date)) {
+      stats.invalidOrPartialDate++;
+      continue;
+    }
     const source = tags.GameURL;
     const url = source?.match(
       /^https:\/\/lichess\.org\/broadcast\/([a-z0-9-]+)\/[^/]+\/[a-zA-Z0-9]{8}\/([a-zA-Z0-9]{8})$/,
     );
-    if (!url || knownIds.has(url[2])) continue;
+    if (!url) {
+      stats.invalidSource++;
+      continue;
+    }
+    if (knownIds.has(url[2])) {
+      stats.duplicateSourceId++;
+      continue;
+    }
     const participants = [tags.WhiteFideId, tags.BlackFideId];
-    if (!participants.some((id) => players.has(id))) continue;
+    if (!participants.some((id) => players.has(id))) {
+      stats.noVerifiedGm++;
+      continue;
+    }
     knownIds.add(url[2]);
+    stats.candidateRecords++;
     const event = url[1];
     const correctedDate =
       event === "fide-world-chess-championship-2026"
@@ -203,10 +247,18 @@ for (const sex of ["F", "M"]) {
       if (selectedGames.size + picks.length >= opts.maxTotalGames) break;
       try {
         const verified = verifyAndNormalizeScore(game.score, game.result);
-        if (verified.plies < opts.minPlies) continue;
-        const dedupKey = verified.moveHash;
-        if (seenMoveHashes.has(dedupKey) || pendingHashes.has(dedupKey))
+        if (verified.plies < opts.minPlies) {
+          stats.tooShort++;
           continue;
+        }
+        const dedupKey = canonicalGameFingerprint(
+          verified.headers,
+          verified.moveHash,
+        );
+        if (seenMoveHashes.has(dedupKey) || pendingHashes.has(dedupKey)) {
+          stats.duplicateGame++;
+          continue;
+        }
         pendingHashes.add(dedupKey);
         const opening = matchOpening(
           verified.fens,
@@ -225,6 +277,7 @@ for (const sex of ["F", "M"]) {
         });
         if (picks.length >= opts.maxGamesPerPlayer) break;
       } catch {
+        stats.replayRejected++;
         continue;
       }
     }
@@ -237,9 +290,11 @@ for (const sex of ["F", "M"]) {
   }
 }
 
-if (!selectedGames.size)
-  throw Error("No qualifying games. Existing corpus left intact.");
-const out = "public/data/masters";
+if (selectedGames.size < opts.minTotalGames)
+  throw Error(
+    `Only ${selectedGames.size} qualifying games; minimum ${opts.minTotalGames}. Existing corpus left intact.`,
+  );
+const out = opts.output;
 mkdirSync(join(out, "events"), { recursive: true });
 const profileIds = new Set(selectedProfiles.map(({ id }) => id));
 const preparedEntries = [...selectedGames.values()]
@@ -295,3 +350,68 @@ writeFileSync(
 console.log(
   `Wrote ${selectedProfiles.length} GM profiles and ${games.length} verified games across ${shards.size} static shards.`,
 );
+
+if (opts.reportPath) {
+  const profileCoverage = selectedProfiles.map((profile) => ({
+    ...profile,
+    games: games.filter((game) => game.players.includes(profile.id)).length,
+    white: preparedEntries.filter(
+      ({ metadata, pgn }) =>
+        metadata.players.includes(profile.id) &&
+        pgn.includes(`[WhiteFideId "${profile.id}"]`),
+    ).length,
+    black: preparedEntries.filter(
+      ({ metadata, pgn }) =>
+        metadata.players.includes(profile.id) &&
+        pgn.includes(`[BlackFideId "${profile.id}"]`),
+    ).length,
+  }));
+  const shardSizes = [...shards].map(([id, pack]) => ({
+    id,
+    bytes: Buffer.byteLength(JSON.stringify(pack) + "\n"),
+  }));
+  const candidateProfileCoverage = [...players.values()]
+    .filter((p) => p.games.length)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      country: p.country,
+      rating: p.rating,
+      candidateRecords: p.games.length,
+    }))
+    .sort(
+      (a, b) =>
+        b.candidateRecords - a.candidateRecords || a.id.localeCompare(b.id),
+    );
+  const timeControls = new Map();
+  for (const { pgn } of preparedEntries) {
+    const tag = pgn.match(/^\[TimeControl "([^"]+)"\]$/m)?.[1];
+    const key = tag && tag !== "?" && tag !== "-" ? tag : "unknown";
+    timeControls.set(key, (timeControls.get(key) ?? 0) + 1);
+  }
+  const report = {
+    ratingMonth: opts.month,
+    ratingsHash,
+    sources: sourceChecksums,
+    ...stats,
+    selectedGames: games.length,
+    selectedProfiles: selectedProfiles.length,
+    candidateProfiles: candidateProfileCoverage.length,
+    candidateProfilesWith50Records: candidateProfileCoverage.filter(
+      (p) => p.candidateRecords >= 50,
+    ).length,
+    candidateProfilesWith100Records: candidateProfileCoverage.filter(
+      (p) => p.candidateRecords >= 100,
+    ).length,
+    candidateProfileCoverage,
+    profileCoverage,
+    recordedTimeControls: Object.fromEntries(timeControls),
+    shardCount: shards.size,
+    maximumShardBytes: Math.max(...shardSizes.map((s) => s.bytes)),
+    totalShardBytes: shardSizes.reduce((sum, s) => sum + s.bytes, 0),
+    coverageNote:
+      "Candidate records are header-screened; replay rejection counters cover attempted selections, not the entire upstream archive. Curated or training-eligible counts are not inferred.",
+  };
+  mkdirSync(dirname(opts.reportPath), { recursive: true });
+  writeFileSync(opts.reportPath, JSON.stringify(report, null, 2) + "\n");
+}

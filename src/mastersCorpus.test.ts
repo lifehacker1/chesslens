@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildOpeningMatcher,
+  canonicalGameFingerprint,
+  isExactPgnDate,
   shardEventGames,
   stripThirdPartyAnnotations,
   verifyAndNormalizeScore,
@@ -37,6 +39,31 @@ describe("Safe 1,000s-of-games corpus ingestion utilities", () => {
     const matchOpening = buildOpeningMatcher(openings);
     const matched = matchOpening(verified.fens);
     expect(matched?.eco).toBe("C70");
+  });
+
+  it("validates civil dates and preserves distinct games with identical moves", () => {
+    expect(isExactPgnDate("2024.02.29")).toBe(true);
+    expect(isExactPgnDate("2026.02.29")).toBe(false);
+    expect(isExactPgnDate("2024.02.??")).toBe(false);
+    const headers = {
+      WhiteFideId: "123",
+      BlackFideId: "456",
+      Date: "2024.02.29",
+      Event: "Fixture",
+      Round: "1",
+    };
+    const key = canonicalGameFingerprint(headers, "same-moves");
+    expect(
+      canonicalGameFingerprint({ ...headers, White: "Alias" }, "same-moves"),
+    ).toBe(key);
+    for (const variation of [
+      { Round: "2" },
+      { Date: "2024.03.01" },
+      { BlackFideId: "789" },
+    ])
+      expect(
+        canonicalGameFingerprint({ ...headers, ...variation }, "same-moves"),
+      ).not.toBe(key);
   });
 
   it("deduplicates canonical move hashes and splits large events into bounded static shards", () => {

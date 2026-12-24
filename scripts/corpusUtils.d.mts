@@ -1,3 +1,8 @@
+export function isExactPgnDate(value: string | undefined): boolean;
+export function canonicalGameFingerprint(
+  headers: Record<string, string>,
+  moveHash: string,
+): string;
 export function stripThirdPartyAnnotations(rawPgn: string): string;
 export function sha256Hex(bufferOrText: string | Uint8Array): string;
 export function verifyAndNormalizeScore(

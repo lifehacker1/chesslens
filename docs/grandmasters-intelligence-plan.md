@@ -1,10 +1,10 @@
 # Grandmasters intelligence and bot roadmap (25 December 2026 IST)
 
-**Status:** Planning only. Await Mohan’s review before any implementation, bulk fetch or training. Existing app and data remain untouched.
+**Status:** Approved to start in stages on 25 December 2026 IST. See the [detailed implementation checklist](grandmasters-implementation-todo.md). GM-01 has a [verified staged pilot](grandmasters-pilot-2026-11.md) of 1,150 games and 67 GMs; existing published data and style-bot claims remain unchanged until their gates pass.
 
 **Baseline:** The current `public/data/masters/index.json` has 20 players and 100 games; [Master Games archive](master-games-archive.md) describes its existing per-event delivery and generator. CL-09 already has corpus build/verification scripts. The Anand style-bot pilot is not validated. Build from these, not another database or UI.
 
-**Goal:** Build a searchable, evidence-backed library of at least 10,000 unique master games and 100 distinct verified grandmaster profiles, with 50–100 curated games per profile. Make those scores a common foundation for Learn, Review, opening repertoires, coaching and style-inspired sparring. The catalogue and coach can ship before a named bot has earned its label. Keep this planning track separate from the existing Learn UI release gates; no engine rewrite or bulk import is approved by this plan alone.
+**Goal:** Build a searchable, evidence-backed library of at least 10,000 unique master games and 100 distinct verified grandmaster profiles, with 50–100 curated games per profile. Make those scores a common foundation for Learn, Review, opening repertoires, coaching and style-inspired sparring. The catalogue and coach can ship before a named bot has earned its label. Keep this planning track separate from the existing Learn UI release gates; no engine rewrite or named-bot release is implied by the first corpus increment.
 
 ### Delivery increments and acceptance
 
@@ -76,7 +76,7 @@ Chronology: the PGN event date is a civil date with precision (day, month, year,
 
 **First decision point:** after GM-01 inventory, present counts of reusable verified games by player and time class, dedup/rejection breakdown, expected run time/disk cost, and a 10-player coverage table. Select the next cohort and freeze benchmark splits before fitting any named policy. Deliver a working browse/coach library increment independently of style-bot research; do not wait for 100 bots to release useful study material.
 
-## Refined implementation outline — review before coding
+## Refined implementation outline
 
 ### A. Product design: Grandmasters as a study system, not a list of names
 
@@ -147,4 +147,4 @@ Prioritize a small working pipeline and distribution path over mass downloading.
 6. **Corpus quality dashboard**: fetched vs accepted/quarantined vs unique vs published, profile counts, missing dates/time controls, source/licence coverage and data/model versions. Expose compact catalogue coverage to users, detailed diagnostics to development. Never pad counts with copied games or treat unavailable sources as zero.
 7. **Model registry / rollback**: generic baseline, experimental candidates, validated release, retired. Store training manifest, locked test hashes, metrics, and quality/latency guardrail per version; versioned download so a failed update can fall back without losing saved positions or claiming stronger imitation.
 
-These are proposals, not implemented features. The first approval needed is P0 (confirm source/coverage and the first ten-player pilot); no 100-player mass training or paid storage commitment is implied.
+These are planned increments, not implemented features. P0 is approved to start; verify source/coverage and the first ten-player pilot before scaling. No paid storage commitment or unvalidated named bot is implied.

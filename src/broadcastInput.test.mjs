@@ -68,7 +68,7 @@ it("builds and verifies a small pinned catalogue without touching the app data",
     "456            USA GM  M       2540",
   ].join("\n");
   writeFileSync(rating, ratings);
-  const games = ["e4", "d4", "c4", "e4"]
+  const games = ["e4", "d4", "c4", "e4", "e4", "e4"]
     .map((move, i) =>
       [
         '[Event "Example"]',
@@ -77,7 +77,9 @@ it("builds and verifies a small pinned catalogue without touching the app data",
         '[WhiteFideId "123"]',
         '[BlackFideId "456"]',
         '[Result "1-0"]',
-        '[Date "2020.02.0' + (i + 1) + '"]',
+        '[Date "' +
+          (i === 5 ? "2020.02.30" : "2020.02.0" + (i === 3 ? 1 : i + 1)) +
+          '"]',
         '[GameURL "https://lichess.org/broadcast/test/round-1/abcdefgh/abcdefg' +
           i +
           '"]',
@@ -96,24 +98,44 @@ it("builds and verifies a small pinned catalogue without touching the app data",
       encoding: "utf8",
       windowsHide: true,
     });
-  run(
-    "build-masters-corpus.mjs",
+  const out = join(cwd, "staged-corpus"),
+    report = join(cwd, "report.json");
+  const published = join(cwd, "public/data/masters");
+  mkdirSync(published, { recursive: true });
+  writeFileSync(join(published, "index.json"), "sentinel");
+  const args = [
     rating,
     "2020-02",
     path,
     "--sha256=" + rating + ":" + sha256Hex(ratings),
     "--sha256=" + path + ":" + sha256Hex(compressed),
     "--shard-max=2",
-  );
-  const index = JSON.parse(
-    readFileSync(join(cwd, "public/data/masters/index.json"), "utf8"),
-  );
-  expect(index.games.length).toBe(3);
+    "--output=" + out,
+    "--report=" + report,
+  ];
+  expect(() =>
+    run("build-masters-corpus.mjs", ...args, "--min-games=5"),
+  ).toThrow();
+  expect(readFileSync(join(published, "index.json"), "utf8")).toBe("sentinel");
+  run("build-masters-corpus.mjs", ...args, "--min-games=4");
+  const index = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
+  expect(index.games.length).toBe(4);
+  expect(index.games.filter((g) => g.date === "2020-02-01")).toHaveLength(1);
+  expect(index.games.some((g) => g.date === "2020-02-05")).toBe(true);
+  expect(readFileSync(join(published, "index.json"), "utf8")).toBe("sentinel");
+  const counts = JSON.parse(readFileSync(report, "utf8"));
+  expect(counts.recordsScanned).toBe(6);
+  expect(counts.invalidOrPartialDate).toBe(1);
+  expect(counts.duplicateGame).toBeGreaterThanOrEqual(1);
+  expect(counts.selectedGames).toBe(4);
+  expect(counts.candidateProfiles).toBe(2);
+  expect(counts.recordedTimeControls).toEqual({ unknown: 4 });
+  expect(counts.profileCoverage.map((p) => p.games)).toEqual([4, 4]);
   expect(index.players.length).toBe(2);
-  expect(
-    readFileSync(join(cwd, "public/data/masters/events/test-p1.json"), "utf8"),
-  ).not.toContain("private test note");
-  expect(run("verify-masters-corpus.mjs")).toContain(
-    "3 legal games across 2 shards",
+  expect(readFileSync(join(out, "events/test-p1.json"), "utf8")).not.toContain(
+    "private test note",
+  );
+  expect(run("verify-masters-corpus.mjs", "--output=" + out)).toContain(
+    "4 legal games across 2 shards",
   );
 });

@@ -2,6 +2,8 @@ import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   buildOpeningMatcher,
+  canonicalGameFingerprint,
+  isExactPgnDate,
   verifyAndNormalizeScore,
 } from "./corpusUtils.mjs";
 
@@ -9,7 +11,11 @@ const MAX_SHARD_BYTES = 150 * 1024;
 const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 const enrich = process.argv.includes("--enrich");
 
-const root = "public/data/masters";
+const outputArg = process.argv.find((arg) => arg.startsWith("--output="));
+const root = outputArg
+  ? outputArg.slice("--output=".length)
+  : "public/data/masters";
+if (!root) throw Error("Invalid corpus output path");
 const notice = readFileSync(join(root, "NOTICE.txt"), "utf8");
 if (!notice.includes("Creative Commons Attribution-ShareAlike 4.0")) {
   throw Error("NOTICE.txt must retain CC BY-SA 4.0 attribution.");
@@ -44,7 +50,7 @@ for (const game of index.games) {
     !game.white ||
     !game.black ||
     !game.event ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(game.date) ||
+    !isExactPgnDate(String(game.date).replaceAll("-", ".")) ||
     !/^(?:1-0|0-1|1\/2-1\/2)$/.test(game.result) ||
     !/^https:\/\/lichess\.org\/broadcast\//.test(game.source)
   ) {
@@ -73,7 +79,10 @@ for (const game of index.games) {
   }
 
   const verified = verifyAndNormalizeScore(pgn, game.result);
-  const fingerprint = verified.moveHash;
+  const fingerprint = canonicalGameFingerprint(
+    verified.headers,
+    verified.moveHash,
+  );
   if (
     verified.plies < 15 ||
     (game.plies !== undefined && verified.plies !== game.plies)
@@ -86,7 +95,7 @@ for (const game of index.games) {
   )
     throw Error("Invalid player reference: " + game.id);
   if (seenMoveFingerprints.has(fingerprint)) {
-    throw Error(`Duplicate game move sequence detected for ${game.id}`);
+    throw Error(`Duplicate canonical game detected for ${game.id}`);
   }
   seenMoveFingerprints.add(fingerprint);
 

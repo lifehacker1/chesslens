@@ -1,0 +1,52 @@
+# Grandmasters implementation checklist
+
+Approved to begin by Mohan on 25 December 2026 IST. This is the execution checklist for the [roadmap](grandmasters-intelligence-plan.md) and [team board](chesslens-team-board.md#grandmasters-corpus-and-bot-expansion-25-december-2026-ist). Work in verified increments; do not mark an entire epic complete when its first test passes. Existing Learn/Game Review layout, dock, clock and private-game behavior remain requirements. Pull latest main before starting every increment; preserve concurrent changes and publish only tested changes.
+
+## P0 / GM-01 — source inventory and safe 1,000-game pilot (in progress)
+
+- [x] Confirm scope and first-milestone approval; preserve prior CL-09 corpus/index and parked BOT-01/CL-02/05 style gates.
+- [x] Pull latest main (`be3dc66` including concurrent local merge) before edits; current starter catalogue has 20 GMs/100 games.
+- [x] Pin licensed broadcast archive checksums from Lichess and a dated FIDE title/rating source; retain archive paths, attribution and digests. Do not publish raw archives, ratings dump or proprietary annotations.
+- [x] Add a safe staged output path, report counts/rejections and configurable minimum profile coverage; failed inputs must leave the published corpus intact.
+- [x] Make game identity deduplication conservative: preserve separate games with identical moves but different players, dates or rounds; retain one exact duplicate. Reject invalid dates and quarantine unsupported/partial records rather than invent metadata. Full cross-source conflict/partial-date support remains a follow-on.
+- [x] Run fixture tests for duplicate vs distinct scores, missing/checksum mismatch, staged output, invalid data and existing corpus. No network in test suite.
+- [x] Produce a temporary verified 1,000+ unique-game pilot, report per-player counts and legal replay, source checksum, shard sizes and total bytes. If the single-month count is insufficient, add verified months incrementally, not guessed records.
+- [x] Measure pilot coverage against first ten-player target, both colours/time class; note missing reliable clock data and historical-source constraints. Do not claim 50 curated games or style-bot readiness from the pilot.
+- [x] Record [actual pilot evidence](grandmasters-pilot-2026-11.md): 1,150 independently replayed legal games, 67 GMs, 48 shards; 192 unit tests, production build passed. Existing live catalogue unchanged.
+- [ ] Publish a separately versioned pilot pack only after schema, attribution, integrity and mobile entry/offline tests; retain the existing 100-game live catalogue until compatible pack activation is verified.
+
+## P1–P3 / GM-02, GM-03, GM-04 — catalogue and distribution
+
+- [ ] Define versioned schema and latest-pointer/manifest; canonical game ID, source aliases, dates/precision, source, event/round and player associations. Separate public cache from private saves.
+- [ ] Implement immutable canonical packs and their SHA-256, bytes, game counts, license and compatible app version; verify every release at build time, size cap ≤150 KiB uncompressed per game shard; measured ≤200 KiB compressed roster/bootstrap target.
+- [ ] Partition indexes by player, year, month and event; preserve chronological ordering, undated/partial-date groups and exact date semantics. Add search/filter/pagination (30 rows initially). Reuse date grouping UX with GL-01 without conflating civil PGN dates and local timestamps.
+- [ ] Fetch only index/selected shard from GitHub Pages base URL; no tokens/credentials. Verify bytes/schema before storage, cancel stale fetches and surface failures; keep cached valid version online/offline.
+- [ ] Implement IndexedDB/cache download state and version metadata; explicit per-player/month/event Download, Update, Remove, Cancel/Retry, size and quota warning. Shared canonical game/shard dependencies deduplicate; removal keeps other pinned packs and private saved games.
+- [ ] Test offline reload, partial/corrupt download, stale and new manifest activation, quota/eviction, shared references, save/backup and exact-ply Review. Test mobile-first at 360×640, 390×844, 407×904 and landscape, long labels, touch/rotation, then desktop. Physical Android acceptance separate.
+- [ ] Expand in verified cohorts 10 → 25 → 50 → ≥100 GMs; include women GMs, diverse era/region/approach; distinguish pre-FIDE historical legends. Verified unique IDs, aliases, official titles/federation, dated sourced tournament achievements and career timeline.
+- [ ] Curate 50–100 representative scores per profile: both colours, wins/draws/losses, opening structures, attack, positional/defensive and endgame decisions. Record curation rationale and original lesson notes; do not duplicate canonical scores per player. First 100 profiles target 5,000–10,000 associations and ≥10,000 unique games across catalogue.
+- [ ] Profile sections and shared mobile Review-style controls: discovery, search, continue/downloaded, profile, strengths/learning areas with sample size and evidence, repertoire, year/month/events, comparison, winners, game/lesson/coach actions.
+- [ ] Validate 10,000 unique game count, profile coverage, storage/transfer/caching and corpus quality dashboard; no silent missing-data-as-zero or synthetic records.
+
+## P4 / BOT-01 + GM-07 — calibrated engine and runtime
+
+- [ ] Inventory existing Stockfish options, workers and playDifficulty policy; separate strength, engine fidelity, clock and style. Beginner levels should be realistically forgiving, not just slower.
+- [ ] Define matched opening pairs, both colours, fixed budgets, reproducible seed, independent test sets; measure score/error severity by phase and blitz/rapid/classical separately, confidence bands. No FIDE-equivalent marketing claim.
+- [ ] Measure cold/warm startup, p50/p95 reply latency, memory, cancellation, legal moves, pause/resume and session recovery; keep one accepted engine reply and existing review accuracy path. Physical device thermal/haptics separate.
+- [ ] Version calibration policies and record existing session policy; no silent mid-game strength changes. Mobile-first full CI before desktop.
+
+## P5–P6 / GM-06 + CL-02/05 — verifiable grandmaster bots
+
+- [ ] Separate general corpus, player highlight catalogue and training-eligible decisions. Offline feature extraction with pinned engine/network/options, canonical position identity, phase, recorded move, MultiPV candidates, evaluations, lawfully sourced labels and time classes.
+- [ ] Freeze whole-event train/development/held-out splits, deduplicate repeated/transposed positions across them, protect locked Anand tests; meet ≥1,000 unforced held-out positions per GM where possible and report coverage.
+- [ ] Start with Anand: training-only opening-frequency profile and one bounded MultiPV rerank using fitted evidence, legal/safety guards; compare ordinary Stockfish, generic human and matched peer-GM policies on identical candidates. Do not ship a label unless paired held-out improvement and equal-strength quality/latency gates pass.
+- [ ] Document model card: data/licence/split hash, confidence, coverage, strength band, operating budget and limitations; preserve matched baselines. Store compact validated weights/versioned release only; raw analyses outside Git.
+- [ ] Add Carlsen, Tal, Capablanca and more masters only as evidence qualifies; coach-only profiles allowed. No claim of 100 validated named bots merely because 100 profiles exist. Compare lightweight shared model/player adapters only after V1 is measured; rollback/fallback and offline package integrity verified.
+
+## P7 / GM-05, GM-08 + CL-03/04 — coaching and improvement
+
+- [ ] Connected signature-game decisions, openings/structures, middlegame tactics and plans, defence and ending conversion; opponent best reply/candidates first, verified alternatives, original explanations and exact-ply Review.
+- [ ] Study games / Coach me / Play as master / Style-inspired sparring, with transparent actual engine/model. Offer daily challenge and local weakness-to-master lesson recommendations, never upload user data.
+- [ ] Organize paths by skill level with fresh-position tests, then 3+2, 15+10 and classical training seasons; keep format-specific progress, conversion, defence, missed tactics and clock usage. Full timed conversion/defence beyond existing scorecard tracked separately.
+- [ ] Practice retention schedule, profile comparison and repertoire fingerprint; report sample size and before/after transfer, not inflated levels or ratings.
+- [ ] Release increment mobile-first, test every workflow with current shared UI, keep dock behavior; record physical Android acceptance and remaining limitations.

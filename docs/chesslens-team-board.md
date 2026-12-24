@@ -91,18 +91,18 @@ Both features must use the existing Games design system, responsive layouts and 
 
 ## Grandmasters corpus and bot expansion (25 December 2026 IST)
 
-[Detailed proposed roadmap](grandmasters-intelligence-plan.md) covers data sources, GitHub Pages delivery and per-pack local/offline storage, validation, profiling, training and mobile engine budgets. **Planning only; await review before implementation.** Keep CL-09 as the parent corpus track, preserve the Learn UI priority and the existing parked BOT-01 and CL-02/CL-05 model gates.
+[Detailed proposed roadmap](grandmasters-intelligence-plan.md) covers data sources, GitHub Pages delivery and per-pack local/offline storage, validation, profiling, training and mobile engine budgets. **Approved to start;** follow the [detailed implementation checklist](grandmasters-implementation-todo.md). Keep CL-09 as the parent corpus track, preserve the Learn UI priority and the existing parked BOT-01 and CL-02/CL-05 model gates.
 
 | ID | Status | Deliverable |
 | --- | --- | --- |
-| GM-01 | Proposed | Verify source licences and generalize the existing importer to 1,000+ unique master games. |
-| GM-02 | Proposed | Expand to 10,000+ unique games using versioned, paginated, on-demand shards. |
-| GM-03 | Proposed | 100+ distinct GM profiles; 50–100 curated games per profile, sourced achievements and measured strengths/weaknesses. |
-| GM-04 | Proposed | Shared year/month/event grouping and filters for Grand Masters; correct unknown-date handling. |
-| GM-05 | Proposed | Connected opening, middlegame, endgame and tactical/defence training from verified games. |
-| GM-06 | Proposed | Offline analysis, feature extraction, frozen dataset splits and profile-specific benchmarking; prerequisites for CL-02/05. |
-| GM-07 | Proposed | Mobile engine performance, offline downloads, memory, latency and reliability budget; BOT-01 calibration separate. |
-| GM-08 | Proposed | Coaching progress, unseen assessments and blitz/rapid/classical learning season metrics (CL-03/04). |
+| GM-01 | Staged pilot verified; distribution next | [1,150 legally replayed games, 67 GMs](grandmasters-pilot-2026-11.md); versioned public pack and mobile/offline activation remain open. |
+| GM-02 | Queued | Expand to 10,000+ unique games using versioned, paginated, on-demand shards. |
+| GM-03 | Queued | 100+ distinct GM profiles; 50–100 curated games per profile, sourced achievements and measured strengths/weaknesses. |
+| GM-04 | Queued | Shared year/month/event grouping and filters for Grand Masters; correct unknown-date handling. |
+| GM-05 | Queued | Connected opening, middlegame, endgame and tactical/defence training from verified games. |
+| GM-06 | Queued | Offline analysis, feature extraction, frozen dataset splits and profile-specific benchmarking; prerequisites for CL-02/05. |
+| GM-07 | Queued | Mobile engine performance, offline downloads, memory, latency and reliability budget; BOT-01 calibration separate. |
+| GM-08 | Queued | Coaching progress, unseen assessments and blitz/rapid/classical learning season metrics (CL-03/04). |
 
 The 10,000 unique-game target and 100-player curation target are separate counts. A profile is not a validated named bot. Gate named style sparring on fresh independent move and strength evidence, not counts or Stockfish difficulty alone.
 

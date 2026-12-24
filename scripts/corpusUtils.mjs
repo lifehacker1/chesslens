@@ -48,6 +48,45 @@ export function sha256Hex(bufferOrText) {
   return createHash("sha256").update(bufferOrText).digest("hex");
 }
 
+/** A complete civil PGN date, not an archive timestamp or guessed partial date. */
+export function isExactPgnDate(value) {
+  if (!/^\d{4}\.\d{2}\.\d{2}$/.test(value ?? "")) return false;
+  const [year, month, day] = value.split(".").map(Number);
+  if (year < 1000 || month < 1 || month > 12 || day < 1) return false;
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() + 1 === month &&
+    parsed.getUTCDate() === day
+  );
+}
+
+/** Same legal move sequence is not proof of the same game. Match both players,
+ * civil date, event and round as well. Incomplete/cross-source metadata needs
+ * a separate reconciliation pass; don't merge distinct games by moves alone. */
+export function canonicalGameFingerprint(headers, moveHash) {
+  const norm = (value) =>
+    String(value ?? "")
+      .normalize("NFKC")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ");
+  const identity = (side) =>
+    /^\d+$/.test(headers[side + "FideId"] ?? "")
+      ? "fide:" + headers[side + "FideId"]
+      : "name:" + norm(headers[side]);
+  return sha256Hex(
+    JSON.stringify([
+      identity("White"),
+      identity("Black"),
+      norm(headers.Date),
+      norm(headers.Event),
+      norm(headers.Round),
+      moveHash,
+    ]),
+  );
+}
+
 /**
  * Replay PGN legally with chess.js, returning normalized PGN, UCI move list,
  * canonical move-sequence hash for cross-export deduplication, and endgame signature.
