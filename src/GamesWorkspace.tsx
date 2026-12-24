@@ -423,7 +423,7 @@ export function GamesWorkspace({
       (speed === "all" || g.time_class === speed) &&
       (outcome === "all" || formatResult(g, profile).outcome === outcome) &&
       (!onlineQuery ||
-        [g.white.username, g.black.username, g.eco]
+        [g.white?.username, g.black?.username, g.eco]
           .join(" ")
           .toLowerCase()
           .includes(onlineQuery.toLowerCase())),
@@ -1563,13 +1563,13 @@ export function GamesWorkspace({
                       <div className="game-row-info">
                         <strong>
                           <GamePlayers
-                            white={g.white.username}
-                            black={g.black.username}
+                            white={g.white?.username || h.White || "White"}
+                            black={g.black?.username || h.Black || "Black"}
                             result={
                               h.Result ??
-                              (g.white.result === "win"
+                              (g.white?.result === "win"
                                 ? "1-0"
-                                : g.black.result === "win"
+                                : g.black?.result === "win"
                                   ? "0-1"
                                   : undefined)
                             }

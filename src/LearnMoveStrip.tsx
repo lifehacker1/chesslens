@@ -13,14 +13,22 @@ export function LearnMoveStrip({
 }) {
   const track = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const programmatic = useRef(false);
   const center = (el: HTMLDivElement, target: number) => {
     const card = el.children[target - first] as HTMLElement | undefined;
-    if (card) {
-      el.scrollLeft +=
+    if (card && el.clientWidth > 0) {
+      const delta =
         card.getBoundingClientRect().left +
         card.offsetWidth / 2 -
         el.getBoundingClientRect().left -
         el.clientWidth / 2;
+      if (Math.abs(delta) > 0.5) {
+        programmatic.current = true;
+        el.scrollLeft += delta;
+        requestAnimationFrame(() => {
+          programmatic.current = false;
+        });
+      }
     }
   };
   useLayoutEffect(() => {
@@ -43,10 +51,11 @@ export function LearnMoveStrip({
         role="group"
         aria-label="Scrollable moves"
         onScroll={() => {
+          if (programmatic.current) return;
           clearTimeout(timer.current);
           timer.current = setTimeout(() => {
             const el = track.current;
-            if (!el) return;
+            if (!el || !el.clientWidth) return;
             const middle = el.getBoundingClientRect().left + el.clientWidth / 2;
             let nearest = index,
               distance = Infinity;

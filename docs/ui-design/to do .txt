@@ -3,6 +3,12 @@ new games tab:
     2. the engine settings like difficult hard medium , are not accurate .. need more tuning , like a elo level tuning if possible.
 Game review tb:
     1. the insights also needs to be fine tuned. like the brilliant moves are not recognised correctly, the blunders ,and misses are also not calculated like chess.com
-
+    2. improvise auto play functionality , add an option for auto play speed,
+    3. whne in auto play 
 learn tab:
-    
+    1.Master Games Rename to Grand Masters
+    2.Championship training only game and not consistent with UI like other tabs,
+    3. Improvise Championship training :
+        1. why do we have opening , middle and endgame in it?
+        2.the moves are not dispalyed in the horizontal line like other 
+    4

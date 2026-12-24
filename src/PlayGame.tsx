@@ -838,7 +838,8 @@ export function PlayGame({
           <ActionButton
             variant="primary"
             disabled={saving || board.isGameOver()}
-            onClick={() =>
+            onClick={() => {
+              window.scrollTo?.({ top: 0, behavior: "instant" });
               void commit(
                 newPlaySession(
                   "fen" in request ? request.fen : DEFAULT_POSITION,
@@ -859,8 +860,8 @@ export function PlayGame({
                       }
                     : { engine },
                 ),
-              )
-            }
+              );
+            }}
           >
             Start game
           </ActionButton>

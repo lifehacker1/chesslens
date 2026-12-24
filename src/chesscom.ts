@@ -130,11 +130,13 @@ export function formatResult(
   game: ChessComGame,
   targetUsername: string,
 ): { outcome: "win" | "loss" | "draw"; reason: string; label: string } {
-  const clean = targetUsername.trim().toLowerCase();
-  const isWhite = game.white.username.toLowerCase() === clean;
-  const isBlack = game.black.username.toLowerCase() === clean;
-  const playerSide = isWhite ? game.white : isBlack ? game.black : game.white;
-  const opponentSide = isWhite ? game.black : game.white;
+  const clean = (targetUsername || "").trim().toLowerCase();
+  const white = game.white ?? { username: "", rating: 0, result: "" };
+  const black = game.black ?? { username: "", rating: 0, result: "" };
+  const isWhite = (white.username || "").toLowerCase() === clean;
+  const isBlack = (black.username || "").toLowerCase() === clean;
+  const playerSide = isWhite ? white : isBlack ? black : white;
+  const opponentSide = isWhite ? black : white;
 
   if (playerSide.result === "win") {
     const reason =
@@ -164,11 +166,12 @@ export function formatResult(
     return { outcome: "loss", reason, label: "Loss" };
   }
 
-  return { outcome: "draw", reason: playerSide.result, label: "Draw" };
+  return { outcome: "draw", reason: playerSide.result || "", label: "Draw" };
 }
 
 export function formatTimeControl(tc: string, timeClass: string): string {
-  const capitalized = timeClass.charAt(0).toUpperCase() + timeClass.slice(1);
+  const cls = timeClass || "";
+  const capitalized = cls ? cls.charAt(0).toUpperCase() + cls.slice(1) : "Chess";
   if (!tc) return capitalized;
   if (tc.includes("/")) {
     return capitalized;
