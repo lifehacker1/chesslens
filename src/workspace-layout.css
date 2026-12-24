@@ -386,13 +386,17 @@
   }
   .app.review-layout
     .opening-lesson
-    .exercise-controls
-    + .navigation.learn-board-navigation {
+    .learn-board-layout:has(> .exercise-controls)
+    > .navigation.learn-board-navigation {
+    grid-column: 2;
+    grid-row: 2;
     display: flex;
-    margin: 22px 0 0;
+    margin: 0;
     width: 44px;
   }
   .app .opening-lesson .exercise-controls {
+    grid-column: 1;
+    grid-row: 2;
     display: grid;
     grid-template-columns: 1fr 1.25fr;
     align-items: start;

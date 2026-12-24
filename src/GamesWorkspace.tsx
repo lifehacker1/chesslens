@@ -1375,10 +1375,9 @@ export function GamesWorkspace({
                   <label>
                     Review status
                     <select
-                      value={visibleOnline.length > 0 ? onlineReview : filter}
+                      value={online.length > 0 ? onlineReview : filter}
                       onChange={(e) => {
-                        if (visibleOnline.length > 0)
-                          setOnlineReview(e.target.value);
+                        if (online.length > 0) setOnlineReview(e.target.value);
                         else setFilter(e.target.value);
                       }}
                     >
@@ -1413,7 +1412,7 @@ export function GamesWorkspace({
                     className="primary"
                     onClick={() => setFiltersOpen(false)}
                   >
-                    {visibleOnline.length === 0 && rows.length > 0
+                    {online.length === 0 && rows.length > 0
                       ? "Show games"
                       : "Done"}
                   </button>

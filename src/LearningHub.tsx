@@ -1047,7 +1047,7 @@ function Endgames({
         {data.completed.includes(lesson.id) ? " · Completed ✓" : ""}
       </p>
       <TimedStudyBoard
-        key={id}
+        key={`board-${id}`}
         navigation={{
           index: lessonIdx,
           last: lessons.length - 1,
@@ -1088,7 +1088,7 @@ function Endgames({
       />
       <p role="status">{message}</p>
       {portrait && (
-        <details key={id} className="learn-disclosure">
+        <details key={`idea-${id}`} className="learn-disclosure">
           <summary>Lesson idea</summary>
           <p>{lesson.text}</p>
         </details>

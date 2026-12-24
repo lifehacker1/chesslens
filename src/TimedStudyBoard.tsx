@@ -111,18 +111,18 @@ export function TimedStudyBoard({
               : undefined
           }
         />
-        {belowBoardControls && (
-          <div className="exercise-controls">
-            {belowBoardControls}
-            {clock}
-          </div>
-        )}
         <LearnBoardControls
           flipped={flipped}
           onFlip={() => setReversed(!reversed)}
           onReview={onReview}
           navigation={navigation}
         />
+        {belowBoardControls && (
+          <div className="exercise-controls">
+            {belowBoardControls}
+            {clock}
+          </div>
+        )}
       </LearnBoardPanel>
     </>
   );
