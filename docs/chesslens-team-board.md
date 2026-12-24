@@ -89,6 +89,23 @@ new board design, online evaluation dependency or level unlock is required.
 
 Both features must use the existing Games design system, responsive layouts and dock behavior. Review the mobile design before implementing; these are queued, not part of the clock fix or a new training release.
 
+## Grandmasters corpus and bot expansion (25 December 2026 IST)
+
+[Detailed proposed roadmap](grandmasters-intelligence-plan.md) covers data sources, GitHub Pages delivery and per-pack local/offline storage, validation, profiling, training and mobile engine budgets. **Planning only; await review before implementation.** Keep CL-09 as the parent corpus track, preserve the Learn UI priority and the existing parked BOT-01 and CL-02/CL-05 model gates.
+
+| ID | Status | Deliverable |
+| --- | --- | --- |
+| GM-01 | Proposed | Verify source licences and generalize the existing importer to 1,000+ unique master games. |
+| GM-02 | Proposed | Expand to 10,000+ unique games using versioned, paginated, on-demand shards. |
+| GM-03 | Proposed | 100+ distinct GM profiles; 50–100 curated games per profile, sourced achievements and measured strengths/weaknesses. |
+| GM-04 | Proposed | Shared year/month/event grouping and filters for Grand Masters; correct unknown-date handling. |
+| GM-05 | Proposed | Connected opening, middlegame, endgame and tactical/defence training from verified games. |
+| GM-06 | Proposed | Offline analysis, feature extraction, frozen dataset splits and profile-specific benchmarking; prerequisites for CL-02/05. |
+| GM-07 | Proposed | Mobile engine performance, offline downloads, memory, latency and reliability budget; BOT-01 calibration separate. |
+| GM-08 | Proposed | Coaching progress, unseen assessments and blitz/rapid/classical learning season metrics (CL-03/04). |
+
+The 10,000 unique-game target and 100-player curation target are separate counts. A profile is not a validated named bot. Gate named style sparring on fresh independent move and strength evidence, not counts or Stockfish difficulty alone.
+
 ## Operating rhythm
 
 - **Queue → building → ready for your review → release verification → live.** Each item has one outcome, an acceptance test and a linked change or evidence. A failing check stays visible.
