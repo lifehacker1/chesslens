@@ -14,14 +14,12 @@ import {
 
 export function TimedStudyBoard({
   finished,
-  timerButtons = false,
   onReview,
   navigation,
   belowBoardControls,
   ...board
 }: ComponentProps<typeof StudyBoard> & {
   finished: boolean;
-  timerButtons?: boolean;
   onReview?: () => void;
   navigation?: LearnBoardNavigation;
   belowBoardControls?: ReactNode;
@@ -65,44 +63,30 @@ export function TimedStudyBoard({
   }
   const clock = (
     <div className="study-clock">
-      {timerButtons ? (
-        <div className="lesson-timer" role="group" aria-label="Exercise timer">
-          {[0, 1, 3, 5, 10].map((n) => (
-            <button
-              key={n}
-              type="button"
-              disabled={finished}
-              aria-pressed={minutes === n}
-              aria-label={n ? n + " min" : "Untimed"}
-              onClick={() => {
-                if (n !== minutes) changeTimer(n);
-              }}
-            >
-              {n ? n + "m" : "Untimed"}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <label>
-          Exercise timer{" "}
-          <select
+      <div className="lesson-timer" role="group" aria-label="Exercise timer">
+        {[0, 1, 3, 5, 10].map((n) => (
+          <button
+            key={n}
+            type="button"
             disabled={finished}
-            value={minutes}
-            onChange={(e) => changeTimer(Number(e.target.value))}
+            aria-pressed={minutes === n}
+            aria-label={n ? n + " min" : "Untimed"}
+            onClick={() => {
+              if (n !== minutes) changeTimer(n);
+            }}
           >
-            {[0, 1, 3, 5, 10].map((n) => (
-              <option key={n} value={n}>
-                {n ? n + " min" : "Untimed"}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {minutes > 0 && !finished && (
-        <span role="timer">
-          {formatPlayTime(Math.max(0, minutes * 60000 - elapsed))}
-        </span>
-      )}
+            {n && n === minutes && !finished ? (
+              <span role="timer">
+                {formatPlayTime(Math.max(0, minutes * 60000 - elapsed))}
+              </span>
+            ) : n ? (
+              n + "m"
+            ) : (
+              "Untimed"
+            )}
+          </button>
+        ))}
+      </div>
       {(finished || expired) && (
         <span role="status">
           {finished ? "Completed" : "Time expired"} · {moves}{" "}
@@ -113,39 +97,33 @@ export function TimedStudyBoard({
     </div>
   );
   return (
-    <>
-      {!belowBoardControls && !timerButtons && clock}
-      <LearnBoardPanel>
-        <StudyBoard
-          {...board}
-          flipped={flipped}
-          onMove={
-            board.onMove && !expired
-              ? (move) => {
-                  if (minutes && Date.now() - start >= minutes * 60000) {
-                    setNow(Date.now());
-                    return;
-                  }
-                  setMoves((n) => n + 1);
-                  board.onMove?.(move);
+    <LearnBoardPanel>
+      <StudyBoard
+        {...board}
+        flipped={flipped}
+        onMove={
+          board.onMove && !expired
+            ? (move) => {
+                if (minutes && Date.now() - start >= minutes * 60000) {
+                  setNow(Date.now());
+                  return;
                 }
-              : undefined
-          }
-        />
-        <LearnBoardControls
-          flipped={flipped}
-          onFlip={() => setReversed(!reversed)}
-          onReview={onReview}
-          navigation={navigation}
-        />
-        {timerButtons && !belowBoardControls && clock}
-        {belowBoardControls && (
-          <div className="exercise-controls">
-            {belowBoardControls}
-            {clock}
-          </div>
-        )}
-      </LearnBoardPanel>
-    </>
+                setMoves((n) => n + 1);
+                board.onMove?.(move);
+              }
+            : undefined
+        }
+      />
+      <LearnBoardControls
+        flipped={flipped}
+        onFlip={() => setReversed(!reversed)}
+        onReview={onReview}
+        navigation={navigation}
+      />
+      {belowBoardControls && (
+        <div className="exercise-controls">{belowBoardControls}</div>
+      )}
+      {clock}
+    </LearnBoardPanel>
   );
 }

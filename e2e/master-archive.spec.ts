@@ -69,6 +69,9 @@ test("browses a player and championship, then studies a recorded game", async ({
   await expect(page.getByText(/without losing a game/)).toBeVisible();
   await page.getByRole("button", { name: "Back to catalogue" }).click();
   await expect(search).toHaveValue("jose");
+  await expect(
+    page.getByRole("button", { name: /José Raúl Capablanca/ }),
+  ).toBeFocused();
 
   await catalogue
     .getByRole("button", { name: "Championships", exact: true })

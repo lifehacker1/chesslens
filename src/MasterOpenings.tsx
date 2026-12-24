@@ -1,4 +1,4 @@
-import { NextActivity } from "./LessonPicker";
+import { NextActivity, useListReturn } from "./LessonList";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { GamePlayers } from "./GameWinner";
 import { LearnExerciseActions } from "./LearnBoardActions";
@@ -54,8 +54,9 @@ function OpeningLesson({
   restore?: OpeningRestoreRequest;
 }) {
   const portrait = usePortraitPhone();
-  useHistoryBack(active, onBack);
   const [mode, setMode] = useState<Mode>("study");
+  const goBack = mode === "study" ? onBack : () => setMode("study");
+  useHistoryBack(active, goBack);
   const [studyPly, setStudyPly] = useState(0);
   const [modelPly, setModelPly] = useState(0);
   const [side, setSide] = useState<Color>("w");
@@ -136,16 +137,20 @@ function OpeningLesson({
 
   const drillControls = (
     <div className="opening-drill-bar">
-      <label className="opening-field">
-        Practise as
-        <select
-          value={side}
-          onChange={(event) => resetDrill(event.target.value as Color)}
-        >
-          <option value="w">White</option>
-          <option value="b">Black</option>
-        </select>
-      </label>
+      <div className="lesson-side" role="group" aria-label="Practise as">
+        {(["w", "b"] as const).map((color) => (
+          <button
+            key={color}
+            type="button"
+            aria-pressed={side === color}
+            onClick={() => {
+              if (side !== color) resetDrill(color);
+            }}
+          >
+            {color === "w" ? "White" : "Black"}
+          </button>
+        ))}
+      </div>
       <div className="learn-progress-meter" aria-hidden="true">
         <div
           style={{
@@ -180,7 +185,7 @@ function OpeningLesson({
         title={mode === "drill" ? `${opening.name} drill` : opening.name}
         detail={opening.eco}
         back={mode === "study" ? "All openings" : "Back to lesson"}
-        onBack={mode === "study" ? onBack : () => setMode("study")}
+        onBack={goBack}
       />
       <TabStrip<Mode>
         label="Opening activities"
@@ -194,9 +199,8 @@ function OpeningLesson({
       />
       {mode === "drill" ? (
         <>
-          {!portrait && drillControls}
           <TimedStudyBoard
-            belowBoardControls={portrait ? drillControls : undefined}
+            belowBoardControls={drillControls}
             key={side}
             finished={completed}
             play
@@ -388,6 +392,7 @@ export function MasterOpenings({
     "all",
   );
   const opening = masterOpenings.find(({ id }) => id === selected);
+  const remember = useListReturn(visible && catalogue);
   const search = searchable(query.trim());
   const matches = masterOpenings.filter(
     ({ name, eco, variation, repertoire: rep }) =>
@@ -447,7 +452,9 @@ export function MasterOpenings({
               <ActionButton
                 key={id}
                 className="master-game-row"
+                id={"opening-row-" + id}
                 onClick={() => {
+                  remember("opening-row-" + id);
                   onSelect(id);
                   onCatalogue(false);
                 }}

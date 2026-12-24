@@ -3,12 +3,36 @@ import { useHistoryBack } from "./appHistory";
 import { GameIcon } from "./GameIcon";
 import { LearnHeading } from "./LearnHeading";
 
+// Restore after the browser has finished applying its own popstate scroll.
+export function useListReturn(active: boolean) {
+  const saved = useRef<{ id: string; scroll: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!active || !saved.current) return;
+    const { id, scroll } = saved.current;
+    const frame = requestAnimationFrame(() => {
+      saved.current = null;
+      const row = document.getElementById(id);
+      if (!row) return;
+      window.scrollTo({ top: scroll, behavior: "instant" });
+      row.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active]);
+  return (id: string) => {
+    saved.current = { id, scroll: window.scrollY };
+  };
+}
+
 // Keep the classroom mounted so a trip to the list retains the current exercise.
-export function useLessonNavigation(visible: boolean, restore?: object) {
+export function useLessonNavigation(
+  visible: boolean,
+  restore?: object,
+  priority = 3,
+) {
   const [studying, setStudying] = useState(!!restore);
-  const position = useRef<{ id: string; scroll: number } | null>(null);
+  const remember = useListReturn(visible && !studying);
   const back = () => setStudying(false);
-  useHistoryBack(visible && studying, back, 3);
+  useHistoryBack(visible && studying, back, priority);
   useLayoutEffect(() => {
     if (restore) setStudying(true);
   }, [restore]);
@@ -21,24 +45,13 @@ export function useLessonNavigation(visible: boolean, restore?: object) {
           ".learning-hub .learn-detail-heading h1:not([hidden] h1)",
         )
         ?.focus({ preventScroll: true });
-    } else if (position.current) {
-      const { id, scroll } = position.current;
-      // Native Back restores the browser's sentinel scroll after popstate.
-      // Apply our list position once that restoration has finished.
-      const frame = requestAnimationFrame(() => {
-        window.scrollTo({ top: scroll, behavior: "instant" });
-        document
-          .getElementById("lesson-row-" + id)
-          ?.focus({ preventScroll: true });
-      });
-      return () => cancelAnimationFrame(frame);
     }
   }, [studying, visible]);
   return {
     studying,
     back,
     open(id: string) {
-      position.current = { id, scroll: window.scrollY };
+      remember("lesson-row-" + id);
       setStudying(true);
     },
   };
@@ -46,6 +59,7 @@ export function useLessonNavigation(visible: boolean, restore?: object) {
 
 export function LessonList({
   title,
+  back = "Back to Learn",
   onBack,
   options,
   onSelect,
@@ -54,8 +68,14 @@ export function LessonList({
   progress,
 }: {
   title: string;
+  back?: string;
   onBack: () => void;
-  options: { id: string; title: string; detail: string; completed?: boolean }[];
+  options: {
+    id: string;
+    title: string;
+    detail?: string;
+    completed?: boolean;
+  }[];
   onSelect: (id: string) => void;
   children?: ReactNode;
   current?: string;
@@ -63,7 +83,7 @@ export function LessonList({
 }) {
   return (
     <div className="lesson-catalogue">
-      <LearnHeading title={title} back="Back to Learn" onBack={onBack} />
+      <LearnHeading title={title} back={back} onBack={onBack} />
       {children}
       {progress && <p className="lesson-progress">{progress}</p>}
       <div className="lesson-rows" role="group" aria-label={title + " list"}>
@@ -85,12 +105,27 @@ export function LessonList({
             </span>
             <span>
               {title}
-              <small>{detail}</small>
+              {detail && <small>{detail}</small>}
             </span>
             <GameIcon name="next" />
           </button>
         ))}
       </div>
     </div>
+  );
+}
+
+export function NextActivity({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className="lesson-next" onClick={onClick}>
+      Next · {label}
+      <GameIcon name="next" />
+    </button>
   );
 }

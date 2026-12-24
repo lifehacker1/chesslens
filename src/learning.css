@@ -191,13 +191,6 @@
   min-width: 44px;
   min-height: 44px;
 }
-.endgame-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 10px 16px;
-}
 .opening-checkpoint {
   text-align: center;
 }
@@ -690,17 +683,12 @@
 .learn-disclosure summary {
   min-height: 44px;
 }
-.study-clock,
-.skill-packs {
+.study-clock {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
   margin-block: 0.7rem;
-}
-.study-clock select,
-.skill-packs button {
-  min-height: 44px;
 }
 .study-clock [role="timer"] {
   font-variant-numeric: tabular-nums;
@@ -825,7 +813,6 @@
   padding-inline: 12px;
 }
 /* Put practice feedback and timer next to the board, not in a second toolbar. */
-.learn-board-panel > .study-clock,
 .learn-board-panel > .learn-practice-feedback {
   max-width: 560px;
   margin-inline: auto;
@@ -913,8 +900,6 @@
   }
 }
 
-.learning-hub .lesson-picker,
-.lesson-options button,
 .learning-hub .lesson-next {
   display: flex;
   align-items: center;
@@ -931,24 +916,11 @@
   border-radius: var(--ui-control-radius);
   font-weight: 600;
 }
-.lesson-options {
-  display: grid;
-  gap: 8px;
-  max-height: 65dvh;
-  overflow: auto;
-  padding: 4px;
-}
-.lesson-options small {
-  display: block;
-  color: var(--ui-muted);
-  margin-top: 3px;
-}
-.learning-hub .lesson-next,
-.lesson-options button[aria-current] {
+.learning-hub .lesson-next {
   color: var(--ui-accent);
   border-color: currentColor;
 }
-.learning-hub :is(.lesson-next, .lesson-picker) svg {
+.learning-hub .lesson-next svg {
   width: 18px;
   height: 18px;
   flex: none;
@@ -975,9 +947,6 @@
 .master-search-row > select {
   flex: 0 0 auto;
   min-height: 44px;
-}
-.app[data-app-theme] .lesson-options button[aria-current="true"] {
-  box-shadow: inset 0 0 0 2px var(--ui-accent);
 }
 @media (max-width: 600px) and (orientation: portrait) {
   .app .learning-hub .learn-lesson-frame .learn-exercise-actions {
@@ -1107,16 +1076,57 @@
   max-width: 440px;
   margin-inline: auto;
 }
-.app .learning-hub .classroom-board .study-clock {
+.app .learning-hub .learn-board-layout .study-clock {
   justify-self: stretch;
   justify-content: center;
 }
+.app .learning-hub .master-challenge-prompt {
+  margin: 8px auto;
+  max-width: 440px;
+  line-height: 1.4;
+}
+.master-record-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+}
+.lesson-side,
 .lesson-timer {
   display: flex;
   gap: 4px;
+  flex-wrap: wrap;
+}
+.app[data-app-theme] .learning-hub .opening-drill-bar .lesson-side button {
+  min-width: 64px;
+}
+.app .learning-hub .opening-drill-bar {
+  align-items: center;
+  gap: 8px;
+}
+.app .learning-hub .opening-drill-bar .learn-progress-meter {
+  flex-basis: 40px;
+  margin: 0;
+}
+.app .learning-hub .learn-board-layout .study-clock {
+  margin-top: 0;
+}
+.app .learning-hub .lesson-timer button {
+  white-space: nowrap;
+}
+.app .learning-hub .classroom-board p:empty {
+  display: none;
+}
+.app .learning-hub .practice-paths {
+  margin-block: 12px;
+  max-width: none;
+}
+
+.lesson-timer {
   width: 100%;
 }
-.app[data-app-theme] .learning-hub .classroom-board .lesson-timer button {
+.app[data-app-theme] .learning-hub :is(.lesson-timer, .lesson-side) button {
   flex: 1 1 auto;
   min-width: 44px;
   padding: 4px;
@@ -1125,8 +1135,7 @@
 }
 .app[data-app-theme]
   .learning-hub
-  .classroom-board
-  .lesson-timer
+  :is(.lesson-timer, .lesson-side)
   button[aria-pressed="true"] {
   color: var(--ui-accent);
   border-color: currentColor;

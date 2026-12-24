@@ -118,6 +118,9 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
     practiceControls.getByRole("button", { name: "Flip board", exact: true }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("group", { name: "Exercise timer" }).getByRole("button"),
+  ).toHaveCount(5);
   await expect(page.getByText(/Saved solution:/)).toHaveCount(0);
   await page.getByRole("button", { name: "Hint", exact: true }).click();
   await expect(page.getByText(/Hint: consider the piece/)).toBeVisible();
@@ -367,6 +370,9 @@ test("learn 2.0 master games guess-the-move and play-vs-stockfish bridge work en
     name: "Master game challenge board",
     exact: true,
   });
+  await expect(
+    page.getByRole("group", { name: "Exercise timer" }).getByRole("button"),
+  ).toHaveCount(5);
   await board.getByRole("button", { name: "c3 White n", exact: true }).click();
   await board.getByRole("button", { name: "b5 Black p", exact: true }).click();
   await expect(page.getByText(/Correct — 10\. Nxb5!/)).toBeVisible();

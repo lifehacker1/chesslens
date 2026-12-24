@@ -1,7 +1,11 @@
 import { usePortraitPhone } from "./usePortraitPhone";
 import { TrainingScorecard } from "./TrainingScorecard";
-import { LessonList, useLessonNavigation } from "./LessonList";
-import { NextActivity } from "./LessonPicker";
+import {
+  LessonList,
+  useLessonNavigation,
+  NextActivity,
+  useListReturn,
+} from "./LessonList";
 import { championshipPacks } from "./championshipPack";
 import championshipSource from "./championshipPack.json";
 import { GamePlayers } from "./GameWinner";
@@ -22,7 +26,8 @@ import {
 } from "./middlegameLessons";
 import { CurrentMasters } from "./CurrentMasters";
 import { TimedStudyBoard } from "./TimedStudyBoard";
-import { StarterSkills } from "./StarterSkills";
+import { advancedTactics } from "./brilliancyPack";
+import { StarterSkills, skillPacks } from "./StarterSkills";
 import { AdvancedTactics } from "./AdvancedTactics";
 import { REVIEW_MODEL } from "./review";
 import { DeepReview } from "./DeepReview";
@@ -115,6 +120,7 @@ function MasterGamesSection({
   onBack: () => void;
   visible?: boolean;
 }) {
+  const portrait = usePortraitPhone();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [archiveView, setArchiveView] = useState<
     "games" | "players" | "events" | "current"
@@ -130,6 +136,10 @@ function MasterGamesSection({
   const [replayPly, setReplayPly] = useState<number | null>(null);
   const trainerRef = useRef<HTMLElement>(null);
   const showingReplay = replayPly !== null;
+  const rememberGame = useListReturn(visible && !selectedId);
+  const rememberProfile = useListReturn(
+    visible && !archiveEntry && !selectedId,
+  );
   useEffect(() => {
     if (!restore) return;
     const src = restore.source;
@@ -275,7 +285,11 @@ function MasterGamesSection({
                     type="button"
                     key={g.id}
                     className="master-game-row"
-                    onClick={() => openPack(g.id)}
+                    id={"master-game-" + g.id}
+                    onClick={() => {
+                      rememberGame("master-game-" + g.id);
+                      openPack(g.id);
+                    }}
                   >
                     <span className="master-game-row-text">
                       <strong>{g.title}</strong>
@@ -293,7 +307,11 @@ function MasterGamesSection({
                     type="button"
                     key={item.id}
                     className="master-game-row"
-                    onClick={() => setArchiveEntry(item.id)}
+                    id={"master-profile-" + item.id}
+                    onClick={() => {
+                      rememberProfile("master-profile-" + item.id);
+                      setArchiveEntry(item.id);
+                    }}
                   >
                     <span className="master-game-row-text">
                       <strong>{item.title}</strong>
@@ -346,24 +364,10 @@ function MasterGamesSection({
       />
       {!showingReplay && (
         <p className="eyebrow">
-          GUESS THE MOVE · {pointIdx + 1} OF {pack.turningPoints.length} · SCORE{" "}
-          {scoreCount}/{pack.turningPoints.length}
+          {point.side === "w" ? "White" : "Black"} to move · {pointIdx + 1} OF{" "}
+          {pack.turningPoints.length} · SCORE {scoreCount}/
+          {pack.turningPoints.length}
         </p>
-      )}
-      {!showingReplay && (
-        <ActionButton onClick={() => setReplayPly(point.ply)}>
-          Replay full game
-        </ActionButton>
-      )}
-      {pack.source && (
-        <a
-          className="master-game-source"
-          href={pack.source}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Game record
-        </a>
       )}
       {replayPly !== null && replay ? (
         <>
@@ -420,7 +424,7 @@ function MasterGamesSection({
         </>
       ) : (
         <>
-          <p>{point.prompt}</p>
+          {!portrait && <p>{point.prompt}</p>}
           <TimedStudyBoard
             finished={solved || revealed}
             key={`${pack.id}:${pointIdx}`}
@@ -458,6 +462,9 @@ function MasterGamesSection({
                 : undefined
             }
           />
+          {portrait && !feedback && (
+            <p className="master-challenge-prompt">{point.prompt}</p>
+          )}
           {feedback && <p role="status">{feedback}</p>}
           {hintShown && !solved && !revealed && <p>{point.hint}</p>}
           <LearnExerciseActions label="Master game exercise actions">
@@ -537,6 +544,24 @@ function MasterGamesSection({
           </LearnExerciseActions>
         </>
       )}
+      <div className="master-record-actions">
+        {" "}
+        {!showingReplay && (
+          <ActionButton onClick={() => setReplayPly(point.ply)}>
+            Replay full game
+          </ActionButton>
+        )}
+        {pack.source && (
+          <a
+            className="master-game-source"
+            href={pack.source}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Game record
+          </a>
+        )}
+      </div>
     </section>
   );
 }
@@ -1108,7 +1133,6 @@ function Endgames({
         </p>
         <TimedStudyBoard
           key={`board-${id}`}
-          timerButtons
           navigation={{
             index: lessonIdx,
             last: visibleLessons.length - 1,
@@ -1563,8 +1587,8 @@ export function LearningHub({
     scorecard: "Compare first moves before and after practice",
     endgames: `${data.completed.length} of ${lessons.length}`,
   };
-  const [skill, setSkill] = useState<string | null>(null);
-  const [tactic, setTactic] = useState<string | null>(null);
+  type PracticeTrack = "skills" | "tactics" | "forks";
+  const [track, setTrack] = useState<PracticeTrack | null>(null);
   const puzzle = data.puzzles.find((p) => p.id === active);
   const nextPuzzle = duePuzzles.find((p) => p.id !== active);
   const opening = masterOpenings.find(({ id }) => id === selectedOpening);
@@ -1580,11 +1604,7 @@ export function LearningHub({
             ? "master-games"
             : puzzle
               ? "puzzle"
-              : tactic
-                ? `tactic:${tactic}`
-                : skill
-                  ? `skill:${skill}`
-                  : "practice"
+              : (track ?? "practice")
           : tab;
 
   useLayoutEffect(() => {
@@ -1596,9 +1616,16 @@ export function LearningHub({
     ) {
       const { scroll, trigger } = practicePosition.current;
       returningToPractice.current = false;
-      window.scrollTo(0, scroll);
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-      return;
+      const frame = requestAnimationFrame(() => {
+        window.scrollTo({ top: scroll, behavior: "instant" });
+        const target = trigger?.isConnected
+          ? trigger
+          : trigger?.id
+            ? document.getElementById(trigger.id)
+            : null;
+        target?.focus({ preventScroll: true });
+      });
+      return () => cancelAnimationFrame(frame);
     }
     window.scrollTo(0, 0);
     hubRef.current
@@ -1606,22 +1633,7 @@ export function LearningHub({
       ?.focus({ preventScroll: true });
   }, [screen, visible]);
 
-  function openTactic(next: string | null) {
-    if (next) {
-      practicePosition.current = {
-        scroll: window.scrollY,
-        trigger:
-          document.activeElement instanceof HTMLElement
-            ? document.activeElement
-            : null,
-      };
-    } else {
-      returningToPractice.current = true;
-    }
-    setTactic(next);
-  }
-
-  function startPuzzle(id: string) {
+  function rememberPractice() {
     practicePosition.current = {
       scroll: window.scrollY,
       trigger:
@@ -1629,7 +1641,21 @@ export function LearningHub({
           ? document.activeElement
           : null,
     };
+  }
+  function startPuzzle(id: string) {
+    rememberPractice();
     setActive(id);
+  }
+  function startTrack(next: PracticeTrack | "masters") {
+    rememberPractice();
+    if (next === "masters") setMasterOrigin("practice");
+    else setTrack(next);
+  }
+  function returnToPractice() {
+    returningToPractice.current = true;
+    setTrack(null);
+    setMasterOrigin(undefined);
+    setActive(null);
   }
 
   function openActivity(next: LearnTab, resume = false) {
@@ -1639,8 +1665,7 @@ export function LearningHub({
     setNotice("");
     setMasterOrigin(undefined);
     setComparing(false);
-    setSkill(null);
-    setTactic(null);
+    setTrack(null);
     if (next === "practice") setActive(null);
     if (next === "openings") setCatalogue(!resume);
   }
@@ -1656,28 +1681,15 @@ export function LearningHub({
     3,
   );
   useHistoryBack(
-    visible && tab === "practice" && !!skill,
-    () => setSkill(null),
-    3,
-  );
-  useHistoryBack(
-    visible && tab === "practice" && !!tactic,
-    () => openTactic(null),
-    3,
-  );
-  useHistoryBack(
-    visible && tab === "practice" && !!puzzle,
-    () => {
-      returningToPractice.current = true;
-      setActive(null);
-    },
+    visible && tab === "practice" && !!(track || puzzle),
+    returnToPractice,
     3,
   );
   useHistoryBack(
     visible && tab === "practice" && !!masterOrigin,
     () => {
       if (masterOrigin === "home") openActivity("home");
-      else setMasterOrigin(undefined);
+      else returnToPractice();
     },
     3,
   );
@@ -2024,7 +2036,7 @@ export function LearningHub({
             onBack={
               masterOrigin === "home"
                 ? () => openActivity("home")
-                : () => setMasterOrigin(undefined)
+                : returnToPractice
             }
           />
         )}
@@ -2054,10 +2066,7 @@ export function LearningHub({
                 options={session.options}
                 analysisRunning={session.running}
                 onPlay={onPlay}
-                onBack={() => {
-                  returningToPractice.current = true;
-                  setActive(null);
-                }}
+                onBack={returnToPractice}
                 onRecord={(assisted) => {
                   void update({
                     ...data,
@@ -2106,17 +2115,22 @@ export function LearningHub({
                 </ActionButton>
               </div>
             )}
-            {skill && !puzzle && !tactic && (
-              <StarterSkills selected={skill} onSelect={setSkill} />
-            )}
-            {tactic && !puzzle && !skill && (
-              <AdvancedTactics
-                selected={tactic}
-                onSelect={openTactic}
-                onPlay={onPlay}
-              />
-            )}
-            <div hidden={!!puzzle || !!skill || !!tactic}>
+            {track &&
+              !puzzle &&
+              (track === "tactics" ? (
+                <AdvancedTactics
+                  visible={visible}
+                  onBack={returnToPractice}
+                  onPlay={onPlay}
+                />
+              ) : (
+                <StarterSkills
+                  visible={visible}
+                  onBack={returnToPractice}
+                  quickStart={track === "forks"}
+                />
+              ))}
+            <div hidden={!!puzzle || !!track}>
               <LearnHeading
                 title="Practice"
                 back="Back to Learn"
@@ -2143,7 +2157,7 @@ export function LearningHub({
                     onClick={() =>
                       data.puzzles.length
                         ? startPuzzle((duePuzzles[0] ?? data.puzzles[0]).id)
-                        : setSkill("Forks")
+                        : startTrack("forks")
                     }
                   >
                     Start practice
@@ -2182,6 +2196,51 @@ export function LearningHub({
                   </small>
                 )}
               </section>
+              <nav
+                className="learn-home practice-paths"
+                aria-label="Practice activities"
+              >
+                {(
+                  [
+                    [
+                      "skills",
+                      "Starter skills",
+                      "practice",
+                      skillPacks.length + " skills · Both colours",
+                    ],
+                    [
+                      "tactics",
+                      "Advanced tactics",
+                      "analyse",
+                      advancedTactics.length +
+                        " challenges · Brilliant moves & GM motifs",
+                    ],
+                    [
+                      "masters",
+                      "Grand Masters",
+                      "coach",
+                      "Guess the move · Replay games",
+                    ],
+                  ] as const
+                ).map(([id, label, icon, detail]) => (
+                  <ActionButton
+                    key={id}
+                    id={"practice-" + id}
+                    className="learn-home-row"
+                    aria-label={label}
+                    onClick={() => startTrack(id)}
+                  >
+                    <span className="learn-row-icon">
+                      <GameIcon name={icon} />
+                    </span>
+                    <span className="learn-home-row-copy">
+                      <strong>{label}</strong>
+                      <small>{detail}</small>
+                    </span>
+                    <GameIcon name="next" />
+                  </ActionButton>
+                ))}
+              </nav>
               <section
                 className="learning-card practice-queue"
                 aria-labelledby="practice-queue-title"
@@ -2242,16 +2301,7 @@ export function LearningHub({
                     ))}
                 </div>
               </section>
-              <AdvancedTactics
-                selected={null}
-                onSelect={openTactic}
-                onPlay={onPlay}
-              />
-              <StarterSkills selected={null} onSelect={setSkill} />
               <PracticeProgress data={data} />
-              <ActionButton onClick={() => setMasterOrigin("practice")}>
-                Grand Masters
-              </ActionButton>
             </div>
           </>
         )}

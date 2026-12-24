@@ -76,20 +76,11 @@
   grid-area: 1 / 2 / span 2;
   min-width: 44px;
 }
-.learning-card.practice-starter-skills,
 .learning-card.practice-progress {
   padding-block: 4px;
 }
-.practice-starter-skills summary,
 .practice-progress summary {
   font-weight: 700;
-}
-.practice-starter-skills .skill-packs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
-}
-.practice-starter-skills .skill-packs button {
-  white-space: normal;
 }
 .learn-lesson-frame.training-scorecard {
   gap: 8px;

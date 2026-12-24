@@ -1,4 +1,4 @@
-import { NextActivity } from "./LessonPicker";
+import { NextActivity } from "./LessonList";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";

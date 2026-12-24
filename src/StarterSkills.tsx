@@ -1,4 +1,4 @@
-import { NextActivity } from "./LessonPicker";
+import { LessonList, useLessonNavigation, NextActivity } from "./LessonList";
 import { useState } from "react";
 import { Chess } from "chess.js";
 import { LearnHeading } from "./LearnHeading";
@@ -64,81 +64,97 @@ export function skillPosition(
   };
 }
 export function StarterSkills({
-  selected,
-  onSelect,
+  visible,
+  onBack,
+  quickStart,
 }: {
-  selected: string | null;
-  onSelect: (v: string | null) => void;
+  visible: boolean;
+  onBack: () => void;
+  quickStart: boolean;
 }) {
+  const navigation = useLessonNavigation(visible, undefined, 4);
+  const [index, setIndex] = useState(0);
   const [black, setBlack] = useState(false),
     [message, setMessage] = useState(""),
     [after, setAfter] = useState("");
-  const pack = skillPacks.find((p) => p.name === selected);
-  if (!pack)
+  const pack = skillPacks[index];
+  function select(next: number) {
+    setIndex(next);
+    setAfter("");
+    setMessage("");
+  }
+  if (!quickStart && !navigation.studying)
     return (
-      <details className="learning-card learn-disclosure practice-starter-skills">
-        <summary>Starter skills</summary>
-        <div className="skill-packs">
-          {skillPacks.map((p) => (
-            <button key={p.name} onClick={() => onSelect(p.name)}>
-              {p.name}
-            </button>
-          ))}
-        </div>
-      </details>
+      <LessonList
+        title="Starter skills"
+        back="Back to practice list"
+        onBack={onBack}
+        options={skillPacks.map((p, i) => ({ id: String(i), title: p.name }))}
+        onSelect={(id) => {
+          if (Number(id) !== index) select(Number(id));
+          navigation.open(id);
+        }}
+      />
     );
   const position = skillPosition(pack, black);
   const next = skillPacks[(skillPacks.indexOf(pack) + 1) % skillPacks.length];
   return (
-    <section className="learning-card">
+    <>
       <LearnHeading
         title={pack.name}
-        back="Back to practice list"
-        onBack={() => onSelect(null)}
+        back={quickStart ? "Back to practice list" : "Back to Starter skills"}
+        onBack={quickStart ? onBack : navigation.back}
+        detail={`${index + 1}/${skillPacks.length}`}
       />
-      <p>
-        {pack.goal} {black ? "Black" : "White"} to move.
-      </p>
-      <TimedStudyBoard
-        key={pack.name + black}
-        finished={!!after}
-        fen={after || position.fen}
-        flipped={black}
-        label="Skill exercise board"
-        onMove={
-          after
-            ? undefined
-            : (m) => {
-                if (m !== position.move) {
-                  setMessage("Try another move.");
-                  return;
-                }
-                const game = new Chess(position.fen);
-                setAfter(game.move(m).after);
-                setMessage("Objective achieved.");
-              }
-        }
-      />
-      <p role="status">{message}</p>
-      {after && (
-        <NextActivity
-          label={next.name}
-          onClick={() => {
-            setAfter("");
-            setMessage("");
-            onSelect(next.name);
+      <section className="learning-card learn-board-panel classroom-board">
+        <p className="learn-turn">
+          {pack.goal} {black ? "Black" : "White"} to move.
+        </p>
+        <TimedStudyBoard
+          key={pack.name + black}
+          finished={!!after}
+          fen={after || position.fen}
+          flipped={black}
+          label="Skill exercise board"
+          navigation={{
+            index,
+            last: skillPacks.length - 1,
+            unit: "lesson",
+            onNavigate: select,
           }}
+          onMove={
+            after
+              ? undefined
+              : (m) => {
+                  if (m !== position.move) {
+                    setMessage("Try another move.");
+                    return;
+                  }
+                  const game = new Chess(position.fen);
+                  setAfter(game.move(m).after);
+                  setMessage("Objective achieved.");
+                }
+          }
         />
-      )}
-      <button
-        onClick={() => {
-          setBlack(!black);
-          setMessage("");
-          setAfter("");
-        }}
-      >
-        Practise as {black ? "White" : "Black"}
-      </button>
-    </section>
+        <p role="status">{message}</p>
+        {after && (
+          <NextActivity
+            label={next.name}
+            onClick={() => {
+              select((index + 1) % skillPacks.length);
+            }}
+          />
+        )}
+        <button
+          onClick={() => {
+            setBlack(!black);
+            setMessage("");
+            setAfter("");
+          }}
+        >
+          Practise as {black ? "White" : "Black"}
+        </button>
+      </section>
+    </>
   );
 }

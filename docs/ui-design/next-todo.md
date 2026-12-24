@@ -2,6 +2,13 @@
 
 Prioritized plan combining user feedback, bug fixes, and improvised UX improvements.
 
+## Learn P1 · Practice and drills
+
+- [x] Document [Learn interaction rules](design-system.md#learn-interaction-rules) before changing the controls.
+- [ ] Move Starter skills and Advanced tactics to dedicated lists, retain category filters and remove solution spoilers.
+- [ ] Use direct side and timer buttons on drills, saved puzzles, skills, tactics and master challenges.
+- [ ] Verify Back, saved progress, touch targets and board geometry with portrait captures and automated tests.
+
 ## New Game, Review and Learn
 
 [Implementation plan, verification and portrait evidence](play-review-learn.md) · [Original request](<to do .txt>)

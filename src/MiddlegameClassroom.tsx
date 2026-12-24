@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { Chess } from "chess.js";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { LearnHeading } from "./LearnHeading";
-import { LessonList, useLessonNavigation } from "./LessonList";
-import { NextActivity } from "./LessonPicker";
+import { LessonList, useLessonNavigation, NextActivity } from "./LessonList";
 import { LearnExerciseActions } from "./LearnBoardActions";
 import { TimedStudyBoard } from "./TimedStudyBoard";
 import { legalLine } from "./learning";
@@ -143,7 +142,6 @@ export function MiddlegameClassroom({
         </p>
         <TimedStudyBoard
           key={`middlegame-${lesson.id}`}
-          timerButtons
           label="Middlegame study board"
           navigation={{
             index: lessonIdx,

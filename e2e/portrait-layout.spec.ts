@@ -103,9 +103,23 @@ for (const width of [360, 390, 407]) {
         );
         expect(await lessonBoard.boundingBox()).toEqual(study);
       }
+      await expect(page.locator(".opening-lesson select")).toHaveCount(0);
+      await expect(
+        page.locator(".opening-lesson .lesson-side button"),
+      ).toHaveCount(2);
+      await expect(
+        page.locator(".opening-lesson .lesson-timer button"),
+      ).toHaveCount(5);
       await check(
-        ".opening-lesson .exercise-controls select, .opening-lesson summary[aria-label='Board tools']",
+        ".opening-lesson .lesson-side button, .opening-lesson .lesson-timer button, .opening-lesson summary[aria-label='Board tools']",
       );
+      const ten = page.getByRole("button", { name: "10 min", exact: true });
+      await ten.click();
+      await expect(ten).toHaveAttribute("aria-pressed", "true");
+      await check(
+        ".opening-lesson .lesson-timer button, .opening-lesson [role=timer]",
+      );
+      await page.getByRole("button", { name: "Untimed", exact: true }).click();
       await page.getByRole("button", { name: "Back to lesson" }).click();
       await page.getByRole("button", { name: "All openings" }).click();
       await page.getByRole("button", { name: "Back to Learn" }).click();

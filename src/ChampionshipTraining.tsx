@@ -9,8 +9,7 @@ import {
   type TrainingPhase,
 } from "./championshipPack";
 import { useHistoryBack } from "./appHistory";
-import { LessonList, useLessonNavigation } from "./LessonList";
-import { NextActivity } from "./LessonPicker";
+import { LessonList, useLessonNavigation, NextActivity } from "./LessonList";
 import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
 import { LearnLessonFrame } from "./LearnLessonFrame";
 import {

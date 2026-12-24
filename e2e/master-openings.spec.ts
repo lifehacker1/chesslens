@@ -49,6 +49,9 @@ test("Learn Home lists each activity once and resumes the current opening checkp
     0,
   );
   await page.getByRole("button", { name: "All openings" }).click();
+  await expect(
+    page.getByRole("button", { name: /Italian Game/ }),
+  ).toBeFocused();
   await page
     .getByRole("button", { name: "Back to Learn", exact: true })
     .click();
@@ -185,7 +188,14 @@ test("drills both colours, supports deviations, and recovers the previous active
   const drill = page.getByRole("group", { name: "Opening drill board" });
   await move(drill, "e2", "e4");
   await expect(square(drill, "e5")).toHaveAccessibleName("e5 Black p");
-  await page.getByLabel("Practise as").selectOption("b");
+  const sides = page.getByRole("group", { name: "Practise as" });
+  await sides.getByRole("button", { name: "White" }).click();
+  await expect(square(drill, "e5")).toHaveAccessibleName("e5 Black p");
+  await sides.getByRole("button", { name: "Black" }).click();
+  await expect(sides.getByRole("button", { name: "Black" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(square(drill, "e4")).toHaveAccessibleName("e4 White p");
   await move(drill, "e7", "e5");
   await expect(square(drill, "f3")).toHaveAccessibleName("f3 White n");
@@ -243,7 +253,10 @@ test("persists position-practice type, engine-first turn, undo/restart boundarie
   await page.getByRole("button", { name: /Italian Game/ }).click();
   await page.getByRole("button", { name: "Drill", exact: true }).click();
   const drill = page.getByRole("group", { name: "Opening drill board" });
-  await page.getByLabel("Practise as").selectOption("b");
+  await page
+    .getByRole("group", { name: "Practise as" })
+    .getByRole("button", { name: "Black" })
+    .click();
   await move(drill, "e7", "e5");
   await expect(square(drill, "f3")).toHaveAccessibleName("f3 White n");
   await move(drill, "g8", "f6");

@@ -270,20 +270,6 @@
   .app .master-game-row-text {
     overflow-wrap: anywhere;
   }
-  .app .learning-hub .endgame-toolbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 6px;
-  }
-  .endgame-toolbar .opening-field {
-    min-width: 0;
-    font-size: 14px;
-  }
-  .endgame-toolbar select {
-    min-width: 0;
-    max-width: 100%;
-  }
   .app .learning-hub .learn-board-panel .learn-turn {
     text-align: left;
     margin: 6px 0;
@@ -292,27 +278,6 @@
   .app .learning-hub .study-clock {
     margin: 4px 0 8px;
     gap: 4px;
-    font-size: 14px;
-  }
-  .app .learning-hub .learn-board-panel:has(.endgame-toolbar) {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 6px;
-    align-items: center;
-  }
-  .app
-    .learn-board-panel:has(.endgame-toolbar)
-    > :not(.learn-turn, .study-clock) {
-    grid-column: 1/-1;
-    min-width: 0;
-  }
-  .app .learn-board-panel .study-clock {
-    justify-self: end;
-  }
-  .app .learn-board-panel:has(.endgame-toolbar) .study-clock label {
-    font-size: 0;
-  }
-  .app .learn-board-panel:has(.endgame-toolbar) .study-clock select {
     font-size: 14px;
   }
   .app .learning-hub .learn-board-panel [role="status"]:empty {
@@ -364,7 +329,7 @@
   .app .opening-lesson .learn-board-layout:has(> .exercise-controls) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 44px;
-    gap: 8px;
+    gap: 4px 8px;
     align-items: start;
   }
   .app
@@ -372,6 +337,7 @@
     .learn-board-layout:has(> .exercise-controls)
     > .study-position {
     grid-column: 1/-1;
+    margin-bottom: 4px;
   }
   .app.review-layout
     .opening-lesson
@@ -386,30 +352,21 @@
   .app .opening-lesson .exercise-controls {
     grid-column: 1;
     grid-row: 2;
-    display: grid;
-    grid-template-columns: 1fr 1.25fr;
-    align-items: start;
-    gap: 8px;
-    font-size: 14px;
-  }
-  .app
-    .opening-lesson
-    .exercise-controls
-    :is(.opening-drill-bar, .study-clock, label) {
-    display: grid;
-    gap: 4px;
-    margin: 0;
     min-width: 0;
-    align-content: start;
   }
-  .app .opening-lesson .exercise-controls select {
-    width: 100%;
-    min-height: 44px;
-  }
-  .app .opening-lesson .exercise-controls .learn-progress-meter {
+  .app .opening-lesson .learn-board-layout > .study-clock {
+    grid-column: 1/-1;
     margin: 0;
   }
   @media (max-height: 740px) {
+    .app .learning-hub .classroom-board .learn-turn {
+      margin: 2px 0 6px;
+      line-height: 1.25;
+    }
+    .app .learning-hub .master-games-card .eyebrow {
+      letter-spacing: 0.05em;
+      font-size: 12px;
+    }
     .app .learning-hub .learn-board-comparison {
       --learn-board-width: max(216px, calc(100dvh - 404px));
     }
@@ -503,9 +460,6 @@
       font-size: 15px;
       margin: 0;
     }
-    .app .learning-hub .learn-board-panel:has(.endgame-toolbar) {
-      --learn-board-width: max(248px, calc(100dvh - 378px));
-    }
   }
 }
 @media (max-width: 600px) and (orientation: portrait) {
@@ -520,17 +474,6 @@
     background: transparent;
     border-radius: 0;
     box-shadow: none;
-  }
-  .app .learning-hub .endgame-toolbar .opening-field {
-    margin: 0;
-    font-size: 0;
-    gap: 0;
-  }
-  .app .learning-hub .endgame-toolbar select {
-    font-size: 15px;
-  }
-  .app .learning-hub .learn-board-panel:has(.endgame-toolbar) .study-clock {
-    margin: 0;
   }
   .app .games-workspace .games-tools button,
   .app .games-workspace .library-card-actions button {
