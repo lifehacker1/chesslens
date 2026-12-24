@@ -756,3 +756,91 @@ test("expanded catalogue is opt-in and saved players reopen their exact versions
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
   await context.setOffline(false);
 });
+
+test("master dates group civil months, compose filters and preserve the exact replay", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Current players", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "All games (100)", exact: true })
+    .click();
+  const date = page.getByLabel("Game date filter");
+  const rows = page.locator(".master-games-list .master-game-row");
+  const heading = page.locator(".master-date-heading");
+  const pagination = page.getByRole("group", { name: "Catalogue pagination" });
+  await expect(heading).toHaveText("November 2026");
+  await date.selectOption("2026");
+  await expect(rows).toHaveCount(30);
+  await page.getByRole("button", { name: "Expanded", exact: true }).click();
+  await page
+    .getByRole("button", { name: "All games (1150)", exact: true })
+    .click();
+  await expect(date).toHaveValue("all");
+  await date.selectOption("2026-10");
+  expect((await date.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await expect(heading).toHaveText("October 2026");
+  await expect(rows).toHaveCount(30);
+  await expect(pagination).toContainText("Page 1 of 2 (57 total)");
+  await pagination.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(rows).toHaveCount(27);
+  await expect(heading).toHaveText("October 2026");
+  expect(
+    (
+      await rows.evaluateAll((elements) =>
+        elements.map((el) => el.getAttribute("data-master-game-date")),
+      )
+    ).every((d) => d?.startsWith("2026-10")),
+  ).toBe(true);
+  const result = page.getByLabel("Game result filter");
+  await result.selectOption("1-0");
+  await expect(rows).toHaveCount(21);
+  const search = page.getByRole("searchbox", {
+    name: "Search tournament games",
+  });
+  await search.fill("Jerusalem Masters");
+  await expect(rows).toHaveCount(6);
+  const selected = await rows.first().getAttribute("aria-label");
+  await rows.first().click();
+  const nav = page.getByRole("group", {
+    name: "Tournament game board navigation",
+  });
+  await nav.locator('[data-learn-ply="2"]').click();
+  await page.getByRole("button", { name: "Back to games" }).click();
+  await expect(date).toHaveValue("2026-10");
+  await expect(result).toHaveValue("1-0");
+  await expect(search).toHaveValue("Jerusalem Masters");
+  await expect(rows.first()).toHaveAttribute("aria-label", selected!);
+  await page.getByRole("button", { name: "Players (67)", exact: true }).click();
+  await page
+    .getByRole("searchbox", { name: "Search current players" })
+    .fill("Pia Cramling");
+  await page.getByRole("button", { name: /Pia Cramling/ }).click();
+  await expect(heading).toHaveText(["November 2026", "October 2026"]);
+  await date.selectOption("2026-10");
+  await expect(rows).toHaveCount(7);
+  await expect(heading).toHaveText("October 2026");
+  await rows.first().click();
+  await nav.locator('[data-learn-ply="2"]').click();
+  await page.getByRole("button", { name: "Back to player" }).click();
+  await expect(date).toHaveValue("2026-10");
+  await expect(rows).toHaveCount(7);
+  await rows.first().click();
+  await nav.locator('[data-learn-ply="2"]').click();
+  await nav.locator(".replay-menu > summary").click();
+  await nav
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+});

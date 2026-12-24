@@ -1172,3 +1172,34 @@
   min-height: 44px;
   min-width: 44px;
 }
+
+/* Date filters use the existing select/row system, not another tab strip. */
+.master-search-row > .master-date-filter {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.master-archive-profile > .master-date-filter {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+}
+.master-date-heading {
+  margin: 8px 0 0;
+  padding-block: 4px;
+  font-size: 0.875rem;
+  color: var(--ui-muted);
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .master-search-row:has(> .master-date-filter) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .master-search-row:has(> .master-date-filter) > input {
+    grid-column: 1 / -1;
+  }
+  .master-search-row:has(> .master-date-filter) > select {
+    width: 100%;
+    min-width: 0;
+  }
+}

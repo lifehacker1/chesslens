@@ -1,11 +1,18 @@
 import { GamePlayers } from "./GameWinner";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { parseGame } from "./game";
 import { GameIcon } from "./GameIcon";
 import { MasterGameReplay } from "./MasterGameReplay";
 import { MasterPlayerDownload } from "./MasterPlayerDownload";
 import { useHistoryBack } from "./appHistory";
 import { ActionButton, ActionGroup, TabStrip } from "./uiPrimitives";
+import {
+  ALL_MASTER_DATES,
+  filterMasterDates,
+  groupMasterDatePage,
+  masterDateLabel,
+  masterDateOptions,
+} from "./masterDateGroups";
 
 import {
   loadMasterRelease,
@@ -79,6 +86,50 @@ function PaginationBar({
   );
 }
 
+function MasterDateFilter({
+  games,
+  value,
+  onChange,
+}: {
+  games: readonly RecordedGame[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { years, months, undated } = useMemo(
+    () => masterDateOptions(games),
+    [games],
+  );
+  return (
+    <select
+      className="master-date-filter"
+      aria-label="Game date filter"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value={ALL_MASTER_DATES}>All dates</option>
+      {!!years.length && (
+        <optgroup label="Year">
+          {years.map((year) => (
+            <option key={year} value={year}>
+              {year}
+            </option>
+          ))}
+        </optgroup>
+      )}
+      {!!months.length && (
+        <optgroup label="Month">
+          {months.map((month) => (
+            <option key={month} value={month}>
+              {masterDateLabel(month)}
+            </option>
+          ))}
+        </optgroup>
+      )}
+      {undated && <option value="undated">Undated</option>}
+    </select>
+  );
+}
+
 export function CurrentMasters({
   active,
   onReviewGame,
@@ -113,6 +164,8 @@ export function CurrentMasters({
   const [resultFilter, setResultFilter] = useState<
     "all" | "1-0" | "0-1" | "1/2-1/2"
   >("all");
+  const [dateFilter, setDateFilter] = useState(ALL_MASTER_DATES);
+  const [playerDateFilter, setPlayerDateFilter] = useState(ALL_MASTER_DATES);
   const [page, setPage] = useState(0);
   const [playerPage, setPlayerPage] = useState(0);
   const [error, setError] = useState("");
@@ -202,14 +255,17 @@ export function CurrentMasters({
 
   const filteredAllGames = useMemo(
     () =>
-      (index?.games ?? []).filter(
-        (entry) =>
-          (resultFilter === "all" || entry.result === resultFilter) &&
-          searchText(
-            `${entry.white} ${entry.black} ${entry.eventName} ${entry.date} ${entry.eco ?? ""} ${entry.opening ?? ""}`,
-          ).includes(normalizedQuery),
+      filterMasterDates(
+        (index?.games ?? []).filter(
+          (entry) =>
+            (resultFilter === "all" || entry.result === resultFilter) &&
+            searchText(
+              `${entry.white} ${entry.black} ${entry.eventName} ${entry.date} ${entry.eco ?? ""} ${entry.opening ?? ""}`,
+            ).includes(normalizedQuery),
+        ),
+        dateFilter,
       ),
-    [index, normalizedQuery, resultFilter],
+    [index, normalizedQuery, resultFilter, dateFilter],
   );
 
   function selectCatalogue(next: MasterCatalogue | "downloads") {
@@ -224,6 +280,8 @@ export function CurrentMasters({
     setQuery("");
     setBrowseMode("players");
     setResultFilter("all");
+    setDateFilter(ALL_MASTER_DATES);
+    setPlayerDateFilter(ALL_MASTER_DATES);
     setPage(0);
     setPlayerPage(0);
     setError("");
@@ -294,6 +352,7 @@ export function CurrentMasters({
                   shardCache.current.clear();
                   setRelease(entry.release);
                   setPlayerPage(0);
+                  setPlayerDateFilter(ALL_MASTER_DATES);
                   setPlayer(entry.player);
                 }}
               >
@@ -374,6 +433,7 @@ export function CurrentMasters({
         type="button"
         className="master-game-row"
         key={entry.id}
+        data-master-game-date={entry.date}
         aria-label={`${entry.white} vs ${entry.black} · ${entry.eventName} · ${entry.date} · ${entry.result}${round ? ` · ${round}` : ""}${entry.result === "1-0" ? ` · Winner: ${entry.white}` : entry.result === "0-1" ? ` · Winner: ${entry.black}` : ""}`}
         onClick={() => {
           setPly(0);
@@ -408,10 +468,22 @@ export function CurrentMasters({
     );
   }
 
+  function renderDateGroups(games: readonly RecordedGame[]) {
+    return groupMasterDatePage(games).map((group) => (
+      <Fragment key={group.key}>
+        <h3 className="master-date-heading" data-master-date-group={group.key}>
+          {group.label}
+        </h3>
+        {group.games.map(renderGameRow)}
+      </Fragment>
+    ));
+  }
+
   if (player) {
-    const games = index.games.filter((entry) =>
+    const playerGames = index.games.filter((entry) =>
       entry.players.includes(player.id),
     );
+    const games = filterMasterDates(playerGames, playerDateFilter);
     const pagedPlayerGames = games.slice(
       playerPage * PAGE_SIZE,
       (playerPage + 1) * PAGE_SIZE,
@@ -449,8 +521,17 @@ export function CurrentMasters({
             onRemoved={() => shardCache.current.clear()}
           />
         )}
+        <MasterDateFilter
+          games={playerGames}
+          value={playerDateFilter}
+          onChange={(next) => {
+            setPlayerDateFilter(next);
+            setPlayerPage(0);
+          }}
+        />
         <div className="master-games-list">
-          {pagedPlayerGames.map(renderGameRow)}
+          {renderDateGroups(pagedPlayerGames)}
+          {!games.length && <p role="status">No games match this date.</p>}
         </div>
         <PaginationBar
           page={playerPage}
@@ -522,15 +603,25 @@ export function CurrentMasters({
               <option value="1/2-1/2">Draw</option>
             </select>
           )}
+          {browseMode === "games" && (
+            <MasterDateFilter
+              games={index.games}
+              value={dateFilter}
+              onChange={(next) => {
+                setDateFilter(next);
+                setPage(0);
+              }}
+            />
+          )}
         </div>
-        <small>
-          Classical ratings ·{" "}
-          <a href={index.ratingSource}>{index.ratingMonth}</a>
-        </small>
-        {catalogue === "pilot" && (
+        {browseMode === "players" && (
           <small>
-            Expanded broadcast pilot · collected games, not curated highlights
+            Classical ratings ·{" "}
+            <a href={index.ratingSource}>{index.ratingMonth}</a>
           </small>
+        )}
+        {catalogue === "pilot" && (
+          <small>Collected broadcast games · not curated</small>
         )}
         {release?.cachedCatalogue && (
           <small role="status">Saved catalogue · latest unavailable</small>
@@ -546,6 +637,7 @@ export function CurrentMasters({
                 className="master-game-row"
                 onClick={() => {
                   setPlayerPage(0);
+                  setPlayerDateFilter(ALL_MASTER_DATES);
                   setPlayer(entry);
                 }}
               >
@@ -571,7 +663,7 @@ export function CurrentMasters({
       ) : (
         <>
           <div className="master-games-list">
-            {pagedGames.map(renderGameRow)}
+            {renderDateGroups(pagedGames)}
             {!filteredAllGames.length && (
               <p role="status">No tournament games match your search.</p>
             )}

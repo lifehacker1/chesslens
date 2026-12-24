@@ -237,3 +237,33 @@ choices use the existing shared TabStrip; no extra board implementation.
 Physical Android remains a separate acceptance gate.
 
 Seven focused desktop cases passed after the mobile/touch checks. Full deployment CI is pending.
+
+
+### Civil date browsing
+
+The visible game lists group the verified index by PGN year and month using its
+civil date text (no browser-local timezone conversion). A single All dates
+selector offers collected years/months, including the player's available
+months on their profile, and composes with All games search and result filters.
+Sort newest first, then canonical ID for equal dates. Pagination stays at 30
+games with a repeated month heading when a page starts mid-month. Preview/Back
+keeps the date filter, page and selection context; score loading, downloads and
+exact-ply Review use the same immutable IDs. Changing date scope never fetches a
+score shard by itself. No new dock, board or theme behavior.
+
+Expanded catalogue includes 1,093 November and 57 October 2026 scores; Starter
+includes 100 November scores. These are collection counts, not complete
+calendar coverage. Schema v1 rejects unsupported and invalid dates before
+publication. UI grouping has explicit partial/undated buckets for future
+contracts, but does not relax the importer or invent missing dates. Event
+filtering, independently fetched date partitions, and scoped offline pins are
+follow-ons. GL-01 personal-game finish-time grouping is a different date contract.
+
+Local validation against `1f8274f`: original catalogue captured before changes,
+then final list/profile at 360×640, 390×844, 407×904, 844×390 and desktop.
+199 unit tests (44 files); production bundle, 11 master-archive mobile browser
+checks followed by all 11 desktop checks. Regression covers actual October
+filter (57 scores; pages of 30 and 27), white wins (21), Jerusalem search (6),
+Pia Cramling's November/October groups (4/7), saved versions, and the exact
+Review position. Browser touch/viewport emulation is not physical Android
+acceptance. CI and deployment are verified separately.
