@@ -12,7 +12,7 @@ Theme switching must not remount play/review, start a duplicate search, cancel c
 
 Do not copy prototype chess logic or introduce ratings, clocks, hints, cloud services or new game rules within the appearance migration. Any required behavior change must be separately described and tested.
 
-On phones with auto-hide enabled, scrolling forward through Review moves hides the ChessLens title bar and bottom dock. Scrolling back reveals them. This also applies after tapping Review in the dock. Visible keyboard focus in the dock keeps it available, and scrolling the list preserves the selected move.
+On phones with auto-hide enabled, scrolling forward through Review moves hides the ChessLens title bar and bottom dock. Scrolling back reveals them. This also applies after tapping Review in the dock. Visible keyboard focus in the dock keeps it available, and scrolling the list preserves the selected move. App-driven centering of the selected replay move (including alternative-line steps) is not a user swipe and must not hide the dock; real touch, wheel and scroll-key input takes precedence immediately.
 ## Reviewing a game from another screen
 
 Every screen that presents a game score must expose an action to open Game Review within the game view or card. In Learn board tools, **Open in Game Review** opens the full source score at the displayed recorded position and reuse any compatible analysis. A practice drill opens the position before the move being retried. Position-only exercises have no source game. An in-progress game can be reviewed once a move has been saved, and its **Resume** action remains separate.

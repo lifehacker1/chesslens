@@ -82,6 +82,7 @@ import {
   type BoardPreferences,
 } from "./BoardAppearance";
 import { ReplayNavigation } from "./ReplayNavigation";
+import { scrollReviewPane } from "./reviewPaneScroll";
 import { CapturedMaterial } from "./CapturedMaterial";
 import {
   capturedPieces,
@@ -1255,11 +1256,7 @@ function App({
     }
     const row = selectedMove.getBoundingClientRect(),
       area = pane.getBoundingClientRect();
-    pane.dataset.programmaticScroll = "1";
-    window.setTimeout(() => {
-      delete pane.dataset.programmaticScroll;
-    }, 150);
-    pane.scrollTo({
+    return scrollReviewPane(pane, {
       top:
         pane.scrollTop +
         row.top -
@@ -1289,7 +1286,7 @@ function App({
     const rect = chip.getBoundingClientRect(),
       area = pane.getBoundingClientRect();
     if (rect.top < area.top || rect.bottom > area.bottom)
-      pane.scrollTo({
+      return scrollReviewPane(pane, {
         top: pane.scrollTop + rect.top - area.top - pane.clientHeight / 2,
         behavior: touchPreferences.reducedMotion ? "instant" : "smooth",
       });

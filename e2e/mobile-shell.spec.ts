@@ -21,7 +21,41 @@ test("mobile tabs organise screens, preserve the game and persist comfort prefer
     nav.getByRole("button", { name: "Review", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.getByLabel("Game PGN", { exact: true })).toBeHidden();
-  await nav.getByRole("button", { name: "Games", exact: true }).click();
+
+  // Replay auto-centering must not be treated as a player's downward swipe.
+  // Jump across the real demo's move list, then wait for centering to settle
+  // before testing the actual dock tap. Analysis may still resize move rows.
+  const moves = page.getByLabel("Review content", { exact: true });
+  const observer = await nav.evaluateHandle((element) => {
+    element.setAttribute("data-test-scroll-hidden", "false");
+    const observer = new MutationObserver((records) => {
+      if (
+        element.getAttribute("data-dock-hidden") === "true" ||
+        records.some((record) => record.oldValue === "true")
+      )
+        element.setAttribute("data-test-scroll-hidden", "true");
+    });
+    observer.observe(element, {
+      attributes: true,
+      attributeFilter: ["data-dock-hidden"],
+      attributeOldValue: true,
+    });
+    return observer;
+  });
+  await clickReviewTool(page, "Last position");
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "33");
+  await expect
+    .poll(() => moves.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(150);
+  await expect(moves).not.toHaveAttribute("data-programmatic-scroll", "1");
+  await expect(page.locator(".moves button.current")).toBeInViewport();
+  await expect(nav).not.toHaveAttribute("data-dock-hidden", "true");
+  await observer.evaluate((value) => value.disconnect());
+  expect(await nav.getAttribute("data-test-scroll-hidden")).toBe("false");
+  await nav.evaluate((element) =>
+    element.removeAttribute("data-test-scroll-hidden"),
+  );
+  await nav.getByRole("button", { name: "Games", exact: true }).tap();
   await expect(
     page.getByRole("heading", { name: "Games", exact: true, level: 1 }),
   ).toBeVisible();
