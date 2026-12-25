@@ -15,6 +15,8 @@ interface DateBrowseSnapshot {
   selected: string;
   coverage: MonthCoverage | null;
   error: string;
+  activityOpen: boolean;
+  day: string;
 }
 // One account and one selected month retained only for this page lifetime,
 // so opening a game in Review and returning does not require another fetch.
@@ -35,6 +37,10 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initial?.error ?? "");
+  const [activityOpen, setActivityOpen] = useState(
+    initial?.activityOpen ?? false,
+  );
+  const [day, setDay] = useState(initial?.day ?? "");
   const priorUser = useRef(user);
   const controller = useRef<AbortController | null>(null);
   const sequence = useRef(0);
@@ -51,6 +57,8 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
     setIndexOwner("");
     setSelected("");
     setCoverage(null);
+    setActivityOpen(false);
+    setDay("");
     setError("");
   }
   useEffect(() => {
@@ -61,8 +69,28 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
   }, [user]);
   useEffect(() => {
     if (indexOwner && indexOwner !== user) return;
-    snapshot = { user, mode, index, indexOwner, selected, coverage, error };
-  }, [user, mode, index, indexOwner, selected, coverage, error]);
+    snapshot = {
+      user,
+      mode,
+      index,
+      indexOwner,
+      selected,
+      coverage,
+      error,
+      activityOpen,
+      day,
+    };
+  }, [
+    user,
+    mode,
+    index,
+    indexOwner,
+    selected,
+    coverage,
+    error,
+    activityOpen,
+    day,
+  ]);
   useEffect(() => {
     if (!enabled) cancel();
   }, [enabled]);
@@ -89,6 +117,8 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
     setIndexOwner("");
     setCoverage(null);
     setSelected("");
+    setActivityOpen(false);
+    setDay("");
     try {
       const months = await loadArchiveIndex(user, signal);
       if (sequence.current !== current) return;
@@ -108,6 +138,8 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
     if (value === mode) return;
     cancel();
     setMode(value);
+    setActivityOpen(false);
+    setDay("");
     setError("");
     if (value === "month" && user && (!index || indexOwner !== user))
       void reloadIndex();
@@ -116,12 +148,15 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
     cancel();
     setSelected(value);
     setCoverage(null);
+    setActivityOpen(false);
+    setDay("");
     setError("");
   }
   async function loadMonth() {
     if (!index || indexOwner !== user || !selected) return;
     const { current, signal } = begin();
     setCoverage(null);
+    setDay("");
     try {
       const result = await loadLocalMonth(selected, index, signal);
       if (sequence.current !== current) return;
@@ -138,6 +173,10 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
   const currentIndex = indexOwner === user ? index : null;
   return {
     mode,
+    activityOpen,
+    day: indexOwner === user && mode === "month" ? day : "",
+    setActivityOpen,
+    setDay,
     busy,
     error,
     index: currentIndex,

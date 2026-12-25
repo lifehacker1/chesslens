@@ -1,3 +1,4 @@
+import { ChesscomActivityCalendar } from "./ChesscomActivityCalendar";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { useChesscomDateBrowse } from "./useChesscomDateBrowse";
 import {
@@ -379,6 +380,7 @@ export function GamesWorkspace({
       displayProfile,
       archive.mode,
       archive.selected,
+      archive.day,
       groupMonths,
       recentView,
       section,
@@ -398,6 +400,7 @@ export function GamesWorkspace({
     displayProfile,
     archive.mode,
     archive.selected,
+    archive.day,
     groupMonths,
     recentView,
     section,
@@ -476,7 +479,7 @@ export function GamesWorkspace({
     () => new Map(displayOnline.map((g) => [g, headers(g.pgn)])),
     [displayOnline],
   );
-  const visibleOnline = displayOnline
+  const baseVisibleOnline = displayOnline
     .filter(
       (g) =>
         (onlineReview === "all" ||
@@ -505,6 +508,10 @@ export function GamesWorkspace({
       if (bd) return 1;
       return a.url.localeCompare(b.url);
     });
+  const visibleOnline =
+    monthMode && archive.day
+      ? baseVisibleOnline.filter((game) => gameLocalDay(game) === archive.day)
+      : baseVisibleOnline;
   const portrait = usePortraitPhone();
   const searching =
     !portrait || searchOpen || !!(recentView ? onlineQuery : query);
@@ -1493,6 +1500,21 @@ export function GamesWorkspace({
                 </p>
               )}
             </div>
+          )}
+          {monthMode && archive.coverage && (
+            <ChesscomActivityCalendar
+              coverage={archive.coverage}
+              games={baseVisibleOnline}
+              open={archive.activityOpen}
+              day={archive.day}
+              onToggle={() => archive.setActivityOpen(!archive.activityOpen)}
+              onDay={(day) => {
+                locatedCurrent.current = true;
+                setPage(0);
+                archive.setDay(day);
+              }}
+              disabled={!!job}
+            />
           )}
           <div className="games-toolbar">
             {searching && (

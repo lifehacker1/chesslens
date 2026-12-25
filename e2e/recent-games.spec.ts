@@ -317,6 +317,13 @@ test.describe("Chess.com local date browsing", () => {
     await expect(page.getByText("No games match these filters.")).toHaveCount(
       0,
     );
+    await page.getByRole("button", { name: /^Activity calendar/ }).click();
+    const firstDay = page.locator('[data-date="2026-10-01"]');
+    const secondDay = page.locator('[data-date="2026-10-02"]');
+    await expect(firstDay).toHaveAccessibleName(
+      "10/1/2026: unknown game count",
+    );
+    await expect(firstDay).toBeDisabled();
     fail = false;
     await page.getByRole("button", { name: "Load month", exact: true }).click();
     await expect(
@@ -325,6 +332,8 @@ test.describe("Chess.com local date browsing", () => {
       ),
     ).toBeVisible();
     await expect(page.locator(".cc-game-card")).toHaveCount(1);
+    await expect(firstDay).toHaveAccessibleName("10/1/2026: 1 game");
+    await expect(secondDay).toHaveAccessibleName("10/2/2026: 0 games");
   });
 });
 
@@ -376,5 +385,135 @@ test.describe("Chess.com local date browsing west", () => {
       page.getByRole("heading", { name: "10/31/2026", exact: true }),
     ).toBeVisible();
     await expect(page.locator(".cc-game-card")).toContainText("Boundary west");
+  });
+});
+
+test.describe("Chess.com activity calendar", () => {
+  test.use({ timezoneId: "Asia/Kolkata" });
+  test("month calendar filters exact rows and export, preserves day across Review", async ({
+    page,
+  }, info) => {
+    const base = "https://api.chess.com/pub/player/calendaruser/games/";
+    const game = (
+      id: number,
+      opponent: string,
+      date: string,
+      speed = "rapid",
+    ) => ({
+      url: "https://www.chess.com/game/live/" + id,
+      pgn: `[White "calendaruser"]\n[Black "${opponent}"]\n\n1. e4 e5 *`,
+      white: { username: "calendaruser", result: "win" },
+      black: { username: opponent, result: "resigned" },
+      rules: "chess",
+      end_time: Date.parse(date) / 1000,
+      time_control: "600",
+      time_class: speed,
+    });
+    const boundary = game(1, "Boundary", "2026-09-30T20:00:00Z");
+    const calls: string[] = [];
+    await page.route(base + "archives", (r) =>
+      r.fulfill({ json: { archives: [base + "2026/09", base + "2026/10"] } }),
+    );
+    await page.route(base + "2026/09", (r) => {
+      calls.push("09");
+      return r.fulfill({ json: { games: [boundary] } });
+    });
+    await page.route(base + "2026/10", (r) => {
+      calls.push("10");
+      return r.fulfill({
+        json: {
+          games: [
+            boundary,
+            game(2, "SameDay", "2026-10-01T12:00:00Z", "blitz"),
+            game(3, "OtherDay", "2026-10-03T12:00:00Z"),
+          ],
+        },
+      });
+    });
+    await page.addInitScript(() =>
+      localStorage.setItem("chesslens-auto-sync-v1", "false"),
+    );
+    await page.goto("/");
+    await openMobileTab(page, "Games");
+    await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+    await page.getByLabel("Chess.com username").fill("calendaruser");
+    const disclosure = page.getByRole("button", { name: /^Activity calendar/ });
+    await expect(disclosure).toHaveCount(0);
+    await page.getByRole("button", { name: "By month", exact: true }).click();
+    await page.getByLabel("Select archive month").selectOption("2026-10");
+    await expect(disclosure).toHaveCount(0);
+    await page.getByRole("button", { name: "Load month", exact: true }).click();
+    await expect(page.locator(".cc-game-card")).toHaveCount(3);
+    await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await disclosure.click();
+    const grid = page.getByRole("group", {
+      name: "October 2026 activity days",
+    });
+    const first = grid.locator('[data-date="2026-10-01"]');
+    const second = grid.locator('[data-date="2026-10-02"]');
+    const third = grid.locator('[data-date="2026-10-03"]');
+    await expect(first).toHaveAccessibleName("10/1/2026: 2 games");
+    await expect(first).toHaveAttribute("data-intensity", "2");
+    await expect(second).toHaveAccessibleName("10/2/2026: 0 games");
+    await expect(second).toBeDisabled();
+    await expect(third).toHaveAccessibleName("10/3/2026: 1 game");
+    expect(calls).toEqual(["10", "09"]);
+    if (info.project.name === "mobile") {
+      const previous = page.viewportSize()!;
+      for (const [width, height] of [
+        [360, 640],
+        [390, 844],
+        [407, 904],
+        [844, 390],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await first.scrollIntoViewIfNeeded();
+        const rect = await first.boundingBox();
+        expect(rect!.width).toBeGreaterThanOrEqual(44);
+        expect(rect!.height).toBeGreaterThanOrEqual(44);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+      }
+      await page.setViewportSize(previous);
+    }
+    await first.click();
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".cc-game-card")).toHaveCount(2);
+    await expect(third).toHaveAccessibleName("10/3/2026: 1 game");
+    if (!(await page.getByLabel("Search games").isVisible()))
+      await showGamesSearch(page);
+    await page.getByLabel("Search games").fill("Boundary");
+    await expect(first).toHaveAccessibleName("10/1/2026: 1 game");
+    await expect(third).toHaveAccessibleName("10/3/2026: 0 games");
+    await expect(page.locator(".cc-game-card")).toHaveCount(1);
+    await showListActions(page);
+    const download = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Export filtered games PGN", exact: true })
+      .click();
+    const data = await readFile((await (await download).path())!, "utf8");
+    expect(data).toContain("Boundary");
+    expect(data).not.toContain("SameDay");
+    expect(data).not.toContain("OtherDay");
+    await page
+      .getByRole("button", { name: "Review game", exact: true })
+      .click();
+    await openMobileTab(page, "Games");
+    await expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".cc-game-card")).toHaveCount(1);
+    expect(calls).toEqual(["10", "09"]);
+    if (!(await page.getByLabel("Search games").isVisible()))
+      await showGamesSearch(page);
+    await page.getByLabel("Search games").fill("");
+    await expect(page.locator(".cc-game-card")).toHaveCount(2);
+    await page.getByRole("button", { name: /^Clear day/ }).click();
+    await expect(page.locator(".cc-game-card")).toHaveCount(3);
+    await expect(first).toHaveAttribute("aria-pressed", "false");
+    await page.getByLabel("Select archive month").selectOption("2026-09");
+    await expect(disclosure).toHaveCount(0);
   });
 });

@@ -79,3 +79,48 @@ and Games row/heading consistency tests remained green.
 public corpus files; 4,211-file production artifact checksum manifest
 unchanged after browser tests. Physical Android and hosted release remain
 separate gates. GL-02 activity calendar remains a follow-on, not implemented.
+
+## GL-02 calendar design and verification (25 December 2026)
+
+The baseline is GL-01 `dcd9b3b`, captured in a 390×844 touch-enabled Chromium
+viewport with a fictional account and the existing Obsidian Jade theme.
+The archive month controls and game list use the existing spacing and are
+unchanged. This is an optional new activity view, not a cosmetic migration.
+
+| Design risk | Acceptance |
+|---|---|
+| Recent 100 appears to represent all history | Only show the calendar after explicitly loading the selected archive month. |
+| Missing archive or undated record appears as zero | Known counts are lower bounds; unknown days use ?, with the reason and undated count visible. |
+| Day filter disagrees with search/export/save | Compute the calendar from the pre-day filtered list, then use one day-filtered list for every existing action. |
+| Calendar overwhelms small phone | Default collapsed, single disclosure, 7-column fixed intensity bins (0/1/2–4/5–9/10+), day number and count, minimum 44px targets, no change to dock. |
+| Opening Review loses context | Preserve calendar disclosure and day in the existing in-memory month scope, no refetch. Clear on new month/account/scope; clear day control even when collapsed. |
+
+Actual games only, local finish dates, no new data persistence or network
+requests. The calendar counts games matching existing filters, excluding
+the day filter itself so the month can still be navigated. When other filters
+exclude the selected day the day remains selected until explicitly cleared.
+Undated matching records are not assigned to a day and prevent exact daily
+counts. A whole-year overview is a separate potential enhancement; dates
+outside selected loaded month do not appear as known zero.
+
+GL-01 hosted [Pages run 51729932437](https://github.com/lifehacker1/chesslens/actions/runs/51729932437)
+passed 257 unit tests, 175 mobile-first and 172 desktop browser tests (3
+expected desktop skips), restored and verified all 4,172 pinned corpus
+files, compared the full tested production artifact before deployment.
+GL-02 local baseline and visual checks used the same existing dark theme:
+360×640, 390×844, 407×904 and 844×390 with 19 fictional October games across
+four distinct days including all count intensities. The day tiles measured
+45.7×44px at 360, 50×44px at 390, 52.4×44px at 407 and 68.3×44px in
+landscape. No clipped cell text; observed normal-text contrast 7.70:1
+minimum across all five default-theme intensity bins. Dock behavior is
+unchanged; physical Android remains unverified.
+
+Final local checks: 259 tests / 59 unit files, normal pinned production build,
+9 targeted mobile tests first then 9 desktop tests. Distinct-game counts,
+leap month, duplicate and unknown dates, partial retry, day selection plus
+search, exact PGN export, day/expanded state after Review, no extra archive
+requests, and previous Games behavior passed. All 4,211 production files
+had identical checksums before and after browser tests; all 4,172 public
+corpus files match GL-01. GL-01's actual deployed JS/CSS, all five immutable
+edition pointers, profile samples and both Carlsen source scores independently
+verified. GL-02 hosted gates pending.

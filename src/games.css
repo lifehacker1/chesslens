@@ -662,3 +662,30 @@
 .games-workspace .archive-date-controls button { min-height: 44px; }
 .games-workspace .archive-date-controls select { width: 100%; }
 .games-workspace .archive-date-controls > p { flex-basis: 100%; margin-block: 0; }
+
+/* Month activity shares the Games surface, keeps the dock untouched and
+   never uses color alone for counts or the selected day. */
+.chesscom-activity { margin: 12px 0; min-width: 0; }
+.activity-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chesscom-activity h3 { margin: 12px 0 4px; font-size: 1rem; }
+.activity-caption { margin: 6px 0 10px; color: var(--ui-muted, #a7bcb1); font-size: 0.8125rem; }
+.activity-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; max-width: 490px; }
+.activity-weekday { text-align: center; font-size: 0.75rem; color: var(--ui-muted, #a7bcb1); }
+/* Higher specificity than the generic theme pill controls. */
+.app[data-app-theme] main .games-workspace .activity-day {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  min-height: 44px; min-width: 0; padding: 3px 0; gap: 1px;
+  font-size: 0.75rem; line-height: 1.15; border-radius: 8px;
+  border: 1px solid var(--ui-border-subtle, #43605d);
+  color: var(--ui-text, #e7f4ef);
+  background: var(--ui-solid, #16291f);
+  opacity: 1;
+}
+.app[data-app-theme] main .games-workspace .activity-day[data-intensity="1"] { background: color-mix(in srgb, var(--ui-accent, #70d9bd) 10%, var(--ui-solid, #16291f)); }
+.app[data-app-theme] main .games-workspace .activity-day[data-intensity="2"] { background: color-mix(in srgb, var(--ui-accent, #70d9bd) 20%, var(--ui-solid, #16291f)); }
+.app[data-app-theme] main .games-workspace .activity-day[data-intensity="3"] { background: color-mix(in srgb, var(--ui-accent, #70d9bd) 30%, var(--ui-solid, #16291f)); }
+.app[data-app-theme] main .games-workspace .activity-day[data-intensity="4"] { background: var(--ui-accent, #70d9bd); color: var(--ui-accent-text, #10281e); }
+.activity-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.app[data-app-theme] main .games-workspace .activity-day[aria-pressed="true"] {
+  border: 2px solid currentColor; text-decoration: underline; text-underline-offset: 2px;
+}
