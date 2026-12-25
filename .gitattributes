@@ -1,0 +1,2 @@
+# Engine evidence is hashed byte for byte on all development machines.
+benchmarks/data/**/*.jsonl text eol=lf

@@ -5,9 +5,11 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
 ## Learn P1 · Practice and drills
 
 - [x] Document [Learn interaction rules](design-system.md#learn-interaction-rules) before changing the controls.
-- [ ] Move Starter skills and Advanced tactics to dedicated lists, retain category filters and remove solution spoilers.
-- [ ] Use direct side and timer buttons on drills, saved puzzles, skills, tactics and master challenges.
-- [ ] Verify Back, saved progress, touch targets and board geometry with portrait captures and automated tests.
+- [x] Move Starter skills and Advanced tactics to dedicated lists, retain category filters and remove solution spoilers.
+- [x] Use direct side and timer buttons on drills, saved puzzles, skills, tactics and master challenges.
+- [x] Verify Back, saved progress, touch targets and board geometry with portrait captures and automated tests.
+
+See [portrait verification and follow-up](audits/cross-tab-2026-12-24/portrait.md). Device acceptance remains open below.
 
 ## New Game, Review and Learn
 
@@ -147,12 +149,13 @@ See [review findings, screenshots and test results](next-wave-review.md). The fo
   - Group by _King & Pawn_, _Rook Endgames_, and _Minor Pieces & Queen_, emphasizing multi-move conversion and active defence (Square of the Pawn, Key Squares, Outside Passer Decoy, Mutual Zugzwang/Trebuchet, Full Lucena Bridge, Full Philidor Defence, Vancura Defence, Short- vs Long-Side Rook Defence, Checking Distance, Opposite-Colored Bishops Fortress vs Two Weaknesses, Same-Colored Bishops, Good Knight vs Bad Bishop, Dominating a Rim Knight, Queen vs 7th-Rank Rook/Bishop Pawn Stalemate Traps).
 - [ ] **Expand Historical World Champions & Landmark Matches (`src/masterArchive.ts`, `src/masterGames.ts`, `src/championshipGames.json`)**
   - Profile Morphy, Steinitz, Alekhine, Smyslov, Petrosian, Karpov, Kasparov, Kramnik, Carlsen, Ding Liren, Gukesh D, Judit Polgár, Hou Yifan, and Ju Wenjun, plus landmark matches (1927, 1953 Zürich, 1985, 2000, 2013, 2024).
-- [ ] **Build Safe Sharded Ingestion Pipeline for 2,500–5,000+ GM Games (`scripts/build-masters-corpus.mjs`, `scripts/verify-masters-corpus.mjs`, `src/CurrentMasters.tsx`)**
-  - Ingest only pinned open-licensed dumps (Lichess Broadcasts `.pgn.zst` under CC BY-SA 4.0 with `NOTICE.txt` + broadcast URL attribution; Lichess Puzzles/Openings CC0; FIDE factual ratings), strip all third-party comments/NAGs, verify full `chess.js` legality, deduplicate by canonical move hash, auto-tag ECO & endgame signatures, and emit a compact `index.json` + lazy-loaded ~50–150 KB event/era shards with 30/page pagination and filters.
+- [x] Ship versioned master-game ingestion, partitioned delivery and civil year/month groups. Expanded v4 covers [10,142 unique games and 399 GM identities](../grandmasters-coverage-v4.md). Preserve distinct encounters with the same moves.
+- [ ] Replace master date and result dropdowns with portrait year → month rows and direct result buttons. Preserve search, player, saved edition, page, scroll and exact Review position. Show collected and curated counts separately.
+- [ ] Follow the [profile and training checklist](../grandmasters-implementation-todo.md) for sourced titles, achievements, evidence-linked strengths and weaknesses and the first 50 approved games per profile.
 
-## Separate Feature Track (Not Progressed / Parked R&D) · Engine & GM Style Bots
+## Engine calibration and GM style research
 
-- [ ] **Human-Like Sub-1320 Difficulty Calibration (`src/playDifficulty.ts`)** _(Independent of GM personas)_
+- [ ] **Human-Like Sub-1320 Difficulty Calibration (`src/playDifficulty.ts`)** — [First candidate rejected](../human-rating-calibration-v1.md). Test fresh development pairs before locked evaluation.
   - Refine Casual/Club MultiPV candidate weighting below Stockfish's `1320` `UCI_Elo` floor by phase and tactical complexity so lower bots make natural human inaccuracies rather than alternating GM moves with sudden blunders.
-- [ ] **Grandmaster Style Sparring Personas (`src/styleSparring.ts` — Anand, Tal, Carlsen, Capablanca)** _(Explicitly parked until 1,000s-of-games corpus is live; does not block Learn/Review releases)_
+- [ ] **Grandmaster Style Sparring Personas (`src/styleSparring.ts` — Anand, Tal, Carlsen, Capablanca)** — Catalogue volume reached. Begin with Anand offline. Keep named releases gated on player-specific evidence.
   - Revisit with 1,000+ unforced positions per GM using: (1) authentic recorded GM opening book by colour, (2) bounded MultiPV style-affinity reranking guarded by mate/loss caps, and (3) transparent _"Style-Inspired Sparring"_ lab framing gated on held-out paired match-rate lift and mobile latency.

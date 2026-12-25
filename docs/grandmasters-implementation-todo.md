@@ -2,7 +2,39 @@
 
 Approved to begin by Mohan on 25 December 2026 IST. This is the execution checklist for the [roadmap](grandmasters-intelligence-plan.md) and [team board](chesslens-team-board.md#grandmasters-corpus-and-bot-expansion-25-december-2026-ist). Work in verified increments; do not mark an entire epic complete when its first test passes. Existing Learn/Game Review layout, dock, clock and private-game behavior remain requirements. Pull latest main before starting every increment; preserve concurrent changes and publish only tested changes.
 
-## P0 / GM-01 — source inventory and safe 1,000-game pilot (in progress)
+## Next delivery sequence after Expanded v4
+
+This queue takes precedence over historical milestone notes below. Keep the public library, editorial selections and training datasets independently versioned. A player can have a published factual profile before qualifying for either lessons or a bot.
+
+### 1. Measure gaps and fetch the right games
+
+- [x] [Audit v4](grandmasters-coverage-v4.md) with `node scripts/audit-grandmaster-coverage.mjs`. Export to a fresh local JSON path for the 399 player queues. The 100 highest-coverage profiles have 5,000 candidate assignments across 4,312 games. 25 have zero alternatives at 50. No selections have been approved by this audit.
+- [ ] Freeze a first ten-player editorial roster, then expand to 25 and 100. Include women, different periods, regions and contrasting repertoires. Include a thin-coverage case such as Gukesh (23) alongside Anand (87) and Carlsen (76). Track historical masters separately from verified GMs. Record selection reasons, FIDE IDs, missing opponents, colours, events and formats.
+- [ ] For the provisional 100, budget 1,240 more appearances for 75 collected each or 8,083 for 150 each. These are planning buffers for selecting 50 or 100. Two roster members may share a game. Recalculate after every import. Prioritize months outside Aug–Nov 2026 and underserved players over total volume.
+- [ ] Create a resumable monthly source ledger. Record source URL, event, month, rights for publication and model use, attribution, retrieval date, bytes and SHA-256. Discover licensed broadcast dumps, stage locally and approve pins before import. Skip verified files, bound retries, pause on rate limits, quarantine changed files and unresolved identities. Exclude private saves and unlicensed annotations.
+- [ ] Run build-masters-corpus → merge-masters-corpora → partition-masters-corpus → verify-partitioned-master-pack in staging. Test a repeated month, conflicting results, two games with identical moves and different rounds, and an interrupted run. Require legal replay, stable IDs, exact counts, retained previous scores and a rejection report. Publish immutable credited files first and switch the Pages pointer last. Verify rollback and old offline pins.
+
+### 2. Publish the first reviewed profiles
+
+- [ ] Start with Anand. Review the candidate 50 plus reserves in batches of ten. Score instructional clarity, quality of the critical decision and historical significance separately (0–2 each, with evidence). Break ties by underrepresented colour, opening, event, outcome and phase. Include draws and instructive losses. Require a reviewer, rationale, exact ply, legal alternatives, source and original takeaway per pick. Keep rejected and replacement reasons. Label unfinished sets as candidates.
+- [ ] Store picks by edition, player, game ID and ply. One canonical score can teach different lessons for each side. Promote only after 50 approved picks per player, then grow toward 100. Report collected, reviewed and approved counts independently.
+- [ ] Separate formal titles and dates from tournament victories, shared wins and championship matches. Cite dated FIDE or organizer records for each claim. Provide a correction trail and show gaps explicitly.
+- [ ] Estimate strengths and learning areas from all eligible games. Compare conversion, defence, tactical misses and endings against peers matched by era, opposition, format and colour. Start with ≥30 opportunities across ≥3 events per metric, report uncertainty by event and suppress directional claims when inconclusive. Link each supported observation to examples and counterexamples in Review.
+
+### 3. Calendar and storage on portrait phones
+
+- [ ] Replace master date dropdowns with year → month rows and counts, plus an All dates reset. Use compact result buttons. Share the same scope for player and global lists, saved editions, search, pagination and offline downloads. Count unique games before pagination. Keep year-only and undated records separate when supported. Back from Review must restore the filter, page, scroll and ply.
+- [ ] Test 360×640, 390×844 and 407×904 portrait, then physical Android. Check that initial load fetches only bootstrap metadata, a selected month loads only matching partitions and opening a score fetches its shard. Show incremental download bytes, shared storage and available quota before pinning. Verify eviction, interrupted upgrades and cancellation preserve the last valid pin.
+
+### 4. Calibrate strength and test style separately
+
+- [ ] Freeze an independent public training manifest before fitting anything. Split by tournament family and time, remove repeated positions across splits including transpositions, and isolate editorial examples from final evaluation. Use all eligible training games including losses. Cache offline MultiPV by position, history relevant to draws, engine build, network and search budget. Resume by game and ply.
+- [ ] Pilot Anand with colour-specific opening frequencies and a small bounded reranker over one Stockfish search. Train on unforced moves, shrink sparse patterns toward a generic policy and fall back to normal play for low confidence. Reject illegal choices, missed forced mates, avoidable forced losses and draw-rule errors. Keep clock safety and configured strength limits ahead of style.
+- [ ] Compare generic, named and shuffled-player policies at equal strength and search budget. Measure held-out move likelihood, top choices, error severity and paired game results with uncertainty. Require ≥1,000 independent eligible held-out decisions per player and a preregistered improvement over controls before any named release. Otherwise offer examples and drills only.
+- [ ] Keep the [rejected beginner experiment](human-rating-calibration-v1.md) separate. Use fresh development pairs with identical starts and swapped colours. Freeze acceptance thresholds before the locked set. Never tune against locked outcomes or infer a FIDE rating from engine level.
+- [ ] Benchmark one active play worker against baseline on Android. Log cold/warm start, p50/p95 reply, peak memory, clock overruns, cancellation, offline recovery and UI stalls. Suspend background jobs during play, cap search by remaining time and discard stale replies after undo or restart. Require no clock/state regressions and no second style search.
+
+## P0 / GM-01 — source inventory and safe 1,000-game pilot (delivered)
 
 - [x] Confirm scope and first-milestone approval; preserve prior CL-09 corpus/index and parked BOT-01/CL-02/05 style gates.
 - [x] Pull latest main (`be3dc66` including concurrent local merge) before edits; current starter catalogue has 20 GMs/100 games.
@@ -26,14 +58,14 @@ First increment: [versioned pack delivery contract](grandmasters-pack-delivery.m
 - [x] Add explicit player download controls for the active version; atomic pin record, cancellation/retry, incomplete status on eviction, shared-shard-aware removal and quota failure handling. [Release 51676350871](https://github.com/lifehacker1/chesslens/actions/runs/51676350871) verified: 197 unit/161 mobile/158 desktop, 3 skips.
 - [x] Prepare separate checksum-pinned normalized 1,150-game archive in Git, immutable expanded pointer and Starter/Expanded/Downloads selector; saved-version reopening independent of latest pointers. Live release verified above. Per-month/event downloads and explicit version updates remain open.
 
-- [ ] Define versioned schema and latest-pointer/manifest; canonical game ID, source aliases, dates/precision, source, event/round and player associations. Separate public cache from private saves.
-- [ ] Implement immutable canonical packs and their SHA-256, bytes, game counts, license and compatible app version; verify every release at build time, size cap ≤150 KiB uncompressed per game shard; measured ≤200 KiB compressed roster/bootstrap target.
+- [x] Versioned schema, manifest, public cache and canonical associations shipped. Cross-source alias reconciliation and partial-date precision remain open.
+- [x] Immutable packs, byte and hash checks and shard limits implemented. See measured schema 2 root below.
 - [x] Group visible game lists by civil PGN year/month, newest first, 30 rows per page with repeated month headings; one date filter composes with All games search/result, and player lists retain selected month on replay/back. Applies to Starter, Expanded and saved versions. Current schema accepts exact dates only.
-- [ ] Follow the [partitioned index plan](grandmasters-index-partition-plan.md) before the next 10,000-game expansion: per-player, year, month and event metadata partitions, event filters/scoped packs, source-aware partial/undated import and compatible saved-version validation. Reuse date grouping UX with GL-01 without conflating civil PGN dates and local timestamps.
-- [ ] Fetch only index/selected shard from GitHub Pages base URL; no tokens/credentials. Verify bytes/schema before storage, cancel stale fetches and surface failures; keep cached valid version online/offline.
+- [x] Implemented [partitioned indexes](grandmasters-index-partition-plan.md) for player, year, month and event. Event UX and partial dates remain open.
+- [x] Implemented selective Pages loading, verification and saved-version fallback. Retest network budgets per release.
 - [x] Extend existing explicit offline player packs to a selected civil year/month, without new storage types or automatic downloads. Scope counts and labels are explicit; old unscoped v1 pins keep their original path and metadata. Same-version shared shards retained across full-player and scoped packs. Scoped Downloads reopen only their exact recorded date scope and immutable version.
 - [ ] Event-scoped download, explicit version update, final quota/budget dashboard and physical-device storage acceptance remain open.
-- [ ] Test offline reload, partial/corrupt download, stale and new manifest activation, quota/eviction, shared references, save/backup and exact-ply Review. Test mobile-first at 360×640, 390×844, 407×904 and landscape, long labels, touch/rotation, then desktop. Physical Android acceptance separate.
+- [ ] Test offline reload, partial/corrupt download, stale and new manifest activation, quota/eviction, shared references, save/backup and exact-ply Review. Test mobile-first at 360×640, 390×844, 407×904 portrait, long labels, touch/rotation, then desktop. Physical Android acceptance separate.
 - [x] Independently verify the staged [3,350-score/174-GM collected cohort](grandmasters-expansion-2026-08-11.md), preserving all original 1,150 canonical IDs, no cross-source duplicate or conflict among selected records; 29 profiles have ≥50 collected scores. Deployed [run 51690840209](https://github.com/lifehacker1/chesslens/actions/runs/51690840209): 204 unit, 165 mobile first, 162 desktop, 3 skips; actual pointers and files verified.
 - [x] Independently verify 10,000 unique legal games and 399 verified formal GM profiles; earlier 3,350 canonical scores preserved. Actual schema 2 graph verified, 35,265-byte gzip root; see [partition evidence](grandmasters-index-partition-plan.md). [Deployment run 51695292725](https://github.com/lifehacker1/chesslens/actions/runs/51695292725) passed 215 units, 167 mobile first, 164 desktop with 3 skips, and exact tested artifact comparison.
 - [x] Derive factual per-player collected-game insights for 399 profiles, 13,321 exact FIDE associations; optional versioned companion and coverage limitations documented. [Release run 51698811862](https://github.com/lifehacker1/chesslens/actions/runs/51698811862) passed 221 unit, 168 mobile-first, 165 desktop (3 skips), exact tested artifact comparison and Pages deployment.
@@ -43,7 +75,7 @@ First increment: [versioned pack delivery contract](grandmasters-pack-delivery.m
 - [ ] Extend beyond the collected roster with richer verified profiles; include women GMs, diverse era/region/approach; distinguish pre-FIDE historical legends. Verified aliases, official titles/federation, dated sourced tournament achievements and career timeline.
 - [ ] Curate 50–100 representative scores per profile: both colours, wins/draws/losses, opening structures, attack, positional/defensive and endgame decisions. Record curation rationale and original lesson notes; do not duplicate canonical scores per player. First 100 profiles target 5,000–10,000 associations and ≥10,000 unique games across catalogue.
 - [ ] Profile sections and shared mobile Review-style controls: discovery, search, continue/downloaded, profile, strengths/learning areas with sample size and evidence, repertoire, year/month/events, comparison, winners, game/lesson/coach actions.
-- [ ] Validate 10,000 unique game count, profile coverage, storage/transfer/caching and corpus quality dashboard; no silent missing-data-as-zero or synthetic records.
+- [ ] Add quality dashboard for coverage, exclusions, transfer and cache reuse. Unique count and player coverage are measured above.
 
 ## P4 / BOT-01 + GM-07 — calibrated engine and runtime
 

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   linkSync,
   mkdirSync,
@@ -110,7 +111,15 @@ test.each([
   if (kind === "missing") rmSync(path);
   if (kind === "extra") write(`${output}/extra.json`, "extra");
   if (kind === "empty directory") mkdirSync(join(root, output, "extra"));
-  if (kind === "symlink" || kind === "hardlink") {
+  if (kind === "symlink" && process.platform === "win32") {
+    // Junctions need no developer-mode privilege. Keep the expected tree
+    // and bytes identical so only the nested link can cause rejection.
+    const versions = join(root, output, "versions");
+    const external = join(root, "external");
+    cpSync(versions, external, { recursive: true });
+    rmSync(versions, { recursive: true });
+    symlinkSync(external, versions, "junction");
+  } else if (kind === "symlink" || kind === "hardlink") {
     rmSync(path);
     write("external.json", "value-0");
     if (kind === "symlink") symlinkSync(join(root, "external.json"), path);
@@ -119,7 +128,11 @@ test.each([
   if (kind === "symlink root") {
     rmSync(join(root, output), { recursive: true });
     mkdirSync(join(root, "external"));
-    symlinkSync(join(root, "external"), join(root, output));
+    symlinkSync(
+      join(root, "external"),
+      join(root, output),
+      process.platform === "win32" ? "junction" : "dir",
+    );
   }
   expect(matchesOutput(join(root, output), expected)).toBe(false);
   expect(run()).toContain("replaying all editions");
