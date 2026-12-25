@@ -150,7 +150,7 @@ release gate.
 
 ## Optional companion: collected-game insights
 
-For the 10,000-game edition only, derive a separate content-addressed
+Starting with the 10,000-game edition, derive a separate content-addressed
 companion from the same legally verified input; do not modify the game
 manifest, partition checksums, pin formats, or prior catalogue pointers.
 The profile pointer is keyed by the exact corpus version. On explicit
@@ -191,3 +191,61 @@ served index-BCPh7K9H.js (1,808,066 bytes) and index-VchS89A0.css
 immutable pointers, manifests, index/groups/notice/selected score bytes;
 new schema-2 pointer manifest, directory, event and score index, Anand
 group and exact selected metadata/score/membership verified on live host.
+
+## Targeted 10,142-game catalogue (v4)
+
+Instead of publishing a second full source archive in Git, keep the 10,000-game
+normalized v3 envelope and add a pinned 63,817-byte gzip delta (142 independently
+legal-replayed games, 44 envelope files). The new build reconstructs v4
+deterministically, checks merge duplicates/conflicts/ambiguities, and verifies
+prior player facts, canonical IDs, score text and metadata associations before
+publishing. Both partition graphs and profile companions remain immutable;
+`pilot-v3.json` retains the previous 10,000-game edition. The current pointer
+changes only when both graphs are validated. No automatic offline downloads.
+
+Coverage suppliers are official Lichess broadcast archives under CC BY-SA 4.0;
+the delta retains exact FIDE header identities, original source links and
+checksums. Six recent months were screened for the 24 near-50 profiles; the
+April/May intake closed remaining gaps. December 2025 and January 2026 yielded
+55 additional exact Anand FIDE identities. Older sampled archives lacking exact
+FIDE IDs are not silently attributed to a player. The source archive checksums
+are preserved in the merged index and notice. No raw broadcast archives,
+ratings dumps, or proprietary annotations are checked in.
+
+The 142 additions target collection coverage, not "best games": independently verified
+10,142 unique games, 399 profiles, 101 with at least 50 collected games; Anand
+87 games across 13 event groups. Added Anand clocks: 26 at 3+2, 20 at 15+10,
+14 at 15+5, 17 unknown; earlier 10 also have unknown clocks. No classical
+coverage or style/strength claim is inferred. Independent merge verified all 10,000 prior canonical IDs, PGN bytes, player facts and metadata/associations unchanged; no duplicate, conflict or ambiguous source rows. The new partition graph is 110 pages across 12 months, 346 events, 396 shards, 35,613 gzip bytes for the directory; 13,554 FIDE player-game associations with zero unresolved sides. Local production build passed and reproduced the exact 4,211-file application artifact tested independently (SHA-256 manifest identical); 225 unit tests, 17 mobile-first archive browser checks followed by 17 desktop, plus final latest-edition matrix and desktop rerun. All 399 profiles in both v3 and v4 companions verified by bytes and digest; full hosted CI and deploy remain required.
+
+**Next curation gate:** maintain a separate canonical-ID teaching index:
+event diversity, both colours/outcomes, distinct opening structures, verified
+middlegame and endgame teaching moments, and short selection rationales.
+Compare held-out events separately for any style model; don't use catalogue
+counts, open profile insights, or selected game results as bot validation.
+
+Metadata-diversity candidate selection (not curated): 50 per each of 101
+profiles (5,050 associations, 4,350 distinct games). Every candidate set
+includes at least 15 each colour, at least three event groups and wins/draws/losses.
+Anand's 50 are 25 White/25 Black covering 13 events, 21 ECO families,
+14 wins/20 draws/16 losses, 34 known-clock records. These are candidates
+for engine/coach review, not 5,050 finished lessons.
+Use `node scripts/select-master-curation-candidates.mjs <verified-source-stage> <new-output.json>` to reproduce the candidate index without downloading or duplicating scores. Integer diversity scoring and stable ID tie-breaking matched a separate Python selection on all 5,050 ordered associations.
+
+### Follow-on: keep routine UI CI fast as archive grows
+
+V4 stores just the compressed delta in Git, but a cold build replays the
+immutable v3 source and reconstructs/verifies v4 again. As data scales, move
+verified immutable data generation to a separate reproducible data-artifact
+job keyed by the exact input archive hashes, generator/verifier code and
+locked chess.js version. On ordinary UI commits, retrieve only the exact
+previously validated artifact declared by those pins, independently check its
+entire manifest graph, file bytes and digests, then build the application and
+run mobile before desktop against the resulting exact deployment artifact.
+A new/changed data source or any generator, verifier or dependency change
+must run full legal replay and regenerate the verified artifact; missing or
+mismatched artifacts must fail closed or rebuild from source. Never skip
+replay on unvalidated inputs, increase data budgets to hide a scaling
+problem, or deploy a different artifact from the one tested. Keep the
+current full replay build until a separate artifact-integrity regression
+demonstrates the same guarantees.

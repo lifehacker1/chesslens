@@ -19,7 +19,7 @@ import { deriveProfileInsights } from "./derive-profile-insights.mjs";
 import { verifyPartitionGraph } from "./verify-partitioned-master-pack.mjs";
 
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
-const version =
+const v3Version =
   "8cf3d098d3a9c89d0b4af448de46af428afc030d4db829d03dc8607cce9acb82";
 const parts = [
   [1000000, "1dc7a275dbba3d45de5ff46a6925c0a498ccafe6559ade5a965fff7d8f52f9eb"],
@@ -82,10 +82,8 @@ function writePointer(name, bytes) {
   writeFileSync(pending, bytes, { flag: "wx" });
   renameSync(pending, join(published, name));
 }
-try {
-  const source = join(temp, "source"),
-    stage = join(temp, "stage");
-  for (const [path, content] of Object.entries(data.files)) {
+function materialize(files, source) {
+  for (const [path, content] of Object.entries(files)) {
     if (
       !(
         path === "index.json" ||
@@ -99,6 +97,58 @@ try {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, content, { flag: "wx" });
   }
+}
+function readMaterials(source) {
+  const files = {};
+  for (const name of [
+    "NOTICE.txt",
+    "index.json",
+    ...readdirSync(join(source, "events"))
+      .sort()
+      .map((n) => "events/" + n),
+  ])
+    files[name] = readFileSync(join(source, name), "utf8");
+  return files;
+}
+// Verify exact compatibility independently of the merge's duplicate checks.
+function assertPreserved(baseFiles, mergedFiles) {
+  const base = JSON.parse(baseFiles["index.json"]),
+    merged = JSON.parse(mergedFiles["index.json"]);
+  const profiles = new Map(
+    merged.players.map((p) => [p.id, JSON.stringify(p)]),
+  );
+  const games = new Map(merged.games.map((g) => [g.id, g]));
+  const parsed = new Map();
+  function score(files, g) {
+    const key = "events/" + (g.shard || g.event) + ".json";
+    const file = files[key];
+    if (typeof file !== "string") throw Error("Missing prior score");
+    if (!parsed.has(file)) parsed.set(file, JSON.parse(file));
+    return parsed.get(file)[g.id];
+  }
+  const metadata = (g) => {
+    const { shard: _shard, players, ...other } = g;
+    return JSON.stringify({ ...other, players: [...players].sort() });
+  };
+  if (
+    profiles.size !== base.players.length ||
+    base.players.some((p) => profiles.get(p.id) !== JSON.stringify(p)) ||
+    games.size !== merged.games.length
+  )
+    throw Error("Prior roster changed");
+  for (const old of base.games) {
+    const next = games.get(old.id);
+    if (
+      !next ||
+      metadata(old) !== metadata(next) ||
+      score(baseFiles, old) !== score(mergedFiles, next)
+    )
+      throw Error("Prior score or metadata changed: " + old.id);
+  }
+  if (merged.games.filter((g) => g.players.includes("5000017")).length !== 87)
+    throw Error("Anand coverage mismatch");
+}
+function publishEdition(source, stage, files, expected) {
   execFileSync(
     process.execPath,
     [
@@ -108,31 +158,32 @@ try {
     ],
     { stdio: "inherit" },
   );
-  const bytes = readFileSync(join(stage, "candidate.json")),
-    pointer = JSON.parse(bytes.toString("utf8"));
-  if (pointer.version !== version)
+  const bytes = readFileSync(join(stage, "candidate.json"));
+  const pointer = JSON.parse(bytes.toString("utf8"));
+  if (pointer.version !== expected.version)
     throw Error(
       "Partition release differs from independently verified version",
     );
-  const sourceVersion = join(stage, "versions", version);
+  const sourceVersion = join(stage, "versions", expected.version);
   const report = verifyPartitionGraph(pointer, (path) =>
     readFileSync(join(sourceVersion, path)),
   );
-  if (report.games !== 10000 || report.players !== 399 || report.shards !== 355)
-    throw Error("Partition release count mismatch");
-  install(sourceVersion, join(published, "versions", version));
-  // Separate immutable companion for the exact corpus version. Never rewrite
-  // the previously published game manifest or include profiles in its bootstrap.
-  const insights = deriveProfileInsights(data.files, version);
   if (
-    insights.version !==
-      "f99234a2a50d49f3d084ffb5fa4fd84eb53213d76c2eebe4962fdb843dace029" ||
+    report.games !== expected.games ||
+    report.players !== 399 ||
+    report.shards !== expected.shards
+  )
+    throw Error("Partition release count mismatch");
+  install(sourceVersion, join(published, "versions", expected.version));
+  const insights = deriveProfileInsights(files, expected.version);
+  if (
+    insights.version !== expected.insightVersion ||
     insights.metadata.profileCount !== 399 ||
-    insights.metadata.associationCount !== 13321 ||
+    insights.metadata.associationCount !== expected.associations ||
     insights.metadata.unresolvedSideAssociations !== 0
   )
     throw Error("Profile insight integrity mismatch");
-  const insightStage = join(temp, "insights");
+  const insightStage = join(stage, "insights");
   for (const [path, content] of insights.output) {
     const file = join(insightStage, path);
     mkdirSync(dirname(file), { recursive: true });
@@ -142,8 +193,92 @@ try {
     insightStage,
     join(published, "profile-insights", "versions", insights.version),
   );
-  writePointer("profile-insights-" + version + ".json", insights.pointer);
-
+  writePointer(
+    "profile-insights-" + expected.version + ".json",
+    insights.pointer,
+  );
+  return bytes;
+}
+try {
+  const source = join(temp, "source");
+  materialize(data.files, source);
+  const v3 = publishEdition(source, join(temp, "stage-v3"), data.files, {
+    version: v3Version,
+    games: 10000,
+    shards: 355,
+    insightVersion:
+      "f99234a2a50d49f3d084ffb5fa4fd84eb53213d76c2eebe4962fdb843dace029",
+    associations: 13321,
+  });
+  // V4 is a small pinned delta, not another full copy of the 10,000-game
+  // archive in Git. Replay and merge independently before publishing.
+  const supplementBytes = readFileSync(dir + "targeted-coverage-v4.json.gz");
+  if (
+    supplementBytes.length !== 63817 ||
+    hash(supplementBytes) !==
+      "96e6a58ca7634bf2fd6b10ef4d72244a3d4c025f94b49a92970ad15e32564230"
+  )
+    throw Error("V4 delta archive checksum mismatch");
+  const decoded = gunzipSync(supplementBytes, { maxOutputLength: 512 * 1024 });
+  if (
+    decoded.length !== 333583 ||
+    hash(decoded) !==
+      "65756eacee61741061b8adadf6d1b82e16fc68d8cadb6ad923e55f40f330cd94"
+  )
+    throw Error("V4 delta decoded checksum mismatch");
+  const delta = JSON.parse(decoded.toString("utf8"));
+  if (
+    delta.schemaVersion !== 1 ||
+    !delta.files ||
+    typeof delta.files !== "object" ||
+    Array.isArray(delta.files) ||
+    Object.keys(delta.files).length !== 44 ||
+    delta.files["NOTICE.txt"] !==
+      readFileSync(dir + "NOTICE-v4-supplement.txt", "utf8").replaceAll(
+        "\r\n",
+        "\n",
+      )
+  )
+    throw Error("Invalid V4 delta envelope");
+  const supplement = join(temp, "supplement"),
+    merged = join(temp, "merged"),
+    mergeReport = join(temp, "merge-report.json");
+  materialize(delta.files, supplement);
+  execFileSync(
+    process.execPath,
+    [
+      "scripts/merge-masters-corpora.mjs",
+      "--base=" + source,
+      "--supplement=" + supplement,
+      "--output=" + merged,
+      "--report=" + mergeReport,
+      "--partition-staging=true",
+    ],
+    { stdio: "inherit" },
+  );
+  const report = JSON.parse(readFileSync(mergeReport, "utf8"));
+  if (
+    report.baseGames !== 10000 ||
+    report.supplementGames !== 142 ||
+    report.games !== 10142 ||
+    report.players !== 399 ||
+    report.profilesWith50Collected !== 101 ||
+    report.sourceIdDuplicates !== 0 ||
+    report.canonicalDuplicates !== 0 ||
+    report.conflicts.length ||
+    report.ambiguous.length
+  )
+    throw Error("Unexpected V4 merge result");
+  const mergedFiles = readMaterials(merged);
+  assertPreserved(data.files, mergedFiles);
+  const v4 = publishEdition(merged, join(temp, "stage-v4"), mergedFiles, {
+    version: "b300387590410d819e71419f523154ed22b5002c47f46da9174fdad7a17dba12",
+    games: 10142,
+    shards: 396,
+    insightVersion:
+      "ccb30d280e36a796a3cd1cace3021a375282dd4abcd387b33d69b156ebba6abb",
+    associations: 13554,
+  });
   const legacy = readFileSync(join(published, "pilot.json"));
   if (
     JSON.parse(legacy.toString("utf8")).version !==
@@ -151,9 +286,10 @@ try {
   )
     throw Error("Missing prior Expanded edition");
   writePointer("pilot-v2.json", legacy);
-  writePointer("pilot.json", bytes);
+  writePointer("pilot-v3.json", v3);
+  writePointer("pilot.json", v4);
   console.log(
-    "Verified partitioned Expanded: 10,000 games, 399 GMs; prior versions retained.",
+    "Verified partitioned Expanded: 10,142 games, 399 GMs; prior versions retained.",
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });

@@ -214,3 +214,61 @@ test("generator never guesses identity from player names and rejects duplicate r
     ),
   ).toThrow("roster");
 });
+
+test("profile support is restricted to verified current and historical editions", async () => {
+  const { supportsProfileInsights, PROFILE_INSIGHTS_LATEST_SOURCE } =
+    await import("./masterProfileInsights");
+  expect(supportsProfileInsights(PROFILE_INSIGHTS_SOURCE)).toBe(true);
+  expect(supportsProfileInsights(PROFILE_INSIGHTS_LATEST_SOURCE)).toBe(true);
+  expect(supportsProfileInsights("0".repeat(64))).toBe(false);
+});
+
+test("targeted delta preserves all distinct source IDs and existing FIDE roster identities", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { gunzipSync } = await import("node:zlib");
+  const { createHash } = await import("node:crypto");
+  const bytes = readFileSync("data/masters-pilot/targeted-coverage-v4.json.gz");
+  expect(bytes.length).toBe(63817);
+  expect(createHash("sha256").update(bytes).digest("hex")).toBe(
+    "96e6a58ca7634bf2fd6b10ef4d72244a3d4c025f94b49a92970ad15e32564230",
+  );
+  const v4 = JSON.parse(
+    gunzipSync(bytes, { maxOutputLength: 512 * 1024 }),
+  ).files;
+  const v3 = JSON.parse(
+    gunzipSync(
+      Buffer.concat(
+        [0, 1, 2, 3].map((i) =>
+          readFileSync(
+            "data/masters-pilot/august-november-2026.v3.json.gz.part-" +
+              String(i).padStart(2, "0"),
+          ),
+        ),
+      ),
+      { maxOutputLength: 25 * 1024 * 1024 },
+    ),
+  ).files;
+  const base = JSON.parse(v3["index.json"]),
+    delta = JSON.parse(v4["index.json"]);
+  const knownIds = new Set(base.games.map((g) => g.id));
+  const roster = new Map(base.players.map((p) => [p.id, p]));
+  expect(delta.games).toHaveLength(142);
+  expect(delta.players).toHaveLength(69);
+  expect(
+    delta.players.every(
+      (p) => JSON.stringify(p) === JSON.stringify(roster.get(p.id)),
+    ),
+  ).toBe(true);
+  const counts = new Map();
+  for (const game of [...base.games, ...delta.games]) {
+    for (const id of game.players) counts.set(id, (counts.get(id) || 0) + 1);
+  }
+  for (const g of delta.games) {
+    expect(knownIds.has(g.id)).toBe(false);
+    knownIds.add(g.id);
+    expect(g.players.every((p) => roster.has(p))).toBe(true);
+  }
+  expect(knownIds.size).toBe(10142);
+  expect([...counts.values()].filter((n) => n >= 50)).toHaveLength(101);
+  expect(counts.get("5000017")).toBe(87);
+});

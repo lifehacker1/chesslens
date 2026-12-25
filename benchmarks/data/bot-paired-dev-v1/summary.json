@@ -1,0 +1,33 @@
+{
+  "scope": "exploratory dev-only paired position games; not rating estimate",
+  "sample": "8119af51a47fc831c6405755e3f9061fc4bef6ddc675b626e742ca16d9353aeb",
+  "sha256": "fd484a036501133823298e724cdccfe402e80b3c42088d0063c4cd01285ef3c6",
+  "pairs": 6,
+  "games": 12,
+  "legalMoves": 528,
+  "counts": {
+    "club": 11,
+    "repetition": 1
+  },
+  "cloudLatency": {
+    "casual": {
+      "moves": 261,
+      "p50Ms": 4,
+      "p95Ms": 16
+    },
+    "club": {
+      "moves": 267,
+      "p50Ms": 11,
+      "p95Ms": 64
+    }
+  },
+  "referenceCp": [
+    20,
+    5,
+    0,
+    7,
+    0,
+    14
+  ],
+  "validationUntouched": true
+}

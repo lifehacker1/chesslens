@@ -104,6 +104,8 @@ Both features must use the existing Games design system, responsive layouts and 
 | GM-07 | In progress | Mobile engine performance, offline downloads, memory, latency and reliability budget; BOT-01 calibration separate. |
 | GM-08 | Queued | Coaching progress, unseen assessments and blitz/rapid/classical learning season metrics (CL-03/04). |
 
+Targeted v4 delta independently verified 10,142 distinct legal games / 399 GMs, 101 profiles with ≥50 collected games, and 87 Anand scores. Current release packaging/testing; 50-per-player metadata-diversity candidates are not yet coach-curated. Profile companion v3 deployed in [run 51698811862](https://github.com/lifehacker1/chesslens/actions/runs/51698811862).
+
 The 10,000 unique-game target and 100-player curation target are separate counts. A profile is not a validated named bot. Gate named style sparring on fresh independent move and strength evidence, not counts or Stockfish difficulty alone.
 
 ## Operating rhythm

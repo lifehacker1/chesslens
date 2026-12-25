@@ -11,6 +11,14 @@ import type { PartitionRef } from "./masterPartitionReader";
 
 export const PROFILE_INSIGHTS_SOURCE =
   "8cf3d098d3a9c89d0b4af448de46af428afc030d4db829d03dc8607cce9acb82";
+export const PROFILE_INSIGHTS_LATEST_SOURCE =
+  "b300387590410d819e71419f523154ed22b5002c47f46da9174fdad7a17dba12";
+export function supportsProfileInsights(sourceVersion: string): boolean {
+  return (
+    sourceVersion === PROFILE_INSIGHTS_SOURCE ||
+    sourceVersion === PROFILE_INSIGHTS_LATEST_SOURCE
+  );
+}
 const SCOPE =
   "collected games only, not career record or ability/causal inference";
 const HASH = /^[0-9a-f]{64}$/;
@@ -128,7 +136,7 @@ export async function loadMasterProfileInsight(
   fetchFile: FetchFile = fetch,
 ): Promise<MasterProfileInsight> {
   signal.throwIfAborted();
-  if (sourceVersion !== PROFILE_INSIGHTS_SOURCE || !/^\d+$/.test(selected))
+  if (!supportsProfileInsights(sourceVersion) || !/^\d+$/.test(selected))
     throw Error("Profile insights unavailable for this edition");
   const expected = new Map(roster.map((p) => [p.id, p.gameCount]));
   if (expected.size !== roster.length || !expected.has(selected))

@@ -148,3 +148,37 @@ SHA; ran the bundled production-policy benchmark on six development
 positions (one per phase/colour), 24 legal and scored choices. Reference
 regret values matched the earlier corrected baseline on those six positions.
 The benchmark is opt-in; it is not a runtime feature or a validation gate.
+
+### Paired development-only game smoke
+
+Using the pinned actual baseline results, select the lowest absolute Full
+reference score in each phase × side bucket of the 36 development positions.
+The six starting reference scores: 20, 5, 0, 7, 0, 14 cp, not assumed equal
+human difficulty. Run the actual production Casual and Club policies from
+every start twice with colours swapped, warm Lite single workers, fresh
+hash per move, simulated 3+2 clock (subtract elapsed search time, add
+increment); cap at 100 plies without assigning a winner for a cap.
+No locked positions or Anand style-training games used.
+
+[Actual results](../benchmarks/data/bot-paired-dev-v1/results.jsonl):
+12 completed games, Club checkmated Casual 11 times, one repetition draw,
+no flag/cap, 528 legal plies independently replayed to identical terminal
+FENs. On this cloud session Casual p50/p95 search 4/16 ms, Club 11/64 ms.
+This supports relative ordering of these two policies on a tiny development
+sample; it cannot establish any human rating or how forgiving Casual feels
+on a phone. No strength changes made. Repeat with more paired starts and
+rating-banded human decision evidence before any tuning release. These
+derived positions originate in the licensed v3 Lichess broadcast source
+(CC BY-SA 4.0); source game IDs and exact sample hash retained.
+
+Reproduce (results vary with search timing; use a new output path):
+
+```sh
+node scripts/prepare-bot-calibration-sample.mjs /tmp/bot-sample.json
+node benchmarks/paired-play-policy-dev.mjs /tmp/bot-sample.json \
+  benchmarks/data/bot-calibration-v1/calibration-results-actual-36.jsonl \
+  /tmp/bot-paired-new.jsonl
+```
+
+Recorded results SHA-256:
+`fd484a036501133823298e724cdccfe402e80b3c42088d0063c4cd01285ef3c6`.
