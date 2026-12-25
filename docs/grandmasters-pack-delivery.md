@@ -304,3 +304,5 @@ full-only dependency, then reopened the scoped entry offline after deleting
 latest pointers and handed the exact ply 2 to Review. Existing cancellation,
 quota, corruption, eviction and old full-player/version tests still pass.
 Physical Android acceptance and full successor release CI remain separate.
+
+Date-scoped offline packs released in [Pages CI 51687827985](https://github.com/lifehacker1/chesslens/actions/runs/51687827985): 202 unit tests, 164 mobile browser checks first, 161 desktop checks and 3 existing skips. Existing 1,150-game and Starter versioned packages retained; the larger collection is a separate immutable edition.

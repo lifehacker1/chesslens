@@ -1,0 +1,11 @@
+Adapted from Lichess broadcast exports at https://database.lichess.org/#broadcasts
+lichess_db_broadcast_2026-09.pgn.zst (SHA-256 27a39d035767a30901b89602f33f2a7b27d4ab5025842071165fa079f8fff1df)
+lichess_db_broadcast_2026-10.pgn.zst (SHA-256 d9c0c78c7ed8cd200723c9972b01a1cd35fd8568dd4b6324fbcc3ee7c07374c9)
+lichess_db_broadcast_2026-11.pgn.zst (SHA-256 b6803dbb689344ada45fd0562a4f921a0b344596918774a1dddc09503977812d)
+Game scores and metadata retain Creative Commons Attribution-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+ChessLens normalized moves, removed annotations, retained earlier canonical IDs, deduplicated across exports and grouped games by event.
+Each record links to its broadcast. Current profile ratings from FIDE standard list 2026-12.
+https://ratings.fide.com/download_lists.phtml
+Base FIDE snapshot SHA-256 8f09a0b01f7a4eda13a134f735d42a51df29b39afb1f4f9abb98642fb41ef181
+Supplement FIDE snapshot SHA-256 dd696418d9762c6f2dc53f206711121d21cccedbe575a9190d4c272a8b0f5ac5

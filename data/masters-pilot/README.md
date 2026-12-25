@@ -18,3 +18,17 @@ and [pilot evidence](../../docs/grandmasters-pilot-2026-11.md).
   version is `cd8a0f9798e9f8bd57f38b0f64c8bf5d8417b13478fc3b6809039e3c86c82645`.
 - Scores and catalogue metadata remain CC BY-SA 4.0. No copied annotations,
   private PGNs, raw broadcast archive, full rating dump or bot weights.
+
+## August–November 2026 expanded edition
+
+The second edition preserves every original game, adds independently replayed
+September/October broadcast scores (with 30 August civil dates), and expands
+to 3,350 unique scores and 174 formally verified GM profiles. The compressed
+normalized source `august-november-2026.v2.json.gz` is 1,289,306 bytes;
+SHA-256 `cbef8589e728c1f0503ab0f06a81f8cb7d04dea13033c091a3d984ddbd24212f`.
+The pinned immutable version is
+`6c5af8d507dbf11049b92d660574072fe35dc459a6556d3deed9091fe6b56b45`.
+See [NOTICE-v2.txt](NOTICE-v2.txt) and the [source/merge/verification evidence](../../docs/grandmasters-expansion-2026-08-11.md).
+The builder verifies both editions and keeps the original immutable version
+accessible; Starter remains the default. Neither archive represents a
+curated signature-game collection or a validated style bot.

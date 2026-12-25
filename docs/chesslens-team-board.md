@@ -96,8 +96,8 @@ Both features must use the existing Games design system, responsive layouts and 
 | ID | Status | Deliverable |
 | --- | --- | --- |
 | GM-01 | Expanded pilot in release testing | [1,150 legally replayed games, 67 GMs](grandmasters-pilot-2026-11.md) packaged in reviewed compressed Git data and separately selectable; default 100 unchanged. [Delivery contract](grandmasters-pack-delivery.md). |
-| GM-02 | In progress | Versioned starter, explicit player downloads and 1,150-game/67-GM expanded pilot live. Actual index partitions and 10,000+ unique games remain open. |
-| GM-03 | Queued | 100+ distinct GM profiles; 50–100 curated games per profile, sourced achievements and measured strengths/weaknesses. |
+| GM-02 | In progress | Versioned Starter, explicit player downloads and 1,150-game/67-GM expanded pilot live; 3,350-game/174-GM corpus independently verified and in release testing. Actual index partitions and 10,000+ unique games remain open. |
+| GM-03 | In progress | 174 verified collected GM profiles staged (29 with at least 50 collected games); still need 50–100 curated games per profile, sourced achievements and measured strengths/weaknesses. |
 | GM-04 | In progress | Civil year/month grouping and filtering for current and downloaded profiles and All games; event filtering, physical partitioning and source-aware partial-date import remain open. |
 | GM-05 | Queued | Connected opening, middlegame, endgame and tactical/defence training from verified games. |
 | GM-06 | Queued | Offline analysis, feature extraction, frozen dataset splits and profile-specific benchmarking; prerequisites for CL-02/05. |
