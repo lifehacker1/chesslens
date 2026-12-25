@@ -522,7 +522,7 @@ function MasterGamesSection({
                       const masterMove = `${point.moveNumber}${point.side === "w" ? "." : "…"} ${point.playedSan}`;
                       if (uciMove === point.solutionUci) {
                         setFeedback(
-                          `Correct — ${masterMove}! ${point.explanation}`,
+                          `${point.historicalChoice ? "Recorded move" : "Correct"} — ${masterMove}! ${point.explanation}`,
                         );
                       } else {
                         const alternative = new Chess(point.fen).move(
@@ -582,7 +582,9 @@ function MasterGamesSection({
             {(solved || revealed) &&
               pointIdx + 1 === pack.turningPoints.length && (
                 <NextActivity
-                  label="Replay the game"
+                  label={
+                    pack.scoreExcerpt ? "Replay the excerpt" : "Replay the game"
+                  }
                   onClick={() => setReplayPly(0)}
                 />
               )}
@@ -640,7 +642,7 @@ function MasterGamesSection({
         {" "}
         {!showingReplay && (
           <ActionButton onClick={() => setReplayPly(point.ply)}>
-            Replay full game
+            {pack.scoreExcerpt ? "Replay game excerpt" : "Replay full game"}
           </ActionButton>
         )}
         {pack.source && (

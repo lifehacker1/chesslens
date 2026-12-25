@@ -12,6 +12,7 @@ import {
   cacheGameAnalysis,
 } from "./reviewStorage";
 import type { ChessComGame } from "./chesscom";
+import { gameLocalDay } from "./chesscomDateIndex";
 export function saveFilteredGames(
   games: ChessComGame[],
   options: AnalysisOptions,
@@ -33,7 +34,7 @@ export function saveFilteredGames(
         };
         const metadata = {
           sourceUrl: game.url,
-          playedAt: game.end_time * 1000,
+          playedAt: gameLocalDay(game) ? game.end_time * 1000 : undefined,
           timeClass: game.time_class,
           downloadOnly: false,
         };

@@ -1,4 +1,11 @@
+import { ChesscomActivityCalendar } from "./ChesscomActivityCalendar";
 import { usePortraitPhone } from "./usePortraitPhone";
+import { useChesscomDateBrowse } from "./useChesscomDateBrowse";
+import {
+  dateGroupLabel,
+  gameDateGroup,
+  gameLocalDay,
+} from "./chesscomDateIndex";
 import { GamePlayers } from "./GameWinner";
 import {
   readRecentSession,
@@ -122,7 +129,7 @@ export function GamesWorkspace({
     setError,
   );
   const recentView = isChessCom && !savedOnly;
-  const scrollKey =
+  const scrollKeyPrefix =
     "chesslens-games-scroll-" +
     (isChessCom && savedOnly ? "chesscom-saved" : section);
   const savedSource =
@@ -204,6 +211,25 @@ export function GamesWorkspace({
       isDraft,
       setError,
     );
+  const archive = useChesscomDateBrowse(username, recentView);
+  const monthMode = archive.mode === "month";
+  const scrollKey =
+    recentView && monthMode
+      ? scrollKeyPrefix + "-month-" + archive.selected
+      : scrollKeyPrefix;
+  const displayOnline = monthMode ? (archive.coverage?.games ?? []) : online;
+  const displayProfile = monthMode
+    ? archive.coverage
+      ? username.trim().toLowerCase()
+      : ""
+    : profile;
+  const browseBusy = onlineBusy || archive.busy;
+  const [groupMonths, setGroupMonths] = usePreference(
+    "chesslens-chesscom-group-months",
+    false,
+    (v): v is boolean => typeof v === "boolean",
+    setError,
+  );
   const [page, setPage] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const [importOpen, setImportOpen] = useState(false),
@@ -305,9 +331,9 @@ export function GamesWorkspace({
     };
   }, []);
   useEffect(() => {
-    onActivity?.(!!job || onlineBusy);
+    onActivity?.(!!job || browseBusy);
     return () => onActivity?.(false);
-  }, [job, onlineBusy, onActivity]);
+  }, [job, browseBusy, onActivity]);
   useLayoutEffect(() => {
     if (library.loading) return;
     const key = scrollKey;
@@ -351,7 +377,11 @@ export function GamesWorkspace({
       speed,
       outcome,
       onlineReview,
-      profile,
+      displayProfile,
+      archive.mode,
+      archive.selected,
+      archive.day,
+      groupMonths,
       recentView,
       section,
     ]);
@@ -367,7 +397,11 @@ export function GamesWorkspace({
     speed,
     outcome,
     onlineReview,
-    profile,
+    displayProfile,
+    archive.mode,
+    archive.selected,
+    archive.day,
+    groupMonths,
     recentView,
     section,
   ]);
@@ -429,7 +463,10 @@ export function GamesWorkspace({
   const reviewed = allRows.filter(
     (r) => r.saved && gameStatus(r.saved.session) === "Analysed",
   ).length;
-  const onlineIds = useMemo(() => recentGameIdentities(online), [online]);
+  const onlineIds = useMemo(
+    () => recentGameIdentities(displayOnline),
+    [displayOnline],
+  );
   const savedById = useMemo(
     () => new Map(library.games.map((game) => [game.id, game])),
     [library.games],
@@ -439,27 +476,42 @@ export function GamesWorkspace({
     return !!saved && gameStatus(saved.session) === "Analysed";
   }
   const onlineHeaders = useMemo(
-    () => new Map(online.map((g) => [g, headers(g.pgn)])),
-    [online],
+    () => new Map(displayOnline.map((g) => [g, headers(g.pgn)])),
+    [displayOnline],
   );
-  const visibleOnline = online.filter(
-    (g) =>
-      (onlineReview === "all" ||
-        onlineAnalysed(g) === (onlineReview === "analysed")) &&
-      (speed === "all" || g.time_class === speed) &&
-      (outcome === "all" ||
-        formatResult(g, profile, onlineHeaders.get(g)).outcome === outcome) &&
-      (!onlineQuery ||
-        [
-          g.white?.username || onlineHeaders.get(g)?.White,
-          g.black?.username || onlineHeaders.get(g)?.Black,
-          g.eco,
-          onlineHeaders.get(g)?.ECO,
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(onlineQuery.toLowerCase())),
-  );
+  const baseVisibleOnline = displayOnline
+    .filter(
+      (g) =>
+        (onlineReview === "all" ||
+          onlineAnalysed(g) === (onlineReview === "analysed")) &&
+        (speed === "all" || g.time_class === speed) &&
+        (outcome === "all" ||
+          formatResult(g, displayProfile, onlineHeaders.get(g)).outcome ===
+            outcome) &&
+        (!onlineQuery ||
+          [
+            g.white?.username || onlineHeaders.get(g)?.White,
+            g.black?.username || onlineHeaders.get(g)?.Black,
+            g.eco,
+            onlineHeaders.get(g)?.ECO,
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(onlineQuery.toLowerCase())),
+    )
+    .sort((a, b) => {
+      const ad = gameLocalDay(a),
+        bd = gameLocalDay(b);
+      if (ad && bd)
+        return b.end_time - a.end_time || a.url.localeCompare(b.url);
+      if (ad) return -1;
+      if (bd) return 1;
+      return a.url.localeCompare(b.url);
+    });
+  const visibleOnline =
+    monthMode && archive.day
+      ? baseVisibleOnline.filter((game) => gameLocalDay(game) === archive.day)
+      : baseVisibleOnline;
   const portrait = usePortraitPhone();
   const searching =
     !portrait || searchOpen || !!(recentView ? onlineQuery : query);
@@ -501,6 +553,7 @@ export function GamesWorkspace({
     onlineController.current?.abort();
     request.current++;
     setOnlineBusy(false);
+    archive.reset();
     setUsername(value);
     setProfile("");
     setOnline([]);
@@ -561,7 +614,7 @@ export function GamesWorkspace({
       setSection("chesscom");
       setSavedOnly(true);
     }
-    if (!recentView || !username) return;
+    if (!recentView || !username || monthMode) return;
     const saved = readRecentSession(username);
     if (saved) {
       setOnline(saved.games);
@@ -571,12 +624,12 @@ export function GamesWorkspace({
       const timer = window.setTimeout(() => void fetchGames(), 0);
       return () => window.clearTimeout(timer);
     }
-  }, [section, recentView]);
+  }, [section, recentView, monthMode]);
   useEffect(() => {
     locatedCurrent.current = false;
   }, [section, recentView, currentId]);
   useEffect(() => {
-    if (library.loading || onlineBusy || locatedCurrent.current) return;
+    if (library.loading || browseBusy || locatedCurrent.current) return;
     const index = recentView
       ? visibleOnline.findIndex((g) => onlineIds.get(g.url) === currentId)
       : rows.findIndex((r) => r.saved?.id === currentId);
@@ -597,7 +650,7 @@ export function GamesWorkspace({
   }, [
     section,
     library.loading,
-    onlineBusy,
+    browseBusy,
     rows,
     visibleOnline,
     currentId,
@@ -605,7 +658,7 @@ export function GamesWorkspace({
     activePage,
   ]);
   async function filteredAction(analyseGames: boolean) {
-    if (job || onlineBusy) return;
+    if (job || browseBusy) return;
     const controller = new AbortController();
     abort.current = controller;
     setJob("filtered");
@@ -644,7 +697,7 @@ export function GamesWorkspace({
     }
   }
   async function runJob(kind: "download" | "analyse", collection?: Collection) {
-    if (job || onlineBusy) return;
+    if (job || browseBusy) return;
     const controller = new AbortController();
     abort.current = controller;
     setJob(kind);
@@ -735,7 +788,7 @@ export function GamesWorkspace({
           <button
             aria-label="Download filtered games"
             title="Save matching Chess.com games"
-            disabled={busy || !!job || onlineBusy || !visibleOnline.length}
+            disabled={busy || !!job || browseBusy || !visibleOnline.length}
             onClick={() => void filteredAction(false)}
           >
             <GameIcon name="save" /> Download {visibleOnline.length} matching
@@ -744,10 +797,10 @@ export function GamesWorkspace({
           <button
             aria-label="Export filtered games PGN"
             title="Export matching games as PGN"
-            disabled={onlineBusy || !visibleOnline.length}
+            disabled={browseBusy || !visibleOnline.length}
             onClick={() =>
               downloadFile(
-                profile + "-filtered.pgn",
+                displayProfile + "-filtered.pgn",
                 visibleOnline.map((g) => g.pgn).join("\n\n"),
                 "application/x-chess-pgn",
               )
@@ -758,7 +811,7 @@ export function GamesWorkspace({
           <button
             aria-label="Analyse filtered games"
             title="Analyse and automatically save matching games"
-            disabled={running || !!job || onlineBusy || !visibleOnline.length}
+            disabled={running || !!job || browseBusy || !visibleOnline.length}
             onClick={() => void filteredAction(true)}
           >
             <GameIcon name="analyse" />
@@ -860,7 +913,7 @@ export function GamesWorkspace({
         )}
         {listOpen && (
           <Dialog title="List actions" onClose={() => setListOpen(false)}>
-            {recentView && (running || job || onlineBusy) && (
+            {recentView && (running || job || browseBusy) && (
               <p className="muted">
                 Wait for the current job to finish before starting batch
                 analysis.
@@ -1340,7 +1393,8 @@ export function GamesWorkspace({
               style={{ display: "contents" }}
               onSubmit={(e) => {
                 e.preventDefault();
-                void fetchGames(true);
+                if (monthMode) void archive.reloadIndex();
+                else void fetchGames(true);
               }}
             >
               <input
@@ -1357,15 +1411,111 @@ export function GamesWorkspace({
                 ))}
               </datalist>
               <button
-                aria-label="Load games"
-                title="Load latest games (refresh results)"
-                disabled={onlineBusy || !!job || !username.trim()}
+                aria-label={monthMode ? "Load archive months" : "Load games"}
+                title={
+                  monthMode
+                    ? "Refresh archive months"
+                    : "Load latest games (refresh results)"
+                }
+                disabled={browseBusy || !!job || !username.trim()}
               >
                 <GameIcon name={profile ? "refresh" : "search"} />
-                {(!portrait || !profile) && " Load games"}
+                {(!portrait || !displayProfile) &&
+                  (monthMode ? " Load months" : " Load games")}
               </button>
             </form>
           </div>
+          <TabStrip
+            label="Chess.com history scope"
+            active={archive.mode}
+            items={[
+              { id: "recent", label: "Recent" },
+              { id: "month", label: "By month" },
+            ]}
+            onSelect={(value) => {
+              if (job || value === archive.mode) return;
+              onlineController.current?.abort();
+              request.current++;
+              setOnlineBusy(false);
+              setPage(0);
+              locatedCurrent.current = false;
+              archive.switchMode(value);
+            }}
+          />
+          {monthMode && (
+            <div
+              className="games-toolbar archive-date-controls"
+              aria-label="Archive month controls"
+            >
+              {archive.index && archive.options.length > 0 && (
+                <>
+                  <label>
+                    Archive year and month
+                    <select
+                      aria-label="Select archive month"
+                      value={archive.selected}
+                      disabled={!!job}
+                      onChange={(e) => archive.chooseMonth(e.target.value)}
+                    >
+                      {archive.options.map((key) => (
+                        <option key={key} value={key}>
+                          {dateGroupLabel(key, true)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    className="primary"
+                    disabled={archive.busy || !!job || !archive.selected}
+                    onClick={() => void archive.loadMonth()}
+                  >
+                    Load month
+                  </button>
+                </>
+              )}
+              {archive.index && !archive.options.length && (
+                <p role="status">
+                  No archive months are listed for this account.
+                </p>
+              )}
+              {!archive.index && !archive.busy && !archive.error && (
+                <p>Load the account’s archive months, then choose a month.</p>
+              )}
+              {archive.error && <p role="alert">{archive.error}</p>}
+              {archive.coverage && (
+                <p
+                  role={
+                    archive.coverage.failed.length || archive.coverage.invalid
+                      ? "alert"
+                      : "status"
+                  }
+                >
+                  {archive.coverage.games.length}{" "}
+                  {archive.coverage.games.length === 1 ? "game" : "games"}{" "}
+                  loaded · {dateGroupLabel(archive.coverage.month, true)} (local
+                  dates).
+                  {archive.coverage.failed.length || archive.coverage.invalid
+                    ? " Partial archive coverage; retry month to check missing games."
+                    : " All required listed archive months loaded."}
+                </p>
+              )}
+            </div>
+          )}
+          {monthMode && archive.coverage && (
+            <ChesscomActivityCalendar
+              coverage={archive.coverage}
+              games={baseVisibleOnline}
+              open={archive.activityOpen}
+              day={archive.day}
+              onToggle={() => archive.setActivityOpen(!archive.activityOpen)}
+              onDay={(day) => {
+                locatedCurrent.current = true;
+                setPage(0);
+                archive.setDay(day);
+              }}
+              disabled={!!job}
+            />
+          )}
           <div className="games-toolbar">
             {searching && (
               <input
@@ -1404,6 +1554,21 @@ export function GamesWorkspace({
                       ))}
                     </select>
                   </label>
+                  {!monthMode && (
+                    <label>
+                      {" "}
+                      Group dates
+                      <select
+                        value={groupMonths ? "month" : "day"}
+                        onChange={(e) =>
+                          setGroupMonths(e.target.value === "month")
+                        }
+                      >
+                        <option value="day">Day</option>
+                        <option value="month">Year and month</option>
+                      </select>
+                    </label>
+                  )}
                   <label>
                     Review status
                     <select
@@ -1479,7 +1644,7 @@ export function GamesWorkspace({
             )}
           </div>
           {progress && <p role="status">{progress}</p>}
-          {onlineError && (
+          {!monthMode && onlineError && (
             <p role="alert">
               {onlineError}{" "}
               <button
@@ -1490,10 +1655,11 @@ export function GamesWorkspace({
               </button>
             </p>
           )}
-          {onlineBusy && <p role="status">Loading games…</p>}
-          {!onlineBusy && profile && (
-            <small className={portrait ? "sr-only" : ""}>
-              {online.length} recent games loaded for {profile}
+          {browseBusy && <p role="status">Loading games…</p>}
+          {!monthMode && !browseBusy && profile && (
+            <small>
+              {online.length} recent games loaded for {profile} (latest 100
+              maximum)
             </small>
           )}
           <div className="games-list" ref={listRef}>
@@ -1501,7 +1667,7 @@ export function GamesWorkspace({
               .slice(pageStart, pageStart + pageSize)
               .map((g, i) => {
                 const h = onlineHeaders.get(g)!,
-                  result = formatResult(g, profile, h),
+                  result = formatResult(g, displayProfile, h),
                   savedGame = savedById.get(onlineIds.get(g.url) || "");
                 const commands = (
                   <>
@@ -1521,7 +1687,9 @@ export function GamesWorkspace({
                               undefined,
                               {
                                 sourceUrl: g.url,
-                                playedAt: g.end_time * 1000,
+                                playedAt: gameLocalDay(g)
+                                  ? g.end_time * 1000
+                                  : undefined,
                                 timeClass: g.time_class,
                                 downloadOnly: false,
                               },
@@ -1548,15 +1716,22 @@ export function GamesWorkspace({
                     </button>
                   </>
                 );
-                const day = new Date(g.end_time * 1000).toLocaleDateString();
+                const byMonth = !monthMode && groupMonths;
+                const day = gameDateGroup(g, byMonth);
                 return (
                   <Fragment key={g.url}>
-                    {portrait &&
+                    {(portrait ||
+                      monthMode ||
+                      groupMonths ||
+                      day === "unknown") &&
                       (i === 0 ||
-                        new Date(
-                          visibleOnline[pageStart + i - 1].end_time * 1000,
-                        ).toLocaleDateString() !== day) && (
-                        <h3 className="games-day">{day}</h3>
+                        gameDateGroup(
+                          visibleOnline[pageStart + i - 1],
+                          byMonth,
+                        ) !== day) && (
+                        <h3 className="games-day">
+                          {dateGroupLabel(day, byMonth)}
+                        </h3>
                       )}
                     <article
                       key={g.url}
@@ -1589,7 +1764,9 @@ export function GamesWorkspace({
                         </strong>
                         <small>
                           {formatTimeControl(g.time_control, g.time_class)}
-                          {!portrait && " · " + day}
+                          {(!portrait || byMonth) &&
+                            " · " +
+                              dateGroupLabel(gameDateGroup(g, false), false)}
                           {h.ECO && " · " + h.ECO}
                         </small>
                         {savedGame && (
@@ -1644,9 +1821,13 @@ export function GamesWorkspace({
               })}
           </div>
           {pagination}
-          {!onlineBusy && profile && !visibleOnline.length && (
-            <p>No games match these filters.</p>
-          )}
+          {!browseBusy &&
+            displayProfile &&
+            !visibleOnline.length &&
+            (!monthMode ||
+              !(
+                archive.coverage?.failed.length || archive.coverage?.invalid
+              )) && <p>No games match these filters.</p>}
         </section>
       )}
       {isChessCom && savedOnly && downloads.length > 0 && (
