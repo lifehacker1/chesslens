@@ -109,3 +109,10 @@ the full 4,211 production-file checksum manifest is byte-for-byte equal
 to the already locally tested Tal artifact, including all 4,172 public
 catalogue assets. This is data/docs/test-only evidence; no production
 engine or UI bytes changed. Hosted gates remain required.
+
+Hosted verification: [Pages run 51741382842](https://github.com/lifehacker1/chesslens/actions/runs/51741382842)
+passed 269 unit, 177 mobile-first and 174 desktop checks (three existing
+skips); exact 4,172-file corpus reuse and production byte comparison passed
+before deployment. The separate [review benchmark run 51741382927](https://github.com/lifehacker1/chesslens/actions/runs/51741382927)
+also passed. No Beginner engine policy is shipped; the physical novice
+playtest gate is unchanged.

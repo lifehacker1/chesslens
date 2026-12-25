@@ -1,2 +1,11 @@
 # Engine evidence is hashed byte for byte on all development machines.
 benchmarks/data/**/*.jsonl text eol=lf
+# Preserve hashes of the frozen editorial and source-ledger evidence.
+benchmarks/data/anand-editorial-v1/** text eol=lf
+benchmarks/screen-anand.mjs text eol=lf
+benchmarks/deep-anand.mjs text eol=lf
+benchmarks/select-deep.py text eol=lf
+benchmarks/verify-anand-editorial.mjs text eol=lf
+data/master-curation/source-ledger-v1/** text eol=lf
+scripts/stage-broadcast-ledger.py text eol=lf
+scripts/test-stage-broadcast-ledger.py text eol=lf

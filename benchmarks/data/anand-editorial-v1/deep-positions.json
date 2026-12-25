@@ -1,0 +1,202 @@
+[
+  {
+    "id": "zLHj5psC",
+    "ply": 31,
+    "fen": "2r1kb1r/1p3ppp/p1qNp1n1/7n/4P3/2N3B1/PPQ2PPP/R2R2K1 b k - 9 16",
+    "uci": "f8d6",
+    "playedSan": "Bxd6",
+    "phase": "middlegame",
+    "legalCount": 5,
+    "selectionReason": "existing coaching checkpoint"
+  },
+  {
+    "id": "zLHj5psC",
+    "ply": 23,
+    "fen": "r3kb1r/1p1q1ppp/p3pn2/4n3/3NP3/2N5/PPQ2PPP/R1BR2K1 b kq - 1 12",
+    "uci": "a8c8",
+    "playedSan": "Rc8",
+    "phase": "middlegame",
+    "legalCount": 41,
+    "selectionReason": "recorded error candidate"
+  },
+  {
+    "id": "wn6igLlO",
+    "ply": 34,
+    "fen": "rn3rk1/2p3p1/3ppn1p/pq6/NP1pPP2/PQ1P4/R5PP/2B2RK1 w - a6 0 18",
+    "uci": "b3e6",
+    "playedSan": "Qxe6+",
+    "phase": "middlegame",
+    "legalCount": 34,
+    "selectionReason": "recorded choice candidate"
+  },
+  {
+    "id": "wn6igLlO",
+    "ply": 20,
+    "fen": "r3qrk1/ppp3pp/1bnppn2/4p3/N3P3/P1PP1N2/1P3PPP/R1BQ1RK1 w - - 1 11",
+    "uci": "b2b4",
+    "playedSan": "b4",
+    "phase": "opening",
+    "legalCount": 30,
+    "selectionReason": "recorded error candidate"
+  },
+  {
+    "id": "fhqzhpVe",
+    "ply": 31,
+    "fen": "r1b1r2k/pp1n1pp1/1q3p2/2b4p/2PNB3/4B3/PPQ2PPP/2KRR3 b - - 6 16",
+    "uci": "d7e5",
+    "playedSan": "Ne5",
+    "phase": "middlegame",
+    "legalCount": 35,
+    "selectionReason": "recorded choice candidate"
+  },
+  {
+    "id": "fhqzhpVe",
+    "ply": 39,
+    "fen": "r3r2k/pp3pp1/1qnR1p2/1N5p/2P1B1b1/2Q1R3/PP3PPP/2K5 b - - 4 20",
+    "uci": "a8d8",
+    "playedSan": "Rad8",
+    "phase": "middlegame",
+    "legalCount": 42,
+    "selectionReason": "recorded error candidate"
+  },
+  {
+    "id": "uFuyOvih",
+    "ply": 88,
+    "fen": "8/5p2/7R/p1kb1p2/PpBbr3/1P3N1P/6P1/3K4 w - - 0 45",
+    "uci": "c4d5",
+    "playedSan": "Bxd5",
+    "phase": "middlegame",
+    "legalCount": 31,
+    "selectionReason": "recorded choice candidate"
+  },
+  {
+    "id": "uFuyOvih",
+    "ply": 90,
+    "fen": "8/5p2/7R/p2k1p2/Pp1br3/1P3N1P/6P1/3K4 w - - 0 46",
+    "uci": "h6a6",
+    "playedSan": "Ra6",
+    "phase": "endgame",
+    "legalCount": 25,
+    "selectionReason": "recorded error candidate"
+  },
+  {
+    "id": "yRXzAy0e",
+    "ply": 81,
+    "fen": "5k2/4bb2/q1p4p/4Pp2/3PpP2/4B2P/4Q2K/3B4 b - - 7 41",
+    "uci": "a6a3",
+    "playedSan": "Qa3",
+    "phase": "middlegame",
+    "legalCount": 36,
+    "selectionReason": "recorded choice candidate"
+  },
+  {
+    "id": "yRXzAy0e",
+    "ply": 41,
+    "fen": "rr4k1/3qbbpp/2p5/p2pPp2/3PnP2/3BB3/RP1NQ1PP/2R3K1 b - - 2 21",
+    "uci": "a5a4",
+    "playedSan": "a4",
+    "phase": "middlegame",
+    "legalCount": 49,
+    "selectionReason": "recorded error candidate"
+  },
+  {
+    "id": "X48w7T7e",
+    "ply": 42,
+    "fen": "1r2k2r/p1q1bpp1/2p1pn2/6NP/1pBP4/2n2Q2/PPPB1P2/1K1R3R w k - 1 22",
+    "uci": "d2c3",
+    "playedSan": "Bxc3",
+    "phase": "middlegame",
+    "legalCount": 5,
+    "selectionReason": "existing coaching checkpoint"
+  },
+  {
+    "id": "X48w7T7e",
+    "ply": 46,
+    "fen": "1r2k2r/p3bpp1/2p1pn2/6NP/2BP1q2/2Q5/PPP2P2/1K1R3R w k - 1 24",
+    "uci": "g5h3",
+    "playedSan": "Nh3",
+    "phase": "middlegame",
+    "legalCount": 45,
+    "selectionReason": "recorded error candidate"
+  },
+  {
+    "id": "rWrYh8RK",
+    "ply": 32,
+    "fen": "4r2r/1p3pp1/p1kbp1n1/2p5/4PP1p/2P1BNP1/PP5P/R4RK1 w - - 0 17",
+    "uci": "g1g2",
+    "playedSan": "Kg2",
+    "phase": "middlegame",
+    "legalCount": 33,
+    "selectionReason": "recorded choice candidate"
+  },
+  {
+    "id": "rWrYh8RK",
+    "ply": 20,
+    "fen": "r3kb1r/1p1q1ppp/p3p1n1/2p5/4P3/2P5/PP3PPP/RNBQ1RK1 w kq - 0 11",
+    "uci": "d1d7",
+    "playedSan": "Qxd7+",
+    "phase": "opening",
+    "legalCount": 35,
+    "selectionReason": "recorded error candidate"
+  },
+  {
+    "id": "c4Dfwt6H",
+    "ply": 15,
+    "fen": "r1bq1rk1/1pp2ppp/2np1n2/p1b1p3/2P1P3/3P1NPP/PP3PB1/RNBQ1RK1 b - c3 0 8",
+    "uci": "c6d4",
+    "playedSan": "Nd4",
+    "phase": "opening",
+    "legalCount": 39,
+    "selectionReason": "recorded choice candidate"
+  },
+  {
+    "id": "c4Dfwt6H",
+    "ply": 95,
+    "fen": "8/3P1p1k/5P2/8/4pn1p/R7/3R3K/4r3 b - - 0 48",
+    "uci": "e4e3",
+    "playedSan": "e3",
+    "phase": "endgame",
+    "legalCount": 23,
+    "selectionReason": "recorded error candidate"
+  },
+  {
+    "id": "O8dM08eN",
+    "ply": 54,
+    "fen": "5r2/r2nbpkp/1q1p2p1/pp1Bp3/4P3/P1P3P1/1PN1QP1P/1R1R2K1 w - - 6 28",
+    "uci": "h2h4",
+    "playedSan": "h4",
+    "phase": "middlegame",
+    "legalCount": 41,
+    "selectionReason": "recorded choice candidate"
+  },
+  {
+    "id": "O8dM08eN",
+    "ply": 20,
+    "fen": "rn3rk1/1pq1bppp/p2pbn2/4p3/4P3/1BN1BN2/PPP2PPP/R2Q1RK1 w - - 8 11",
+    "uci": "e3g5",
+    "playedSan": "Bg5",
+    "phase": "opening",
+    "legalCount": 43,
+    "selectionReason": "recorded error candidate"
+  },
+  {
+    "id": "IkRTpOq5",
+    "ply": 9,
+    "fen": "rnbqkb1r/pp3ppp/4pn2/2pP4/8/1P3N2/PB1PPPPP/RN1QKB1R b KQkq - 0 5",
+    "uci": "e6d5",
+    "playedSan": "exd5",
+    "phase": "opening",
+    "legalCount": 33,
+    "selectionReason": "recorded choice candidate"
+  },
+  {
+    "id": "IkRTpOq5",
+    "ply": 41,
+    "fen": "2rr2k1/pp2bppp/2n5/P1p5/1nN5/2B1P1P1/5PBP/1R1R2K1 b - - 6 21",
+    "uci": "a7a6",
+    "playedSan": "a6",
+    "phase": "middlegame",
+    "legalCount": 37,
+    "selectionReason": "recorded error candidate"
+  }
+]

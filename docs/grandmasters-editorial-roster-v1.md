@@ -91,3 +91,14 @@ main `2ce6aa9`. Normal production build reused all 4,172 pinned corpus
 files; the complete 4,211-file artifact is byte-for-byte unchanged.
 No new catalogue was published. Hosted release and the first ten
 individual reviews are pending.
+
+## Hosted verification
+
+[Pages run 51741382842](https://github.com/lifehacker1/chesslens/actions/runs/51741382842)
+passed on the exact roster/evidence commit `9724ba3`: 269 unit tests, 177
+mobile-first browser checks, 174 desktop checks and three existing skips.
+All 4,172 pinned public corpus files verified; tested production artifact
+comparison passed and Pages deployment succeeded. The
+[review benchmark workflow](https://github.com/lifehacker1/chesslens/actions/runs/51741382927)
+also passed. The public application and catalogue bytes are intentionally
+unchanged by this research-only increment.

@@ -1,0 +1,11 @@
+a72b1f7732dc9549e9bb04b2ee1a1bf93857a9015814e07ecf8650c86bccb353  screen-plan.md
+b297fdc1a3f665eba3602dd3574a609d9ba789f36c574e24f3f603d24da00940  deep-review-plan.md
+944bf4c2f38fbc85c1a1372f48804eed1248ec8fad4d6bdbbc3e6a9de557b36a  screen-positions.json
+8df07c5e5150d60580dcf3ec76a0f07bdcd91e9684ed0cff6c7c7cde54e5be5b  deep-positions.json
+ffb6afb12e455e414a772c337f2bbb96d1e8fad882f1ae8b6e510850f7d9cd8c  screen-results.jsonl
+1f62997a082d58300508be471ed5d78a46fa1bed137e0ef019769fb25834d4b8  deep-results.jsonl
+35a090c062da5b4c1888496446ccd15848134539e3384e13cc63ed175e572481  provisional-reviews-v1.json
+87c55e0ab4b0c413c75650380135f06bc44ed1e24ba1fbab035ab17570f13ad6  ../../screen-anand.mjs
+934ddcbcee0dbb90575dd694e05561d9599df60828e4d2225cd6d9f495797926  ../../deep-anand.mjs
+931660ce065e68e1abdc78e410f82962bd27da2d2e32884e0e97a40b86ade569  ../../select-deep.py
+875ecfe448d432dbf55e4f5d2600e7a548cee1d65ccee89456c39b2db839f989  ../../verify-anand-editorial.mjs
