@@ -216,7 +216,8 @@ export function BackupSettings({
               {preview.games.length} saved games, {preview.analyses.length}{" "}
               recent analysis records, {preview.learning.puzzles.length}{" "}
               practice positions, {preview.learning.completed.length} completed
-              lessons, {preview.collections.length} download collections and{" "}
+              lessons, {preview.coordinates?.history.length ?? 0} coordinate
+              rounds, {preview.collections.length} download collections and{" "}
               {Object.keys(preview.preferences).length} preferences.
             </p>
             <p>

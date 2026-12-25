@@ -2,6 +2,7 @@ export function GameIcon({
   name,
 }: {
   name:
+    | "coordinates"
     | "filter"
     | "more"
     | "settings"
@@ -30,6 +31,8 @@ export function GameIcon({
     | "endgames";
 }) {
   const paths = {
+    coordinates:
+      "M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16 M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2",
     calendar:
       "M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1",
     filter: "M3 7h5m4 0h9M3 17h9m4 0h5M8 5h4v4H8zM12 15h4v4h-4z",

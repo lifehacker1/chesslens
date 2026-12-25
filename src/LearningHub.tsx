@@ -90,6 +90,8 @@ import { masterOpenings } from "./openingCatalogue";
 import type { PlayHandoff } from "./PlayGame";
 import type { PlayPracticeSource } from "./playStorage";
 import { GameIcon } from "./GameIcon";
+import { CoordinateTrainer } from "./CoordinateTrainer";
+import { summary as coordinateSummary } from "./coordinateTraining";
 import { LearnHeading } from "./LearnHeading";
 import { useHistoryBack } from "./appHistory";
 import { MoveGradeIcon } from "./MoveGradeIcon";
@@ -1342,6 +1344,7 @@ function Endgames({
   );
 }
 export type LearnTab =
+  | "coordinates"
   | "home"
   | "coach"
   | "practice"
@@ -1353,6 +1356,7 @@ export type LearnTab =
 
 const learnActivities = [
   { id: "practice", label: "Practice" },
+  { id: "coordinates", label: "Coordinates" },
   { id: "openings", label: "Openings" },
   { id: "middlegames", label: "Middlegames" },
   { id: "endgames", label: "Endgames" },
@@ -1480,7 +1484,7 @@ export function LearningHub({
     if (!restorePractice || handledRestore.current === restorePractice.nonce)
       return;
     const src = restorePractice.source;
-    if (src.kind === "puzzle" && !ready) return;
+    if (src.kind === "coach" || (src.kind === "puzzle" && !ready)) return;
     handledRestore.current = restorePractice.nonce;
     if (src.kind === "championship") {
       setChampionshipRestore(src);
@@ -1562,13 +1566,17 @@ export function LearningHub({
       setActive(found.id);
       return;
     }
-    if (src.kind === "coach") {
-      setMasterOrigin(undefined);
-      setSelected(Math.max(1, src.ply));
-      setComparing(!!src.comparing);
-      setCoachRestore({ nonce: restorePractice.nonce, source: src });
-    }
   }, [restorePractice, ready, data.puzzles]);
+  // Apply the coached ply after review initialization, including Strict Mode
+  // effect replay. Loading unrelated puzzles must not rewind the coach.
+  useEffect(() => {
+    if (restorePractice?.source.kind !== "coach") return;
+    const { nonce, source } = restorePractice;
+    setMasterOrigin(undefined);
+    setSelected(Math.max(1, source.ply));
+    setComparing(!!source.comparing);
+    setCoachRestore({ nonce, source });
+  }, [restorePractice]);
   async function update(next: LearningData) {
     if (!ready || busy) return false;
     setBusy(true);
@@ -1692,7 +1700,12 @@ export function LearningHub({
     }
   }
   const duePuzzles = data.puzzles.filter((p) => p.due <= Date.now());
+  const coordinates = useMemo(
+    () => (tab === "home" && visible ? coordinateSummary() : ""),
+    [tab, visible],
+  );
   const activityDetails = {
+    coordinates,
     master: "Players & championships",
     practice: `${duePuzzles.length} due`,
     openings: `${masterOpenings.length} openings`,
@@ -1902,6 +1915,12 @@ export function LearningHub({
             onHome={() => openActivity("home")}
           />
         </div>
+      )}
+      {tab === "coordinates" && (
+        <CoordinateTrainer
+          visible={visible}
+          onBack={() => openActivity("home")}
+        />
       )}
       {tab === "middlegames" && (
         <MiddlegameClassroom

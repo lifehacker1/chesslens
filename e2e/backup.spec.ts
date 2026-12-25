@@ -67,6 +67,38 @@ test("full backup restores games, analysis, preferences and learning without dup
       ]),
     ),
   );
+  await page.evaluate(() => {
+    const config = {
+      mode: "Name",
+      side: "Black",
+      labels: "Hidden",
+      duration: "30s",
+    };
+    const round = {
+      id: crypto.randomUUID(),
+      startedAt: Date.now(),
+      config,
+      black: true,
+      elapsed: 30000,
+      interrupted: false,
+      streak: 3,
+      longest: 3,
+      target: "h8",
+      counts: { e4: [3, 3, 4000] },
+    };
+    localStorage.setItem(
+      "chesslens-coordinates-v1",
+      JSON.stringify({
+        version: 1,
+        history: [round],
+        best: { "Name/Black/Hidden/30s": 3 },
+      }),
+    );
+    localStorage.setItem(
+      "chesslens-coordinates-v1-settings",
+      JSON.stringify(config),
+    );
+  });
   const exportPending = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download full backup", exact: true })
@@ -74,6 +106,7 @@ test("full backup restores games, analysis, preferences and learning without dup
   const file = await exportPending;
   const text = await readFile((await file.path())!, "utf8");
   const data = JSON.parse(text);
+  expect(data.coordinates.history).toHaveLength(1);
   expect(data.games).toHaveLength(1);
   expect(Object.keys(data.games[0].session.evaluations)).toHaveLength(5);
   expect(data.learning.puzzles).toHaveLength(1);
@@ -114,6 +147,16 @@ test("full backup restores games, analysis, preferences and learning without dup
       .getByRole("button", { name: "Merge backup into this device" })
       .click();
     await expect(panel).toContainText("Restore complete");
+    expect(
+      await target.evaluate(() =>
+        JSON.parse(localStorage.getItem("chesslens-coordinates-v1")!),
+      ),
+    ).toEqual(data.coordinates);
+    expect(
+      await target.evaluate(() =>
+        JSON.parse(localStorage.getItem("chesslens-coordinates-v1-settings")!),
+      ),
+    ).toEqual(data.coordinates.history[0].config);
     await panel.getByRole("button", { name: "Reload app" }).click();
     await expect(
       target.getByRole("navigation", { name: "App navigation" }),

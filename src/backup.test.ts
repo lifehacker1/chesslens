@@ -380,3 +380,23 @@ it("round trips coach history without changing endgame progress or requiring it 
       parseBackup(JSON.stringify({ ...data(), coachCompletions: invalid })),
     ).toThrow("coach completion");
 });
+
+it("reads legacy backups without coordinates and validates new coordinate records", () => {
+  expect(parseBackup(JSON.stringify(data())).coordinates).toBeUndefined();
+  const coordinates = {
+    version: 1,
+    history: [],
+    best: { "Find/White/Edges/30s": 12 },
+  };
+  expect(
+    parseBackup(JSON.stringify({ ...data(), coordinates })).coordinates,
+  ).toEqual(coordinates);
+  expect(() =>
+    parseBackup(
+      JSON.stringify({
+        ...data(),
+        coordinates: { ...coordinates, version: 2 },
+      }),
+    ),
+  ).toThrow(/coordinate/);
+});

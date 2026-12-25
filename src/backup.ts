@@ -1,3 +1,12 @@
+import {
+  configKey,
+  validConfig,
+  readProgress,
+  progressKey,
+  validateCoordinates,
+  merge as mergeCoordinates,
+  type Progress as CoordinateProgress,
+} from "./coordinateTraining";
 import { isScorecardTrack } from "./scorecardTracks";
 import { isReplaySpeed } from "./replaySpeed";
 import {
@@ -52,6 +61,7 @@ import {
 
 export const BACKUP_LIMIT = 50 * 1024 * 1024;
 export const preferenceKeys = [
+  configKey,
   "chesslens-game-facets",
   "chesslens-replay-speed-v1",
   "chesslens-study-minutes",
@@ -92,6 +102,7 @@ export interface Backup {
   learning: LearningData;
   scorecardAttempts: ScorecardAttempt[];
   coachCompletions: CoachCompletion[];
+  coordinates?: CoordinateProgress;
   collections: Collection[];
   preferences: Record<string, string>;
 }
@@ -176,7 +187,10 @@ function settings(value: unknown): Record<string, string> {
         return fail("invalid username.");
     } else {
       const parsed = JSON.parse(raw);
+      if (key === configKey && !validConfig(parsed))
+        return fail("invalid coordinate settings.");
       const objects = [
+        configKey,
         "chesslens-game-facets",
         "chesslens-review-profile-selection",
         "chesslens-app-appearance-v1",
@@ -414,6 +428,10 @@ export function parseBackup(text: string): Backup {
     learning,
     scorecardAttempts,
     coachCompletions,
+    coordinates:
+      raw.coordinates === undefined
+        ? undefined
+        : validateCoordinates(raw.coordinates),
     collections: groups,
     preferences: settings(raw.preferences),
   };
@@ -454,6 +472,7 @@ export async function createBackup(current: ReviewSession): Promise<Backup> {
         learning,
         scorecardAttempts,
         coachCompletions,
+        coordinates: readProgress(),
         collections: groups,
         preferences,
       }),
@@ -472,6 +491,7 @@ export async function restoreBackup(
     await loadLearning(); // Preflight: reject unknown local schemas before restoring games.
     if (data.scorecardAttempts.length) await listScorecardAttempts();
     if (data.coachCompletions.length) await listCoachCompletions();
+    if (data.coordinates) readProgress();
     const existingGames = new Map(
       (await listSavedGames()).map((g) => [g.id, g]),
     );
@@ -531,6 +551,11 @@ export async function restoreBackup(
     await mergeScorecardForRestore(data.scorecardAttempts);
     if (data.coachCompletions.length)
       await mergeCoachCompletionsForRestore(data.coachCompletions);
+    if (data.coordinates)
+      localStorage.setItem(
+        progressKey,
+        JSON.stringify(mergeCoordinates(readProgress(), data.coordinates)),
+      );
     if (restoreSettings)
       for (const [key, value] of Object.entries(data.preferences))
         localStorage.setItem(key, value);

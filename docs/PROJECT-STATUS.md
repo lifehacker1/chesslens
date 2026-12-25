@@ -1,6 +1,6 @@
 # ChessLens project health
 
-**Audit baseline** — [76f341e](https://github.com/lifehacker1/chesslens/commit/76f341ea619533e8f9fac315193b8040cbe9888b) on main, 25 December 2026. Scope is the repository at this revision. Later deployments belong in the [release log](CHANGELOG.md).
+**Audit baseline** — [76f341e](https://github.com/lifehacker1/chesslens/commit/76f341ea619533e8f9fac315193b8040cbe9888b) on main, 25 December 2026. The original audit covers that revision. Counts below also include the [coordinate trainer](coordinate-training.md) follow-up on top of `8fcba95`. Later deployments belong in the [release log](CHANGELOG.md).
 
 **Next decision** — Fix [GA06](KNOWN-ISSUES.md) before expanding the calendar. An undated record leaves the year looking unfinished even when all archives are present. No active P0 was reproduced. Android, credentialed Drive recovery and player-model validation remain open.
 
@@ -13,15 +13,15 @@
 | Review | 6 | 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Games | 10 | 5 | 2 | 0 | 1 | 0 | 1 | 0 | 1 |
 | New Game | 5 | 3 | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
-| Learn | 12 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Learn | 25 | 7 | 5 | 9 | 4 | 0 | 0 | 0 | 0 |
 | My Patterns | 4 | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Settings | 5 | 3 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
 | Engine and bots | 8 | 3 | 0 | 0 | 2 | 2 | 0 | 1 | 0 |
 | Grandmasters | 11 | 3 | 4 | 0 | 3 | 0 | 1 | 0 | 0 |
 | Infrastructure | 11 | 2 | 2 | 0 | 3 | 0 | 3 | 1 | 0 |
-| All | 72 | 32 | 15 | 0 | 10 | 3 | 9 | 2 | 1 |
+| All | 85 | 32 | 15 | 9 | 14 | 3 | 9 | 2 | 1 |
 
-These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **25 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
+These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **29 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
 
 ## Workspace review
 
@@ -30,7 +30,7 @@ These are counts of scoped outcomes, not a product completion percentage. The to
 | Review | Board replay, move icons, autoplay, tactical arrows, alternative lines and summary/timeline under Insights. Expected-score v4 has negative tests. | RV04 needs four annotated comparisons. RV06 would explain changed verdicts. Never present model estimates as proprietary service ratings. |
 | Games | Three sources, current review highlight, 30-row pages, saved collections, draft recovery, filtered analysis and PGN export. Portrait Recent and Saved are distinct. The [persistent calendar](ui-design/calendar-persistence.md) supersedes the session-only prototype. | GA06 is confirmed. GA07 covers interrupted operations. GA08 still needs long labels and very large ordinals. Year overview counts unfiltered activity while the day view follows list filters. |
 | New Game | Direct setup, side and engine choice, time categories, two elapsed clocks when untimed, promotion picker, history, Hint, Undo and deferred play. | Confirm first launch and pause behaviour on a real device under NG04. Retain legal-input and active-session guards. |
-| Learn | Dedicated Practice, 26 opening lines, separate Middlegames, 30 endgames, championship decisions, tactical challenges, model replay and position-practice recovery. | LE06–09 and LE11–12 retain exact coverage, explanations, full-game training and layout work. Candidate moves and short drills do not establish mastery. |
+| Learn | [Coordinate drills and accuracy heatmaps](coordinate-training.md), dedicated Practice, 26 opening lines, separate Middlegames, 30 endgames, championship decisions, tactical challenges, model replay and position-practice recovery. | CT09–12 cover adaptive practice, scorecard integration, memory and audio. LE06–09 and LE11–12 retain exact coverage, explanations, full-game training and layout work. Candidate moves and short drills do not establish mastery. |
 | My Patterns | Historical dates, recurring positions, opening outcomes, tactical groups and personal practice. First-decision scorecards exist. | MP03 needs delayed transfer tests. MP04 would show coverage and missing data. |
 | Settings | Theme and piece independence, engine downloads, local persistence, storage controls, job manager, backup preview and optional Drive workflow. | ST03 requires a real deployment-origin round trip. Keep backup conflict handling distinct from account sync. |
 | Engines | Stockfish 19 Lite and Full, two Lozza variants, CPU profiles, compatible analysis reuse and an independently tested Beginner experiment. | Beginner v2 is experimental. Named GM bots and equivalent Elo labels are unvalidated. EN04–06 and EN08 gate changes. |

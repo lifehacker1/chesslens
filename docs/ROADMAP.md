@@ -20,6 +20,8 @@ The task register owns status. The sequence below defines when to advance. If a 
 
 ## 3. Improve teaching and validate player models
 
+- [Coordinate training](coordinate-training.md) starts with CT01–08 and CT13. Next, evaluate targeted practice and scorecard trends (CT09–10) before adding board vision and audio (CT11–12). Keep speed records independent of adaptive drills.
+
 - RV04, LE06, LE08, LE09 and LE11 need transparent evidence. MP03 measures transfer on fresh positions. RV06, MP04, NG05, GA10 and ST05 are proposed refinements, not committed milestones.
 - Continue approved public-source work independently. GM03, GM05, GM06, GM08 and GM10 cover delivery, review and breadth. Consider GM11 before comparing editions. Keep raw games, approved lessons and eligible training positions separate.
 - EN04 and EN08 concern playing strength. GM09 and EN05 gate EN06. Defer EN07 until a named pilot passes legal, quality, uncertainty and device checks. Keep coaching available independently.

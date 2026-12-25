@@ -4,6 +4,12 @@
 
 This is a curated release history. A checkmark in a feature brief is not proof of deployment. Keep the tested commit, deployment run and public verification separate.
 
+## Coordinate training · release pending
+
+- [CT01–08 and CT13](coordinate-training.md) add Learn → Coordinates, two exercises, timed and unlimited practice, paused recovery, records and a side-specific accuracy map. Full backups carry completed rounds and personal bests. The unfinished round stays local.
+- A [Learn regression](../e2e/learning.spec.ts) exposed a development-mode return bug on both viewports. Review the fourth ply of Fool’s Mate, step back to the third in Explain move, open Stockfish setup and return. Coach previously reopened the fourth ply. Separating the coach restore effect from the one-time practice handler keeps the third ply selected during React effect replay.
+- Integrated the parallel [calendar rollover](ui-design/calendar-rollover.md) and [master achievements](grandmasters-achievements-v1.md) work through `8fcba95`. This entry records local implementation only. Verify Pages separately against the pushed SHA.
+
 ## 25 December 2026 · newest application work first
 
 | Revision | Scope | Verified evidence |

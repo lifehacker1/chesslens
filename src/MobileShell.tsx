@@ -78,10 +78,10 @@ export function readPreferences(): TouchPreferences {
     };
   }
 }
-export function touchTick(enabled: boolean) {
+export function touchTick(enabled: boolean, duration = 8) {
   if (enabled && typeof navigator !== "undefined" && navigator.vibrate) {
     try {
-      navigator.vibrate(8);
+      navigator.vibrate(duration);
     } catch {
       /* Optional feedback; unsupported devices retain visual feedback. */
     }

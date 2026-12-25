@@ -14,9 +14,10 @@ test("Learn Home lists each activity once and resumes the current opening checkp
   const activities = page.getByRole("navigation", {
     name: "Learning activities",
   });
-  await expect(activities.getByRole("button")).toHaveCount(7);
+  await expect(activities.getByRole("button")).toHaveCount(8);
   for (const name of [
     "Practice",
+    "Coordinates",
     "Openings",
     "Middlegames",
     "Championship training",

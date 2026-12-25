@@ -60,6 +60,19 @@ P0 covers outages and data loss, P1 usability and reliability, P2 migration and 
 | LE10 | Completed | P3 · M | LE03 | **Evidence-linked coaching** — Open Anand defence and passed-pawn, Carlsen rook and Tal lines at recorded positions with legal replies. | [masterArchive.ts](../src/masterArchive.ts) · [browser](../e2e/master-archive.spec.ts) · [notes](anand-passed-pawn-coaching-2026.md) |
 | LE11 | Partial | P3 · L | LE10 | **Connect coach modules by level** — Offer a next decision, progress and independent challenges across opening, defence and ending with format-specific clocks. | [TrainingScorecard.tsx](../src/TrainingScorecard.tsx) · [browser](../e2e/training-scorecard.spec.ts) · [notes](check-evasion-scorecard-v1.md) |
 | LE12 | Partial | P2 · M | LE02 | **Finish board parity** — Cover every lesson, challenge and comparison state with shared spacing, tool visibility and exact focus restoration. | [LearnLessonFrame.tsx](../src/LearnLessonFrame.tsx) · [browser](../e2e/portrait-layout.spec.ts) · [notes](ui-design/migration-todo.md) |
+| CT01 | In progress | P1 · S | LE01 | **Add Coordinates after Practice with setup and Back** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
+| CT02 | In progress | P1 · M | CT01 | **Match all 64 themed squares from both sides without invoking play** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
+| CT03 | In progress | P1 · M | CT02 | **Find by tapping and Name by file/rank or keyboard** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
+| CT04 | In progress | P1 · M | CT03 | **Verify countdown, 30/60 seconds, unlimited and mixed rounds** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
+| CT05 | In progress | P1 · S | CT03 | **Respect sound, motion and haptics and distinguish corrections** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
+| CT06 | In progress | P1 · M | CT04 | **Report accuracy, streak, response time and comparable bests** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
+| CT07 | In progress | P1 · M | CT04 | **Resume interrupted rounds paused and preserve options and results** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
+| CT08 | In progress | P2 · M | CT06 | **Inspect recognition accuracy per square with orientation and sample size** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
+| CT09 | Pending | P2 · M | CT08 | **Sample weak, slow and random squares separately from ranked rounds** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
+| CT10 | Pending | P2 · M | CT06 | **Add scorecard trends and side comparisons with sample counts** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
+| CT11 | Pending | P3 · L | CT02 | **Recall sequences and identify legal piece destinations** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
+| CT12 | Pending | P3 · L | CT11 | **Offer audio and blindfold exercises with accessible fallbacks** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
+| CT13 | In progress | P1 · M | CT07 | **Validate backup merge, keyboard access and mobile and desktop flows** | [Coordinates](coordinate-training.md) · [browser](../e2e/coordinates.spec.ts) |
 
 ## My Patterns
 

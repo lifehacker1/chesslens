@@ -415,7 +415,7 @@ test("Learn lists activities and position practice returns to the selected Expla
     page
       .getByRole("navigation", { name: "Learning activities" })
       .getByRole("button"),
-  ).toHaveCount(7);
+  ).toHaveCount(8);
   await openMobileTab(page, "Review");
   await clickReviewTool(page, "Last position");
   await explainReviewMove(page);
