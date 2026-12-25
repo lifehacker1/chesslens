@@ -17,6 +17,12 @@ Use semantic CSS variables for canvas, surface, surface-solid, text, muted text,
 5. Back from an exercise restores its list, filter, focus and scroll offset. Back from a list restores its activity. Direct launches may return to their origin. Preserve saved solves, analysis and existing storage keys.
 6. Check portrait widths of 360, 390 and 407 CSS pixels first. Provide 44px touch targets, visible focus and dock clearance. Cover both heading Back and browser Back with Playwright, including timer expiry, completion and reopening a solved challenge.
 
+## Numbered content lists
+
+Planned for portrait mobile. Use the Endgames lesson badge as the visual reference for repeated, selectable content such as games, openings, players and exercises. Keep the primary title, one line of useful context and existing row actions. See the [numbering rules and rollout](numbered-lists.md).
+
+Show the row's position in the current results, starting at `01`. Continue across pages and date headings. Keep completion, saved and analysis status distinct from the number. Preserve chess move numbers, tournament rounds, ECO codes, ratings and actual ranks. Leave navigation, settings and calendar cells unnumbered.
+
 ## Components
 
 Reuse existing React components and handlers. Introduce small presentation primitives only where useful: GlassSurface, ActionButton, PlayerRow, StatusStrip and NavigationItem. Avoid a new UI framework or a wholesale component rewrite.

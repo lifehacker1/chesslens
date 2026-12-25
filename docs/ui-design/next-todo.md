@@ -1,6 +1,17 @@
 # ChessLens Next Feature & UX To-Do
 
+## Games · GL-03 portrait calendar
+
+- [x] [Design and prototype](games-calendar.md) Recent → calendar icon beside Saved → years → 12 months → day.
+- [ ] Integrate the portrait flow, cache-aware year summaries and exact Review return. Preserve all list actions. Follow the GL-03 delivery checklist.
+
 Prioritized plan combining user feedback, bug fixes, and improvised UX improvements.
+
+## Shared list numbering · planned after the calendar
+
+- [x] Document the [numbered list design and acceptance criteria](numbered-lists.md) using Endgames as the badge reference.
+- [ ] Introduce one shared number badge. Preserve completion marks and continue numbering across pagination and date groups.
+- [ ] Apply to Games first, then Learn including Practice, Openings and Grandmaster Games. Audit the remaining content lists and verify portrait layouts. See the linked rollout checklist.
 
 ## Learn P1 · Practice and drills
 
