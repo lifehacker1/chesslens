@@ -1893,3 +1893,100 @@ async function finishCoachReviewBefore(page: Page, next: () => Promise<unknown>)
   }
   await next();
 }
+
+test("Anand passed-pawn coaching distinguishes the best advance from the recorded knight move", async ({
+  page,
+}) => {
+  const open = async () => {
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Grand Masters", exact: true })
+      .click();
+    await page
+      .getByRole("group", { name: "Grand Masters catalogue" })
+      .getByRole("button", { name: "Players", exact: true })
+      .click();
+    await page
+      .getByRole("searchbox", { name: "Search Grand Masters catalogue" })
+      .fill("Anand");
+    await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
+    await page
+      .getByRole("button", { name: /Anand vs Petrov · Passed pawn/ })
+      .click();
+  };
+  await page.goto("/");
+  await open();
+  const board = page.getByRole("group", {
+    name: "Master game challenge board",
+  });
+  await expect(page.getByText(/trade queens so your d-pawn/)).toBeVisible();
+  await board.locator('[data-square="e3"]').click();
+  await board.locator('[data-square="e5"]').click();
+  await expect(page.getByText(/Correct — 39\. Qxe5/)).toBeVisible();
+  await page.getByRole("button", { name: "Next turning point" }).click();
+  await expect(
+    page.getByText(/passed pawn can advance with tempo/),
+  ).toBeVisible();
+  await board.locator('[data-square="d5"]').click();
+  await board.locator('[data-square="d6"]').click();
+  await expect(
+    page.getByText(/Good alternative: d6. The master played 40\. Ng4/),
+  ).toBeVisible();
+  await expect(board.locator('[data-square="g4"]')).toHaveAccessibleName(
+    "g4 White n",
+  );
+  await expect(board.locator('[data-square="d5"]')).toHaveAccessibleName(
+    "d5 White p",
+  );
+  await expect(
+    page.getByRole("link", { name: "Lichess game record" }),
+  ).toHaveAttribute("href", /lkZJ8nmn$/);
+  if (test.info().project.name === "mobile") {
+    const original = page.viewportSize()!;
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [407, 904],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const box = await board.boundingBox();
+      const prompt = await page
+        .getByText(/passed pawn can advance with tempo/)
+        .boundingBox();
+      expect(prompt!.y + prompt!.height).toBeLessThanOrEqual(box!.y);
+      if (height >= 640) {
+        const dock = page.getByRole("navigation", { name: "App navigation" });
+        await expect(dock).toBeVisible();
+        expect(box!.y + box!.height).toBeLessThanOrEqual(
+          (await dock.boundingBox())!.y + 1,
+        );
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await expect(board.locator('[data-square="g4"]')).toHaveAccessibleName(
+        "g4 White n",
+      );
+    }
+    await page.setViewportSize(original);
+  }
+  await page
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "78");
+  await page.goto("/");
+  await open();
+  await page.getByRole("button", { name: "Next turning point" }).click();
+  await board.locator('[data-square="h2"]').click();
+  await board.locator('[data-square="g4"]').click();
+  await expect(page.getByText(/Recorded move — 40\. Ng4/)).toBeVisible();
+  await expect(page.getByText(/engine preferred 40\.d6/)).toBeVisible();
+});

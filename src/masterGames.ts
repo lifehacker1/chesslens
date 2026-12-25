@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import { anandDefenseGames } from "./anandDefenseGames";
 import { carlsenRookGames } from "./carlsenRookGames";
+import { anandPassedPawnGames } from "./anandPassedPawnGames";
 
 export interface MasterTurningPoint {
   ply: number;
@@ -842,7 +843,10 @@ const rawGames: RawMasterGame[] = [
 /** Keep the precise normalized licensed score for offline coaching and exact
  * Review handoff. These games are already counted in the public corpus. */
 function buildLicensedMasterGame(
-  raw: (typeof anandDefenseGames)[number] | (typeof carlsenRookGames)[number],
+  raw:
+    | (typeof anandDefenseGames)[number]
+    | (typeof carlsenRookGames)[number]
+    | (typeof anandPassedPawnGames)[number],
 ): MasterGamePack {
   const board = new Chess();
   board.loadPgn(raw.pgn);
@@ -879,6 +883,7 @@ function buildLicensedMasterGame(
 export const masterGames: MasterGamePack[] = [
   buildMasterGame(rawGames[0]),
   ...anandDefenseGames.map(buildLicensedMasterGame),
+  ...anandPassedPawnGames.map(buildLicensedMasterGame),
   ...carlsenRookGames.map(buildLicensedMasterGame),
   ...rawGames.slice(1).map(buildMasterGame),
 ];

@@ -72,8 +72,7 @@ shared controls and dock. The calendar is user data; never put it in GitHub.
    calendar persistence and filter/review round trips, no overflow/dock change.
    Desktop calendar parity; existing archive and Library regressions stay green.
 
-Status: local implementation and relevant regression gates verified, hosted
-release pending. No personal archive data in source, fixtures or repository.
+Status: deployed, hosted regression gates and public artifact verified. No personal archive data in source, fixtures or repository.
 
 ## Verified local implementation
 
@@ -96,5 +95,22 @@ reload after clearing the ordinary game cache, offline daily counts, zero
 additional archive fetches after saved download, and partial-day unknown/retry.
 Previous runtime was rejected when desktop zero-row partial response hid the
 live disclosure; this was corrected without changing existing assertions.
-Physical Android remains separate. Hosted CI and actual public artifact
-verification are still required before marking this calendar release live.
+Physical Android remains separate. Hosted and actual public verification follow below.
+
+## Hosted and public verification
+
+[Pages run 51776503899](https://github.com/lifehacker1/chesslens/actions/runs/51776503899)
+for commit `fc921884b22ff9deeb6139a2ca04c8566bbbaa1b` succeeded on 25 December
+2026. All 275 unit tests in 66 files passed, followed by all 181 mobile-first
+browser checks and 178 desktop checks (three mobile-only skips). The reviewed
+6,335-file master corpus was verified and reused, the tested production
+artifact remained unchanged, and deployment succeeded. The public app was
+independently fetched and matched the tested JavaScript SHA-256
+`7438534efa5cd81f23708270da013413c09e061fbe7455438018441a09370532`
+and CSS SHA-256
+`1b10e0ced430fc13596451002b1f77007651219fd7032117880242799fe2b6a4`.
+All six published catalogue pointers and sampled source scores/profile data
+were verified, including the unchanged 10,268-score V5 corpus.
+
+The physical Android acceptance gate remains open. Browser tests use synthetic
+accounts and archived responses, not personal game data.
