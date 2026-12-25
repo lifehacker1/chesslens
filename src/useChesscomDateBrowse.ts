@@ -359,7 +359,81 @@ export function useChesscomDateBrowse(
       false,
     );
   const fillAll = () => fillMonths(options, true);
-  const refreshLatest = () => fillMonths(options.slice(0, 1), true, true);
+  async function refreshLatest() {
+    if (!currentIndex || !user) return;
+    const { current, signal } = begin();
+    let indexChecked = false;
+    try {
+      // A completed saved index is coverage of the months known at the time,
+      // not proof that Chess.com has not published a new monthly archive.
+      // Discover first, without using reloadIndex's view-reset behavior.
+      setProgress("Checking archive months");
+      const fresh = await loadArchiveIndex(user, signal);
+      signal.throwIfAborted();
+      if (sequence.current !== current) return;
+      // Retain old locally generated archive history if the service no longer
+      // lists a previously observed source. All addresses remain same-account.
+      const months = validateArchiveMonths(user, [
+        ...currentIndex.map((entry) => entry.url),
+        ...fresh.map((entry) => entry.url),
+      ]);
+      const nextOptions = localArchiveOptions(months);
+      indexChecked = true;
+      setIndex(months);
+      setIndexOwner(user);
+      setIndexObservedAt(Date.now());
+      setSelected((old) =>
+        nextOptions.includes(old) ? old : nextOptions[0] || "",
+      );
+      try {
+        await storeCalendarIndex(
+          user,
+          months.map((entry) => entry.url),
+        );
+      } catch {
+        storageFailed(current);
+      }
+      signal.throwIfAborted();
+      if (sequence.current !== current) return;
+      const needed = missingActivitySources(
+        nextOptions,
+        months,
+        currentSources,
+      );
+      const latest = missingActivitySources(
+        nextOptions.slice(0, 1),
+        months,
+        currentSources,
+        true,
+      );
+      const pending = [
+        ...new Map(
+          [...needed, ...latest].map((entry) => [entry.url, entry]),
+        ).values(),
+      ].sort((a, b) => b.key.localeCompare(a.key));
+      for (const [i, entry] of pending.entries()) {
+        setProgress(`${i + 1} / ${pending.length} archive months`);
+        const { source } = await fetchAndRemember(entry.url, current, signal);
+        if (sequence.current !== current) return;
+        if (source.invalid)
+          throw Error("Archive contains incomplete game records.");
+      }
+    } catch (e) {
+      if (sequence.current === current && !signal.aborted)
+        setError(
+          (indexChecked
+            ? "Latest refresh incomplete. Saved activity retained."
+            : "Could not check for new archive months. Saved activity may be out of date.") +
+            " " +
+            (e instanceof Error ? e.message : "Retry when connected."),
+        );
+    } finally {
+      if (sequence.current === current) {
+        setProgress("");
+        setBusy(false);
+      }
+    }
+  }
   async function loadMonth(key = selected) {
     if (!currentIndex || !key) return;
     setSelected(key);

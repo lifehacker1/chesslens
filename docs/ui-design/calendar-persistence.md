@@ -114,3 +114,10 @@ were verified, including the unchanged 10,268-score V5 corpus.
 
 The physical Android acceptance gate remains open. Browser tests use synthetic
 accounts and archived responses, not personal game data.
+
+## Follow-up: month rollover
+
+See [Refresh latest month discovery](calendar-rollover.md). The refreshed
+archive index must discover newly published sources, retain saved history
+on failure, and load only missing or latest boundary months. Local mobile
+and desktop regression gates passed; hosted verification pending.

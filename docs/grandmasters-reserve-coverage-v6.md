@@ -83,7 +83,7 @@ run mobile-first before desktop and compare the exact production artifact
 before and after testing. No automatic bulk score import to the phone.
 Physical Android verification remains separate.
 
-**Status:** independent and full cold replays, final unit and candidate browser gates passed; normal pinned production build also matched; hosted/public verification pending.
+**Status:** independent and full cold replays, final unit and candidate browser gates passed; normal pinned production build matched and hosted/public deployment verified.
 
 ## Profile reader correction
 
@@ -134,3 +134,24 @@ CPU; the exact original assertions and unchanged timeout passed in isolation
 after the cold replay (Anand 17.8 seconds, Gukesh 26.4 seconds for their entire
 tests). No skips or test weakening were introduced. The final before/after
 production artifact hash manifests match exactly. The normal pinned production build verified and reused the exact 8,700-file cold corpus and matched all 8,739 tested production artifact files byte for byte (manifest SHA-256 `5979fac057789acee9ce4e6c50722a134cda86dffea32515d1dac685ec6637b3`). Hosted deployment and physical Android remain separate.
+
+## Hosted and public verification
+
+[Pages run 51797900733](https://github.com/lifehacker1/chesslens/actions/runs/51797900733)
+for commit `76f341ea619533e8f9fac315193b8040cbe9888b` succeeded on 25 December
+2026. All 281 unit tests in 67 files passed. The reviewed corpus cache was
+absent or invalid, so the hosted builder independently performed a complete
+cold replay of all editions. It merged 10,268 prior scores and 461 exact
+new scores without duplicates, conflicts or ambiguity; verified all 10,729
+legal scores, 399 GMs and 497 shards against the reviewed output pin.
+184 mobile-first checks passed, followed by 181 desktop checks (three
+mobile-only skips), exact artifact comparison and deployment success.
+
+The public app independently matched the tested JavaScript SHA-256
+`d2dbce383656e344f972f2e371ad3a7f37aa6277d8d6ff641c168b467547537b`
+and CSS SHA-256
+`1b10e0ced430fc13596451002b1f77007651219fd7032117880242799fe2b6a4`.
+All seven catalogue pointers and sampled immutable scores and profile data
+were fetched and verified, including the V5 alias and the new October 2023
+Gukesh score, as well as retained Anand and Carlsen samples. Physical
+Android and best-game selection remain separate.

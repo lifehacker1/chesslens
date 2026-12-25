@@ -780,6 +780,144 @@ test("generate all history persists completed sources and resumes missing months
   await context.setOffline(false);
 });
 
+test.describe("Chess.com activity month rollover", () => {
+  test.use({ timezoneId: "Asia/Kolkata" });
+  test("Refresh latest discovers a new archive month, retains saved history on failure, and deduplicates the local boundary", async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const user = "calendarrollover";
+    const base = `https://api.chess.com/pub/player/${user}/games/`;
+    const oldMonths = ["2025/11", "2025/12"];
+    let published = false,
+      indexFailure = false,
+      monthFailure = false,
+      archives = 0;
+    const calls: string[] = [];
+    await page.route(base + "archives", (r) => {
+      archives++;
+      if (indexFailure)
+        return r.fulfill({ status: 503, body: "temporarily unavailable" });
+      return r.fulfill({
+        json: {
+          archives: [...oldMonths, ...(published ? ["2026/01"] : [])].map(
+            (month) => base + month,
+          ),
+        },
+      });
+    });
+    const dates: Record<string, string> = {
+      "2025/11": "2025-11-15T12:00:00Z",
+      "2025/12": "2025-12-31T20:00:00Z",
+      "2026/01": "2026-01-01T01:00:00Z",
+    };
+    for (const month of Object.keys(dates))
+      await page.route(base + month, (r) => {
+        calls.push(month);
+        if (month === "2026/01" && monthFailure)
+          return r.fulfill({ status: 429, body: "try later" });
+        return r.fulfill({
+          json: {
+            games: [
+              {
+                url:
+                  "https://www.chess.com/game/live/" + month.replace("/", ""),
+                pgn: `[White "${user}"]\n[Black "other"]\n\n1. e4 e5 *`,
+                end_time: Date.parse(dates[month]) / 1000,
+                white: { username: user },
+                black: { username: "other" },
+                rules: "chess",
+                time_class: "rapid",
+                time_control: "600",
+              },
+            ],
+          },
+        });
+      });
+    await page.addInitScript(() =>
+      localStorage.setItem("chesslens-auto-sync-v1", "false"),
+    );
+    await page.clock.setFixedTime(new Date("2026-01-01T04:00:00Z"));
+    await page.goto("/");
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect
+      .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+      .toBe(true);
+    const openCalendar = async () => {
+      await openMobileTab(page, "Games");
+      await page
+        .getByRole("button", { name: "Chess.com", exact: true })
+        .click();
+      await page.getByLabel("Chess.com username").fill(user);
+      await page
+        .getByRole("button", { name: "Activity calendar", exact: true })
+        .click();
+    };
+    const clearUsername = () =>
+      page.evaluate(() => {
+        localStorage.removeItem("chesslens-games-username");
+        localStorage.removeItem("chesslens_cc_user");
+      });
+    await openCalendar();
+    await page.getByRole("button", { name: "Generate all history" }).click();
+    await expect(
+      page.getByText("History generated", { exact: true }),
+    ).toBeVisible();
+    expect(calls).toEqual(["2025/12", "2025/11"]);
+    await expect(page.locator('[data-year="2026"]')).toContainText("1 game");
+    await clearUsername();
+    await page.reload();
+    await openCalendar();
+    await expect(
+      page.getByRole("button", { name: "Refresh latest" }),
+    ).toBeVisible();
+    expect(archives).toBe(1);
+    indexFailure = true;
+    await page.getByRole("button", { name: "Refresh latest" }).click();
+    await expect(page.getByRole("alert")).toContainText(
+      "Could not check for new archive months",
+    );
+    await expect(page.locator('[data-year="2026"]')).toContainText("1 game");
+    expect(calls).toEqual(["2025/12", "2025/11"]);
+    indexFailure = false;
+    published = true;
+    await page.getByRole("button", { name: "Refresh latest" }).click();
+    await expect(page.locator('[data-year="2026"]')).toContainText("2 games");
+    await expect(
+      page.getByRole("button", { name: "Refresh latest" }),
+    ).toBeVisible();
+    expect(calls).toEqual(["2025/12", "2025/11", "2026/01", "2025/12"]);
+    expect(archives).toBeGreaterThanOrEqual(3);
+    monthFailure = true;
+    await page.getByRole("button", { name: "Refresh latest" }).click();
+    await expect(page.getByRole("alert")).toContainText(
+      "Latest refresh incomplete. Saved activity retained.",
+    );
+    await expect(page.locator('[data-year="2026"]')).toContainText("2 games");
+    expect(calls.filter((m) => m === "2025/11")).toHaveLength(1);
+    await context.setOffline(true);
+    await clearUsername();
+    await page.reload();
+    await openCalendar();
+    await expect(
+      page.getByText("History generated", { exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('[data-year="2026"]')).toContainText("2 games");
+    await page.locator('[data-year="2026"]').click();
+    await expect(page.locator('[data-month="2026-01"]')).toContainText(
+      "2 games",
+    );
+    await page.locator('[data-month="2026-01"]').click();
+    const grid = page.getByRole("group", {
+      name: "January 2026 saved activity days",
+    });
+    await expect(grid.locator('[data-date="2026-01-01"]')).toContainText("2");
+    await expect(grid.locator('[data-date="2026-01-02"]')).toContainText("0");
+    await context.setOffline(false);
+  });
+});
+
 test("saved archive download reuses its activity response without another network request", async ({
   page,
 }) => {
