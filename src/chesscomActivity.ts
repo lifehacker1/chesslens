@@ -13,7 +13,7 @@ export type ActivityCell = {
 // missing finish date cannot be assigned to any calendar cell.
 export function monthActivity(
   month: string,
-  games: ChessComGame[],
+  games: Pick<ChessComGame, "url" | "end_time">[],
   archiveComplete: boolean,
 ) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))

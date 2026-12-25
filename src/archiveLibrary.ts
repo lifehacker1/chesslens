@@ -14,6 +14,11 @@ import {
   type SavedGame,
 } from "./reviewStorage";
 import type { ChessComGame } from "./chesscom";
+import {
+  makeActivitySource,
+  storeCalendarIndex,
+  storeCalendarSource,
+} from "./calendarActivityStore";
 export interface Collection {
   version: 1;
   id: string;
@@ -171,6 +176,9 @@ async function downloadCollectionUnlocked(
       ...new Set<string>(data.archives.map((u: string) => archiveUrl(u, user))),
     ].sort();
     await publish();
+    // Reuse the already requested archive index for the local activity calendar.
+    // Calendar storage failure must not prevent saving the actual games.
+    await storeCalendarIndex(user, c.archives).catch(() => undefined);
     const saved = await listSavedGames(),
       byId = new Map(saved.map((g) => [g.id, g])),
       byUrl = new Map(
@@ -183,6 +191,16 @@ async function downloadCollectionUnlocked(
       const response = await json(url, signal);
       if (!Array.isArray(response.games))
         throw new Error("Invalid monthly games response.");
+      // The response itself proves source coverage. Persist compact activity
+      // metadata before parsing/storing PGNs; avoid a second calendar fetch.
+      try {
+        const calendarGames = (response.games as ChessComGame[]).filter(
+          (g) => g?.pgn && g.rules === "chess",
+        );
+        await storeCalendarSource(makeActivitySource(user, url, calendarGames));
+      } catch {
+        /* Activity storage is optional; game download continues. */
+      }
       for (const g of response.games as ChessComGame[]) {
         await jobCheckpoint(signal);
         stopped(signal);

@@ -1,6 +1,9 @@
 import { ArchiveCalendar } from "./ArchiveCalendar";
 import { ListNumber } from "./ListNumber";
-import { ChesscomActivityCalendar } from "./ChesscomActivityCalendar";
+import {
+  ChesscomActivityCalendar,
+  CachedChesscomActivityCalendar,
+} from "./ChesscomActivityCalendar";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { useChesscomDateBrowse } from "./useChesscomDateBrowse";
 import {
@@ -224,7 +227,7 @@ export function GamesWorkspace({
       isDraft,
       setError,
     );
-  const archive = useChesscomDateBrowse(username, recentView);
+  const archive = useChesscomDateBrowse(username, recentView, library.games);
   const monthMode = archive.mode === "month";
   const scrollKey =
     recentView && monthMode
@@ -1532,6 +1535,37 @@ export function GamesWorkspace({
                   >
                     Load month
                   </button>
+                  <button
+                    disabled={archive.busy || !!job}
+                    onClick={() =>
+                      void (archive.missingSources
+                        ? archive.fillAll()
+                        : archive.refreshLatest())
+                    }
+                  >
+                    {archive.missingSources
+                      ? archive.lastGeneratedAt
+                        ? "Resume all history"
+                        : "Generate all history"
+                      : "Refresh latest"}
+                  </button>
+                  {archive.lastGeneratedAt > 0 && (
+                    <small>
+                      {archive.storageWarning
+                        ? "Activity generated this session"
+                        : "Activity saved on this device"}{" "}
+                      · {new Date(archive.lastGeneratedAt).toLocaleDateString()}
+                    </small>
+                  )}
+                  {archive.busy && (
+                    <p role="status">
+                      Loading {archive.progress || "activity…"}{" "}
+                      <button onClick={archive.cancel}>Cancel</button>
+                    </p>
+                  )}
+                  {archive.storageWarning && (
+                    <p role="status">{archive.storageWarning}</p>
+                  )}
                 </>
               )}
               {archive.index && !archive.options.length && (
@@ -1562,6 +1596,17 @@ export function GamesWorkspace({
               )}
             </div>
           )}
+          {!portrait &&
+            monthMode &&
+            archive.selected &&
+            !archive.busy &&
+            archive.summaries[archive.selected] &&
+            !archive.coverage && (
+              <CachedChesscomActivityCalendar
+                month={archive.selected}
+                summary={archive.summaries[archive.selected]}
+              />
+            )}
           {monthMode && archive.coverage && (
             <ChesscomActivityCalendar
               coverage={archive.coverage}

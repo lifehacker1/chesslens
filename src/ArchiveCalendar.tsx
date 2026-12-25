@@ -1,5 +1,6 @@
 import { useHistoryBack } from "./appHistory";
 import { GameIcon } from "./GameIcon";
+import { CachedChesscomActivityCalendar } from "./ChesscomActivityCalendar";
 import { dateGroupLabel } from "./chesscomDateIndex";
 import type { useChesscomDateBrowse } from "./useChesscomDateBrowse";
 import "./archive-calendar.css";
@@ -93,6 +94,38 @@ export function ArchiveCalendar({
         )}
       </div>
       {a.error && <p role="alert">{a.error}</p>}
+      {a.storageWarning && <p role="status">{a.storageWarning}</p>}
+      {!year && a.index && years.length > 0 && (
+        <div className="year-total calendar-history-actions">
+          <div>
+            <strong>
+              {a.missingSources
+                ? `${a.missingSources} archive months remaining`
+                : "History generated"}
+            </strong>
+            {a.lastGeneratedAt > 0 && (
+              <small>
+                {a.storageWarning
+                  ? "Generated this session"
+                  : "Saved on this device"}{" "}
+                · Updated {new Date(a.lastGeneratedAt).toLocaleDateString()}
+              </small>
+            )}
+          </div>
+          {!a.busy &&
+            (a.missingSources ? (
+              <button disabled={locked} onClick={() => void a.fillAll()}>
+                {a.lastGeneratedAt
+                  ? "Resume all history"
+                  : "Generate all history"}
+              </button>
+            ) : (
+              <button disabled={locked} onClick={() => void a.refreshLatest()}>
+                Refresh latest
+              </button>
+            ))}
+        </div>
+      )}
       {a.busy && (
         <p role="status">
           Loading {a.progress || "activity…"}{" "}
@@ -232,6 +265,12 @@ export function ArchiveCalendar({
             "Complete"
           )}
         </p>
+      )}
+      {month && a.summaries[month] && !a.busy && !coverage && (
+        <CachedChesscomActivityCalendar
+          month={month}
+          summary={a.summaries[month]}
+        />
       )}
       {month && !coverage && !a.busy && (
         <button disabled={locked} onClick={() => void a.loadMonth(month)}>

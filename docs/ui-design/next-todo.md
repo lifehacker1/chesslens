@@ -5,6 +5,7 @@
 - [x] [Design and prototype](games-calendar.md) Recent → calendar icon beside Saved → years → 12 months → day.
 - [x] Integrate portrait navigation, cache-aware year summaries, calendar filtering and Review return. See [screens and evidence](audits/games-calendar/README.md).
 - [ ] Test interrupted year loading, offline gaps and physical Android. Check exact scroll restoration for every filter combination.
+- [ ] [Persist generated activity, generate/resume all history and reuse saved archive sources](calendar-persistence.md): local 275 unit / 20 mobile-first / 20 desktop passed; hosted release and public verification pending. Preserve exact coverage and local privacy.
 
 Prioritized plan combining user feedback, bug fixes, and improvised UX improvements.
 

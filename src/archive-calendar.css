@@ -130,3 +130,17 @@
 .year-months button:disabled small {
   color: var(--ui-text);
 }
+.calendar-history-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.calendar-history-actions > div {
+  min-width: 0;
+  flex: 1 1 9rem;
+}
+.calendar-history-actions small {
+  display: block;
+  color: var(--ui-muted);
+  font-size: 0.85em;
+  margin-top: 2px;
+}

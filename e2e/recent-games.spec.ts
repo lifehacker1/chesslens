@@ -1,3 +1,4 @@
+import { seedDownload } from "./download-fixture";
 import {
   openSavedOnline,
   showGamesSearch,
@@ -651,4 +652,200 @@ test.describe("Chess.com activity calendar", () => {
       await expect(disclosure).toHaveCount(0);
     }
   });
+});
+
+test("generate all history persists completed sources and resumes missing months after reload", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const base = "https://api.chess.com/pub/player/persistcalendar/games/";
+  const months = ["2024/01", "2025/02", "2025/03"];
+  const calls: string[] = [];
+  let fail = true,
+    archives = 0;
+  await page.route(base + "archives", (r) => {
+    archives++;
+    return r.fulfill({ json: { archives: months.map((m) => base + m) } });
+  });
+  for (const month of months) {
+    await page.route(base + month, (r) => {
+      calls.push(month);
+      if (month === "2025/02" && fail)
+        return r.fulfill({ status: 429, body: "retry later" });
+      const [year, m] = month.split("/").map(Number);
+      return r.fulfill({
+        json: {
+          games: [
+            {
+              url: "https://www.chess.com/game/live/" + year + m,
+              pgn: '[White "persistcalendar"]\n[Black "other"]\n\n1. e4 e5 *',
+              end_time: Date.UTC(year, m - 1, 15, 12) / 1000,
+              white: { username: "persistcalendar" },
+              black: { username: "other" },
+              rules: "chess",
+              time_class: "rapid",
+              time_control: "600",
+            },
+          ],
+        },
+      });
+    });
+  }
+  await page.addInitScript(() =>
+    localStorage.setItem("chesslens-auto-sync-v1", "false"),
+  );
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+  const openCalendar = async () => {
+    await openMobileTab(page, "Games");
+    await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+    await page.getByLabel("Chess.com username").fill("persistcalendar");
+    await page
+      .getByRole("button", { name: "Activity calendar", exact: true })
+      .click();
+  };
+  await openMobileTab(page, "Games");
+  await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+  await page.getByLabel("Chess.com username").fill("persistcalendar");
+  await page
+    .getByRole("button", { name: "Activity calendar", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Generate all history" }).click();
+  await expect(page.getByRole("alert")).toContainText("History incomplete");
+  await expect(
+    page.getByRole("button", { name: "Resume all history" }),
+  ).toBeVisible();
+  expect(calls).toEqual(["2025/03", "2025/02"]);
+  await page.evaluate(() => {
+    localStorage.removeItem("chesslens-games-username");
+    localStorage.removeItem("chesslens_cc_user");
+  });
+  await page.reload();
+  await openCalendar();
+  await expect(
+    page.getByRole("button", { name: "Resume all history" }),
+  ).toBeVisible();
+  expect(archives).toBe(1);
+  fail = false;
+  await page.getByRole("button", { name: "Resume all history" }).click();
+  await expect(
+    page.getByText("History generated", { exact: true }),
+  ).toBeVisible();
+  expect(calls).toEqual(["2025/03", "2025/02", "2025/02", "2024/01"]);
+  await expect(page.locator('[data-year="2025"]')).toContainText("2 games");
+  await page.evaluate(() => localStorage.removeItem("chesslens-games-v1"));
+  await context.setOffline(true);
+  await page.evaluate(() => {
+    localStorage.removeItem("chesslens-games-username");
+    localStorage.removeItem("chesslens_cc_user");
+  });
+  await page.reload();
+  await openCalendar();
+  await expect(
+    page.getByText("History generated", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('[data-year="2025"]')).toContainText("2 games");
+  await page.locator('[data-year="2025"]').click();
+  await expect(page.locator('[data-month="2025-02"]')).toContainText("1 game");
+  await expect(page.locator('[data-month="2025-03"]')).toContainText("1 game");
+  await page.locator('[data-month="2025-02"]').click();
+  const savedGrid = page.getByRole("group", {
+    name: "February 2025 saved activity days",
+  });
+  await expect(savedGrid.locator('[data-date="2025-02-15"]')).toContainText(
+    "1",
+  );
+  await expect(savedGrid.locator('[data-date="2025-02-14"]')).toContainText(
+    "0",
+  );
+  expect(archives).toBe(1);
+  expect(calls).toHaveLength(4);
+  for (const [width, height] of [
+    [360, 640],
+    [390, 844],
+    [407, 904],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await context.setOffline(false);
+});
+
+test("saved archive download reuses its activity response without another network request", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const username = "savedcalendar";
+  const base = `https://api.chess.com/pub/player/${username}/games/`;
+  let indexRequests = 0,
+    monthRequests = 0;
+  await page.route(base + "archives", (r) => {
+    indexRequests++;
+    return r.fulfill({ json: { archives: [base + "2024/01"] } });
+  });
+  await page.route(base + "2024/01", (r) => {
+    monthRequests++;
+    return r.fulfill({
+      json: {
+        games: [
+          {
+            url: "https://www.chess.com/game/live/1234",
+            pgn: '[White "savedcalendar"]\n[Black "other"]\n\n1. e4 e5 *',
+            end_time: Date.UTC(2024, 0, 15, 12) / 1000,
+            rules: "chess",
+            white: { username },
+            black: { username: "other" },
+            time_class: "blitz",
+            time_control: "300",
+          },
+        ],
+      },
+    });
+  });
+  await page.addInitScript(() =>
+    localStorage.setItem("chesslens-auto-sync-v1", "false"),
+  );
+  await seedDownload(page, username);
+  // Background download waits for active Review analysis by design. Stop the
+  // unrelated automatic job so this test measures calendar reuse, not engine speed.
+  await openMobileTab(page, "Review");
+  await expect(page.locator(".board-analysis-status")).toContainText(
+    /Analysing|Analysis complete|Analysis stopped|Analysis unavailable/,
+  );
+  const stop = page.getByRole("button", { name: "Stop analysis", exact: true });
+  if (await stop.isVisible()) {
+    await stop.click();
+    await expect(stop).toHaveCount(0);
+  }
+  await openMobileTab(page, "Games");
+  await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+  await openSavedOnline(page);
+  await page
+    .getByRole("button", { name: "Resume download", exact: true })
+    .click();
+  await expect(page.locator(".download-card")).toContainText(
+    "Download: complete",
+  );
+  await page
+    .getByRole("button", { name: "Saved games and downloads", exact: true })
+    .click();
+  await page.getByLabel("Chess.com username").fill(username);
+  await page
+    .getByRole("button", { name: "Activity calendar", exact: true })
+    .click();
+  await expect(
+    page.getByText("History generated", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('[data-year="2024"]')).toContainText("1 game");
+  expect(indexRequests).toBe(1);
+  expect(monthRequests).toBe(1);
 });

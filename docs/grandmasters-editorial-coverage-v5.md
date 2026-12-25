@@ -58,7 +58,7 @@ switches to v5, deletes the latest pointer from cache and reopens the
 saved v4 score offline at the exact Review ply. Existing historical
 v1/v3 download regressions remain in place.
 
-## Local release evidence (hosted release pending)
+## Local release evidence
 
 The original complete cold replay succeeded, including all starter and
 expanded editions, with no prior score change or conflicting merge. The
@@ -94,3 +94,7 @@ The same 6,374-file production artifact passed before/after SHA-256
 comparison. Hosted full replay or verified reuse, mobile-before-desktop
 CI, artifact identity and actual public HTTP verification are still required
 before v5 may be marked released. Physical Android acceptance remains separate.
+
+## Hosted release and public verification
+
+Published as `3994a17` through [Pages run 51766560225](https://github.com/lifehacker1/chesslens/actions/runs/51766560225). The cache was absent; GitHub independently replayed all starter and expanded editions, verified 10,268 legal unique games and 399 profiles, and matched the reviewed corpus digest. The complete hosted gate passed 272 unit tests in 65 files, 179 mobile-first browser checks, then 176 desktop checks (3 skips). Production artifact checksums matched before and after testing. Actual public HTTP verification confirmed exact JS/CSS and all six catalogue pointers, the unchanged historical v4 edition, original score hashes, profile manifests, and new exact Anand, Carlsen and Gukesh scores and counts (90, 100 and 74). Released and verified 25 December 2026. Physical Android acceptance remains separate.

@@ -60,55 +60,100 @@ export function ChesscomActivityCalendar({
               " Counts may be incomplete; ? means unknown, ≥ means at least."}
           </p>
         )}
-        <div
-          className="activity-grid"
-          role="group"
-          aria-label={label + " activity days"}
-        >
-          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((weekday) => (
-            <span key={weekday} className="activity-weekday" aria-hidden="true">
-              {weekday}
-            </span>
-          ))}
-          {Array.from({ length: activity.leading }, (_, i) => (
-            <span key={"blank" + i} aria-hidden="true" />
-          ))}
-          {activity.cells.map((cell) => {
-            const countLabel = cell.count
-              ? `${cell.complete ? "" : "at least "}${cell.count} ${cell.count === 1 ? "game" : "games"}`
-              : cell.complete
-                ? "0 games"
-                : "unknown game count";
-            return (
-              <button
-                type="button"
-                key={cell.key}
-                className="activity-day"
-                data-date={cell.key}
-                data-intensity={cell.intensity}
-                aria-label={`${dateGroupLabel(cell.key, false)}: ${countLabel}`}
-                aria-pressed={day === cell.key}
-                disabled={disabled || (!cell.count && day !== cell.key)}
-                onClick={() => onDay(day === cell.key ? "" : cell.key)}
-              >
-                <span>{cell.day}</span>
-                <span className="activity-count">
-                  {cell.count
-                    ? `${cell.complete ? "" : "≥"}${cell.count}`
-                    : cell.complete
-                      ? "0"
-                      : "?"}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <ActivityGrid
+          activity={activity}
+          label={label + " activity days"}
+          day={day}
+          disabled={disabled}
+          onDay={onDay}
+        />
         <p className="activity-caption">
           {inline
             ? "Tap a day to filter · Local finish dates"
             : "Day counts: 0, 1, 2–4, 5–9, 10+ use increasing color intensity. Tap a day to filter the list and its actions."}
         </p>
       </div>
+    </div>
+  );
+}
+
+function ActivityGrid({
+  activity,
+  label,
+  day,
+  disabled,
+  onDay,
+}: {
+  activity: ReturnType<typeof monthActivity>;
+  label: string;
+  day: string;
+  disabled: boolean;
+  onDay: (day: string) => void;
+}) {
+  return (
+    <div className="activity-grid" role="group" aria-label={label}>
+      {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((weekday) => (
+        <span key={weekday} className="activity-weekday" aria-hidden="true">
+          {weekday}
+        </span>
+      ))}
+      {Array.from({ length: activity.leading }, (_, i) => (
+        <span key={"blank" + i} aria-hidden="true" />
+      ))}
+      {activity.cells.map((cell) => {
+        const countLabel = cell.count
+          ? `${cell.complete ? "" : "at least "}${cell.count} ${cell.count === 1 ? "game" : "games"}`
+          : cell.complete
+            ? "0 games"
+            : "unknown game count";
+        return (
+          <button
+            type="button"
+            key={cell.key}
+            className="activity-day"
+            data-date={cell.key}
+            data-intensity={cell.intensity}
+            aria-label={`${dateGroupLabel(cell.key, false)}: ${countLabel}`}
+            aria-pressed={day === cell.key}
+            disabled={disabled || (!cell.count && day !== cell.key)}
+            onClick={() => onDay(day === cell.key ? "" : cell.key)}
+          >
+            <span>{cell.day}</span>
+            <span className="activity-count">
+              {cell.count
+                ? `${cell.complete ? "" : "≥"}${cell.count}`
+                : cell.complete
+                  ? "0"
+                  : "?"}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+export function CachedChesscomActivityCalendar({
+  month,
+  summary,
+}: {
+  month: string;
+  summary: ReturnType<typeof monthActivity>;
+}) {
+  return (
+    <div className="chesscom-activity" aria-label="Saved activity summary">
+      <p className="activity-caption">
+        Saved activity · {summary.knownGames} dated{" "}
+        {summary.knownGames === 1 ? "game" : "games"}.
+        {summary.complete ? "" : " Counts may be incomplete; ? means unknown."}{" "}
+        Game scores are available when loaded or saved separately.
+      </p>
+      <ActivityGrid
+        activity={summary}
+        label={dateGroupLabel(month, true) + " saved activity days"}
+        day=""
+        disabled
+        onDay={() => {}}
+      />
     </div>
   );
 }

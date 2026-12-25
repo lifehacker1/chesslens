@@ -1,21 +1,33 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   type ArchiveMonth,
   type MonthCoverage,
+  gameLocalDay,
   loadArchiveIndex,
   loadLocalMonth,
   localArchiveOptions,
   relevantArchiveMonths,
+  validateArchiveMonths,
 } from "./chesscomDateIndex";
-
 import { cached } from "./gameCache";
 import { fetchMonthGames, type ChessComGame } from "./chesscom";
 import { monthActivity } from "./chesscomActivity";
+import { activityForMonth, missingActivitySources } from "./calendarActivity";
+import {
+  makeActivitySource,
+  readCalendarActivity,
+  savedActivityRecords,
+  storeCalendarIndex,
+  storeCalendarSource,
+  type ActivitySource,
+} from "./calendarActivityStore";
+import type { SavedGame } from "./reviewStorage";
 
 type Summaries = Record<string, ReturnType<typeof monthActivity>>;
+type Sources = Record<string, ActivitySource>;
 interface DateBrowseSnapshot {
   year: string;
-  summaries: Summaries;
+  sources: Sources;
   user: string;
   mode: "recent" | "month";
   index: ArchiveMonth[] | null;
@@ -25,11 +37,25 @@ interface DateBrowseSnapshot {
   error: string;
   activityOpen: boolean;
   day: string;
+  indexObservedAt: number;
 }
-// One account and one selected month retained only for this page lifetime,
-// so opening a game in Review and returning does not require another fetch.
+// View state survives Review within the page; compact archive activity has
+// independent durable per-account storage, so page reloads need no new fetch.
 let snapshot: DateBrowseSnapshot | undefined;
-export function useChesscomDateBrowse(username: string, enabled: boolean) {
+function acceptSource(old: Sources, next: ActivitySource): Sources {
+  const prior = old[next.url];
+  if (
+    prior &&
+    (prior.observedAt > next.observedAt || (!prior.invalid && next.invalid))
+  )
+    return old;
+  return { ...old, [next.url]: next };
+}
+export function useChesscomDateBrowse(
+  username: string,
+  enabled: boolean,
+  savedGames: readonly SavedGame[] = [],
+) {
   const user = username.trim().toLowerCase();
   const initial = snapshot?.user === user ? snapshot : undefined;
   const [mode, setMode] = useState<"recent" | "month">(
@@ -50,13 +76,50 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
   );
   const [day, setDay] = useState(initial?.day ?? "");
   const [year, setYear] = useState(initial?.year ?? "");
-  const [summaries, setSummaries] = useState<Summaries>(
-    initial?.summaries ?? {},
+  const [sources, setSources] = useState<Sources>(initial?.sources ?? {});
+  const [indexObservedAt, setIndexObservedAt] = useState(
+    initial?.indexObservedAt ?? 0,
   );
   const [progress, setProgress] = useState("");
+  const [storageWarning, setStorageWarning] = useState("");
   const priorUser = useRef(user);
   const controller = useRef<AbortController | null>(null);
   const sequence = useRef(0);
+  const saved = useMemo(
+    () => savedActivityRecords(user, savedGames),
+    [user, savedGames],
+  );
+  const currentIndex = indexOwner === user ? index : null;
+  const currentSources = indexOwner === user ? sources : {};
+  const options = useMemo(
+    () => (currentIndex ? localArchiveOptions(currentIndex) : []),
+    [currentIndex],
+  );
+  const summaries = useMemo(() => {
+    const result: Summaries = {};
+    if (!currentIndex) return result;
+    const savedMonths = new Set(
+      saved
+        .map(gameLocalDay)
+        .filter(Boolean)
+        .map((d) => d!.slice(0, 7)),
+    );
+    for (const key of options) {
+      const relevant = relevantArchiveMonths(key, currentIndex);
+      if (savedMonths.has(key) || relevant.some((e) => currentSources[e.url]))
+        result[key] = activityForMonth(
+          key,
+          currentIndex,
+          currentSources,
+          saved,
+        );
+    }
+    return result;
+  }, [currentIndex, currentSources, options, saved]);
+  const lastGeneratedAt = Math.max(
+    0,
+    ...Object.values(currentSources).map((source) => source.observedAt),
+  );
 
   function cancel() {
     sequence.current++;
@@ -67,7 +130,9 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
   }
   function reset() {
     setYear("");
-    setSummaries({});
+    setSources({});
+    setIndexObservedAt(0);
+    setStorageWarning("");
     cancel();
     setIndex(null);
     setIndexOwner("");
@@ -87,7 +152,7 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
     if (indexOwner && indexOwner !== user) return;
     snapshot = {
       year,
-      summaries,
+      sources,
       user,
       mode,
       index,
@@ -97,6 +162,7 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
       error,
       activityOpen,
       day,
+      indexObservedAt,
     };
   }, [
     user,
@@ -109,7 +175,8 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
     activityOpen,
     day,
     year,
-    summaries,
+    sources,
+    indexObservedAt,
   ]);
   useEffect(() => {
     if (!enabled) cancel();
@@ -121,7 +188,6 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
     },
     [],
   );
-
   function begin() {
     cancel();
     const current = ++sequence.current;
@@ -131,56 +197,88 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
     setError("");
     return { current, signal: signal.signal };
   }
-  async function reloadIndex() {
+  function storageFailed(current: number) {
+    if (sequence.current === current)
+      setStorageWarning(
+        "Calendar data could not be saved to this device. Keep this page open or check browser storage.",
+      );
+  }
+  async function persistSource(source: ActivitySource, current: number) {
+    if (sequence.current === current)
+      setSources((old) => acceptSource(old, source));
+    try {
+      await storeCalendarSource(source);
+    } catch {
+      storageFailed(current);
+    }
+  }
+  async function hydrateSources(
+    months: ArchiveMonth[],
+    existing: Sources,
+    current: number,
+  ) {
+    // Already fetched raw cache data is a complete response only while fresh;
+    // once indexed, compact metadata no longer needs the evictable PGN cache.
+    for (const entry of months) {
+      if (existing[entry.url] && !existing[entry.url].invalid) continue;
+      const raw = cached<ChessComGame[]>("month:" + entry.url);
+      if (
+        !raw ||
+        Date.now() - raw.savedAt >= 900000 ||
+        !Array.isArray(raw.data)
+      )
+        continue;
+      const source = makeActivitySource(user, entry.url, raw.data, raw.savedAt);
+      await persistSource(source, current);
+    }
+  }
+  async function reloadIndex(refresh = true) {
     setYear("");
-    setSummaries({});
     const { current, signal } = begin();
-    setIndex(null);
-    setIndexOwner("");
     setCoverage(null);
     setSelected("");
     setActivityOpen(false);
     setDay("");
+    let local: Sources = currentSources;
     try {
+      try {
+        const savedIndex = await readCalendarActivity(user);
+        if (sequence.current !== current) return;
+        local = { ...local };
+        for (const source of Object.values(savedIndex.sources))
+          local = acceptSource(local, source);
+        setSources(local);
+        if (savedIndex.index) {
+          const months = validateArchiveMonths(user, savedIndex.index.urls);
+          setIndex(months);
+          setIndexOwner(user);
+          setIndexObservedAt(savedIndex.index.observedAt);
+          setSelected(localArchiveOptions(months)[0] || "");
+          if (!refresh) {
+            await hydrateSources(months, local, current);
+            return;
+          }
+        }
+      } catch {
+        storageFailed(current);
+      }
       const months = await loadArchiveIndex(user, signal);
       if (sequence.current !== current) return;
       setIndex(months);
       setIndexOwner(user);
-      const options = localArchiveOptions(months);
-      setSelected(options[0] || "");
-      // The index contains URLs, never game counts. Seed only complete, fresh local months.
-      const local: Summaries = {};
-      for (const key of options) {
-        const entries = relevantArchiveMonths(key, months).map((s) =>
-          cached<ChessComGame[]>("month:" + s.url),
+      setIndexObservedAt(Date.now());
+      setSelected(localArchiveOptions(months)[0] || "");
+      try {
+        await storeCalendarIndex(
+          user,
+          months.map((m) => m.url),
         );
-        if (
-          entries.length &&
-          entries.every(
-            (e) =>
-              e &&
-              Date.now() - e.savedAt < 900000 &&
-              Array.isArray(e.data) &&
-              e.data.every(
-                (g) =>
-                  g &&
-                  typeof g.url === "string" &&
-                  g.url.trim() &&
-                  typeof g.pgn === "string" &&
-                  g.pgn.trim(),
-              ),
-          )
-        ) {
-          local[key] = monthActivity(
-            key,
-            entries.flatMap((e) => e!.data),
-            true,
-          );
-        }
+      } catch {
+        storageFailed(current);
       }
-      setSummaries(local);
+      await hydrateSources(months, local, current);
     } catch (e) {
-      if (sequence.current === current)
+      if (sequence.current === current && !signal.aborted)
         setError(
           e instanceof Error ? e.message : "Could not load archive months.",
         );
@@ -198,7 +296,7 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
     setDay("");
     setError("");
     if (value === "month" && user && (!index || indexOwner !== user))
-      void reloadIndex();
+      void reloadIndex(false);
   }
   function chooseMonth(value: string) {
     cancel();
@@ -212,45 +310,42 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
     chooseMonth("");
     setYear(value);
   }
-  function remember(result: MonthCoverage) {
-    const summary = monthActivity(
-      result.month,
-      result.games,
-      !result.failed.length && !result.invalid,
-    );
-    setSummaries((old) => ({ ...old, [result.month]: summary }));
+  async function fetchAndRemember(
+    url: string,
+    current: number,
+    signal: AbortSignal,
+  ) {
+    const games = await fetchMonthGames(url, true, signal);
+    signal.throwIfAborted();
+    const source = makeActivitySource(user, url, games);
+    await persistSource(source, current);
+    return { games, source };
   }
-  async function fillYear() {
-    if (!index || indexOwner !== user || !year) return;
-    const keys = localArchiveOptions(index).filter(
-      (k) => k.startsWith(year + "-") && !summaries[k]?.complete,
+  async function fillMonths(keys: string[], all: boolean, force = false) {
+    if (!currentIndex || !keys.length) return;
+    const pending = missingActivitySources(
+      keys,
+      currentIndex,
+      currentSources,
+      force,
     );
+    if (!pending.length) return;
     const { current, signal } = begin();
-    // Keep only adjacent source months while processing the year.
-    const seen = new Map<string, ChessComGame[]>();
     try {
-      for (const [i, key] of keys.entries()) {
-        const sources = relevantArchiveMonths(key, index);
-        for (const url of seen.keys())
-          if (!sources.some((s) => s.url === url)) seen.delete(url);
-        setProgress(i + 1 + " / " + keys.length);
-        const result = await loadLocalMonth(key, index, signal, async (url) => {
-          if (!seen.has(url))
-            seen.set(url, await fetchMonthGames(url, true, signal));
-          return seen.get(url)!;
-        });
+      for (const [i, entry] of pending.entries()) {
+        setProgress(`${i + 1} / ${pending.length} archive months`);
+        const { source } = await fetchAndRemember(entry.url, current, signal);
         if (sequence.current !== current) return;
-        remember(result);
-        if (result.failed.length || result.invalid) {
-          setError(
-            "Year incomplete. Retry to continue from the missing months.",
-          );
-          break;
-        }
+        if (source.invalid)
+          throw Error("Archive contains incomplete game records.");
       }
     } catch (e) {
       if (sequence.current === current && !signal.aborted)
-        setError(e instanceof Error ? e.message : "Year loading interrupted.");
+        setError(
+          (all ? "History incomplete." : "Year incomplete.") +
+            " Retry to continue from the missing months. " +
+            (e instanceof Error ? e.message : "Could not load archive."),
+        );
     } finally {
       if (sequence.current === current) {
         setProgress("");
@@ -258,18 +353,36 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
       }
     }
   }
+  const fillYear = () =>
+    fillMonths(
+      options.filter((key) => key.startsWith(year + "-")),
+      false,
+    );
+  const fillAll = () => fillMonths(options, true);
+  const refreshLatest = () => fillMonths(options.slice(0, 1), true, true);
   async function loadMonth(key = selected) {
-    if (!index || indexOwner !== user || !key) return;
+    if (!currentIndex || !key) return;
     setSelected(key);
     setYear(key.slice(0, 4));
     const { current, signal } = begin();
     setCoverage(null);
     setDay("");
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setError(
+        "Offline: saved activity counts are available. Load games when connected.",
+      );
+      setBusy(false);
+      return;
+    }
     try {
-      const result = await loadLocalMonth(key, index, signal);
+      const result = await loadLocalMonth(
+        key,
+        currentIndex,
+        signal,
+        async (url) => (await fetchAndRemember(url, current, signal)).games,
+      );
       if (sequence.current !== current) return;
       setCoverage(result);
-      remember(result);
     } catch (e) {
       if (sequence.current === current)
         setError(
@@ -279,7 +392,6 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
       if (sequence.current === current) setBusy(false);
     }
   }
-  const currentIndex = indexOwner === user ? index : null;
   return {
     mode,
     activityOpen,
@@ -294,14 +406,22 @@ export function useChesscomDateBrowse(username: string, enabled: boolean) {
     summaries,
     progress,
     fillYear,
+    fillAll,
+    refreshLatest,
     selected,
     coverage: indexOwner === user ? coverage : null,
-    options: currentIndex ? localArchiveOptions(currentIndex) : [],
+    options,
     switchMode,
     reloadIndex,
     chooseMonth,
     loadMonth,
     reset,
     cancel,
+    storageWarning,
+    lastGeneratedAt,
+    indexObservedAt,
+    missingSources: currentIndex
+      ? missingActivitySources(options, currentIndex, currentSources).length
+      : 0,
   };
 }
