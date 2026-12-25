@@ -5,6 +5,12 @@
 - Before starting work, inspect the working tree and preserve existing user changes.
 - Keep implementation documentation current and run checks appropriate to the change.
 
+## When the user says “continue”
+
+Resume the last unfinished task and assume other agents are working in parallel, including in this checkout. Read the latest master backlog, relevant notes, recent commits, staged changes and working tree before editing. Fetch origin and compare with main. Fast-forward when safe. Check whether someone already completed or changed the task. Verify and build on their work.
+
+Keep the scope explicit. Preserve other contributors’ uncommitted work, staged files and stashes. Coordinate overlapping edits and stop only the conflicting part if ownership is unclear. Before publishing, fetch again, reconcile new commits, rerun affected checks, update the task register and review the exact diff. Commit only owned paths and push normally to main unless directed otherwise. Never force-push shared history. Report what changed, what was verified, what remains and whether deployment was confirmed.
+
 ## UI consistency guardrails
 
 - Before visual work, read docs/ui-design/README.md and its linked design system, behavior contract and release checklist.

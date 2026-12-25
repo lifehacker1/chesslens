@@ -1,8 +1,8 @@
 # ChessLens project health
 
-**Audit baseline** — [76f341e](https://github.com/lifehacker1/chesslens/commit/76f341ea619533e8f9fac315193b8040cbe9888b) on main, 25 December 2026. The original audit covers that revision. Counts below also include the [coordinate trainer](coordinate-training.md) follow-up on top of `8fcba95`. Later deployments belong in the [release log](CHANGELOG.md).
+**Audit baseline** — [76f341e](https://github.com/lifehacker1/chesslens/commit/76f341ea619533e8f9fac315193b8040cbe9888b) on main, 25 December 2026. The original audit covers that revision. Counts below also include the [coordinate trainer](coordinate-training.md) follow-up and calendar work through `9460e41`. Later deployments belong in the [release log](CHANGELOG.md).
 
-**Next decision** — [GA06](ui-design/calendar-undated-coverage.md) has passed local gates; confirm hosted/public deployment. Continue GA07 recovery cases, including cancellation and account/zone isolation, without changing the dock or source separation. No active P0 was reproduced. Android, credentialed Drive recovery and player-model validation remain open.
+**Next decision** — [GA06](ui-design/calendar-undated-coverage.md) was included in the successful deployment at `9460e41`. Continue GA07 recovery cases, including cancellation and account/zone isolation, without changing the dock or source separation. No active P0 was reproduced. Android, credentialed Drive recovery and player-model validation remain open.
 
 [Master backlog](MASTER-TODO.md) · [Roadmap](ROADMAP.md) · [Issues](KNOWN-ISSUES.md) · [Top ten](IMPROVEMENTS.md) · [Debt](TECHNICAL-DEBT.md) · [History](CHANGELOG.md)
 
@@ -13,15 +13,15 @@
 | Review | 6 | 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Games | 10 | 6 | 2 | 0 | 0 | 0 | 1 | 0 | 1 |
 | New Game | 5 | 3 | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
-| Learn | 25 | 7 | 5 | 9 | 4 | 0 | 0 | 0 | 0 |
+| Learn | 25 | 16 | 5 | 0 | 4 | 0 | 0 | 0 | 0 |
 | My Patterns | 4 | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Settings | 5 | 3 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
 | Engine and bots | 8 | 3 | 0 | 0 | 2 | 2 | 0 | 1 | 0 |
 | Grandmasters | 11 | 3 | 4 | 0 | 3 | 0 | 1 | 0 | 0 |
 | Infrastructure | 11 | 2 | 2 | 0 | 3 | 0 | 3 | 1 | 0 |
-| All | 85 | 32 | 15 | 9 | 14 | 3 | 9 | 2 | 1 |
+| All | 85 | 42 | 15 | 0 | 13 | 3 | 9 | 2 | 1 |
 
-These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **29 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
+These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **28 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
 
 ## Workspace review
 
