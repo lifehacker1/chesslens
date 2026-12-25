@@ -13,15 +13,16 @@
     "test:benchmark": "node --test benchmarks/*.test.mjs",
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
-    "prebuild": "node scripts/prepare-master-packs.mjs && node scripts/prepare-expanded-master-pack.mjs && node scripts/prepare-partitioned-master-pack.mjs",
-    "predev": "node scripts/prepare-master-packs.mjs && node scripts/prepare-expanded-master-pack.mjs && node scripts/prepare-partitioned-master-pack.mjs",
+    "prebuild": "node scripts/prepare-verified-master-packs.mjs",
+    "predev": "node scripts/prepare-verified-master-packs.mjs",
     "test": "vitest run src",
     "prepare:engine": "node scripts/prepare-engine.mjs",
     "postinstall": "npm run prepare:engine",
     "test:e2e": "playwright test",
     "preview": "vite preview --host 127.0.0.1",
     "export:pieces": "node scripts/export-pieces.mjs",
-    "test:ui": "playwright test e2e/portrait-layout.spec.ts e2e/new-game-audit.spec.ts e2e/ui-migration.spec.ts e2e/play.spec.ts e2e/play-difficulty.spec.ts e2e/play-material.spec.ts e2e/game-winner.spec.ts e2e/mobile-shell.spec.ts e2e/games-tab-session.spec.ts e2e/persistence.spec.ts e2e/settings-persistence.spec.ts e2e/roadmap.spec.ts e2e/replay-scroll.spec.ts e2e/variation-navigation.spec.ts e2e/app-theme.spec.ts e2e/master-openings.spec.ts e2e/master-archive.spec.ts e2e/championship-training.spec.ts e2e/training-scorecard.spec.ts e2e/learn-board-controls.spec.ts e2e/skill-packs.spec.ts e2e/learning.spec.ts e2e/recent-games.spec.ts e2e/review.spec.ts"
+    "test:ui": "playwright test e2e/portrait-layout.spec.ts e2e/new-game-audit.spec.ts e2e/ui-migration.spec.ts e2e/play.spec.ts e2e/play-difficulty.spec.ts e2e/play-material.spec.ts e2e/game-winner.spec.ts e2e/mobile-shell.spec.ts e2e/games-tab-session.spec.ts e2e/persistence.spec.ts e2e/settings-persistence.spec.ts e2e/roadmap.spec.ts e2e/replay-scroll.spec.ts e2e/variation-navigation.spec.ts e2e/app-theme.spec.ts e2e/master-openings.spec.ts e2e/master-archive.spec.ts e2e/championship-training.spec.ts e2e/training-scorecard.spec.ts e2e/learn-board-controls.spec.ts e2e/skill-packs.spec.ts e2e/learning.spec.ts e2e/recent-games.spec.ts e2e/review.spec.ts",
+    "corpus:prepare:full": "node scripts/prepare-verified-master-packs.mjs --force-replay"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

@@ -249,3 +249,11 @@ replay on unvalidated inputs, increase data budgets to hide a scaling
 problem, or deploy a different artifact from the one tested. Keep the
 current full replay build until a separate artifact-integrity regression
 demonstrates the same guarantees.
+
+### Reviewed immutable corpus cache (separate acceleration increment)
+
+See [verified-corpus-cache.md](verified-corpus-cache.md): fingerprint source,
+verifier, dependencies and every generated output byte before reuse. Unknown
+inputs, absent/corrupt output or unsupported runtime trigger the original full
+legal replay; reviewed-input output mismatch fails closed. Mobile-first and
+exact tested deployment artifact checks remain mandatory.

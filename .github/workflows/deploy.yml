@@ -37,7 +37,21 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-      # Build and validate every corpus once, then test and deploy this exact artifact.
+      # Build once from fully replayed or byte-identical reviewed data.
+      # Restore only a reviewed immutable public-corpus key. The build verifies
+      # every restored byte against its checked-in pin, otherwise it replays.
+      - name: Identify reviewed corpus cache key
+        id: corpus-cache-key
+        run: |
+          key="$(node scripts/prepare-verified-master-packs.mjs --cache-key)"
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+      - name: Restore reviewed public corpus
+        if: steps.corpus-cache-key.outputs.key != ''
+        uses: actions/cache@v4
+        with:
+          path: public/data/master-packs
+          key: ${{ steps.corpus-cache-key.outputs.key }}
+
       - name: Build production bundle (single verified artifact)
         env:
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}

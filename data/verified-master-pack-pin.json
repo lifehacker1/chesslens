@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "verifiedSourceCommit": "5ddbcb97658b995746a4a16e1431c0f19886dda1",
+  "nodeMajors": [
+    22,
+    24
+  ],
+  "inputSha256": "487c90fc1553490d4211fdafa0a0a59577e562f5aaf41d20b53679ff625a060b",
+  "output": {
+    "fileCount": 4172,
+    "bytes": 56642848,
+    "sha256": "81b9f51d5c94de3e15c143d194a650e18e49ce7fe195d7a1ba3ab5e5208035c0"
+  }
+}
