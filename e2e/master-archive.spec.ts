@@ -1378,6 +1378,132 @@ test("partition metadata failure is recoverable instead of showing an empty play
   ).toContainText("90 games");
 });
 
+test("selected achievements stay compact, source-linked and separate from game insights", async ({
+  page,
+}) => {
+  const requested: string[] = [];
+  page.on("request", (r) => requested.push(r.url()));
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Current players", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Expanded", exact: true }).click();
+  const search = page.getByRole("searchbox", {
+    name: "Search current players",
+  });
+  await search.fill("Anand");
+  await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
+  const section = page.getByRole("region", {
+    name: "Selected achievements",
+    exact: true,
+  });
+  const open = section.getByRole("button", {
+    name: "Selected achievements",
+    exact: true,
+  });
+  await expect(open).toHaveAttribute("aria-expanded", "false");
+  await expect(section.getByRole("link")).toHaveCount(0);
+  const date = page.getByLabel("Game date filter");
+  await date.selectOption("2025-12");
+  await expect(
+    page.getByRole("region", { name: "Player offline download" }),
+  ).toContainText("December 2025");
+  const original = page.viewportSize()!;
+  if (test.info().project.name === "mobile") {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({
+      path: test.info().outputPath("achievements-collapsed-390.png"),
+    });
+  }
+  await open.click();
+  const close = section.getByRole("button", {
+    name: "Hide selected achievements",
+    exact: true,
+  });
+  await expect(close).toHaveAttribute("aria-expanded", "true");
+  await expect(section.getByText(/not a complete career record/)).toBeVisible();
+  await expect(
+    section.getByText("2000 · FIDE World Championship (knockout)"),
+  ).toBeVisible();
+  await expect(
+    section.getByText("FIDE title during the split-title era."),
+  ).toBeVisible();
+  await expect(section.getByText(/not yet assessed/)).toBeVisible();
+  await expect(section.getByRole("link")).toHaveCount(7);
+  await expect(
+    section.getByRole("link", {
+      name: "FIDE source: 2000 FIDE World Championship (knockout)",
+    }),
+  ).toHaveAttribute(
+    "href",
+    "https://museum.fide.com/champions/viswanathan-anand",
+  );
+  await expect(page.getByLabel("Game date filter")).toHaveValue("2025-12");
+  expect(
+    requested.filter(
+      (url) =>
+        url.includes("/profile-insights") ||
+        /https:\/\/[^/]*fide\.com\//.test(url) ||
+        url.includes("/events/"),
+    ),
+  ).toHaveLength(0);
+  if (test.info().project.name === "mobile") {
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [407, 904],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await close.scrollIntoViewIfNeeded();
+      expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const link = section.getByRole("link").first();
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await expect(page.getByLabel("Game date filter")).toHaveValue("2025-12");
+      if (width === 390)
+        await page.screenshot({
+          path: test.info().outputPath("achievements-open-390.png"),
+        });
+    }
+    await page.setViewportSize(original);
+  }
+  await close.click();
+  await expect(section.getByRole("link")).toHaveCount(0);
+  await expect(page.getByLabel("Game date filter")).toHaveValue("2025-12");
+  await page
+    .getByRole("button", { name: "Back to current players", exact: true })
+    .click();
+  await search.fill("Gukesh");
+  await page.getByRole("button", { name: /Gukesh/ }).click();
+  await expect(
+    section.getByRole("button", { name: "Selected achievements", exact: true }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await section
+    .getByRole("button", { name: "Selected achievements", exact: true })
+    .click();
+  await expect(section.getByRole("link")).toHaveCount(3);
+  await expect(
+    section.getByText("2024 · World Chess Championship"),
+  ).toBeVisible();
+  await expect(section.getByText(/split-title era/)).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Back to current players", exact: true })
+    .click();
+  await search.fill("Sindarov");
+  await page.getByRole("button", { name: /Sindarov/ }).click();
+  await expect(section).toHaveCount(0);
+});
+
 test("collected-game profile insights are opt-in, scoped, recoverable and cached per player", async ({
   page,
   context,

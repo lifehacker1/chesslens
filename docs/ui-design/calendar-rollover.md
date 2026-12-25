@@ -34,3 +34,18 @@ without any timeout/assertion change. All 281 distinct unit tests thereby
 passed. Normal pinned production build verified the exact 8,700-file
 published corpus; the new portrait regression passed 24.6 seconds.
 All 21 distinct mobile-first and all 21 distinct desktop regression checks passed clean, including the 8.4-second desktop rollover test. Exact before/after production artifact manifests match. Hosted/public verification remains pending. Physical Android remains a separate acceptance gate.
+## Hosted and public verification
+
+[Pages run 51804354144](https://github.com/lifehacker1/chesslens/actions/runs/51804354144)
+for `34b626b076cec7a81d1a433b403198d51e91ac78` succeeded on 25 December 2026.
+All 281 unit tests in 67 files, 185 mobile-first browser checks and 182
+desktop checks (three mobile-only skips) passed. The exact reviewed 8,700-file
+V6 corpus was verified and reused; the tested production artifact remained
+unchanged and deployment succeeded. The publicly served JS SHA-256
+`2559584a94c54372dfab0ca02ba38ffe2496c85fb987fd59913a08f2ec0c611e`
+and CSS SHA-256
+`1b10e0ced430fc13596451002b1f77007651219fd7032117880242799fe2b6a4`
+match the tested artifact. All seven public catalogue pointers and sampled
+immutable scores and profile data, including V6's Gukesh October 2023 game,
+were independently verified. Real Android remains separate; GA06's undated
+record versus fetched-month distinction remains an independently tracked issue.

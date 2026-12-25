@@ -8,7 +8,7 @@ Use the [master register](../MASTER-TODO.md) for priority and status. This page 
 - [x] Integrate portrait navigation, cache-aware year summaries, calendar filtering and Review return. See [screens and evidence](audits/games-calendar/README.md).
 - [ ] Test interrupted year loading, offline gaps and physical Android. Check exact scroll restoration for every filter combination.
 - [x] [Persist generated activity, generate/resume all history and reuse saved archive sources](calendar-persistence.md): [Pages run 51776503899](https://github.com/lifehacker1/chesslens/actions/runs/51776503899) passed 275 unit / 181 mobile-first / 178 desktop (3 skips); exact published app and unchanged master-game data verified. Physical Android remains separate.
-- [ ] [Refresh latest discovers a new archive month](calendar-rollover.md): synthetic January boundary, failure and offline retention verified; all 281 distinct unit, 21 mobile-first and 21 desktop checks passed, hosted/public verification pending.
+- [x] [Refresh latest discovers a new archive month](calendar-rollover.md): synthetic January boundary, failure and offline retention verified; 281 distinct unit, 21 mobile-first and 21 desktop local checks passed; hosted 281 unit, 185 mobile-first and 182 desktop checks passed, public verified. GA06 remains separate.
 
 Prioritized plan combining user feedback, bug fixes, and improvised UX improvements.
 

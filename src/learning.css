@@ -1222,3 +1222,27 @@
 .master-profile-insights-content ul {
   padding-inline-start: 20px;
 }
+
+/* The selected milestone disclosure reuses the profile-insights card. */
+.master-profile-insights-content .master-achievements-list {
+  display: grid;
+  gap: 8px;
+  padding-inline-start: 0;
+  list-style: none;
+}
+.master-achievements-list > li {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--ui-border-subtle, currentColor);
+}
+.master-achievements-list > li:last-child {
+  border-bottom: 0;
+}
+.master-achievements-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+}

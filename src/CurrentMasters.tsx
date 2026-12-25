@@ -1,4 +1,5 @@
 import { ListNumber } from "./ListNumber";
+import { MasterProfileAchievements } from "./MasterProfileAchievements";
 import { MasterProfileInsights } from "./MasterProfileInsightsPanel";
 import { supportsProfileInsights } from "./masterProfileInsights";
 import { GamePlayers } from "./GameWinner";
@@ -795,6 +796,7 @@ export function CurrentMasters({
         >
           FIDE profile and achievements
         </a>
+        <MasterProfileAchievements key={player.id} playerId={player.id} />
         {partition && supportsProfileInsights(partition.manifest.version) && (
           <MasterProfileInsights
             key={partition.manifest.version + ":" + player.id}

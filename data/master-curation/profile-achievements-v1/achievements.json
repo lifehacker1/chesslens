@@ -1,0 +1,343 @@
+{
+  "schemaVersion": 1,
+  "scope": "Selected dated sourced achievements for the first ten editorial profiles, not an exhaustive list of titles or a claim of current champion status; no ability ranking, strength/weakness inference or named-bot capability.",
+  "checkedDate": "2026-12-25",
+  "profileCount": 10,
+  "profiles": [
+    {
+      "playerId": "5000017",
+      "displayName": "Anand, Viswanathan",
+      "fideProfileUrl": "https://ratings.fide.com/profile/5000017",
+      "achievements": [
+        {
+          "year": 2000,
+          "label": "FIDE World Championship (knockout)",
+          "category": "world-classical-title",
+          "sourceUrl": "https://museum.fide.com/champions/viswanathan-anand",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "FIDE title during the split-title era."
+        },
+        {
+          "year": 2003,
+          "label": "World Rapid Championship",
+          "category": "world-rapid-title",
+          "sourceUrl": "https://worldrapidandblitz2019.fide.com/history/2",
+          "sourcePublisher": "FIDE or official FIDE event site"
+        },
+        {
+          "year": 2007,
+          "label": "World Championship (tournament)",
+          "category": "world-classical-title",
+          "sourceUrl": "https://museum.fide.com/champions/viswanathan-anand",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Unified title, Mexico City tournament."
+        },
+        {
+          "year": 2008,
+          "label": "World Championship title defence",
+          "category": "world-classical-title",
+          "sourceUrl": "https://museum.fide.com/champions/viswanathan-anand",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Defeated Vladimir Kramnik."
+        },
+        {
+          "year": 2010,
+          "label": "World Championship title defence",
+          "category": "world-classical-title",
+          "sourceUrl": "https://museum.fide.com/champions/viswanathan-anand",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Defeated Veselin Topalov."
+        },
+        {
+          "year": 2012,
+          "label": "World Championship title defence",
+          "category": "world-classical-title",
+          "sourceUrl": "https://museum.fide.com/champions/viswanathan-anand",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Defeated Boris Gelfand in rapid tiebreaks after the classical match was level."
+        },
+        {
+          "year": 2017,
+          "label": "World Rapid Championship",
+          "category": "world-rapid-title",
+          "sourceUrl": "https://congress.fide.com/viswanathan-anand/",
+          "sourcePublisher": "FIDE or official FIDE event site"
+        }
+      ],
+      "playingStyleAssessment": "Not established; individual coaching evidence and matched held-out style evaluation are separate.",
+      "strengthWeaknessClaims": []
+    },
+    {
+      "playerId": "1503014",
+      "displayName": "Carlsen, Magnus",
+      "fideProfileUrl": "https://ratings.fide.com/profile/1503014",
+      "achievements": [
+        {
+          "year": 2013,
+          "label": "World Championship match",
+          "category": "world-classical-title",
+          "sourceUrl": "https://museum.fide.com/champions/magnus-carlsen",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Defeated Viswanathan Anand."
+        },
+        {
+          "year": 2014,
+          "label": "World Championship match",
+          "category": "world-classical-title",
+          "sourceUrl": "https://museum.fide.com/champions/magnus-carlsen",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Defended the title against Viswanathan Anand."
+        },
+        {
+          "year": 2016,
+          "label": "World Championship match",
+          "category": "world-classical-title",
+          "sourceUrl": "https://museum.fide.com/champions/magnus-carlsen",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Won the tiebreak against Sergey Karjakin."
+        },
+        {
+          "year": 2018,
+          "label": "World Championship match",
+          "category": "world-classical-title",
+          "sourceUrl": "https://museum.fide.com/champions/magnus-carlsen",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Won the tiebreak against Fabiano Caruana."
+        },
+        {
+          "year": 2021,
+          "label": "World Championship match",
+          "category": "world-classical-title",
+          "sourceUrl": "https://museum.fide.com/champions/magnus-carlsen",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Defeated Ian Nepomniachtchi."
+        },
+        {
+          "year": 2023,
+          "label": "FIDE World Cup",
+          "category": "world-cup",
+          "sourceUrl": "https://www.fide.com/magnus-carlsen-secures-first-world-cup-victory/",
+          "sourcePublisher": "FIDE or official FIDE event site"
+        },
+        {
+          "year": 2025,
+          "label": "World Rapid Championship",
+          "category": "world-rapid-title",
+          "sourceUrl": "https://worldrapidandblitz2025.fide.com/main-page-copy/",
+          "sourcePublisher": "FIDE or official FIDE event site"
+        },
+        {
+          "year": 2025,
+          "label": "World Blitz Championship",
+          "category": "world-blitz-title",
+          "sourceUrl": "https://www.fide.com/magnus-carlsen-and-bibisara-assaubayeva-win-world-blitz-crowns/",
+          "sourcePublisher": "FIDE or official FIDE event site"
+        }
+      ],
+      "playingStyleAssessment": "Not established; individual coaching evidence and matched held-out style evaluation are separate.",
+      "strengthWeaknessClaims": []
+    },
+    {
+      "playerId": "46616543",
+      "displayName": "Gukesh D",
+      "fideProfileUrl": "https://ratings.fide.com/profile/46616543",
+      "achievements": [
+        {
+          "year": 2024,
+          "label": "Candidates Tournament",
+          "category": "candidates",
+          "sourceUrl": "https://worldchampionship.fide.com/gukesh-d",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Won the Toronto event with 9/14."
+        },
+        {
+          "year": 2024,
+          "label": "World Chess Championship",
+          "category": "world-classical-title",
+          "sourceUrl": "https://www.fide.com/gukesh-d-crowned-18th-fide-world-champion/",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Defeated Ding Liren; youngest undisputed champion at the time."
+        },
+        {
+          "year": 2024,
+          "label": "Chess Olympiad team gold",
+          "category": "team-event",
+          "sourceUrl": "https://www.fide.com/from-a-school-in-chennai-to-the-world-championship-match-in-singapore/",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "India open team gold and individual board-one gold."
+        }
+      ],
+      "playingStyleAssessment": "Not established; individual coaching evidence and matched held-out style evaluation are separate.",
+      "strengthWeaknessClaims": []
+    },
+    {
+      "playerId": "5008123",
+      "displayName": "Koneru, Humpy",
+      "fideProfileUrl": "https://ratings.fide.com/profile/5008123",
+      "achievements": [
+        {
+          "year": 2019,
+          "label": "Women’s World Rapid Championship",
+          "category": "women-world-rapid-title",
+          "sourceUrl": "https://www.fide.com/volodar-murzin-and-humpy-koneru-new-fide-world-rapid-champions/",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Moscow."
+        },
+        {
+          "year": 2024,
+          "label": "Women’s World Rapid Championship",
+          "category": "women-world-rapid-title",
+          "sourceUrl": "https://www.fide.com/volodar-murzin-and-humpy-koneru-new-fide-world-rapid-champions/",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Her second title, 8.5/11."
+        },
+        {
+          "year": 2025,
+          "label": "Women’s Grand Prix, Pune",
+          "category": "women-grand-prix-leg",
+          "sourceUrl": "https://www.fide.com/humpy-koneru-takes-down-wgp-pune-after-a-nail-biting-final-round/",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Tiebreak winner ahead of Zhu Jiner."
+        }
+      ],
+      "playingStyleAssessment": "Not established; individual coaching evidence and matched held-out style evaluation are separate.",
+      "strengthWeaknessClaims": []
+    },
+    {
+      "playerId": "5091756",
+      "displayName": "Vaishali, Rameshbabu",
+      "fideProfileUrl": "https://ratings.fide.com/profile/5091756",
+      "achievements": [
+        {
+          "year": 2023,
+          "label": "Women’s FIDE Grand Swiss",
+          "category": "women-grand-swiss",
+          "sourceUrl": "https://www.fide.com/fide-womens-world-championship-cycle-2023-2025/",
+          "sourcePublisher": "FIDE or official FIDE event site"
+        },
+        {
+          "year": 2025,
+          "label": "Women’s FIDE Grand Swiss",
+          "category": "women-grand-swiss",
+          "sourceUrl": "https://www.fide.com/final-round-drama-at-grand-swiss-in-samarkand-giri-triumphs-vaishali-makes-history/",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Second consecutive win in the event."
+        }
+      ],
+      "playingStyleAssessment": "Not established; individual coaching evidence and matched held-out style evaluation are separate.",
+      "strengthWeaknessClaims": []
+    },
+    {
+      "playerId": "13708694",
+      "displayName": "Assaubayeva, Bibisara",
+      "fideProfileUrl": "https://ratings.fide.com/profile/13708694",
+      "achievements": [
+        {
+          "year": 2021,
+          "label": "Women’s World Blitz Championship",
+          "category": "women-world-blitz-title",
+          "sourceUrl": "https://www.fide.com/vachier-lagrave-and-assaubayeva-are-the-new-world-blitz-champions/",
+          "sourcePublisher": "FIDE or official FIDE event site"
+        },
+        {
+          "year": 2022,
+          "label": "Women’s World Blitz Championship",
+          "category": "women-world-blitz-title",
+          "sourceUrl": "https://www.fide.com/magnus-carlsen-and-bibisara-assaubayeva-win-the-world-blitz-chess-championships/",
+          "sourcePublisher": "FIDE or official FIDE event site"
+        },
+        {
+          "year": 2025,
+          "label": "Women’s World Blitz Championship",
+          "category": "women-world-blitz-title",
+          "sourceUrl": "https://www.fide.com/magnus-carlsen-and-bibisara-assaubayeva-win-world-blitz-crowns/",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Third title, Doha."
+        }
+      ],
+      "playingStyleAssessment": "Not established; individual coaching evidence and matched held-out style evaluation are separate.",
+      "strengthWeaknessClaims": []
+    },
+    {
+      "playerId": "8608059",
+      "displayName": "Zhu, Jiner",
+      "fideProfileUrl": "https://ratings.fide.com/profile/8608059",
+      "achievements": [
+        {
+          "year": 2025,
+          "label": "Women’s Grand Prix series 2024–25",
+          "category": "women-grand-prix-series",
+          "sourceUrl": "https://results.fide.com/austria2025/wgp2024_totals.htm?var=12",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "First overall with 352.5 series points."
+        }
+      ],
+      "playingStyleAssessment": "Not established; individual coaching evidence and matched held-out style evaluation are separate.",
+      "strengthWeaknessClaims": []
+    },
+    {
+      "playerId": "2020009",
+      "displayName": "Caruana, Fabiano",
+      "fideProfileUrl": "https://ratings.fide.com/profile/2020009",
+      "achievements": [
+        {
+          "year": 2018,
+          "label": "Candidates Tournament",
+          "category": "candidates",
+          "sourceUrl": "https://old.fide.com/component/content/article/1-fide-news/10809-fide-newsletter-march-2018.html",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Winner in Berlin; earned the right to challenge for the world title."
+        },
+        {
+          "year": 2022,
+          "label": "U.S. Championship",
+          "category": "national-championship",
+          "sourceUrl": "https://www.fide.com/2022-u-s-championship-fabiano-caruana-and-jennifer-yu-clinch-titles/",
+          "sourcePublisher": "FIDE or official FIDE event site"
+        },
+        {
+          "year": 2023,
+          "label": "U.S. Championship",
+          "category": "national-championship",
+          "sourceUrl": "https://www.fide.com/2023-u-s-championships-fabiano-caruana-and-carissa-yip-win-titles/",
+          "sourcePublisher": "FIDE or official FIDE event site"
+        }
+      ],
+      "playingStyleAssessment": "Not established; individual coaching evidence and matched held-out style evaluation are separate.",
+      "strengthWeaknessClaims": []
+    },
+    {
+      "playerId": "14100010",
+      "displayName": "Ivanchuk, Vasyl",
+      "fideProfileUrl": "https://ratings.fide.com/profile/14100010",
+      "achievements": [
+        {
+          "year": 2016,
+          "label": "World Rapid Championship",
+          "category": "world-rapid-title",
+          "sourceUrl": "https://worldrapidandblitz2019.fide.com/history/2",
+          "sourcePublisher": "FIDE or official FIDE event site"
+        }
+      ],
+      "playingStyleAssessment": "Not established; individual coaching evidence and matched held-out style evaluation are separate.",
+      "strengthWeaknessClaims": []
+    },
+    {
+      "playerId": "12401137",
+      "displayName": "Le, Quang Liem",
+      "fideProfileUrl": "https://ratings.fide.com/profile/12401137",
+      "achievements": [
+        {
+          "year": 2013,
+          "label": "World Blitz Championship",
+          "category": "world-blitz-title",
+          "sourceUrl": "https://wrbc2013.fide.com/page/9?start=20",
+          "sourcePublisher": "FIDE or official FIDE event site",
+          "detail": "Khanty-Mansiysk."
+        }
+      ],
+      "playingStyleAssessment": "Not established; individual coaching evidence and matched held-out style evaluation are separate.",
+      "strengthWeaknessClaims": []
+    }
+  ]
+}
