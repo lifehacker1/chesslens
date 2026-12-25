@@ -1,4 +1,5 @@
 import { Chess } from "chess.js";
+import { anandDefenseGames } from "./anandDefenseGames";
 
 export interface MasterTurningPoint {
   ply: number;
@@ -22,6 +23,9 @@ export interface MasterGamePack {
   pgn: string;
   turningPoints: MasterTurningPoint[];
   source?: string;
+  sourceLicense?: "CC BY-SA 4.0";
+  sourceGameId?: string;
+  sourceCorpusVersion?: string;
 }
 
 interface RawTurningPoint {
@@ -821,4 +825,44 @@ const rawGames: RawMasterGame[] = [
   },
 ];
 
-export const masterGames: MasterGamePack[] = rawGames.map(buildMasterGame);
+/** Keep the precise normalized licensed score for offline coaching and exact
+ * Review handoff. These games are already counted in the public corpus. */
+function buildLicensedMasterGame(
+  raw: (typeof anandDefenseGames)[number],
+): MasterGamePack {
+  const board = new Chess();
+  board.loadPgn(raw.pgn);
+  const moves = board.history({ verbose: true });
+  const turningPoints = raw.points.map((pt): MasterTurningPoint => {
+    const move = moves[pt.ply];
+    if (!move || move.color !== raw.side)
+      throw Error("Invalid licensed coaching point: " + raw.id);
+    return {
+      ...pt,
+      fen: move.before,
+      side: move.color,
+      moveNumber: Number(move.before.split(" ")[5]),
+      solutionUci: move.lan,
+      playedSan: move.san,
+    };
+  });
+  return {
+    id: raw.id,
+    title: raw.title,
+    subtitle: raw.subtitle,
+    year: raw.year,
+    side: raw.side,
+    pgn: raw.pgn,
+    turningPoints,
+    source: raw.source,
+    sourceLicense: raw.sourceLicense,
+    sourceGameId: raw.sourceGameId,
+    sourceCorpusVersion: raw.sourceCorpusVersion,
+  };
+}
+
+export const masterGames: MasterGamePack[] = [
+  buildMasterGame(rawGames[0]),
+  ...anandDefenseGames.map(buildLicensedMasterGame),
+  ...rawGames.slice(1).map(buildMasterGame),
+];

@@ -120,7 +120,6 @@ function MasterGamesSection({
   onBack: () => void;
   visible?: boolean;
 }) {
-  const portrait = usePortraitPhone();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [archiveView, setArchiveView] = useState<
     "games" | "players" | "events" | "current"
@@ -424,7 +423,7 @@ function MasterGamesSection({
         </>
       ) : (
         <>
-          {!portrait && <p>{point.prompt}</p>}
+          <p className="master-challenge-prompt">{point.prompt}</p>
           <TimedStudyBoard
             finished={solved || revealed}
             key={`${pack.id}:${pointIdx}`}
@@ -462,9 +461,6 @@ function MasterGamesSection({
                 : undefined
             }
           />
-          {portrait && !feedback && (
-            <p className="master-challenge-prompt">{point.prompt}</p>
-          )}
           {feedback && <p role="status">{feedback}</p>}
           {hintShown && !solved && !revealed && <p>{point.hint}</p>}
           <LearnExerciseActions label="Master game exercise actions">
@@ -558,7 +554,17 @@ function MasterGamesSection({
             target="_blank"
             rel="noreferrer"
           >
-            Game record
+            {pack.sourceLicense ? "Lichess game record" : "Game record"}
+          </a>
+        )}
+        {pack.sourceLicense && (
+          <a
+            className="master-game-source"
+            href="https://creativecommons.org/licenses/by-sa/4.0/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {pack.sourceLicense}
           </a>
         )}
       </div>

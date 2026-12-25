@@ -326,6 +326,20 @@ test("Anand calculation study preserves the exact position through coaching and 
     name: "Master game challenge board",
   });
   await expect(page.getByText(/name the white piece/)).toBeVisible();
+  if (test.info().project.name === "mobile") {
+    const original = page.viewportSize()!;
+    await page.setViewportSize({ width: 360, height: 640 });
+    const prompt = page.getByText(/name the white piece/);
+    const box = await board.boundingBox();
+    const promptBox = await prompt.boundingBox();
+    const dockBox = await page
+      .getByRole("navigation", { name: "App navigation" })
+      .boundingBox();
+    expect(promptBox!.y + promptBox!.height).toBeLessThanOrEqual(box!.y);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(dockBox!.y + 1);
+    await page.setViewportSize(original);
+  }
+
   await expect(board.locator('[data-square="d7"]')).toHaveAccessibleName(
     "d7 Black n",
   );
@@ -1451,4 +1465,120 @@ test("latest 10142-game edition exposes expanded Anand collection and exact prof
     .click();
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
   expect(requests.filter((p) => p.includes("/events/"))).toHaveLength(1);
+});
+
+test("new Anand check-evasion coaching uses shared controls and exact recorded Review positions", async ({
+  page,
+}) => {
+  const open = async (title: RegExp) => {
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Grand Masters", exact: true })
+      .click();
+    const catalogue = page.getByRole("group", {
+      name: "Grand Masters catalogue",
+    });
+    await catalogue
+      .getByRole("button", { name: "Players", exact: true })
+      .click();
+    await page
+      .getByRole("searchbox", { name: "Search Grand Masters catalogue" })
+      .fill("Anand");
+    await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
+    await page.getByRole("button", { name: title }).click();
+  };
+  await page.goto("/");
+  await open(/Anand vs Nie · World Team Blitz 2026/);
+  const board = page.getByRole("group", {
+    name: "Master game challenge board",
+  });
+  await expect(page.getByText(/forks your king and rook/)).toBeVisible();
+  await expect(board.locator('[data-square="f3"]')).toHaveAccessibleName(
+    "f3 White q",
+  );
+  await board.locator('[data-square="f3"]').click();
+  await board.locator('[data-square="c3"]').click();
+  await expect(page.getByText(/Not the master continuation/)).toBeVisible();
+  await expect(board.locator('[data-square="f3"]')).toHaveAccessibleName(
+    "f3 White q",
+  );
+  await expect(board.locator('[data-square="c3"]')).toHaveAccessibleName(
+    "c3 Black n",
+  );
+  await board.locator('[data-square="d2"]').click();
+  await board.locator('[data-square="c3"]').click();
+  await expect(page.getByText(/Correct — 22\. Bxc3/)).toBeVisible();
+  await expect(board.locator('[data-square="c3"]')).toHaveAccessibleName(
+    "c3 White b",
+  );
+  await expect(
+    page.getByRole("link", { name: "CC BY-SA 4.0" }),
+  ).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
+  await expect(
+    page.getByRole("link", { name: "Lichess game record" }),
+  ).toHaveAttribute("href", /X48w7T7e$/);
+  const control = page.getByRole("button", {
+    name: "Replay full game",
+    exact: true,
+  });
+  if (test.info().project.name === "mobile") {
+    const original = page.viewportSize()!;
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [407, 904],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const prompt = page.getByText(/forks your king and rook/);
+      const promptBox = await prompt.boundingBox();
+      const boardBox = await board.boundingBox();
+      expect(promptBox!.y + promptBox!.height).toBeLessThanOrEqual(boardBox!.y);
+      if (height >= 640) {
+        const dock = page.getByRole("navigation", { name: "App navigation" });
+        await expect(dock).toBeVisible();
+        expect(boardBox!.y + boardBox!.height).toBeLessThanOrEqual(
+          (await dock.boundingBox())!.y + 1,
+        );
+      }
+      await expect(board.locator('[data-square="c3"]')).toHaveAccessibleName(
+        "c3 White b",
+      );
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      const box = await control.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.setViewportSize(original);
+  }
+  await page
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "42");
+  // Fresh session keeps the second exercise independently accessible.
+  await page.goto("/");
+  await open(/Erigaisi vs Anand · Tata Steel India Blitz 2026/);
+  await expect(page.getByText(/Black is already worse/)).toBeVisible();
+  await board.locator('[data-square="f8"]').click();
+  await board.locator('[data-square="d6"]').click();
+  await expect(page.getByText(/Correct — 16… Bxd6/)).toBeVisible();
+  await expect(
+    page.getByText(/White still had a clear advantage/),
+  ).toBeVisible();
+  await page
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "31");
 });
