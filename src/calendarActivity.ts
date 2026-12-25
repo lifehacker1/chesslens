@@ -48,3 +48,22 @@ export function missingActivitySources(
     }
   return [...unique.values()].sort((a, b) => b.key.localeCompare(a.key));
 }
+
+// Only a missing or invalid source should keep Load year available. A fully
+// fetched archive may still contain a game with no usable finish date.
+export function activityYearTotals(
+  keys: string[],
+  summaries: Record<string, ReturnType<typeof monthActivity>>,
+) {
+  return keys.reduce(
+    (totals, key) => {
+      const summary = summaries[key];
+      return {
+        fetched: totals.fetched + (summary?.archiveComplete ? 1 : 0),
+        dated: totals.dated + (summary?.knownGames ?? 0),
+        unplaced: totals.unplaced + (summary?.undated ?? 0),
+      };
+    },
+    { fetched: 0, dated: 0, unplaced: 0 },
+  );
+}

@@ -6,7 +6,7 @@ The task register owns status. The sequence below defines when to advance. If a 
 
 ## 1. Make game history and recovery trustworthy
 
-**Start with GA06.** Separate source retrieval from date completeness in tests, then in the UI. Preserve the account-scoped index and existing unknown-date semantics. The current retry cannot make an undated record dated.
+**GA06** has [passed local gates](ui-design/calendar-undated-coverage.md): source retrieval is separate from date completeness, with account-scoped storage and unknown-date semantics preserved. Confirm hosted and public verification before advancing.
 
 - Follow with GA07 and NG04. Test account change, partial sources, offline return, first move and clock recovery. Preserve the GA02 fix.
 - Start IF03 on the Edge 50 and arrange ST03 only with consent. Document unavailable prerequisites without treating mocks as live validation.

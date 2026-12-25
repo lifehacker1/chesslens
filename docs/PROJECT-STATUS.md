@@ -1,8 +1,8 @@
 # ChessLens project health
 
-**Audit baseline** — [76f341e](https://github.com/lifehacker1/chesslens/commit/76f341ea619533e8f9fac315193b8040cbe9888b) on main, 25 December 2026. Scope is the repository at this revision. Later deployments belong in the [release log](CHANGELOG.md).
+**Audit baseline** — [76f341e](https://github.com/lifehacker1/chesslens/commit/76f341ea619533e8f9fac315193b8040cbe9888b) on main, 25 December 2026. The original audit findings below refer to this revision; the dashboard reflects the current master register. Later deployments belong in the [release log](CHANGELOG.md).
 
-**Next decision** — Fix [GA06](KNOWN-ISSUES.md) before expanding the calendar. An undated record leaves the year looking unfinished even when all archives are present. No active P0 was reproduced. Android, credentialed Drive recovery and player-model validation remain open.
+**Next decision** — [GA06](ui-design/calendar-undated-coverage.md) has passed local gates; confirm hosted/public deployment. Continue GA07 recovery cases, including cancellation and account/zone isolation, without changing the dock or source separation. No active P0 was reproduced. Android, credentialed Drive recovery and player-model validation remain open.
 
 [Master backlog](MASTER-TODO.md) · [Roadmap](ROADMAP.md) · [Issues](KNOWN-ISSUES.md) · [Top ten](IMPROVEMENTS.md) · [Debt](TECHNICAL-DEBT.md) · [History](CHANGELOG.md)
 
@@ -11,7 +11,7 @@
 | Workspace | Total | Completed | Partial | In progress | Pending | Blocked | Proposed | Deferred | Obsolete |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Review | 6 | 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| Games | 10 | 5 | 2 | 0 | 1 | 0 | 1 | 0 | 1 |
+| Games | 10 | 6 | 2 | 0 | 0 | 0 | 1 | 0 | 1 |
 | New Game | 5 | 3 | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
 | Learn | 12 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
 | My Patterns | 4 | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
@@ -19,16 +19,16 @@
 | Engine and bots | 8 | 3 | 0 | 0 | 2 | 2 | 0 | 1 | 0 |
 | Grandmasters | 11 | 3 | 4 | 0 | 3 | 0 | 1 | 0 | 0 |
 | Infrastructure | 11 | 2 | 2 | 0 | 3 | 0 | 3 | 1 | 0 |
-| All | 72 | 32 | 15 | 0 | 10 | 3 | 9 | 2 | 1 |
+| All | 72 | 33 | 15 | 0 | 9 | 3 | 9 | 2 | 1 |
 
-These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **25 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
+These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **24 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
 
 ## Workspace review
 
 | Area | Verified capability | Boundary and next check |
 | --- | --- | --- |
 | Review | Board replay, move icons, autoplay, tactical arrows, alternative lines and summary/timeline under Insights. Expected-score v4 has negative tests. | RV04 needs four annotated comparisons. RV06 would explain changed verdicts. Never present model estimates as proprietary service ratings. |
-| Games | Three sources, current review highlight, 30-row pages, saved collections, draft recovery, filtered analysis and PGN export. Portrait Recent and Saved are distinct. The [persistent calendar](ui-design/calendar-persistence.md) supersedes the session-only prototype. | GA06 is confirmed. GA07 covers interrupted operations. GA08 still needs long labels and very large ordinals. Year overview counts unfiltered activity while the day view follows list filters. |
+| Games | Three sources, current review highlight, 30-row pages, saved collections, draft recovery, filtered analysis and PGN export. Portrait Recent and Saved are distinct. The [persistent calendar](ui-design/calendar-persistence.md) supersedes the session-only prototype. | GA06 is locally verified; hosted pending. GA07 covers interrupted operations. GA08 still needs long labels and very large ordinals. Year overview counts unfiltered activity while the day view follows list filters. |
 | New Game | Direct setup, side and engine choice, time categories, two elapsed clocks when untimed, promotion picker, history, Hint, Undo and deferred play. | Confirm first launch and pause behaviour on a real device under NG04. Retain legal-input and active-session guards. |
 | Learn | Dedicated Practice, 26 opening lines, separate Middlegames, 30 endgames, championship decisions, tactical challenges, model replay and position-practice recovery. | LE06–09 and LE11–12 retain exact coverage, explanations, full-game training and layout work. Candidate moves and short drills do not establish mastery. |
 | My Patterns | Historical dates, recurring positions, opening outcomes, tactical groups and personal practice. First-decision scorecards exist. | MP03 needs delayed transfer tests. MP04 would show coverage and missing data. |
@@ -65,7 +65,7 @@ Use [migration checks](ui-design/migration-checklist.md) per screen. Compare fon
 
 ## Verification at 76f341e
 
-The cold production build replayed all editions and passed with a [large bundle warning](TECHNICAL-DEBT.md). All 281 unit tests in 67 files passed. The production preview passed 20 of 20 Games checks across mobile and desktop, including both service-worker cases that timed out under Vite development. The GA06 fixture is separate from those passing tests.
+The cold production build replayed all editions and passed with a [large bundle warning](TECHNICAL-DEBT.md). All 281 unit tests in 67 files passed. The production preview passed 20 of 20 Games checks across mobile and desktop, including both service-worker cases that timed out under Vite development. The original GA06 fixture was separate from those passing tests. The later [GA06 local acceptance](ui-design/calendar-undated-coverage.md) includes mixed/all-undated records and 22 mobile-first plus 22 desktop checks.
 
 To repeat, run `npm test`, then `npm run build`. Set `CHESSLENS_TEST_PREBUILT=1` and choose an unused `CHESSLENS_TEST_PORT`. Run `npm run test:e2e -- e2e/archive-library.spec.ts e2e/library-progress.spec.ts e2e/recent-games.spec.ts --workers=2`. See the [release record](CHANGELOG.md) for hosted checks.
 

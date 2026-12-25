@@ -987,3 +987,163 @@ test("saved archive download reuses its activity response without another networ
   expect(indexRequests).toBe(1);
   expect(monthRequests).toBe(1);
 });
+
+test.describe("Chess.com undated archive coverage", () => {
+  test.use({ timezoneId: "UTC" });
+  test("fetched year stays complete while undated days remain unknown", async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    const user = "calendarundated";
+    const base = `https://api.chess.com/pub/player/${user}/games/`;
+    let corrected = false;
+    const calls: string[] = [];
+    const game = (id: number, opponent: string, epoch: number) => ({
+      url: "https://www.chess.com/game/live/" + id,
+      pgn: `[White "${user}"]\n[Black "${opponent}"]\n\n1. e4 e5 *`,
+      white: { username: user, result: "win" },
+      black: { username: opponent, result: "resigned" },
+      rules: "chess",
+      end_time: epoch,
+      time_class: "rapid",
+      time_control: "600",
+    });
+    await page.route(base + "archives", (r) =>
+      r.fulfill({ json: { archives: [base + "2024/01", base + "2024/02"] } }),
+    );
+    await page.route(base + "2024/01", (r) => {
+      calls.push("01");
+      return r.fulfill({
+        json: {
+          games: [
+            game(1001, "DatedOpponent", Date.UTC(2024, 0, 15, 12) / 1000),
+            game(1002, "UndatedOpponent", 0),
+          ],
+        },
+      });
+    });
+    await page.route(base + "2024/02", (r) => {
+      calls.push("02");
+      return r.fulfill({
+        json: {
+          games: [
+            game(
+              1003,
+              "FebruaryOpponent",
+              corrected ? Date.UTC(2024, 1, 4, 12) / 1000 : 0,
+            ),
+          ],
+        },
+      });
+    });
+    await page.addInitScript(() =>
+      localStorage.setItem("chesslens-auto-sync-v1", "false"),
+    );
+    await page.goto("/");
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect
+      .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+      .toBe(true);
+    const openCalendar = async () => {
+      await openMobileTab(page, "Games");
+      await page
+        .getByRole("button", { name: "Chess.com", exact: true })
+        .click();
+      await page.getByLabel("Chess.com username").fill(user);
+      await page
+        .getByRole("button", { name: "Activity calendar", exact: true })
+        .click();
+    };
+    const reload = async () => {
+      await page.evaluate(() => {
+        localStorage.removeItem("chesslens-games-username");
+        localStorage.removeItem("chesslens_cc_user");
+      });
+      await page.reload();
+      await openCalendar();
+    };
+    await openCalendar();
+    await page.locator('[data-year="2024"]').click();
+    await page.getByRole("button", { name: "Load year" }).click();
+    await expect(page.locator(".year-total")).toContainText(
+      "2 / 2 months loaded · 1 dated · 2 unplaced",
+    );
+    await expect(page.getByRole("button", { name: "Load year" })).toHaveCount(
+      0,
+    );
+    expect(calls).toEqual(["02", "01"]);
+    const jan = page.locator('[data-month="2024-01"]');
+    const feb = page.locator('[data-month="2024-02"]');
+    await expect(jan).toContainText("1 dated · 1 unplaced");
+    await expect(feb).toContainText("0 dated · 1 unplaced");
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [407, 904],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await jan.click();
+    await expect(
+      page.getByText(/2 games loaded.*Complete archive fetch/),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/1 undated \(not assigned to a day\)/),
+    ).toBeVisible();
+    const day = page.locator('[data-date="2024-01-15"]');
+    const unknown = page.locator('[data-date="2024-01-14"]');
+    await expect(day).toHaveAccessibleName(/at least 1 game/);
+    await expect(unknown).toHaveAccessibleName(/unknown game count/);
+    await expect(unknown).toBeDisabled();
+    await expect(page.locator(".cc-game-card")).toHaveCount(2);
+    await showListActions(page);
+    const download = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Export filtered games PGN", exact: true })
+      .click();
+    const exported = await readFile((await (await download).path())!, "utf8");
+    expect(exported).toContain("DatedOpponent");
+    expect(exported).toContain("UndatedOpponent");
+    await day.click();
+    await expect(page.locator(".cc-game-card")).toHaveCount(1);
+    await expect(page.locator(".cc-game-card")).toContainText("DatedOpponent");
+    expect(calls).toEqual(["02", "01", "01"]);
+    await context.setOffline(true);
+    await reload();
+    await expect(page.locator('[data-year="2024"]')).toContainText(
+      "2 / 2 months loaded · 1 dated · 2 unplaced",
+    );
+    await page.locator('[data-year="2024"]').click();
+    await expect(page.getByRole("button", { name: "Load year" })).toHaveCount(
+      0,
+    );
+    await feb.click();
+    await expect(page.getByLabel("Saved activity summary")).toContainText(
+      "1 undated (not assigned to a day)",
+    );
+    await expect(page.locator('[data-date="2024-02-04"]')).toHaveAccessibleName(
+      /unknown game count/,
+    );
+    expect(calls).toEqual(["02", "01", "01"]);
+    await context.setOffline(false);
+    await page.getByRole("button", { name: "Back from activity" }).click();
+    await page.getByRole("button", { name: "Back from activity" }).click();
+    corrected = true;
+    await page.getByRole("button", { name: "Refresh latest" }).click();
+    await expect(page.locator('[data-year="2024"]')).toContainText(
+      "2 / 2 months loaded · 2 dated · 1 unplaced",
+    );
+    await expect(
+      page.getByRole("button", { name: "Refresh latest" }),
+    ).toBeVisible();
+    expect(calls).toEqual(["02", "01", "01", "02"]);
+  });
+});

@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { activityForMonth, missingActivitySources } from "./calendarActivity";
+import {
+  activityForMonth,
+  missingActivitySources,
+  activityYearTotals,
+} from "./calendarActivity";
 import {
   makeActivitySource,
   savedActivityRecords,
@@ -100,4 +104,47 @@ test("all-history generation deduplicates adjacent sources and resumes only miss
   expect(
     missingActivitySources(keys, index, { [source.url]: malformed }),
   ).toHaveLength(4);
+});
+
+test("fetched local months and unknown day counts remain independent", () => {
+  const index = validateArchiveMonths(user, [url(2024, 2), url(2024, 3)]);
+  const feb = makeActivitySource(user, url(2024, 2), [
+    game(10, new Date(2024, 1, 15, 12)),
+    game(11, null),
+  ]);
+  const mar = makeActivitySource(user, url(2024, 3), [game(12, null)]);
+  const sources = { [feb.url]: feb, [mar.url]: mar };
+  const a = activityForMonth("2024-02", index, sources);
+  const b = activityForMonth("2024-03", index, sources);
+  expect(a).toMatchObject({
+    archiveComplete: true,
+    complete: false,
+    knownGames: 1,
+    undated: 1,
+  });
+  expect(b).toMatchObject({
+    archiveComplete: true,
+    complete: false,
+    knownGames: 0,
+    undated: 1,
+  });
+  expect(a.cells[14]).toMatchObject({ count: 1, complete: false });
+  expect(b.cells.every((c) => c.count === 0 && !c.complete)).toBe(true);
+  expect(
+    activityYearTotals(["2024-02", "2024-03"], { "2024-02": a, "2024-03": b }),
+  ).toEqual({ fetched: 2, dated: 1, unplaced: 2 });
+  expect(
+    missingActivitySources(["2024-02", "2024-03"], index, sources),
+  ).toEqual([]);
+  const relevant = relevantArchiveMonths("2024-03", index);
+  const bad = makeActivitySource(user, relevant[0].url, [
+    { ...game(13, null), pgn: "" },
+  ]);
+  const partialSources = { ...sources, [bad.url]: bad };
+  const partial = activityForMonth("2024-03", index, partialSources);
+  expect(partial.archiveComplete).toBe(false);
+  expect(partial.complete).toBe(false);
+  expect(missingActivitySources(["2024-03"], index, partialSources)).toEqual([
+    relevant[0],
+  ]);
 });

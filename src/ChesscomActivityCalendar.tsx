@@ -144,6 +144,8 @@ export function CachedChesscomActivityCalendar({
       <p className="activity-caption">
         Saved activity · {summary.knownGames} dated{" "}
         {summary.knownGames === 1 ? "game" : "games"}.
+        {summary.undated > 0 &&
+          ` ${summary.undated} undated (not assigned to a day).`}
         {summary.complete ? "" : " Counts may be incomplete; ? means unknown."}{" "}
         Game scores are available when loaded or saved separately.
       </p>

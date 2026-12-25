@@ -56,6 +56,8 @@ export function monthActivity(
     cells,
     undated,
     knownGames: identities.size - undated,
+    // Source coverage and date placement are independent.
+    archiveComplete,
     complete,
   };
 }

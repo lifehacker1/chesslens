@@ -1,5 +1,6 @@
 import { useHistoryBack } from "./appHistory";
 import { GameIcon } from "./GameIcon";
+import { activityYearTotals } from "./calendarActivity";
 import { CachedChesscomActivityCalendar } from "./ChesscomActivityCalendar";
 import { dateGroupLabel } from "./chesscomDateIndex";
 import type { useChesscomDateBrowse } from "./useChesscomDateBrowse";
@@ -40,14 +41,17 @@ export function ArchiveCalendar({
   const available = new Set(a.options);
   function stats(y: string) {
     const keys = months(y).filter((k) => available.has(k));
-    const done = keys.filter((k) => a.summaries[k]?.complete).length;
-    const n = keys.reduce((s, k) => s + (a.summaries[k]?.knownGames ?? 0), 0);
+    const { fetched, dated, unplaced } = activityYearTotals(keys, a.summaries);
+    const missing = fetched < keys.length;
+    const progress = fetched + " / " + keys.length + " months loaded";
+    const count = dated + (dated === 1 ? " game" : " games");
     return {
-      missing: done < keys.length,
-      label:
-        done < keys.length
-          ? done + " / " + keys.length + " months loaded"
-          : n + (n === 1 ? " game" : " games"),
+      missing,
+      label: unplaced
+        ? progress + " · " + dated + " dated · " + unplaced + " unplaced"
+        : missing
+          ? progress
+          : count,
     };
   }
   const max = Math.max(
@@ -195,9 +199,15 @@ export function ArchiveCalendar({
                   ? "No archive"
                   : !data
                     ? "Load"
-                    : (!data.complete ? "≥" : "") +
-                      data.knownGames +
-                      (data.knownGames === 1 ? " game" : " games");
+                    : data.undated
+                      ? (!data.archiveComplete ? "≥" : "") +
+                        data.knownGames +
+                        " dated · " +
+                        data.undated +
+                        " unplaced"
+                      : (!data.complete ? "≥" : "") +
+                        data.knownGames +
+                        (data.knownGames === 1 ? " game" : " games");
               return (
                 <button
                   key={k}
@@ -242,7 +252,8 @@ export function ArchiveCalendar({
             })}
           </div>
           <p className="activity-caption">
-            All games · Local finish dates · Outlined days need data.
+            All games · Local finish dates · Unplaced games have no finish date.
+            Outlined days are unknown.
           </p>
         </>
       )}
@@ -262,7 +273,7 @@ export function ArchiveCalendar({
               </button>
             </>
           ) : (
-            "Complete"
+            "Complete archive fetch"
           )}
         </p>
       )}
