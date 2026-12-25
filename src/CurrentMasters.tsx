@@ -1,4 +1,4 @@
-import { MasterProfileInsights } from "./MasterProfileInsights";
+import { MasterProfileInsights } from "./MasterProfileInsightsPanel";
 import { supportsProfileInsights } from "./masterProfileInsights";
 import { GamePlayers } from "./GameWinner";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
