@@ -1,3 +1,4 @@
+import { ListNumber } from "./ListNumber";
 import { NextActivity, useListReturn } from "./LessonList";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { GamePlayers } from "./GameWinner";
@@ -448,7 +449,7 @@ export function MasterOpenings({
             />
           </label>
           <div className="master-games-list">
-            {matches.map(({ id, name, eco, line }) => (
+            {matches.map(({ id, name, eco, line }, i) => (
               <ActionButton
                 key={id}
                 className="master-game-row"
@@ -459,6 +460,7 @@ export function MasterOpenings({
                   onCatalogue(false);
                 }}
               >
+                <ListNumber position={i + 1} total={matches.length} />
                 <span className="master-game-row-text">
                   <strong>{name}</strong>
                   <small>

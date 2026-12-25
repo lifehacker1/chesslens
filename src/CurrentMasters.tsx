@@ -1,3 +1,4 @@
+import { ListNumber } from "./ListNumber";
 import { MasterProfileInsights } from "./MasterProfileInsightsPanel";
 import { supportsProfileInsights } from "./masterProfileInsights";
 import { GamePlayers } from "./GameWinner";
@@ -591,7 +592,7 @@ export function CurrentMasters({
                 Expanded to download games.
               </p>
             )}
-            {saved.players.map((entry) => (
+            {saved.players.map((entry, i) => (
               <button
                 type="button"
                 className="master-game-row"
@@ -617,6 +618,7 @@ export function CurrentMasters({
                   setPlayer(entry.player);
                 }}
               >
+                <ListNumber position={i + 1} />
                 <span className="master-game-row-text">
                   <strong>{displayName(entry.player.name)}</strong>
                   <small>
@@ -688,7 +690,7 @@ export function CurrentMasters({
     );
   }
 
-  function renderGameRow(entry: RecordedGame) {
+  function renderGameRow(entry: RecordedGame, position: number) {
     const round = broadcastRound(entry.source);
     return (
       <button
@@ -703,6 +705,7 @@ export function CurrentMasters({
           setGame(entry);
         }}
       >
+        <ListNumber position={position} />
         <span className="master-game-row-text">
           <strong>
             <GamePlayers
@@ -730,13 +733,14 @@ export function CurrentMasters({
     );
   }
 
-  function renderDateGroups(games: readonly RecordedGame[]) {
+  function renderDateGroups(games: readonly RecordedGame[], pageIndex: number) {
+    let offset = pageIndex * PAGE_SIZE;
     return groupMasterDatePage(games).map((group) => (
       <Fragment key={group.key}>
         <h3 className="master-date-heading" data-master-date-group={group.key}>
           {group.label}
         </h3>
-        {group.games.map(renderGameRow)}
+        {group.games.map((game) => renderGameRow(game, ++offset))}
       </Fragment>
     ));
   }
@@ -845,7 +849,7 @@ export function CurrentMasters({
             <p role="status">Loading games…</p>
           ) : (
             <>
-              {renderDateGroups(pagedPlayerGames)}
+              {renderDateGroups(pagedPlayerGames, playerPage)}
               {!playerTotal && <p role="status">No games match this date.</p>}
             </>
           )}
@@ -986,7 +990,7 @@ export function CurrentMasters({
       {browseMode === "players" ? (
         <>
           <div className="master-games-list">
-            {pagedPlayers.map((entry) => (
+            {pagedPlayers.map((entry, i) => (
               <button
                 type="button"
                 key={entry.id}
@@ -997,6 +1001,7 @@ export function CurrentMasters({
                   setPlayer(entry);
                 }}
               >
+                <ListNumber position={page * PAGE_SIZE + i + 1} />
                 <span className="master-game-row-text">
                   <strong>{displayName(entry.name)}</strong>
                   <small>
@@ -1021,7 +1026,7 @@ export function CurrentMasters({
           <div className="master-games-list">
             {gamesLoaded ? (
               <>
-                {renderDateGroups(pagedGames)}
+                {renderDateGroups(pagedGames, page)}
                 {!gamesTotal && (
                   <p role="status">No tournament games match your search.</p>
                 )}

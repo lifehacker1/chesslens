@@ -1,0 +1,54 @@
+.list-number {
+  display: none;
+}
+.lesson-row .list-number {
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+}
+.list-number {
+  place-items: center;
+  box-sizing: content-box;
+  background: var(--ui-glass-well, var(--ui-surface-raised));
+  color: var(--ui-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  border-radius: 10px;
+  flex: none;
+  align-self: center;
+  box-shadow: inset 0 0 0 1px var(--ui-border-subtle);
+}
+.lesson-row[aria-current] .list-number,
+.is-current .list-number {
+  background: var(--ui-accent);
+  color: var(--ui-accent-text);
+}
+.lesson-check {
+  color: var(--ui-accent);
+  margin-left: 6px;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .list-number {
+    display: inline-grid;
+    padding: 0 6px;
+    height: 30px;
+    font-size: 0.8125rem;
+  }
+  .lesson-row .list-number {
+    padding: 0;
+  }
+  .game-row .list-number,
+  .download-card .list-number,
+  .practice-queue-start .list-number {
+    margin-inline-end: 6px;
+  }
+  .app .opening-catalogue .master-game-row:has(.list-number) {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 8px;
+  }
+  .app .master-game-row-text {
+    flex: 1;
+  }
+}

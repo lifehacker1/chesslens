@@ -1,3 +1,4 @@
+import { ListNumber } from "./ListNumber";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { TrainingScorecard } from "./TrainingScorecard";
 import { isScorecardTrack, type ScorecardTrack } from "./scorecardTracks";
@@ -343,7 +344,7 @@ function MasterGamesSection({
         ) : (
           <div className="master-games-list">
             {entry || archiveView === "games"
-              ? games.map((g) => (
+              ? games.map((g, i) => (
                   <button
                     type="button"
                     key={g.id}
@@ -354,6 +355,7 @@ function MasterGamesSection({
                       openPack(g.id);
                     }}
                   >
+                    <ListNumber position={i + 1} />
                     <span className="master-game-row-text">
                       <strong>{g.title}</strong>
                       <small>
@@ -365,7 +367,7 @@ function MasterGamesSection({
                     </span>
                   </button>
                 ))
-              : filteredEntries.map((item) => (
+              : filteredEntries.map((item, i) => (
                   <button
                     type="button"
                     key={item.id}
@@ -376,6 +378,7 @@ function MasterGamesSection({
                       setArchiveEntry(item.id);
                     }}
                   >
+                    <ListNumber position={i + 1} />
                     <span className="master-game-row-text">
                       <strong>{item.title}</strong>
                       <small>{item.subtitle}</small>
@@ -2403,12 +2406,13 @@ export function LearningHub({
                 <div className="practice-list">
                   {data.puzzles
                     .filter((p) => !dueOnly || p.due <= Date.now())
-                    .map((p) => (
+                    .map((p, i) => (
                       <article key={p.id}>
                         <ActionButton
                           className="practice-queue-start"
                           onClick={() => startPuzzle(p.id)}
                         >
+                          <ListNumber position={i + 1} />
                           {p.title}
                         </ActionButton>
                         <small>

@@ -1063,15 +1063,6 @@
 .lesson-row svg {
   color: var(--ui-muted);
 }
-.lesson-row .learn-row-icon {
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-}
-.lesson-row[aria-current] .learn-row-icon,
-.lesson-row .learn-row-icon[aria-label] {
-  background: var(--ui-accent);
-  color: var(--ui-accent-text);
-}
 .learning-hub .classroom-board .learn-turn {
   max-width: 440px;
   margin-inline: auto;

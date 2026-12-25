@@ -1,3 +1,4 @@
+import { ListNumber } from "./ListNumber";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useHistoryBack } from "./appHistory";
 import { GameIcon } from "./GameIcon";
@@ -96,15 +97,18 @@ export function LessonList({
             aria-current={current === id || undefined}
             onClick={() => onSelect(id)}
           >
-            <span
-              className="learn-row-icon"
-              aria-hidden={!completed}
-              aria-label={completed ? "Completed" : undefined}
-            >
-              {completed ? "✓" : String(i + 1).padStart(2, "0")}
-            </span>
+            <ListNumber position={i + 1} total={options.length} />
             <span>
               {title}
+              {completed && (
+                <span
+                  className="lesson-check"
+                  role="img"
+                  aria-label="Completed"
+                >
+                  ✓
+                </span>
+              )}
               {detail && <small>{detail}</small>}
             </span>
             <GameIcon name="next" />

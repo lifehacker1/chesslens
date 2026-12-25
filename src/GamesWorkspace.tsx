@@ -1,3 +1,4 @@
+import { ListNumber } from "./ListNumber";
 import { ChesscomActivityCalendar } from "./ChesscomActivityCalendar";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { useChesscomDateBrowse } from "./useChesscomDateBrowse";
@@ -1179,6 +1180,7 @@ export function GamesWorkspace({
                   aria-label={r.title}
                   data-game-id={r.id}
                 >
+                  <ListNumber position={pageStart + i + 1} total={total} />
                   <div className="game-row-info">
                     {selecting && (
                       <label className="game-select">
@@ -1746,6 +1748,7 @@ export function GamesWorkspace({
                         onlineIds.get(g.url) === currentId ? "true" : undefined
                       }
                     >
+                      <ListNumber position={pageStart + i + 1} total={total} />
                       <div className="game-row-info">
                         <strong>
                           <GamePlayers
@@ -1843,7 +1846,7 @@ export function GamesWorkspace({
             {options.movetime / 1000}s/position. Completed compatible results
             are reused.
           </p>
-          {downloads.map((c) => {
+          {downloads.map((c, i) => {
             const games = library.games.filter((g) =>
                 g.collections?.includes(c.id),
               ),
@@ -1853,7 +1856,10 @@ export function GamesWorkspace({
               bytes = new Blob(games.map((g) => g.session.pgn)).size;
             return (
               <article className="download-card" key={c.id}>
-                <h3>@{c.username}</h3>
+                <h3>
+                  <ListNumber position={i + 1} total={downloads.length} />@
+                  {c.username}
+                </h3>
                 <p>
                   {games.length} games · {c.finished.length}/{c.archives.length}{" "}
                   months · {done} analysed · {(bytes / 1048576).toFixed(1)} MB
