@@ -111,7 +111,7 @@ function readMaterials(source) {
   return files;
 }
 // Verify exact compatibility independently of the merge's duplicate checks.
-function assertPreserved(baseFiles, mergedFiles) {
+function assertPreserved(baseFiles, mergedFiles, expectedAnand) {
   const base = JSON.parse(baseFiles["index.json"]),
     merged = JSON.parse(mergedFiles["index.json"]);
   const profiles = new Map(
@@ -145,7 +145,10 @@ function assertPreserved(baseFiles, mergedFiles) {
     )
       throw Error("Prior score or metadata changed: " + old.id);
   }
-  if (merged.games.filter((g) => g.players.includes("5000017")).length !== 87)
+  if (
+    merged.games.filter((g) => g.players.includes("5000017")).length !==
+    expectedAnand
+  )
     throw Error("Anand coverage mismatch");
 }
 function publishEdition(source, stage, files, expected) {
@@ -270,7 +273,7 @@ try {
   )
     throw Error("Unexpected V4 merge result");
   const mergedFiles = readMaterials(merged);
-  assertPreserved(data.files, mergedFiles);
+  assertPreserved(data.files, mergedFiles, 87);
   const v4 = publishEdition(merged, join(temp, "stage-v4"), mergedFiles, {
     version: "b300387590410d819e71419f523154ed22b5002c47f46da9174fdad7a17dba12",
     games: 10142,
@@ -279,6 +282,116 @@ try {
       "ccb30d280e36a796a3cd1cace3021a375282dd4abcd387b33d69b156ebba6abb",
     associations: 13554,
   });
+  // V5 extends the reviewed ten-player cohort with additional licensed
+  // candidates, not approved lessons. Preserve V4 and its old coach/pin IDs.
+  const editorialBytes = readFileSync(
+    dir + "editorial-coverage-v5-supplement.json.gz",
+  );
+  if (
+    editorialBytes.length !== 55962 ||
+    hash(editorialBytes) !==
+      "b1a0554e36664e5d5ad9f276f50824f7188526550b9bdc5b83683f8aa389811e"
+  )
+    throw Error("V5 delta archive checksum mismatch");
+  const editorialDecoded = gunzipSync(editorialBytes, {
+    maxOutputLength: 512 * 1024,
+  });
+  if (
+    editorialDecoded.length !== 294022 ||
+    hash(editorialDecoded) !==
+      "280421d3e8b928511b264d0233862cad38e878bd8c656f70596a8a5fd136f932"
+  )
+    throw Error("V5 delta decoded checksum mismatch");
+  const editorialDelta = JSON.parse(editorialDecoded.toString("utf8"));
+  if (
+    editorialDelta.schemaVersion !== 1 ||
+    !editorialDelta.files ||
+    typeof editorialDelta.files !== "object" ||
+    Array.isArray(editorialDelta.files) ||
+    Object.keys(editorialDelta.files).length !== 38 ||
+    editorialDelta.files["NOTICE.txt"] !==
+      readFileSync(dir + "NOTICE-v5-supplement.txt", "utf8").replaceAll(
+        "\r\n",
+        "\n",
+      )
+  )
+    throw Error("Invalid V5 delta envelope");
+  const editorialSupplement = join(temp, "editorial-supplement");
+  const editorialMerged = join(temp, "editorial-merged");
+  const editorialReportPath = join(temp, "editorial-merge-report.json");
+  materialize(editorialDelta.files, editorialSupplement);
+  execFileSync(
+    process.execPath,
+    [
+      "scripts/merge-masters-corpora.mjs",
+      "--base=" + merged,
+      "--supplement=" + editorialSupplement,
+      "--output=" + editorialMerged,
+      "--report=" + editorialReportPath,
+      "--partition-staging=true",
+    ],
+    { stdio: "inherit" },
+  );
+  const editorialReport = JSON.parse(readFileSync(editorialReportPath, "utf8"));
+  if (
+    editorialReport.baseGames !== 10142 ||
+    editorialReport.supplementGames !== 126 ||
+    editorialReport.games !== 10268 ||
+    editorialReport.players !== 399 ||
+    editorialReport.profilesWith50Collected !== 103 ||
+    editorialReport.profilesWith100Collected !== 13 ||
+    editorialReport.sourceIdDuplicates !== 0 ||
+    editorialReport.canonicalDuplicates !== 0 ||
+    editorialReport.conflicts.length ||
+    editorialReport.ambiguous.length
+  )
+    throw Error("Unexpected V5 merge result");
+  const editorialFiles = readMaterials(editorialMerged);
+  assertPreserved(mergedFiles, editorialFiles, 90);
+  // Check all supplement scores, preserving exact PGN bytes and index entries.
+  // Supplement profiles are a subset of the 399-player roster, so compare
+  // records by ID rather than expecting that same roster size.
+  const newIndex = JSON.parse(editorialFiles["index.json"]);
+  const expectedNew = JSON.parse(editorialDelta.files["index.json"]);
+  const newGames = new Map(newIndex.games.map((g) => [g.id, g]));
+  const newProfiles = new Map(
+    newIndex.players.map((p) => [p.id, JSON.stringify(p)]),
+  );
+  if (
+    expectedNew.players.some((p) => newProfiles.get(p.id) !== JSON.stringify(p))
+  )
+    throw Error("V5 supplement roster changed");
+  function scoreFor(files, g) {
+    return JSON.parse(files["events/" + (g.shard || g.event) + ".json"])[g.id];
+  }
+  function metaFor(g) {
+    const { shard: _shard, players, ...other } = g;
+    return JSON.stringify({ ...other, players: [...players].sort() });
+  }
+  for (const prior of expectedNew.games) {
+    const publishedGame = newGames.get(prior.id);
+    if (
+      !publishedGame ||
+      metaFor(prior) !== metaFor(publishedGame) ||
+      scoreFor(editorialDelta.files, prior) !==
+        scoreFor(editorialFiles, publishedGame)
+    )
+      throw Error("V5 supplement score changed: " + prior.id);
+  }
+  const v5 = publishEdition(
+    editorialMerged,
+    join(temp, "stage-v5"),
+    editorialFiles,
+    {
+      version:
+        "6c3e4a36b1eda7ebababeb1afb3c23a921e3992bfdae1830ecf1c9386b477514",
+      games: 10268,
+      shards: 431,
+      insightVersion:
+        "9b61780ac3cc4eade04dc61d6abe8f1d167fc2ed7f895c5a54bbc02ea2464b7a",
+      associations: 13776,
+    },
+  );
   const legacy = readFileSync(join(published, "pilot.json"));
   if (
     JSON.parse(legacy.toString("utf8")).version !==
@@ -287,9 +400,10 @@ try {
     throw Error("Missing prior Expanded edition");
   writePointer("pilot-v2.json", legacy);
   writePointer("pilot-v3.json", v3);
-  writePointer("pilot.json", v4);
+  writePointer("pilot-v4.json", v4);
+  writePointer("pilot.json", v5);
   console.log(
-    "Verified partitioned Expanded: 10,142 games, 399 GMs; prior versions retained.",
+    "Verified partitioned Expanded: 10,268 games, 399 GMs; prior versions retained.",
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });

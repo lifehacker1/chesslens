@@ -57,5 +57,9 @@ The first Anand batch and source-ledger evidence increment passed all
 271 unit tests in 65 files and the normal production build on main
 `9724ba3`. The 4,172 previously verified public corpus files were reused
 after integrity checks; the full 4,211-file production artifact matched
-the preceding release byte for byte. Hosted CI and publication must
-still pass before the repository increment is considered delivered.
+the preceding release byte for byte. The evidence increment at `49b903a`
+was deployed through [Pages run 51745192165](https://github.com/lifehacker1/chesslens/actions/runs/51745192165):
+271 unit tests, 177 mobile-first browser checks, 174 desktop checks and
+3 skips; benchmark run 51745192146 also passed. The public production
+bundle, all five catalogue pointers, profile samples and exact source
+score were independently verified.

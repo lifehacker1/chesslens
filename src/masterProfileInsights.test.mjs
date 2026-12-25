@@ -216,10 +216,14 @@ test("generator never guesses identity from player names and rejects duplicate r
 });
 
 test("profile support is restricted to verified current and historical editions", async () => {
-  const { supportsProfileInsights, PROFILE_INSIGHTS_LATEST_SOURCE } =
-    await import("./masterProfileInsights");
+  const {
+    supportsProfileInsights,
+    PROFILE_INSIGHTS_LATEST_SOURCE,
+    PROFILE_INSIGHTS_V4_SOURCE,
+  } = await import("./masterProfileInsights");
   expect(supportsProfileInsights(PROFILE_INSIGHTS_SOURCE)).toBe(true);
   expect(supportsProfileInsights(PROFILE_INSIGHTS_LATEST_SOURCE)).toBe(true);
+  expect(supportsProfileInsights(PROFILE_INSIGHTS_V4_SOURCE)).toBe(true);
   expect(supportsProfileInsights("0".repeat(64))).toBe(false);
 });
 
@@ -271,4 +275,83 @@ test("targeted delta preserves all distinct source IDs and existing FIDE roster 
   expect(knownIds.size).toBe(10142);
   expect([...counts.values()].filter((n) => n >= 50)).toHaveLength(101);
   expect(counts.get("5000017")).toBe(87);
+});
+
+test("V5 supplement keeps the previous 10,142 exact identities and expands the ten-player cohort", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { gunzipSync } = await import("node:zlib");
+  const { createHash } = await import("node:crypto");
+  const dir = "data/masters-pilot/";
+  const bytes = readFileSync(dir + "editorial-coverage-v5-supplement.json.gz");
+  expect(bytes.length).toBe(55962);
+  expect(createHash("sha256").update(bytes).digest("hex")).toBe(
+    "b1a0554e36664e5d5ad9f276f50824f7188526550b9bdc5b83683f8aa389811e",
+  );
+  const raw = gunzipSync(bytes, { maxOutputLength: 512 * 1024 });
+  expect(raw.length).toBe(294022);
+  expect(createHash("sha256").update(raw).digest("hex")).toBe(
+    "280421d3e8b928511b264d0233862cad38e878bd8c656f70596a8a5fd136f932",
+  );
+  const v5 = JSON.parse(raw).files;
+  expect(Object.keys(v5)).toHaveLength(38);
+  expect(v5["NOTICE.txt"]).toBe(
+    readFileSync(dir + "NOTICE-v5-supplement.txt", "utf8").replaceAll(
+      "\r\n",
+      "\n",
+    ),
+  );
+  const v4 = JSON.parse(
+    gunzipSync(readFileSync(dir + "targeted-coverage-v4.json.gz"), {
+      maxOutputLength: 512 * 1024,
+    }),
+  ).files;
+  const v3 = JSON.parse(
+    gunzipSync(
+      Buffer.concat(
+        [0, 1, 2, 3].map((i) =>
+          readFileSync(dir + "august-november-2026.v3.json.gz.part-0" + i),
+        ),
+      ),
+      { maxOutputLength: 25 * 1024 * 1024 },
+    ),
+  ).files;
+  const [base, preceding, added] = [v3, v4, v5].map((f) =>
+    JSON.parse(f["index.json"]),
+  );
+  const roster = new Map(base.players.map((p) => [p.id, p]));
+  expect(roster.size).toBe(399);
+  expect(added.games).toHaveLength(126);
+  expect(
+    added.players.every(
+      (p) => JSON.stringify(p) === JSON.stringify(roster.get(p.id)),
+    ),
+  ).toBe(true);
+  const IDs = new Set(),
+    counts = new Map();
+  for (const game of [...base.games, ...preceding.games, ...added.games]) {
+    expect(IDs.has(game.id)).toBe(false);
+    IDs.add(game.id);
+    for (const player of game.players) {
+      expect(roster.has(player)).toBe(true);
+      counts.set(player, (counts.get(player) || 0) + 1);
+    }
+  }
+  expect(IDs.size).toBe(10268);
+  expect([...counts.values()].reduce((a, b) => a + b, 0)).toBe(13776);
+  expect([...counts.values()].filter((n) => n >= 50)).toHaveLength(103);
+  expect([...counts.values()].filter((n) => n >= 100)).toHaveLength(13);
+  expect(
+    [
+      "5000017",
+      "1503014",
+      "46616543",
+      "5008123",
+      "5091756",
+      "13708694",
+      "8608059",
+      "2020009",
+      "14100010",
+      "12401137",
+    ].map((id) => counts.get(id)),
+  ).toEqual([90, 100, 74, 75, 75, 99, 75, 151, 75, 75]);
 });
