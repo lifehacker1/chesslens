@@ -20,12 +20,25 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Build production bundle (single verified artifact)
+        run: |
+          npm run build
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/chesslens-dist.before.sha256"
       - run: npx playwright install --with-deps chromium
-      # Playwright builds and serves the production bundle.
+      # Both Playwright gates serve the same verified production bundle.
       - name: Run mobile UI regression tests (primary gate)
+        env:
+          CHESSLENS_TEST_PREBUILT: "1"
         run: npm run test:ui -- --project=mobile --workers=2
       - name: Run desktop UI regression tests
+        env:
+          CHESSLENS_TEST_PREBUILT: "1"
         run: npm run test:ui -- --project=desktop --workers=2
+      - name: Verify tested production artifact is unchanged
+        run: |
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/chesslens-dist.after.sha256"
+          cmp "$RUNNER_TEMP/chesslens-dist.before.sha256" "$RUNNER_TEMP/chesslens-dist.after.sha256"
+
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

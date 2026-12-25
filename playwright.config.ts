@@ -1,5 +1,11 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 const port = process.env.CHESSLENS_TEST_PORT || "4190";
+const prebuilt = process.env.CHESSLENS_TEST_PREBUILT === "1";
+if (prebuilt && !existsSync("dist/index.html"))
+  throw Error(
+    "CHESSLENS_TEST_PREBUILT requires an existing verified production build",
+  );
 export default defineConfig({
   timeout: 120000,
   forbidOnly: !!process.env.CI,
@@ -21,8 +27,11 @@ export default defineConfig({
   webServer: process.env.CHESSLENS_TEST_SKIP_SERVER
     ? undefined
     : {
-        command: `npm run build && npm run preview -- --port ${port} --strictPort`,
+        command: `${prebuilt ? "" : "npm run build && "}npm run preview -- --port ${port} --strictPort`,
         url: `http://127.0.0.1:${port}`,
+        // A local non-prebuilt run performs independent replay of 10k source
+        // games. The CI prebuilt server still has the normal 60s readiness cap.
+        timeout: prebuilt ? 60_000 : 15 * 60_000,
         reuseExistingServer: !process.env.CI,
       },
   projects: [

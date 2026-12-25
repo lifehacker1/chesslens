@@ -19,11 +19,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Build production bundle (single verified artifact)
+        run: |
+          npm run build
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/chesslens-dist.before.sha256"
       - run: npx playwright install --with-deps chromium
       - name: Run mobile browser tests (primary gate)
+        env:
+          CHESSLENS_TEST_PREBUILT: "1"
         run: npm run test:e2e -- --project=mobile
       - name: Run desktop browser tests
+        env:
+          CHESSLENS_TEST_PREBUILT: "1"
         run: npm run test:e2e -- --project=desktop
+      - name: Verify tested production artifact is unchanged
+        run: |
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/chesslens-dist.after.sha256"
+          cmp "$RUNNER_TEMP/chesslens-dist.before.sha256" "$RUNNER_TEMP/chesslens-dist.after.sha256"
+
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

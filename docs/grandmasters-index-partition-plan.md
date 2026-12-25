@@ -121,3 +121,29 @@ legal replay and graph verification before publishing the latest pointer.
   `dd696418d9762c6f2dc53f206711121d21cccedbe575a9190d4c272a8b0f5ac5`.
   The full rating dump is not published. Full CI and live verification remain
   the release gate.
+
+### CI recovery and build efficiency
+
+The first 10,000-game push (`dffda4c`) passed all 215 unit tests, but
+[Pages run 51694627213](https://github.com/lifehacker1/chesslens/actions/runs/51694627213)
+failed **before browser execution**: Playwright's default webServer 60,000ms
+readiness deadline included a full corpus legal-replay prebuild. No mobile
+assertion failed; desktop and deployment were correctly skipped.
+
+Build the exact production bundle once per workflow, independently rechecking
+all normalized source scores, provenance and graph integrity. Run the entire
+mobile gate against that prebuilt distribution, then the entire desktop gate,
+and deploy the same tested bytes with an all-files SHA-256 manifest comparison.
+Both PR validation workflows use the same prebuilt gate. The prebuilt flag
+fails if dist/index.html is absent; no fallback to an unverified dev server.
+A normal local Playwright run still builds and independently validates the
+corpus, but has an explicit separate readiness window for the larger corpus.
+The mobile/desktop assertions and test deadlines are unchanged.
+
+Recovery local acceptance: all three workflow YAML files parsed with exactly
+one build step and unchanged mobile-before-desktop test invocations. Missing
+prebuilt artifact guard failed closed. Three real-data browser regressions
+passed mobile first, then three desktop, using the actual configured
+prebuilt webServer (not an external test server); complete dist file digests
+were identical before and after both gates. Full successor CI remains the
+release gate.
