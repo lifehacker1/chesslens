@@ -1,0 +1,132 @@
+.archive-path,
+.year-total,
+.year-bars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.archive-path {
+  color: var(--ui-muted);
+}
+.archive-path strong {
+  color: var(--ui-text);
+}
+.year-total {
+  justify-content: space-between;
+  min-height: 44px;
+}
+.app[data-app-theme] main .archive-browser button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+}
+.app[data-app-theme] main .archive-path button {
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--ui-accent);
+}
+.app[data-app-theme] main .archive-browser .year-choice,
+.app[data-app-theme] main .year-months button {
+  border-radius: 14px;
+  background: var(--ui-solid);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border-subtle);
+  text-align: left;
+  white-space: normal;
+  box-shadow: none;
+  height: auto;
+}
+.app[data-app-theme] main .archive-browser .year-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 12px;
+}
+.year-bars {
+  align-items: end;
+  gap: 3px;
+  flex: 1;
+  max-width: 42%;
+}
+.year-bars i {
+  background: var(--ui-accent);
+  flex: 1;
+  border-radius: 3px;
+}
+.year-bars i[data-unknown="true"] {
+  height: 12px !important;
+  background: none;
+  border: 1px dashed var(--ui-muted);
+}
+.year-months {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 8px 0;
+}
+.app[data-app-theme] main .year-months button {
+  display: block;
+  padding: 6px 7px;
+  overflow-wrap: anywhere;
+}
+.year-months small,
+.year-choice small {
+  display: block;
+  font-size: 0.77rem;
+  color: var(--ui-muted);
+  font-weight: 400;
+}
+.month-dots {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(6, 4px);
+  gap: 2px;
+  margin-top: 5px;
+}
+.month-dots i {
+  border-radius: 2px;
+  background: var(--ui-accent);
+}
+.month-dots [data-level="0"] {
+  background: var(--ui-border-subtle);
+}
+.month-dots [data-level="1"] {
+  opacity: 0.35;
+}
+.month-dots [data-level="2"] {
+  opacity: 0.55;
+}
+.month-dots [data-level="3"] {
+  opacity: 0.8;
+}
+.month-dots [data-level="unknown"] {
+  background: none;
+  border: 1px solid var(--ui-border-subtle);
+}
+.games-tools button[aria-pressed="true"] svg {
+  color: var(--ui-accent);
+}
+
+.app .games-workspace .games-tools button[aria-label="Activity calendar"] svg {
+  fill: none;
+}
+.app
+  .games-workspace
+  .games-tools
+  button[aria-label="Activity calendar"][aria-pressed="true"] {
+  background: var(--ui-surface-raised);
+  border-color: var(--ui-accent);
+}
+.app[data-app-theme] main .year-months button:disabled {
+  opacity: 0.68;
+}
+.year-total:not(:has(button)) {
+  min-height: 28px;
+}
+.year-months button:disabled small {
+  color: var(--ui-text);
+}

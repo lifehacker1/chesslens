@@ -10,6 +10,7 @@ export function ChesscomActivityCalendar({
   onToggle,
   onDay,
   disabled,
+  inline = false,
 }: {
   coverage: MonthCoverage;
   games: ChessComGame[];
@@ -18,6 +19,7 @@ export function ChesscomActivityCalendar({
   onToggle: () => void;
   onDay: (day: string) => void;
   disabled: boolean;
+  inline?: boolean;
 }) {
   const activity = monthActivity(
     coverage.month,
@@ -28,30 +30,36 @@ export function ChesscomActivityCalendar({
   return (
     <div className="chesscom-activity">
       <div className="activity-heading">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls="chesscom-activity-panel"
-          onClick={onToggle}
-        >
-          Activity calendar {open ? "▴" : "▾"}
-        </button>
+        {!inline && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="chesscom-activity-panel"
+            onClick={onToggle}
+          >
+            Activity calendar {open ? "▴" : "▾"}
+          </button>
+        )}
         {day && (
           <button type="button" disabled={disabled} onClick={() => onDay("")}>
             Clear day · {dateGroupLabel(day, false)}
           </button>
         )}
       </div>
-      <div id="chesscom-activity-panel" hidden={!open}>
-        <h3>{label}</h3>
-        <p className="activity-caption">
-          {activity.knownGames} dated matching{" "}
-          {activity.knownGames === 1 ? "game" : "games"} · local finish dates.
-          {activity.undated > 0 &&
-            ` ${activity.undated} undated (not assigned to a day).`}
-          {!activity.complete &&
-            " Counts may be incomplete; ? means unknown, ≥ means at least."}
-        </p>
+      <div id="chesscom-activity-panel" hidden={!inline && !open}>
+        {!inline && <h3>{label}</h3>}
+        {(!inline ||
+          activity.knownGames !== coverage.games.length ||
+          !activity.complete) && (
+          <p className="activity-caption">
+            {activity.knownGames} dated matching{" "}
+            {activity.knownGames === 1 ? "game" : "games"} · local finish dates.
+            {activity.undated > 0 &&
+              ` ${activity.undated} undated (not assigned to a day).`}
+            {!activity.complete &&
+              " Counts may be incomplete; ? means unknown, ≥ means at least."}
+          </p>
+        )}
         <div
           className="activity-grid"
           role="group"
@@ -96,8 +104,9 @@ export function ChesscomActivityCalendar({
           })}
         </div>
         <p className="activity-caption">
-          Day counts: 0, 1, 2–4, 5–9, 10+ use increasing color intensity. Tap a
-          day to filter the list and its actions.
+          {inline
+            ? "Tap a day to filter · Local finish dates"
+            : "Day counts: 0, 1, 2–4, 5–9, 10+ use increasing color intensity. Tap a day to filter the list and its actions."}
         </p>
       </div>
     </div>

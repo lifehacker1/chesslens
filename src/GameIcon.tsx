@@ -7,6 +7,7 @@ export function GameIcon({
     | "settings"
     | "refresh"
     | "search"
+    | "calendar"
     | "bookmark"
     | "save"
     | "export"
@@ -29,6 +30,8 @@ export function GameIcon({
     | "endgames";
 }) {
   const paths = {
+    calendar:
+      "M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1",
     filter: "M3 7h5m4 0h9M3 17h9m4 0h5M8 5h4v4H8zM12 15h4v4h-4z",
     more: "M5 12h.6M12 12h.6M19 12h.6",
     settings: "M4 5h16M4 12h16M4 19h16M8 3v4M16 10v4M10 17v4",

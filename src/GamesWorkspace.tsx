@@ -1,3 +1,4 @@
+import { ArchiveCalendar } from "./ArchiveCalendar";
 import { ListNumber } from "./ListNumber";
 import { ChesscomActivityCalendar } from "./ChesscomActivityCalendar";
 import { usePortraitPhone } from "./usePortraitPhone";
@@ -69,6 +70,8 @@ import {
 } from "./playStorage";
 import "./games.css";
 const Dialog = DialogShell;
+// Keep the portrait bookmark view through Review, then start fresh on reload.
+let portraitSavedView = false;
 const pageSize = 30;
 const positionCounts = new Map<string, number>();
 function gameStatus(session: ReviewSession) {
@@ -123,12 +126,21 @@ export function GamesWorkspace({
     setError,
   );
   const isChessCom = section === "chesscom";
-  const [savedOnly, setSavedOnly] = usePreference(
+  const portrait = usePortraitPhone();
+  const [savedPreference, savePreference] = usePreference(
     "chesslens-chesscom-saved-view",
     false,
     (value): value is boolean => typeof value === "boolean",
     setError,
   );
+  const [savedOnly, updateSavedView] = useState(() =>
+    portrait ? portraitSavedView : savedPreference,
+  );
+  function setSavedOnly(value: boolean) {
+    portraitSavedView = value;
+    updateSavedView(value);
+    if (!portrait) savePreference(value);
+  }
   const recentView = isChessCom && !savedOnly;
   const scrollKeyPrefix =
     "chesslens-games-scroll-" +
@@ -216,7 +228,11 @@ export function GamesWorkspace({
   const monthMode = archive.mode === "month";
   const scrollKey =
     recentView && monthMode
-      ? scrollKeyPrefix + "-month-" + archive.selected
+      ? scrollKeyPrefix +
+        "-archive-" +
+        username.trim().toLowerCase() +
+        "-" +
+        (archive.year ? archive.selected || archive.year : "years")
       : scrollKeyPrefix;
   const displayOnline = monthMode ? (archive.coverage?.games ?? []) : online;
   const displayProfile = monthMode
@@ -513,7 +529,7 @@ export function GamesWorkspace({
     monthMode && archive.day
       ? baseVisibleOnline.filter((game) => gameLocalDay(game) === archive.day)
       : baseVisibleOnline;
-  const portrait = usePortraitPhone();
+
   const searching =
     !portrait || searchOpen || !!(recentView ? onlineQuery : query);
   const total = recentView ? visibleOnline.length : rows.length;
@@ -856,6 +872,25 @@ export function GamesWorkspace({
       )}
     </>
   );
+  function changeScope(value: "month" | "recent") {
+    if (job) return;
+    onlineController.current?.abort();
+    request.current++;
+    setOnlineBusy(false);
+    setPage(0);
+    setSelecting(false);
+    setSelection([]);
+    setSearchOpen(false);
+    locatedCurrent.current = false;
+    setSavedOnly(false);
+    archive.switchMode(value);
+    if (value === "month" && !username.trim())
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLInputElement>('[aria-label="Chess.com username"]')
+          ?.focus(),
+      );
+  }
   const savedToggle = isChessCom && (
     <button
       type="button"
@@ -864,6 +899,7 @@ export function GamesWorkspace({
       aria-pressed={savedOnly}
       disabled={!!job}
       onClick={() => {
+        if (portrait) archive.switchMode("recent");
         setSavedOnly(!savedOnly);
         setSearchOpen(false);
         setCollectionFilter("all");
@@ -882,6 +918,20 @@ export function GamesWorkspace({
         {!portrait && savedToggle}
         {portrait && (
           <div className="games-tools">
+            {isChessCom && (
+              <button
+                type="button"
+                aria-label="Activity calendar"
+                title="Activity calendar"
+                aria-pressed={recentView && monthMode}
+                disabled={!!job}
+                onClick={() =>
+                  changeScope(recentView && monthMode ? "recent" : "month")
+                }
+              >
+                <GameIcon name="calendar" />
+              </button>
+            )}
             {savedToggle}
             <button
               aria-label="Search"
@@ -1423,28 +1473,35 @@ export function GamesWorkspace({
               >
                 <GameIcon name={profile ? "refresh" : "search"} />
                 {(!portrait || !displayProfile) &&
-                  (monthMode ? " Load months" : " Load games")}
+                  (monthMode
+                    ? portrait
+                      ? ""
+                      : " Load months"
+                    : " Load games")}
               </button>
             </form>
           </div>
-          <TabStrip
-            label="Chess.com history scope"
-            active={archive.mode}
-            items={[
-              { id: "recent", label: "Recent" },
-              { id: "month", label: "By month" },
-            ]}
-            onSelect={(value) => {
-              if (job || value === archive.mode) return;
-              onlineController.current?.abort();
-              request.current++;
-              setOnlineBusy(false);
-              setPage(0);
-              locatedCurrent.current = false;
-              archive.switchMode(value);
-            }}
-          />
-          {monthMode && (
+          {!portrait && (
+            <TabStrip
+              label="Chess.com history scope"
+              active={archive.mode}
+              items={[
+                { id: "recent", label: "Recent" },
+                { id: "month", label: "By month" },
+              ]}
+              onSelect={(value) => {
+                if (value !== archive.mode) changeScope(value);
+              }}
+            />
+          )}
+          {portrait && monthMode && (
+            <ArchiveCalendar
+              archive={archive}
+              locked={!!job}
+              exit={() => changeScope("recent")}
+            />
+          )}
+          {!portrait && monthMode && (
             <div
               className="games-toolbar archive-date-controls"
               aria-label="Archive month controls"
@@ -1507,6 +1564,7 @@ export function GamesWorkspace({
             <ChesscomActivityCalendar
               coverage={archive.coverage}
               games={baseVisibleOnline}
+              inline={portrait}
               open={archive.activityOpen}
               day={archive.day}
               onToggle={() => archive.setActivityOpen(!archive.activityOpen)}

@@ -49,6 +49,8 @@ test("tactic list masks answers, keeps its filter, and restores a solved challen
   await expect(list).not.toContainText(/Qb8|Qh6|Rxe2/);
   await btn("Brilliant (!!)").click();
   await expect(list.getByRole("button")).toHaveCount(6);
+  const position = await row.locator(".list-number").innerText();
+  expect(position).toMatch(/^0[1-6]$/);
   await row.click();
   const board = page.getByRole("group", { name: "Brilliancy challenge board" });
   await expect(board).toBeVisible();
@@ -92,6 +94,7 @@ test("tactic list masks answers, keeps its filter, and restores a solved challen
   await expect(btn("Next · Leave the Queen En Prise")).toBeVisible();
   await btn("Back to Advanced tactics").click();
   await expect(row).toContainText("✓");
+  await expect(row.locator(".list-number")).toHaveText(position);
   await page.goBack();
   await expect(btn("Advanced tactics")).toBeFocused();
   await page.reload();
