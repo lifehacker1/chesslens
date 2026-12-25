@@ -1,0 +1,42 @@
+{
+  "outcomes": {
+    "casual": 21,
+    "draw": 2,
+    "unresolved": 1
+  },
+  "terminations": {
+    "checkmate": 21,
+    "repetition": 2,
+    "ply_cap": 1
+  },
+  "phaseOutcomes": {
+    "opening": {
+      "casual": 8
+    },
+    "middlegame": {
+      "casual": 8
+    },
+    "endgame": {
+      "casual": 5,
+      "draw": 2,
+      "unresolved": 1
+    }
+  },
+  "latency": {
+    "beginner": {
+      "count": 830,
+      "medianMs": 10.0,
+      "p95Ms": 37,
+      "maxMs": 290
+    },
+    "casual": {
+      "count": 840,
+      "medianMs": 7.0,
+      "p95Ms": 22,
+      "maxMs": 171
+    }
+  },
+  "legalPlies": 1670,
+  "candidateFlags": 0,
+  "passed": true
+}

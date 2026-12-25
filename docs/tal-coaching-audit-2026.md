@@ -46,3 +46,9 @@ it was narrowed to the exact board name. Final build's 4,211-file manifest
 matched before and after browser tests; all 4,172 public corpus assets are
 identical to the prior calendar build. Hosted release and physical Android
 remain separate validation.
+
+[Hosted Pages run 51735318388](https://github.com/lifehacker1/chesslens/actions/runs/51735318388)
+passed 261 unit tests, 177 mobile-first and 174 desktop checks (three
+expected skips); verified exact corpus cache reuse for all 4,172 files
+and exact tested artifact comparison. Deployment of the revised coach
+verified against the expected public JS/CSS.

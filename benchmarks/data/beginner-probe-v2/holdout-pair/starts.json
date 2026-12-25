@@ -1,0 +1,114 @@
+{
+  "sampleSha": "03b5ed7a52ee56e4a6034f9f53881d255fca9b578b3eee533ea917ecdfa41f07",
+  "holdoutResultsSha": "31a086a54836a8a961fb0ec1eed672467dd1ac99cf1e2d8e4d1791ca3d608e13",
+  "starts": [
+    {
+      "sourceMonth": "2026-11",
+      "sourceOrdinal": 6915,
+      "ply": 18,
+      "phase": "opening",
+      "turn": "w",
+      "fen": "r3kb1r/p1ppqp1p/b1p3p1/3nP3/2P5/1P6/P3QPPP/RNB1KB1R w KQkq - 0 10",
+      "referenceCp": 5
+    },
+    {
+      "sourceMonth": "2026-11",
+      "sourceOrdinal": 23072,
+      "ply": 12,
+      "phase": "opening",
+      "turn": "w",
+      "fen": "rn1q1rk1/ppp1ppbp/3p1np1/5b2/2PP1P2/2N1PN2/PP4PP/R1BQKB1R w KQ - 3 7",
+      "referenceCp": 13
+    },
+    {
+      "sourceMonth": "2026-11",
+      "sourceOrdinal": 4332,
+      "ply": 13,
+      "phase": "opening",
+      "turn": "b",
+      "fen": "rnbqk2r/pp1pbpp1/4p2p/2pnP3/3P3P/2P5/PP1B1PP1/RN1QKBNR b KQkq - 0 7",
+      "referenceCp": -6
+    },
+    {
+      "sourceMonth": "2026-11",
+      "sourceOrdinal": 9148,
+      "ply": 11,
+      "phase": "opening",
+      "turn": "b",
+      "fen": "rnbqkbnr/1p4pp/p1p1pp2/3P4/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 6",
+      "referenceCp": -6
+    },
+    {
+      "sourceMonth": "2026-11",
+      "sourceOrdinal": 17928,
+      "ply": 32,
+      "phase": "middlegame",
+      "turn": "w",
+      "fen": "r3k2r/p3nppp/2p5/2qpPp2/8/3B4/P1P1KPPP/1R1Q3R w kq - 5 17",
+      "referenceCp": -17
+    },
+    {
+      "sourceMonth": "2026-11",
+      "sourceOrdinal": 21764,
+      "ply": 20,
+      "phase": "middlegame",
+      "turn": "w",
+      "fen": "r3k2r/ppp2ppp/2nbp3/4q3/8/3P4/PPP1BPPP/R1BQ1RK1 w kq - 1 11",
+      "referenceCp": 23
+    },
+    {
+      "sourceMonth": "2026-11",
+      "sourceOrdinal": 9735,
+      "ply": 31,
+      "phase": "middlegame",
+      "turn": "b",
+      "fen": "r4rk1/2qbbppp/p2p4/2p1p3/PN2P1n1/1P1PB3/1P1N1PPP/2RQR1K1 b - - 0 16",
+      "referenceCp": 7
+    },
+    {
+      "sourceMonth": "2026-11",
+      "sourceOrdinal": 2902,
+      "ply": 31,
+      "phase": "middlegame",
+      "turn": "b",
+      "fen": "4rrk1/ppp2pp1/n2p2bp/2bPp1P1/8/2PP1N1P/PPB2P2/R1B1K2R b KQ - 0 16",
+      "referenceCp": -11
+    },
+    {
+      "sourceMonth": "2026-11",
+      "sourceOrdinal": 21621,
+      "ply": 84,
+      "phase": "endgame",
+      "turn": "w",
+      "fen": "6k1/5p2/1Qp5/2Pq2p1/4r2p/7P/5PP1/5RK1 w - - 2 43",
+      "referenceCp": -11
+    },
+    {
+      "sourceMonth": "2026-11",
+      "sourceOrdinal": 15174,
+      "ply": 96,
+      "phase": "endgame",
+      "turn": "w",
+      "fen": "8/6n1/6P1/6K1/1k3p2/5P2/8/8 w - - 6 49",
+      "referenceCp": 17
+    },
+    {
+      "sourceMonth": "2026-11",
+      "sourceOrdinal": 17089,
+      "ply": 43,
+      "phase": "endgame",
+      "turn": "b",
+      "fen": "1r4k1/5ppp/8/p1p1P3/1b2p3/1P2P2P/1B3PP1/3R2K1 b - - 0 22",
+      "referenceCp": -10
+    },
+    {
+      "sourceMonth": "2026-11",
+      "sourceOrdinal": 14910,
+      "ply": 47,
+      "phase": "endgame",
+      "turn": "b",
+      "fen": "4r1k1/5p1p/p3q1p1/2Q5/8/5P1P/6P1/5RK1 b - - 0 24",
+      "referenceCp": -76
+    }
+  ]
+}
