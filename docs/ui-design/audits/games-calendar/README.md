@@ -1,5 +1,7 @@
 # Games calendar and list numbers · portrait implementation
 
+This is the initial GL-03 implementation record. The [persistent calendar release](../../calendar-persistence.md) supersedes its session-only storage behaviour.
+
 The local app was captured in Edge touch emulation at 390 × 844 with the same default theme. A deterministic demo account supplies 40 games in February 2025. All Chess.com responses in these captures were fixtures. The sample review runs independently.
 
 | Route | Before | After |

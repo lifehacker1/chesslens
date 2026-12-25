@@ -2,11 +2,11 @@
 
 [Local Learn and Review audit](next-wave-review.md) covers blind decisions, practice streaks, v4 sacrifice checks, catalogue safeguards and [pending validation](next-todo.md#local-verification).
 
-Update this checklist as work progresses. Add reproductions, commit links, screenshots and test results to the [progress log](progress.md). Check off an item when its acceptance checks pass.
+Record acceptance evidence in the [progress log](progress.md). The [master register](../MASTER-TODO.md) owns current status. Older entries here describe the specific scope at the time.
 
 ## Portrait follow-up
 
-- [ ] Verify the mobile-first CI gate: Touch-enabled mobile Chromium tests must pass before desktop checks, with all three portrait sizes, landscape, touch and unchanged dock behavior. Record physical Android acceptance separately.
+- [x] The [mobile-first Pages gate](https://github.com/lifehacker1/chesslens/actions/runs/51756656784) ran mobile before desktop. Physical Android remains IF03.
 - [ ] Validate a dedicated Android device profile and high-DPI captures against existing dock, import and toolbar regressions before making it a mandatory gate.
 
 - [x] [Play, Review and Learn](play-review-learn.md) adds paused recovery, Stockfish opponent targets, autoplay speed, Grand Masters naming, championship replay and a shared lesson chooser. Keep the physical phone gate open.
@@ -66,10 +66,10 @@ Source: [ten-screen audit and latest prototype](audits/learn-mobile-2026-12-21/R
 - [ ] **Small-screen board clearance (LM-03/06):** Compact heading and pre-board actions; ensure all content can scroll above the existing dock. Test Opening Study, Model and Drill, Middlegames, Endgames, Master Games, Practice, Coach and Scorecard. Leave dock code/settings alone.
 - [ ] **Learn text and list layouts (LM-01/02/09):** Stack title and supporting text; use consistent catalogue/Practice rows and action hierarchy; isolate delete controls and keep long names and enlarged text readable.
 - [ ] **Scorecard (LM-07/08):** Compact stage and instructions, make practice the suggested primary action, keep the optional second check explicit, and preserve saved attempts, deadlines and hidden answers.
-- [ ] **Max board view:** Optional via Board tools, clearly labeled exit; fit the largest safe square in portrait/landscape and keep essential controls. Preserve position, flip, clock where applicable, preferences and dock behavior; build on existing Review/Play focus patterns rather than duplicate them.
-- [ ] **Rounded Classic pieces:** Optional original artwork, independent settings for board palette and app theme; no default changes, copied/traced Chess.com art, or third-party reference uploads.
+- [x] **Max board view** — [Board tools](../../src/LearnBoardActions.tsx) and [opening replay coverage](../../e2e/learn-board-controls.spec.ts) verify entry, exit and position. Other routes remain in LE12.
+- [x] **Rounded Classic** — [Optional design](../../src/pieces.ts) and [preference validation](../../src/backup.test.ts) are present. Physical theme acceptance remains IF03.
 - [ ] **Regression gate:** Check small portrait, landscape, enlarged text, keyboard/touch, exact-ply Review handoff and no answer leakage. Keep physical Android sign-off separate from Chromium and do not claim deployment until checked.
-- [ ] **Older to-do reconciliation (after the first implementation milestone):** Review this checklist and [team board](../chesslens-team-board.md) against evidence. Report verified shipped, Android-only blockers and queued work; keep training features distinct from the Learn priority.
+- [x] **Earlier checklist reconciliation** — [Audit and evidence](../PROJECT-STATUS.md) map source rows, shipped functionality, phone checks and remaining work.
 
 ## Earlier Android feedback
 

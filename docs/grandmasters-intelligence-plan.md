@@ -1,8 +1,8 @@
 # Grandmasters intelligence and bot roadmap (25 December 2026 IST)
 
-**Current baseline** — Starter has 100 games. Expanded v4 has 10,142 distinct games and 399 verified GM identities. The [coverage audit](grandmasters-coverage-v4.md) identifies 101 players with 50+ collected games. Its first 100 shortlists still need editorial review. The Anand coaching pilot and human strength experiments do not establish a validated style bot.
+**Current baseline** — Starter has 100 games. [Expanded v6](grandmasters-reserve-coverage-v6.md) has 10,729 games and 399 verified GM identities. Of those, 103 have 50 or more collected scores. Keep the [v4 audit](grandmasters-coverage-v4.md) for reproducibility. Its counts describe that edition alone.
 
-**Delivery order** — Follow the [current checklist](grandmasters-implementation-todo.md) for targeted acquisition, the first ten profiles, portrait calendar improvements and offline model evaluation. Earlier pilots are overlapping editions.
+**Delivery order** — The [master backlog](MASTER-TODO.md) owns status and the [detailed milestones](grandmasters-implementation-todo.md) retain implementation evidence. The existing coach modules and [Beginner experiment](beginner-calibration-v2.md) do not establish a validated style bot.
 
 **Goal:** Build a searchable, evidence-backed library of at least 10,000 unique master games and 100 distinct verified grandmaster profiles, with 50–100 curated games per profile. Make those scores a common foundation for Learn, Review, opening repertoires, coaching and style-inspired sparring. The catalogue and coach can ship before a named bot has earned its label. Keep this planning track separate from the existing Learn UI release gates; no engine rewrite or named-bot release is implied by the first corpus increment.
 

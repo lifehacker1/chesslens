@@ -28,7 +28,8 @@ These are separate row examples. Avoid repeating a generated position in the tit
 
 ## Rollout checklist
 
-- [x] **Foundation** — Capture Endgames and Grandmaster Games before changes. Establish the shared badge and formatter. Check both incomplete and completed lesson rows and avoid a second badge wherever numbering already exists.
+- [x] **Foundation** — The shared badge and formatter exist. The [initial capture set](audits/games-calendar/README.md) includes Endgames, Recent and the calendar.
+- [ ] **GA08 evidence gap** — The initial capture set lacks a matched Grandmaster list pair. Record a baseline before the next change and verify existing ordinals remain unique.
 - [x] **Games** — Cover ChessLens games, Chess.com Recent, month/day results, saved games, downloaded game lists and imported PGN results. Preserve multi-select, current-game highlighting, analysis, bookmark, rename, delete, export and paging. Coordinate with [GL-03](games-calendar.md).
 - [x] **Learn** — Apply the shared pattern to Practice and saved puzzles, Openings, Starter skills, Advanced tactics, Middlegames, Endgames and Championship training. Check the existing shared lesson rows first to avoid duplicate work.
 - [x] **Master library** — Check player directories, games by player, all games, model games, offline collections and resumable games in New Game. New Game opens the Games library for saved play. Its action menu keeps icons.

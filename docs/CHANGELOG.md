@@ -1,0 +1,23 @@
+# ChessLens change and release record
+
+[Current health](PROJECT-STATUS.md) · [Master register](MASTER-TODO.md)
+
+This is a curated release history. A checkmark in a feature brief is not proof of deployment. Keep the tested commit, deployment run and public verification separate.
+
+## 25 December 2026 · newest application work first
+
+| Revision | Scope | Verified evidence |
+| --- | --- | --- |
+| `76f341e` / `445bb6e` | New reserve edition and verified pin. 461 scores added to v5. | [V6 cold replay and prior-version checks](grandmasters-reserve-coverage-v6.md). [Pages run 51797900733](https://github.com/lifehacker1/chesslens/actions/runs/51797900733) passed with 184 mobile and 181 desktop passes, three desktop skips. [Live Pages](https://lifehacker1.github.io/chesslens/) returned HTTP 200. JS `B5fTLXiH`, CSS `B4qAwg_F` and the [Expanded pointer](https://lifehacker1.github.io/chesslens/data/master-packs/pilot.json) `ef4be555…25e58b0` matched the local build. |
+| `5126821` | Two connected Anand passed-pawn decisions with historical and stronger continuations. | [Successful Pages run](https://github.com/lifehacker1/chesslens/actions/runs/51782960182) and [public verification](anand-passed-pawn-coaching-2026.md). |
+| `fc92188` | Persistent Chess.com activity, generation, resume, and reuse of archive downloads. | [Successful Pages run](https://github.com/lifehacker1/chesslens/actions/runs/51776503899) and [production evidence](ui-design/calendar-persistence.md). |
+| `3994a17` / `0ca1ad0` | V5 expanded to 10,268 games while retaining v4 pins. | [Release evidence](grandmasters-editorial-coverage-v5.md) and [Pages](https://github.com/lifehacker1/chesslens/actions/runs/51766560225). |
+| `5fa9fa5` | Preserve collection filters when reopening Saved after portrait reload. | [Successful replacement](https://github.com/lifehacker1/chesslens/actions/runs/51756656784) with 178 mobile and 175 desktop passes, three desktop skips. Audit reran 271 unit and 16 Games checks plus production build at this revision. |
+| `d93d842` | Calendar drill-down, shared ordinals, Windows module and fixture fixes. | [Failed deployment](https://github.com/lifehacker1/chesslens/actions/runs/51753640918) on archive-library and library-progress mobile checks. The replacement above includes the fixes. |
+| `49b903a` / `9724ba3` | Source ledger, frozen editorial roster, provisional Anand batch and Beginner validation. | [Pages](https://github.com/lifehacker1/chesslens/actions/runs/51745192165) and [benchmark](https://github.com/lifehacker1/chesslens/actions/runs/51745192146) passed at 49b903a. No named bot release. |
+
+## Earlier milestones
+
+- [Delivery phases](delivery-roadmap.md), [reliability](reliability-release.md), [backup and sync](backup-sync-release.md), [library](games-library-release.md) and [workflow release](roadmap-completion-release.md) preserve the original October–November scope.
+- [Review scoring foundation](review-scoring-v2.md) preceded [v4 evidence](ui-design/next-wave-review.md). [Master Openings](master-openings.md) and [separate position practice](learn-position-practice.md) introduced reusable board handoffs.
+- [UI history](ui-design/progress.md), [portrait changes](ui-design/audits/cross-tab-2026-12-24/portrait.md) and [calendar captures](ui-design/audits/games-calendar/README.md) retain prior visual decisions. Use newer calendar persistence records for storage behaviour.

@@ -1,5 +1,7 @@
 # ChessLens delivery roadmap
 
+Historical delivery record. Use the [master register](MASTER-TODO.md) and [current roadmap](ROADMAP.md) for active work.
+
 Work proceeds in this order: confirmed bugs, reliability risks, incomplete features, then new features. Each change requires acceptance criteria, appropriate regression coverage, a production build, and a recorded validation result. Existing saves and engine assets must remain compatible.
 
 ## Phase 1: confirmed bugs (completed 2026-10-31)

@@ -1,8 +1,8 @@
 # ChessLens team board
 
-One place for priorities, acceptance criteria and decisions. The [product plan](championship-training-plan.md) describes the curriculum and UI contract. Git is the source of truth for implementation; use Activity for current status and release links, not a second backlog.
+Use the [master backlog](MASTER-TODO.md) for current status and [roadmap](ROADMAP.md) for ordering. This board preserves original feature IDs, acceptance details and dated decisions.
 
-**Current priority:** Finish the [Learn UI parity pass](ui-design/migration-todo.md) before new training feature work. Existing lessons and the first-move scorecard remain available.
+**Priority at the earlier Learn milestone** — Complete the [Learn parity pass](ui-design/migration-todo.md). Remaining parity work is LE12. See [health](PROJECT-STATUS.md) for the current recommendation.
 
 [Local implementation and verification](ui-design/play-review-learn.md) adds two more championship games, selectable Stockfish strength and follow-up activities. This expands the original CL-01 pack. CL-03 skill assessment remains separate.
 
@@ -17,7 +17,7 @@ One place for priorities, acceptance criteria and decisions. The [product plan](
 | CL-06 | Local verification                      | Dedicated Middlegames classroom & Championship training split | Separate standalone Middlegames classroom (12 multi-move lessons across Pawn Structures, Piece Activity, and Attack/Prophylaxis) from full-game Championship training simulation while preserving existing `chesslens-training-*` saves.                                            |
 | CL-07 | Local verification                      | Advanced Tactics, Find the Brilliant Move (`!!`) & Review v4  | Multi-ply GM calculation & brilliancy packs (3–7 plies, progressive hints, refutations) in Practice plus upgraded `verifiedSacrifice` in `src/review.ts` covering declined sacrifices, cross-board _en prise_ offers, and multi-ply recovery with historical benchmark checks pending. |
 | CL-08 | Local verification                      | Openings (24+) & Endgames (30+) expansion                     | Repertoire-filtered openings linked to middlegame structures and categorized multi-move endgame conversion/defence drills with legality tests and pending tablebase checks.                                                                                                     |
-| CL-09 | 100-game pilot                          | Expanded Grand Masters & safe sharded 1,000s-of-games corpus  | Add historical World Champions/matches plus offline SHA-256-pinned Lichess CC BY-SA 4.0 / CC0 sharded ingestion (target of `2,500–5,000+` games in lazy event shards capped at 150 KiB, comments stripped, `chess.js` verified, deduplicated, paginated).                                     |
+| CL-09 | Expanded through v6 | [10,729 distinct games and 399 profiles](grandmasters-reserve-coverage-v6.md). Starter remains a separate 100-game entry point. See GM01–04 in the register. |
 
 ## Separate feature track (parked / not progressed — independent of Learn releases)
 
@@ -36,8 +36,7 @@ One place for priorities, acceptance criteria and decisions. The [product plan](
 - **CL-04:** Extend evidence beyond the first move with unseen timed
   conversion and defence games only after the initial scorecard works.
 - **CL-02 / CL-05:** Each grandmaster has two deliverables: a coached lesson
-  and a style sparring opponent. Anand is first; Magnus and Mikhail Tal remain
-  queued. Do not ship a named bot before independent style and strength checks.
+  and a style sparring opponent. Anand, Carlsen and Tal have coaching material. Named opponents remain gated. Do not ship a named bot before independent style and strength checks.
 
 ## CL-03 playable pilot
 
@@ -86,7 +85,7 @@ new board design, online evaluation dependency or level unlock is required.
 | ----- | ------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GL-01 | Hosted validation passed | [Group Games → Chess.com by year and month](chesscom-date-browsing.md) | Bounded Recent or explicit local archive month, unknown and partial coverage separate, same filters/search/export/Review. [Pages 51729932437](https://github.com/lifehacker1/chesslens/actions/runs/51729932437): 257 unit, 175 mobile-first and 172 desktop, 3 skips. Exact artifact deployed. |
 | GL-02 | Hosted validation passed | [Game activity calendar](chesscom-date-browsing.md)                    | GitHub-style daily heatmap of unique played games, starting in Games → Chess.com. Year/month selection, accessible day counts and tap a day to filter the real games. No invented dates, duplicate counts or account uploads. |
-| GL-03 | Implemented locally | [Portrait year and month navigation](ui-design/games-calendar.md) | Recent by default, calendar beside Saved, a full 12-month activity grid, and direct day filtering. [Portrait screen evidence and open checks](ui-design/audits/games-calendar/README.md). |
+| GL-03 | Released | [Portrait navigation](ui-design/games-calendar.md) and [persistent activity](ui-design/calendar-persistence.md). Follow GA06 for incomplete-date reporting. |
 
 Both features must use the existing Games design system, responsive layouts and dock behavior. [Mobile-first date browsing and activity design](chesscom-date-browsing.md) establishes shared list/date indexing before the calendar increment. GL-01 passed hosted release; GL-02 selected-month calendar passed [Pages run 51732770171](https://github.com/lifehacker1/chesslens/actions/runs/51732770171): 259 units, 176 mobile-first and 173 desktop checks (3 skips), exact artifact deployed. Year-wide overview is a follow-on, not implied by the selected month. Neither changes the clock fix or training layouts.
 
@@ -97,8 +96,8 @@ Both features must use the existing Games design system, responsive layouts and 
 | ID | Status | Deliverable |
 | --- | --- | --- |
 | GM-01 | Pilot delivered | [1,150 legally replayed games, 67 GMs](grandmasters-pilot-2026-11.md). See [current coverage by player and month](grandmasters-coverage-v4.md) for v4. |
-| GM-02 | In progress | Versioned Starter, explicit player downloads and 1,150-game/67-GM expanded pilot live; 3,350-game/174-GM corpus live; 10,000-game/399-GM partitioned graph independently verified and [deployed on run 51695292725](https://github.com/lifehacker1/chesslens/actions/runs/51695292725). Prior edition pins retained. 10,142-game v4 delta live; [verified corpus reuse](verified-corpus-cache.md) in release validation. |
-| GM-03 | In progress | 399 verified collected GM profiles live (101 with at least 50 collected games, 11 with at least 100); optional factual collected-game insight companion live (13,554 exact associations); [First ten-player editorial queue](grandmasters-editorial-roster-v1.md) frozen with 473 candidate assignments (0 approved); still need 50–100 reviewed games per profile, sourced achievements and measured strengths/weaknesses. |
+| GM-02 | Volume target reached | Versioned Starter, explicit player downloads and 1,150-game/67-GM expanded pilot live; 3,350-game/174-GM corpus live; 10,000-game/399-GM partitioned graph independently verified and [deployed on run 51695292725](https://github.com/lifehacker1/chesslens/actions/runs/51695292725). Prior edition pins retained. 10,142-game v4 delta live; [verified corpus reuse](verified-corpus-cache.md) in release validation. See [v5](grandmasters-editorial-coverage-v5.md) and [v6](grandmasters-reserve-coverage-v6.md) for subsequent editions. |
+| GM-03 | Editorial work partial | [V6](grandmasters-reserve-coverage-v6.md) has 103 players with 50+ collected scores. Approval, dated achievements and player-specific evidence are separate milestones. |
 | GM-04 | In progress | Civil year/month grouping and filtering for current and downloaded profiles and All games; physical metadata partitions and scoped offline storage deployed; event filtering/scoped packs and source-aware partial-date import remain open. |
 | GM-05 | In progress | [Two Anand defensive coaching exercises](anand-defense-coaching-2026.md) live on run 51708130533; connected opening, middlegame, endgame and further advanced tactical/defence training pending. |
 | GM-06 | Queued | Offline analysis, feature extraction, frozen dataset splits and profile-specific benchmarking; prerequisites for CL-02/05. |

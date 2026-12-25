@@ -1,5 +1,7 @@
 # ChessLens Next Feature & UX To-Do
 
+Use the [master register](../MASTER-TODO.md) for priority and status. This page retains UI requirements, milestone evidence and remaining acceptance details. The [calendar issue](../KNOWN-ISSUES.md) is GA06.
+
 ## Games · GL-03 portrait calendar
 
 - [x] [Design and prototype](games-calendar.md) Recent → calendar icon beside Saved → years → 12 months → day.
@@ -76,9 +78,9 @@ See [portrait verification and follow-up](audits/cross-tab-2026-12-24/portrait.m
   - The shared exercise timer offers `Untimed`, `1 min`, `3 min`, `5 min`, and `10 min` in Practice, starter skills, Opening Drills, Master Games challenges, and Endgames. It shows the countdown during an exercise and elapsed time and moves tried on completion or expiry.
 - [x] **Redesign Practice Page + Starter Must-Learn & Popular Skills Packs (`src/LearningHub.tsx`, `src/learning.ts`)**
   - Practice includes six starter exercises (**Forks**, **Pins & Skewers**, **Back-Rank Mates**, **Discovered Attacks**, **Removing the Defender**, **Classic Opening Traps**), personal drills, due dates and a quick launch.
-- [ ] **Expand Master Openings (`src/openingCatalogue.ts`)**
+- [x] **Opening catalogue expansion** — 26 validated entries under LE04. Exact requested variants are tracked separately under LE06.
   - Added **French Defense C11**, **King's Indian Defense E97**, **London System D02**, **Slav Defense D15**, **Scotch Game C45**, and **English Opening A20** with plans, checkpoints, attributed historical game scores, and interactive drills. See the [opening data sources](../master-openings.md).
-- [ ] **Expand Endgames (`src/learning.ts`)**
+- [x] **Endgame catalogue expansion** — 30 exercises under LE05. Technique depth and equivalent defences remain under LE06.
   - Add essential practical endgames (**Lucena & Philidor Rook Endgames**, **Bishop vs Knight**, **Queen vs Pawn on 7th**, **Triangulation & Distant Opposition**, **Pawn Breakthrough**, **Wrong-Colored Rook Pawn**) with multi-move responses where helpful.
 - [x] **Add a Master Games archive**
   - Browse six world champion profiles and three championship matches. Search Games, Players, or Championships, then study key positions and replay a full game. The [feature brief and historical sources](../master-games-archive.md) document the starter collection.
@@ -117,7 +119,7 @@ See [portrait verification and follow-up](audits/cross-tab-2026-12-24/portrait.m
 - [ ] Calibrate engine strength levels on a controlled game set before displaying rating estimates.
 - [ ] Check Brilliant, Miss and Blunder disagreements against annotated positions. Record engine parameters and classification criteria separately.
 
-- [ ] Push the local Games and New Game changes, then verify the full browser suite and GitHub Pages deployment for that commit.
+- [x] Games and New Game landed on main. The [post-calendar repair](https://github.com/lifehacker1/chesslens/actions/runs/51756656784) passed both browser projects and Pages. Track subsequent deployments separately.
 - [ ] Test on a physical Android phone, including Learn flows, pawn taps for both colours, the engine reply, clock and board recovery after rotation or reload, dock safe-area clearance, and touch feedback.
 - [ ] Finish the remaining Review and Games styling checks and verify updated screens against the [migration checklist](migration-todo.md).
 - [x] Show the stored practice streak alongside attempts and due dates.
@@ -148,22 +150,22 @@ See [review findings, screenshots and test results](next-wave-review.md). The fo
 
 ## P6 · Advanced Tactics, "Find the Brilliant Move (`!!`)" & Review `v4` Brilliancy
 
-- [ ] **Add Advanced Tactics & "Find the Brilliant Move (`!!`)" Packs in Practice (`src/AdvancedTactics.tsx`, `src/brilliancyPack.ts`, `src/LearningHub.tsx`)**
+- [ ] **LE09 · Partial** — Advanced Tactics and 12 challenges exist. Verify the following depth, difficulty and defence requirements for each line.
   - Multi-ply (3–7 ply) calculation lines against forced toughest resistance, tiered by `Club`, `Master`, and `GM Brilliance` with optional calculation timers (`3 min`, `5 min`, `Untimed`).
   - _Brilliancy Pack:_ Accepted & declined sacrifices (Greek Gift `Bxh7+`, `Nxf7`/`Bxf7+` king extractions, exchange sacrifices `Rxc3!`), cross-board _en prise_ offers, clearance, deflection, and decoy combinations.
   - _GM Calculation Motifs Pack:_ `Zwischenzug` (in-between moves), Quiet Killer Moves (non-check, non-capture dual threats), Interference / X-Ray / Windmill, and Defensive Brilliance ("only-move" saves under attack).
   - Include 3-step progressive hints (_Theme → Candidate piece/threat → Refutation/line_) and refutation feedback for tempting wrong tries.
-- [ ] **Upgrade Game Review Brilliancy Classifier (`src/review.ts` → `chesslens-expected-score-v4`)**
+- [ ] **RV04 · Partial** — Expected-score v4 is implemented in [review.ts](../../src/review.ts). Complete the labelled validation below before changing thresholds.
   - Detect **declined sacrifices** (offered non-pawn piece legally capturable for `>= 2` pawns net investment even when opponent's best PV declines capture to avoid mate or collapse).
   - Detect **cross-board offers** (leaving an already-attacked own non-pawn piece _en prise_ while playing a top counter-blow elsewhere).
   - Inspect 3–4 PV plies for delayed recovery while excluding routine equal trades and already-overwhelming (`> 0.88` expected points) positions; validate against a canonical GM brilliancy regression suite (`Opera 16.Qb8+!!`, `Byrne–Fischer 17...Be6!!`, `Kasparov–Topalov 24.Rxd4!!`, `Aronian–Anand 16...Nde5!!`).
 
 ## P7 · Openings (24+), Endgames (30+), More GMs & Safe 1,000s-of-Games Pipeline
 
-- [x] **Expand Master Openings from 11 to 26 with White/Black Repertoire Filters (`src/openingCatalogue.ts`, `src/MasterOpenings.tsx`)**
+- [x] **Catalogue count only · Expand Master Openings from 11 to 26 with White/Black Repertoire Filters (`src/openingCatalogue.ts`, `src/MasterOpenings.tsx`)**
   - Filter by _For White (`1.e4`, `1.d4`, Flank)_ and _For Black (vs `1.e4`, vs `1.d4`)_ and link each opening to its resulting Middlegame structure lesson.
   - Add Ruy López Closed (`C84`), Evans Gambit / Two Knights (`C51`/`C57`), Petrov (`C42`), Vienna / King's Gambit (`C25`/`C30`), Sicilian Najdorf (`B90`) & Dragon (`B70`), French Winawer/Advance (`C18`/`C02`), Caro-Kann Advance (`B12`), Scandinavian (`B01`), Pirc (`B07`), QGD Orthodox/Tartakower (`D53`/`D58`), Nimzo-Indian (`E20`), Grünfeld (`D85`), Queen's Indian (`E15`), Benko/Benoni (`A57`), Catalan (`E04`), and Réti (`A09`).
-- [x] **Expand Endgame Classroom from 16 to 30 Categorized Practical Lessons (`src/learning.ts`)**
+- [x] **Catalogue count only · Expand Endgame Classroom from 16 to 30 Categorized Practical Lessons (`src/learning.ts`)**
   - Group by _King & Pawn_, _Rook Endgames_, and _Minor Pieces & Queen_, emphasizing multi-move conversion and active defence (Square of the Pawn, Key Squares, Outside Passer Decoy, Mutual Zugzwang/Trebuchet, Full Lucena Bridge, Full Philidor Defence, Vancura Defence, Short- vs Long-Side Rook Defence, Checking Distance, Opposite-Colored Bishops Fortress vs Two Weaknesses, Same-Colored Bishops, Good Knight vs Bad Bishop, Dominating a Rim Knight, Queen vs 7th-Rank Rook/Bishop Pawn Stalemate Traps).
 - [ ] **Expand Historical World Champions & Landmark Matches (`src/masterArchive.ts`, `src/masterGames.ts`, `src/championshipGames.json`)**
   - Profile Morphy, Steinitz, Alekhine, Smyslov, Petrosian, Karpov, Kasparov, Kramnik, Carlsen, Ding Liren, Gukesh D, Judit Polgár, Hou Yifan, and Ju Wenjun, plus landmark matches (1927, 1953 Zürich, 1985, 2000, 2013, 2024).
@@ -173,7 +175,7 @@ See [review findings, screenshots and test results](next-wave-review.md). The fo
 
 ## Engine calibration and GM style research
 
-- [ ] **Human-Like Sub-1320 Difficulty Calibration (`src/playDifficulty.ts`)** — [First candidate rejected](../human-rating-calibration-v1.md). Test fresh development pairs before locked evaluation.
+- [ ] **EN04 · Beginner release** — [V2 passed the independent candidate gate](../beginner-calibration-v2.md). Real novice testing and session safeguards remain. No rating claim.
   - Refine Casual/Club MultiPV candidate weighting below Stockfish's `1320` `UCI_Elo` floor by phase and tactical complexity so lower bots make natural human inaccuracies rather than alternating GM moves with sudden blunders.
 - [ ] **Grandmaster Style Sparring Personas (`src/styleSparring.ts` — Anand, Tal, Carlsen, Capablanca)** — Catalogue volume reached. Begin with Anand offline. Keep named releases gated on player-specific evidence.
   - Revisit with 1,000+ unforced positions per GM using: (1) authentic recorded GM opening book by colour, (2) bounded MultiPV style-affinity reranking guarded by mate/loss caps, and (3) transparent _"Style-Inspired Sparring"_ lab framing gated on held-out paired match-rate lift and mobile latency.

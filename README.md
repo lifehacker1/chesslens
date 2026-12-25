@@ -2,6 +2,8 @@
 https://lifehacker1.github.io/chesslens/
 A mobile-first React + TypeScript chess review PWA. Paste or import a PGN, replay the game, explore legal moves, and analyse privately with Stockfish WebAssembly in a Web Worker. No account, backend, API key, or game uploads.
 
+[Project health](docs/PROJECT-STATUS.md) · [Master backlog](docs/MASTER-TODO.md) · [Roadmap](docs/ROADMAP.md) · [Release history](docs/CHANGELOG.md)
+
 ## Run
 
 Requires Node.js 22.12+ (tested with Node 24) and npm.
