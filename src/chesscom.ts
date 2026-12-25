@@ -83,7 +83,13 @@ export async function fetchPlayerArchives(
         throw new Error(`Could not load archives for "${username}".`);
       }
       const data = await res.json();
-      const archives: string[] = data.archives || [];
+      if (
+        !Array.isArray(data.archives) ||
+        !data.archives.every((v: unknown) => typeof v === "string")
+      ) {
+        throw new Error("Chess.com returned an invalid archive list.");
+      }
+      const archives: string[] = data.archives;
       return archives;
     },
     refresh,
@@ -103,7 +109,10 @@ export async function fetchMonthGames(
         throw new Error("Could not load games for the selected month.");
       }
       const data = await res.json();
-      const games: ChessComGame[] = data.games || [];
+      if (!Array.isArray(data.games)) {
+        throw new Error("Chess.com returned invalid month data.");
+      }
+      const games: ChessComGame[] = data.games;
       // Sort reverse-chronologically so newest games appear first
       return games
         .filter((g) => g.pgn && g.rules === "chess")

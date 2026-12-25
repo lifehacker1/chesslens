@@ -61,3 +61,5 @@ The recorded source game score evidence is in benchmarks/data/beginner-probe-v1/
 
     node scripts/prepare-bot-calibration-sample.mjs /tmp/bot-sample.json
     node benchmarks/probe-beginner-v1.mjs /tmp/bot-sample.json benchmarks/data/bot-calibration-v1/calibration-results-actual-36.jsonl /tmp/beginner-probe-new.jsonl
+
+Hosted [Pages run 51726706841](https://github.com/lifehacker1/chesslens/actions/runs/51726706841) succeeded, 253 unit tests, 172 mobile-first, 169 desktop, three skips, exact verified corpus cache hit and tested artifact comparison. The separate [review benchmark run 51726706853](https://github.com/lifehacker1/chesslens/actions/runs/51726706853) also succeeded. This evidence release did not change actual app bytes or any production difficulty policy.

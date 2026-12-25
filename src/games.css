@@ -654,3 +654,11 @@
     min-width: 0;
   }
 }
+
+/* Date browsing uses the existing games toolbar and shared tab strip. */
+.games-workspace .archive-date-controls { align-items: end; }
+.games-workspace .archive-date-controls label { flex: 1 1 175px; min-width: 0; margin-block: 0; }
+.games-workspace .archive-date-controls select,
+.games-workspace .archive-date-controls button { min-height: 44px; }
+.games-workspace .archive-date-controls select { width: 100%; }
+.games-workspace .archive-date-controls > p { flex-basis: 100%; margin-block: 0; }

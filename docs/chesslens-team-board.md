@@ -84,10 +84,10 @@ new board design, online evaluation dependency or level unlock is required.
 
 | ID    | Status | Work                                      | Acceptance and review                                                                                                                                                                                                         |
 | ----- | ------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GL-01 | Queued | Group Games → Chess.com by year and month | Optional chronological grouping by played date (newest first), with undated games in a separate group. Preserve filters, search, pagination, review and export.                                                               |
+| GL-01 | Local validation passed | [Group Games → Chess.com by year and month](chesscom-date-browsing.md) | Bounded Recent or explicit local archive month, unknown and partial coverage separate, same filters/search/export/Review. 257 unit and 8 mobile-first/8 desktop checks; hosted gate pending. |
 | GL-02 | Queued | Game activity calendar                    | GitHub-style daily heatmap of unique played games, starting in Games → Chess.com. Year/month selection, accessible day counts and tap a day to filter the real games. No invented dates, duplicate counts or account uploads. |
 
-Both features must use the existing Games design system, responsive layouts and dock behavior. Review the mobile design before implementing; these are queued, not part of the clock fix or a new training release.
+Both features must use the existing Games design system, responsive layouts and dock behavior. [Mobile-first date browsing and activity design](chesscom-date-browsing.md) establishes shared list/date indexing before the calendar increment. GL-01 is implemented locally; GL-02 remains queued. Neither changes the clock fix or training layouts.
 
 ## Grandmasters corpus and bot expansion (25 December 2026 IST)
 

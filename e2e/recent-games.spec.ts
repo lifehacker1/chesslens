@@ -122,3 +122,259 @@ test("recent game filters control downloads, export and auto-saved analysis", as
   await expect(page.locator(".saved-game-card.is-current")).toHaveCount(1);
   await expect(page.locator(".saved-game-card.is-current")).toBeInViewport();
 });
+
+test.describe("Chess.com local date browsing", () => {
+  test.use({ timezoneId: "Asia/Kolkata" });
+  test("historic month loads only intersecting archives, survives Review, and composes with existing filters", async ({
+    page,
+  }) => {
+    const base = "https://api.chess.com/pub/player/dateuser/games/";
+    const secs = (iso: string) => Date.parse(iso) / 1000;
+    const game = (
+      id: number,
+      end_time: number,
+      speed = "rapid",
+      opponent = "Opponent" + id,
+    ) => ({
+      url: "https://www.chess.com/game/live/" + id,
+      pgn: `[White "dateuser"]\n[Black "${opponent}"]\n\n1. e4 e5 *`,
+      white: { username: "dateuser", result: "win" },
+      black: { username: opponent, result: "resigned" },
+      rules: "chess",
+      end_time,
+      time_control: "600",
+      time_class: speed,
+    });
+    const ordinary = Array.from({ length: 125 }, (_, i) =>
+      game(i + 1, secs("2026-10-15T12:00:00Z") + i),
+    );
+    const boundary = game(
+      200,
+      secs("2026-09-30T20:00:00Z"),
+      "blitz",
+      "Boundary",
+    );
+    const unknown = game(201, 0, "rapid", "Unknown");
+    const out = game(
+      202,
+      secs("2026-10-31T20:00:00Z"),
+      "rapid",
+      "Next local month",
+    );
+    const calls: string[] = [];
+    await page.route(base + "archives", (r) =>
+      r.fulfill({
+        json: {
+          archives: [base + "2026/09", base + "2026/10", base + "2026/11"],
+        },
+      }),
+    );
+    await page.route(base + "2026/09", (r) => {
+      calls.push("09");
+      return r.fulfill({ json: { games: [boundary, ordinary[0]] } });
+    });
+    await page.route(base + "2026/10", (r) => {
+      calls.push("10");
+      return r.fulfill({ json: { games: [...ordinary, unknown, out] } });
+    });
+    await page.route(base + "2026/11", (r) => {
+      calls.push("11");
+      return r.fulfill({
+        json: { games: [game(300, secs("2026-11-15T00:00:00Z"))] },
+      });
+    });
+    await page.addInitScript(() =>
+      localStorage.setItem("chesslens-auto-sync-v1", "false"),
+    );
+    await page.goto("/");
+    await openMobileTab(page, "Games");
+    await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+    await page.getByLabel("Chess.com username").fill("dateuser");
+    await page.getByRole("button", { name: "Load games", exact: true }).click();
+    await expect(
+      page.getByText(/100 recent games loaded.*latest 100 maximum/),
+    ).toBeVisible();
+    await expect(page.getByLabel("Select archive month")).toHaveCount(0);
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    await page.getByLabel("Group dates").selectOption("month");
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "November 2026", exact: true }),
+    ).toBeVisible();
+    calls.length = 0;
+    const scope = page.getByRole("group", { name: "Chess.com history scope" });
+    await scope.getByRole("button", { name: "By month", exact: true }).click();
+    const picker = page.getByLabel("Select archive month");
+    await expect(picker).toBeVisible();
+    await picker.selectOption("2026-10");
+    expect(calls).toEqual([]);
+    await page.getByRole("button", { name: "Load month", exact: true }).click();
+    await expect(
+      page.getByText(/127 games loaded.*October 2026/),
+    ).toBeVisible();
+    expect(calls).toEqual(["10", "09"]);
+    await expect(
+      page.getByRole("navigation", { name: "Games pagination" }),
+    ).toContainText(/1–30 of 127/);
+    await expect(page.locator(".saved-badge")).toHaveCount(0);
+    if (test.info().project.name === "mobile") {
+      const previous = page.viewportSize()!;
+      for (const [width, height] of [
+        [360, 640],
+        [390, 844],
+        [407, 904],
+        [844, 390],
+      ]) {
+        await page.setViewportSize({ width, height });
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+        const pick = await picker.boundingBox();
+        expect(pick!.height).toBeGreaterThanOrEqual(44);
+        expect(
+          (await page
+            .getByRole("button", { name: "Load month", exact: true })
+            .boundingBox())!.height,
+        ).toBeGreaterThanOrEqual(44);
+      }
+      await page.setViewportSize(previous);
+    }
+    await showGamesSearch(page);
+    await page.getByLabel("Search games").fill("Boundary");
+    await expect(page.locator(".cc-game-card")).toHaveCount(1);
+    await expect(page.locator(".cc-game-card")).toContainText("Boundary");
+    await showListActions(page);
+    const download = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Export filtered games PGN", exact: true })
+      .click();
+    const data = await readFile((await (await download).path())!, "utf8");
+    expect(data).toContain("Boundary");
+    expect(data).not.toContain("Opponent");
+    // Close list-actions popover if open; Review keeps month and query on return.
+    await page
+      .getByRole("button", { name: "Review game", exact: true })
+      .click();
+    await openMobileTab(page, "Games");
+    await expect(
+      scope.getByRole("button", { name: "By month", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(picker).toHaveValue("2026-10");
+    await expect(page.locator(".cc-game-card")).toHaveCount(1);
+    expect(calls).toEqual(["10", "09"]);
+    if (!(await page.getByLabel("Search games").isVisible()))
+      await showGamesSearch(page);
+    await page.getByLabel("Search games").fill("Unknown");
+    await expect(page.locator(".cc-game-card")).toHaveCount(1);
+    await expect(
+      page.getByRole("heading", { name: "Date unknown", exact: true }),
+    ).toBeVisible();
+  });
+  test("a failed adjacent archive stays partial until explicit retry", async ({
+    page,
+  }) => {
+    const base = "https://api.chess.com/pub/player/partialuser/games/";
+    const game = {
+      url: "https://www.chess.com/game/live/900",
+      pgn: '[White "partialuser"]\n[Black "Boundary"]\n\n1. e4 e5 *',
+      white: { username: "partialuser", result: "win" },
+      black: { username: "Boundary", result: "resigned" },
+      rules: "chess",
+      end_time: Date.parse("2026-09-30T20:00:00Z") / 1000,
+      time_control: "600",
+      time_class: "rapid",
+    };
+    let fail = true;
+    await page.route(base + "archives", (r) =>
+      r.fulfill({ json: { archives: [base + "2026/09", base + "2026/10"] } }),
+    );
+    await page.route(base + "2026/10", (r) =>
+      r.fulfill({ json: { games: [] } }),
+    );
+    await page.route(base + "2026/09", (r) =>
+      fail
+        ? r.fulfill({ status: 503, body: "unavailable" })
+        : r.fulfill({ json: { games: [game] } }),
+    );
+    await page.addInitScript(() =>
+      localStorage.setItem("chesslens-auto-sync-v1", "false"),
+    );
+    await page.goto("/");
+    await openMobileTab(page, "Games");
+    await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+    await page.getByLabel("Chess.com username").fill("partialuser");
+    await page
+      .getByRole("group", { name: "Chess.com history scope" })
+      .getByRole("button", { name: "By month" })
+      .click();
+    await page.getByLabel("Select archive month").selectOption("2026-10");
+    await page.getByRole("button", { name: "Load month", exact: true }).click();
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Partial archive coverage" }),
+    ).toBeVisible();
+    await expect(page.getByText("No games match these filters.")).toHaveCount(
+      0,
+    );
+    fail = false;
+    await page.getByRole("button", { name: "Load month", exact: true }).click();
+    await expect(
+      page.getByText(
+        /1 game loaded.*All required listed archive months loaded/,
+      ),
+    ).toBeVisible();
+    await expect(page.locator(".cc-game-card")).toHaveCount(1);
+  });
+});
+
+test.describe("Chess.com local date browsing west", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
+  test("UTC November finish appears on local October 31 without loading September", async ({
+    page,
+  }) => {
+    const base = "https://api.chess.com/pub/player/westuser/games/";
+    const game = {
+      url: "https://www.chess.com/game/live/950",
+      pgn: '[White "westuser"]\n[Black "Boundary west"]\n\n1. e4 e5 *',
+      white: { username: "westuser", result: "win" },
+      black: { username: "Boundary west", result: "resigned" },
+      rules: "chess",
+      end_time: Date.parse("2026-11-01T02:00:00Z") / 1000,
+      time_control: "600",
+      time_class: "rapid",
+    };
+    const calls: string[] = [];
+    await page.route(base + "archives", (r) =>
+      r.fulfill({
+        json: {
+          archives: [base + "2026/09", base + "2026/10", base + "2026/11"],
+        },
+      }),
+    );
+    for (const month of ["09", "10", "11"])
+      await page.route(base + "2026/" + month, (r) => {
+        calls.push(month);
+        return r.fulfill({ json: { games: month === "11" ? [game] : [] } });
+      });
+    await page.addInitScript(() =>
+      localStorage.setItem("chesslens-auto-sync-v1", "false"),
+    );
+    await page.goto("/");
+    await openMobileTab(page, "Games");
+    await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+    await page.getByLabel("Chess.com username").fill("westuser");
+    await page
+      .getByRole("group", { name: "Chess.com history scope" })
+      .getByRole("button", { name: "By month" })
+      .click();
+    await page.getByLabel("Select archive month").selectOption("2026-10");
+    await page.getByRole("button", { name: "Load month", exact: true }).click();
+    await expect(page.getByText(/1 game loaded.*October 2026/)).toBeVisible();
+    expect(calls).toEqual(["10", "11"]);
+    await expect(
+      page.getByRole("heading", { name: "10/31/2026", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".cc-game-card")).toContainText("Boundary west");
+  });
+});
