@@ -15,6 +15,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { gunzipSync } from "node:zlib";
+import { deriveProfileInsights } from "./derive-profile-insights.mjs";
 import { verifyPartitionGraph } from "./verify-partitioned-master-pack.mjs";
 
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -120,6 +121,29 @@ try {
   if (report.games !== 10000 || report.players !== 399 || report.shards !== 355)
     throw Error("Partition release count mismatch");
   install(sourceVersion, join(published, "versions", version));
+  // Separate immutable companion for the exact corpus version. Never rewrite
+  // the previously published game manifest or include profiles in its bootstrap.
+  const insights = deriveProfileInsights(data.files, version);
+  if (
+    insights.version !==
+      "f99234a2a50d49f3d084ffb5fa4fd84eb53213d76c2eebe4962fdb843dace029" ||
+    insights.metadata.profileCount !== 399 ||
+    insights.metadata.associationCount !== 13321 ||
+    insights.metadata.unresolvedSideAssociations !== 0
+  )
+    throw Error("Profile insight integrity mismatch");
+  const insightStage = join(temp, "insights");
+  for (const [path, content] of insights.output) {
+    const file = join(insightStage, path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, content, { flag: "wx" });
+  }
+  install(
+    insightStage,
+    join(published, "profile-insights", "versions", insights.version),
+  );
+  writePointer("profile-insights-" + version + ".json", insights.pointer);
+
   const legacy = readFileSync(join(published, "pilot.json"));
   if (
     JSON.parse(legacy.toString("utf8")).version !==

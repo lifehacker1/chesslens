@@ -147,3 +147,47 @@ passed mobile first, then three desktop, using the actual configured
 prebuilt webServer (not an external test server); complete dist file digests
 were identical before and after both gates. Full successor CI remains the
 release gate.
+
+## Optional companion: collected-game insights
+
+For the 10,000-game edition only, derive a separate content-addressed
+companion from the same legally verified input; do not modify the game
+manifest, partition checksums, pin formats, or prior catalogue pointers.
+The profile pointer is keyed by the exact corpus version. On explicit
+"Collected-game insights", verify the companion manifest (63,481 decoded
+bytes), all 399 profile IDs/counts against the active directory, then fetch
+only the requested profile (at most ~1.5 KB). Validate its identity, dates,
+result counts, opening counts and clock coverage. Verified previously viewed
+insights can be read offline; no score fetch or automatic player pinning.
+Missing or corrupt data is optional and recoverable, and never replaces or
+blocks games. The scope is the complete collected catalogue sample, not a
+career record, strength estimate, or a filtered/downloaded date scope.
+
+Build derives exact FIDE-side associations from normalized PGN headers,
+not name strings. 399 profiles / 13,321 player-game associations / zero
+unresolved sides. 44 players appear in just one collected event; 6,174
+associations (46.3%) lack documented time controls. This is factual coverage,
+not 399 curated repertoires, achievements or style-model evidence.
+Companion version
+`f99234a2a50d49f3d084ffb5fa4fd84eb53213d76c2eebe4962fdb843dace029`.
+
+Local profile companion acceptance: 221 unit tests across 50 files; actual
+production build replays all old and current 10,000 legal scores, verifies
+the immutable partition graph and generates all 399 companion files.
+Independent actual dist byte length/hash verification of the manifest and
+all profiles passed. Five focused mobile-first and five desktop browser
+checks passed, including explicit lazy profile fetch, recoverable selected
+file failure, scope clarity after a date filter, and offline re-opening of
+a previously viewed profile. The new controls were checked at 360×640,
+390×844, 407×904 and 844×390; 44px minimum target and no horizontal
+document overflow. Physical Android remains separate.
+
+10,000-game release verified live December 25, 2026 IST:
+[Pages run 51695292725](https://github.com/lifehacker1/chesslens/actions/runs/51695292725)
+passed 215 unit, 167 mobile-first browser, 164 desktop browser, 3 expected
+skips, exact tested artifact comparison, deployment. Actual production HTML
+served index-BCPh7K9H.js (1,808,066 bytes) and index-VchS89A0.css
+(184,192 bytes); both HTTP 200 and SHA-256 checked. Verified all 3 earlier
+immutable pointers, manifests, index/groups/notice/selected score bytes;
+new schema-2 pointer manifest, directory, event and score index, Anand
+group and exact selected metadata/score/membership verified on live host.

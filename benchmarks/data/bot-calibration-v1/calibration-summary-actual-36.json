@@ -1,0 +1,112 @@
+{
+  "sampleHash": "8119af51a47fc831c6405755e3f9061fc4bef6ddc675b626e742ca16d9353aeb",
+  "resultHash": "1a48212ad1ea7480fa9b60fae65e89e67df725b7a3f54099c351fb31b766dd23",
+  "startup": {
+    "liteMs": 684.1787909999999,
+    "fullMs": 1862.080814
+  },
+  "n": 36,
+  "method": {
+    "sample": "8119af51a47fc831c6405755e3f9061fc4bef6ddc675b626e742ca16d9353aeb",
+    "stockfish": "19.0.1",
+    "reference": "full-single, 200000 nodes per unconstrained and restricted query, fresh hash",
+    "preset": "lite-single, fresh hash per search, production depth + movetime, warm workers",
+    "count": 36,
+    "actualPolicy": "Play sessions MultiPV1; Casual/Club override 8/4; single CPU and useCache false"
+  },
+  "presets": {
+    "casual": {
+      "n": 36,
+      "cpN": 36,
+      "medianCp": 94.0,
+      "p90Cp": 503,
+      "meanCp": 181.3,
+      "ge100": 18,
+      "ge300": 8,
+      "latencyMedianMs": 10.1,
+      "latencyP95Ms": 36.2,
+      "depthRange": [
+        4,
+        4
+      ],
+      "referenceMateRows": 0,
+      "selectedMateRows": 0,
+      "unscored": 0
+    },
+    "club": {
+      "n": 36,
+      "cpN": 36,
+      "medianCp": 34.5,
+      "p90Cp": 124,
+      "meanCp": 49,
+      "ge100": 7,
+      "ge300": 0,
+      "latencyMedianMs": 39.3,
+      "latencyP95Ms": 127.0,
+      "depthRange": [
+        8,
+        8
+      ],
+      "referenceMateRows": 0,
+      "selectedMateRows": 0,
+      "unscored": 0
+    },
+    "master": {
+      "n": 36,
+      "cpN": 36,
+      "medianCp": 0.0,
+      "p90Cp": 58,
+      "meanCp": 14.1,
+      "ge100": 2,
+      "ge300": 0,
+      "latencyMedianMs": 53.4,
+      "latencyP95Ms": 208.6,
+      "depthRange": [
+        12,
+        12
+      ],
+      "referenceMateRows": 0,
+      "selectedMateRows": 0,
+      "unscored": 0
+    },
+    "max": {
+      "n": 36,
+      "cpN": 36,
+      "medianCp": 0.0,
+      "p90Cp": 1,
+      "meanCp": 0.9,
+      "ge100": 0,
+      "ge300": 0,
+      "latencyMedianMs": 462.0,
+      "latencyP95Ms": 1092.3,
+      "depthRange": [
+        16,
+        16
+      ],
+      "referenceMateRows": 0,
+      "selectedMateRows": 0,
+      "unscored": 0
+    }
+  },
+  "adjacentPaired": {
+    "casual\u2192club": {
+      "n": 36,
+      "better": 27,
+      "equal": 4,
+      "worse": 5
+    },
+    "club\u2192master": {
+      "n": 36,
+      "better": 25,
+      "equal": 7,
+      "worse": 4
+    },
+    "master\u2192max": {
+      "n": 36,
+      "better": 9,
+      "equal": 23,
+      "worse": 4
+    }
+  },
+  "limitations": "Single warm time-capped run, cloud Node, fixed 200k-node full reference approximate; negative regrets reflect search noise, no Elo or physical device conclusions. Only calibration split evaluated."
+}

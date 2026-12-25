@@ -1203,3 +1203,31 @@
     min-width: 0;
   }
 }
+
+/* Optional, player-scoped factual coverage. Keep the existing game list and
+   controls in their usual positions until the user opens the details. */
+.master-profile-insights,
+.master-profile-insights-content,
+.master-profile-insights-side {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.master-profile-insights > .ui-action {
+  min-height: 44px;
+  justify-self: start;
+}
+.master-profile-insights-content {
+  padding: 12px;
+  border: 1px solid var(--ui-border-subtle, currentColor);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.master-profile-insights-content h3,
+.master-profile-insights-content h4,
+.master-profile-insights-content ul {
+  margin: 0;
+}
+.master-profile-insights-content ul {
+  padding-inline-start: 20px;
+}

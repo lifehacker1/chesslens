@@ -1,3 +1,5 @@
+import { MasterProfileInsights } from "./MasterProfileInsights";
+import { PROFILE_INSIGHTS_SOURCE } from "./masterProfileInsights";
 import { GamePlayers } from "./GameWinner";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { parseGame } from "./game";
@@ -789,6 +791,16 @@ export function CurrentMasters({
         >
           FIDE profile and achievements
         </a>
+        {partition &&
+          partition.manifest.version === PROFILE_INSIGHTS_SOURCE && (
+            <MasterProfileInsights
+              key={partition.manifest.version + ":" + player.id}
+              version={partition.manifest.version}
+              roster={partition.directory.players}
+              playerId={player.id}
+              active={active}
+            />
+          )}
         {!savedDateScope && (!partition || selectedPartitionGroup) && (
           <MasterDateFilter
             games={playerDates}
