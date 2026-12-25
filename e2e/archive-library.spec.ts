@@ -57,6 +57,14 @@ test("archive download deduplicates, resumes after a rate limit, exports and per
     .click();
   await expect(card).toContainText("2 analysed", { timeout: 60000 });
   await page.reload();
+  if (test.info().project.name === "mobile") {
+    // Fresh portrait sessions intentionally start on Recent, but saved data
+    // and Library filters must survive reload and reopening the bookmark.
+    await expect(
+      page.getByRole("button", { name: "Saved games and downloads", exact: true }),
+    ).toHaveAttribute("aria-pressed", "false");
+    await openSavedOnline(page);
+  }
   await expect(card).toContainText("2 analysed");
   await card.getByText("Export / manage", { exact: true }).click();
   const pending = page.waitForEvent("download");

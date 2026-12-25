@@ -119,11 +119,31 @@ test("library shows accurate completion, one current card and selection-scoped e
   await expect(progress).toContainText("1 of 3 fully analysed");
   await page.getByRole("button", { name: "Show games", exact: true }).click();
   await page.reload();
+  if (test.info().project.name === "mobile") {
+    // Fresh portrait sessions intentionally start on Recent, but saved data
+    // and Library filters must survive reload and reopening the bookmark.
+    await expect(
+      page.getByRole("button", { name: "Saved games and downloads", exact: true }),
+    ).toHaveAttribute("aria-pressed", "false");
+    await openSavedOnline(page);
+  }
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   await expect(page.getByLabel("Review status")).toHaveValue("analysed");
   await expect(page.getByLabel("ChessLens collection")).toHaveValue("fixture");
   await expect(page.locator(".saved-game-card")).toHaveCount(1);
   await page.getByRole("button", { name: "Show games", exact: true }).click();
+  if (test.info().project.name === "mobile") {
+    const bookmark = page.getByRole("button", {
+      name: "Saved games and downloads",
+      exact: true,
+    });
+    await bookmark.click();
+    await expect(bookmark).toHaveAttribute("aria-pressed", "false");
+    await openSavedOnline(page);
+    await expect(page.locator(".saved-game-card")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Analysed ×", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "fixture ×", exact: true })).toBeVisible();
+  }
   await page.getByRole("button", { name: "Analysed ×", exact: true }).click();
   await expect(page.locator(".saved-game-card")).toHaveCount(3);
   await page.getByRole("button", { name: "Clear all" }).click();

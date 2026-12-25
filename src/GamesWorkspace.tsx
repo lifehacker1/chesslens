@@ -902,7 +902,9 @@ export function GamesWorkspace({
         if (portrait) archive.switchMode("recent");
         setSavedOnly(!savedOnly);
         setSearchOpen(false);
-        setCollectionFilter("all");
+        // A fresh portrait session starts on Recent. Reopening Saved must
+        // recover its persisted collection just like its review-status filter.
+        if (!portrait) setCollectionFilter("all");
         setSelecting(false);
         setSelection([]);
         setNotice("");
