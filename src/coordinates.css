@@ -222,7 +222,8 @@
     display: none;
   }
   .ct[data-phase="setup"] .ct-grid {
-    width: min(100%, max(212px, calc(100dvh - 370px)));
+    /* Reserve breathing room above the floating dock on short phones. */
+    width: min(100%, max(212px, calc(100dvh - 382px)));
   }
   .ct[data-playing] .ct-grid {
     width: min(100%, calc(100dvh - 265px));

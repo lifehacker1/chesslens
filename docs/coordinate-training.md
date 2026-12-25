@@ -34,6 +34,10 @@ Results show that round alone. The chart icon on setup shows the selected exerci
 
 [Unit tests](../src/coordinateTraining.test.ts) cover geometry, sampling, scoring, separation of records, bounded history and restore validation. [Browser checks](../e2e/coordinates.spec.ts) cover small portrait setup, repeated taps, Mixed orientation, keyboard and touch naming, countdown, pause, reload, personal bests and heatmap bands. [Backup checks](../e2e/backup.spec.ts) use a second browser context. Physical Android vibration and system Back still need an installed-device check.
 
+### Short-phone release regression · 25 December 2026
+
+Pages [run 51825977688](https://github.com/lifehacker1/chesslens/actions/runs/51825977688) passed 288 unit tests and 191 mobile checks but stopped before deployment: at 360 × 640, the Start button bottom was 559 CSS pixels, overlapping the dock starting at 558.3125. The same failure was reproduced locally on the identical production bundle. The short portrait setup board now reserves 12 additional CSS pixels, and the original test requires at least 8 pixels of clearance above the floating dock. The shared dock, active-round geometry and taller-phone/desktop styling are unchanged. The production build passed all 9 focused mobile checks followed by 6 desktop checks (3 mobile-only skips). A separate phone-rotation geometry smoke passed at 360 × 640, 390 × 844, 407 × 904 and 844 × 390. The tested artifact manifest was unchanged before and after tests. Release verification remains pending until the full mobile-first CI and public deployment succeed.
+
 ## Portrait captures
 
 The first two captures use the same 390 × 844 Learn screen and default theme. The heatmap uses synthetic counts to show all four bands.

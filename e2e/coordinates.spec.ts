@@ -23,7 +23,7 @@ test("Find from Black, reject duplicate taps, resume and inspect the map", async
   if (info.project.name === "mobile" && (await dock.isVisible())) {
     const box = await begin.boundingBox();
     expect(box!.y + box!.height).toBeLessThanOrEqual(
-      (await dock.boundingBox())!.y,
+      (await dock.boundingBox())!.y - 8,
     );
   }
   await button(page, "Black").click();
