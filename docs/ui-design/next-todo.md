@@ -15,6 +15,10 @@ Prioritized plan combining user feedback, bug fixes, and improvised UX improveme
 - [x] Apply to Games and Learn including Practice, Openings and Grandmaster Games.
 - [ ] Audit the remaining content lists and verify portrait layouts. See the linked rollout checklist.
 
+## Mobile performance follow-up
+
+- [ ] Profile the main bundle and patterns worker on a cold phone load. Measure startup and interaction latency before splitting routes or deferring worker dependencies. Recheck offline launch and first-use latency after changes.
+
 ## Learn P1 · Practice and drills
 
 - [x] Document [Learn interaction rules](design-system.md#learn-interaction-rules) before changing the controls.
