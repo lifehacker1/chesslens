@@ -99,10 +99,10 @@ Both features must use the existing Games design system, responsive layouts and 
 | GM-02 | In progress | Versioned Starter, explicit player downloads and 1,150-game/67-GM expanded pilot live; 3,350-game/174-GM corpus live; 10,000-game/399-GM partitioned graph independently verified and [deployed on run 51695292725](https://github.com/lifehacker1/chesslens/actions/runs/51695292725). Prior edition pins retained. |
 | GM-03 | In progress | 399 verified collected GM profiles staged (76 with at least 50 collected games, nine with at least 100); Optional factual collected-game insight companion implemented in release testing (13,321 exact associations); still need 50–100 curated games per profile, sourced achievements and measured strengths/weaknesses. |
 | GM-04 | In progress | Civil year/month grouping and filtering for current and downloaded profiles and All games; physical metadata partitions and scoped offline storage deployed; event filtering/scoped packs and source-aware partial-date import remain open. |
-| GM-05 | Queued | Connected opening, middlegame, endgame and tactical/defence training from verified games. |
+| GM-05 | In progress | [Two Anand defensive coaching exercises](anand-defense-coaching-2026.md) live on run 51708130533; connected opening, middlegame, endgame and further advanced tactical/defence training pending. |
 | GM-06 | Queued | Offline analysis, feature extraction, frozen dataset splits and profile-specific benchmarking; prerequisites for CL-02/05. |
 | GM-07 | In progress | Mobile engine performance, offline downloads, memory, latency and reliability budget; BOT-01 calibration separate. |
-| GM-08 | Queued | Coaching progress, unseen assessments and blitz/rapid/classical learning season metrics (CL-03/04). |
+| GM-08 | In progress | [Check-evasion first-decision transfer pilot](check-evasion-scorecard-v1.md), separate from rook-endings baseline: actual coaching solves between assessments, local backup merge and six independent engine-checked decisions. Release verification pending; seasons and full-playout tests remain queued. |
 
 Targeted v4 delta independently verified 10,142 distinct legal games / 399 GMs, 101 profiles with ≥50 collected games, and 87 Anand scores. Live [Pages run 51704037287](https://github.com/lifehacker1/chesslens/actions/runs/51704037287); 50-per-player metadata-diversity candidates are not yet coach-curated. Profile companion v3 deployed in [run 51698811862](https://github.com/lifehacker1/chesslens/actions/runs/51698811862).
 

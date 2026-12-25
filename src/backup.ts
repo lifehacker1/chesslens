@@ -1,3 +1,4 @@
+import { isScorecardTrack } from "./scorecardTracks";
 import { isReplaySpeed } from "./replaySpeed";
 import {
   listPlaySessions,
@@ -20,11 +21,17 @@ import {
   emptyLearning,
   loadLearning,
   listScorecardAttempts,
+  listCoachCompletions,
+  mergeCoachCompletionsForRestore,
   mergeScorecardForRestore,
   mergeLearningForRestore,
   validateLearning,
   type LearningData,
 } from "./learningStorage";
+import {
+  validateCoachCompletions,
+  type CoachCompletion,
+} from "./coachProgress";
 import {
   validateScorecardAttempts,
   type ScorecardAttempt,
@@ -48,6 +55,7 @@ export const preferenceKeys = [
   "chesslens-game-facets",
   "chesslens-replay-speed-v1",
   "chesslens-study-minutes",
+  "chesslens-scorecard-track-v1",
   "chesslens-middlegames-v1",
   "chesslens-advanced-tactics-v1",
   "chesslens-cache-retention-v1",
@@ -83,6 +91,7 @@ export interface Backup {
   analyses: ReviewSession[];
   learning: LearningData;
   scorecardAttempts: ScorecardAttempt[];
+  coachCompletions: CoachCompletion[];
   collections: Collection[];
   preferences: Record<string, string>;
 }
@@ -203,6 +212,8 @@ function settings(value: unknown): Record<string, string> {
         (typeof parsed !== "string" || parsed.length > 2000)
       )
         return fail("invalid text preference.");
+      if (key === "chesslens-scorecard-track-v1" && !isScorecardTrack(parsed))
+        return fail("invalid scorecard track.");
       if (key === "chesslens-replay-speed-v1" && !isReplaySpeed(parsed))
         return fail("invalid replay speed.");
       if (
@@ -383,6 +394,10 @@ export function parseBackup(text: string): Backup {
     raw.scorecardAttempts === undefined
       ? []
       : validateScorecardAttempts(raw.scorecardAttempts);
+  const coachCompletions =
+    raw.coachCompletions === undefined
+      ? []
+      : validateCoachCompletions(raw.coachCompletions);
   if (
     learning.puzzles.length !== raw.learning.puzzles.length ||
     learning.completed.length !== new Set(raw.learning.completed).size
@@ -398,21 +413,30 @@ export function parseBackup(text: string): Backup {
     analyses: raw.analyses.map(session),
     learning,
     scorecardAttempts,
+    coachCompletions,
     collections: groups,
     preferences: settings(raw.preferences),
   };
 }
 export async function createBackup(current: ReviewSession): Promise<Backup> {
   return withBackgroundJob(new AbortController().signal, async () => {
-    const [games, analyses, learning, groups, playSessions, scorecardAttempts] =
-      await Promise.all([
-        listSavedGames(),
-        listAnalysisBackups(),
-        loadLearning(),
-        collections(),
-        listPlaySessions(),
-        listScorecardAttempts(),
-      ]);
+    const [
+      games,
+      analyses,
+      learning,
+      groups,
+      playSessions,
+      scorecardAttempts,
+      coachCompletions,
+    ] = await Promise.all([
+      listSavedGames(),
+      listAnalysisBackups(),
+      loadLearning(),
+      collections(),
+      listPlaySessions(),
+      listScorecardAttempts(),
+      listCoachCompletions(),
+    ]);
     const preferences: Record<string, string> = {};
     for (const key of preferenceKeys) {
       const value = localStorage.getItem(key);
@@ -429,6 +453,7 @@ export async function createBackup(current: ReviewSession): Promise<Backup> {
         analyses,
         learning,
         scorecardAttempts,
+        coachCompletions,
         collections: groups,
         preferences,
       }),
@@ -446,6 +471,7 @@ export async function restoreBackup(
     await listPlaySessions();
     await loadLearning(); // Preflight: reject unknown local schemas before restoring games.
     if (data.scorecardAttempts.length) await listScorecardAttempts();
+    if (data.coachCompletions.length) await listCoachCompletions();
     const existingGames = new Map(
       (await listSavedGames()).map((g) => [g.id, g]),
     );
@@ -503,6 +529,8 @@ export async function restoreBackup(
     }
     await mergeLearningForRestore(data.learning);
     await mergeScorecardForRestore(data.scorecardAttempts);
+    if (data.coachCompletions.length)
+      await mergeCoachCompletionsForRestore(data.coachCompletions);
     if (restoreSettings)
       for (const [key, value] of Object.entries(data.preferences))
         localStorage.setItem(key, value);

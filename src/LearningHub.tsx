@@ -1,5 +1,6 @@
 import { usePortraitPhone } from "./usePortraitPhone";
 import { TrainingScorecard } from "./TrainingScorecard";
+import { isScorecardTrack, type ScorecardTrack } from "./scorecardTracks";
 import {
   LessonList,
   useLessonNavigation,
@@ -61,6 +62,7 @@ import {
   emptyLearning,
   loadLearning,
   editLearning,
+  recordCoachCompletion,
   type LearningData,
   type Puzzle,
 } from "./learningStorage";
@@ -71,6 +73,11 @@ import {
 } from "./reviewStorage";
 import { StudyBoard } from "./StudyBoard";
 import { masterGames, type MasterGamePack } from "./masterGames";
+import {
+  coachPointId,
+  type CoachCompletion,
+  type CoachOutcome,
+} from "./coachProgress";
 import { championships, grandmasters } from "./masterArchive";
 import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
 import {
@@ -108,6 +115,7 @@ function MasterGamesSection({
   back,
   onBack,
   visible = true,
+  onReturnToScorecard,
 }: {
   onPlay?: (handoff: PlayHandoff) => void;
   origin: "home" | "practice";
@@ -119,6 +127,7 @@ function MasterGamesSection({
   back: string;
   onBack: () => void;
   visible?: boolean;
+  onReturnToScorecard?: () => void;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [archiveView, setArchiveView] = useState<
@@ -132,6 +141,46 @@ function MasterGamesSection({
   const [solved, setSolved] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [scoreCount, setScoreCount] = useState(0);
+  const completionSent = useRef(false);
+  const pendingCoachSave = useRef<Promise<boolean> | null>(null);
+  const coachMounted = useRef(true);
+  useEffect(() => {
+    coachMounted.current = true;
+    return () => {
+      coachMounted.current = false;
+    };
+  }, []);
+  const [unsavedCoachEvents, setUnsavedCoachEvents] = useState<
+    CoachCompletion[]
+  >([]);
+  const [coachSaving, setCoachSaving] = useState(false);
+  async function persistCoachEvent(event: CoachCompletion) {
+    try {
+      await recordCoachCompletion(event);
+      setUnsavedCoachEvents((previous) =>
+        previous.filter((e) => e.id !== event.id),
+      );
+      return true;
+    } catch {
+      setUnsavedCoachEvents((previous) =>
+        previous.some((e) => e.id === event.id)
+          ? previous
+          : [...previous, event],
+      );
+      return false;
+    }
+  }
+  function finishCoachPoint(outcome: CoachOutcome) {
+    if (completionSent.current || !pack || !point) return false;
+    completionSent.current = true;
+    pendingCoachSave.current = persistCoachEvent({
+      id: crypto.randomUUID(),
+      pointId: coachPointId(pack.id, point.ply),
+      completedAt: Date.now(),
+      outcome,
+    });
+    return true;
+  }
   const [replayPly, setReplayPly] = useState<number | null>(null);
   const trainerRef = useRef<HTMLElement>(null);
   const showingReplay = replayPly !== null;
@@ -154,6 +203,7 @@ function MasterGamesSection({
     setSelectedId(found.id);
     setPointIdx(clampedIdx);
     setReplayPly(src.replayPly ?? null);
+    completionSent.current = !!src.solved || !!src.revealed;
     setSolved(!!src.solved);
     setRevealed(!!src.revealed);
     setHintShown(!!src.hintShown);
@@ -174,7 +224,19 @@ function MasterGamesSection({
     () => setArchiveEntry(null),
     4,
   );
-  useHistoryBack(visible && !!pack, () => setSelectedId(null), 4);
+  const closePack = () => {
+    if (onReturnToScorecard) {
+      const pending = pendingCoachSave.current;
+      if (pending) {
+        void pending.then((saved) => {
+          if (pendingCoachSave.current === pending)
+            pendingCoachSave.current = null;
+          if (saved && coachMounted.current) onReturnToScorecard();
+        });
+      } else onReturnToScorecard();
+    } else setSelectedId(null);
+  };
+  useHistoryBack(visible && !!pack, closePack, 4);
   useHistoryBack(
     visible && !!pack && showingReplay,
     () => setReplayPly(null),
@@ -182,6 +244,7 @@ function MasterGamesSection({
   );
 
   function openPack(id: string) {
+    completionSent.current = false;
     setSelectedId(id);
     setReplayPly(null);
     setPointIdx(0);
@@ -198,6 +261,7 @@ function MasterGamesSection({
       0,
       Math.min(pack.turningPoints.length - 1, nextIdx),
     );
+    completionSent.current = false;
     setPointIdx(bounded);
     setHintShown(false);
     setRevealed(false);
@@ -353,13 +417,13 @@ function MasterGamesSection({
         back={
           showingReplay
             ? "Back to challenge"
-            : archiveEntry
-              ? "Back to profile or championship"
-              : "All Grand Masters"
+            : onReturnToScorecard
+              ? "Back to training scorecard"
+              : archiveEntry
+                ? "Back to profile or championship"
+                : "All Grand Masters"
         }
-        onBack={
-          showingReplay ? () => setReplayPly(null) : () => setSelectedId(null)
-        }
+        onBack={showingReplay ? () => setReplayPly(null) : closePack}
       />
       {!showingReplay && (
         <p className="eyebrow">
@@ -416,8 +480,12 @@ function MasterGamesSection({
           />
           {replayPly === replay.moves.length && (
             <NextActivity
-              label="Try another game"
-              onClick={() => setSelectedId(null)}
+              label={
+                onReturnToScorecard
+                  ? "Return to training scorecard"
+                  : "Try another game"
+              }
+              onClick={closePack}
             />
           )}
         </>
@@ -447,6 +515,8 @@ function MasterGamesSection({
                       ...(point.alternateUcis || []),
                     ];
                     if (accepted.includes(uciMove)) {
+                      if (!finishCoachPoint(hintShown ? "assisted" : "solved"))
+                        return;
                       setSolved(true);
                       if (!hintShown) setScoreCount((n) => n + 1);
                       setFeedback(
@@ -462,6 +532,21 @@ function MasterGamesSection({
             }
           />
           {feedback && <p role="status">{feedback}</p>}
+          {unsavedCoachEvents.length > 0 && (
+            <StatusBanner tone="alert">
+              Coach progress was not saved on this device.{" "}
+              <ActionButton
+                disabled={coachSaving}
+                onClick={async () => {
+                  setCoachSaving(true);
+                  await Promise.all(unsavedCoachEvents.map(persistCoachEvent));
+                  setCoachSaving(false);
+                }}
+              >
+                Retry saving progress
+              </ActionButton>
+            </StatusBanner>
+          )}
           {hintShown && !solved && !revealed && <p>{point.hint}</p>}
           <LearnExerciseActions label="Master game exercise actions">
             <button
@@ -475,6 +560,7 @@ function MasterGamesSection({
               type="button"
               disabled={solved || revealed}
               onClick={() => {
+                if (!finishCoachPoint("revealed")) return;
                 setRevealed(true);
                 setFeedback(
                   `Master move: ${point.moveNumber}${point.side === "w" ? "." : "…"} ${point.playedSan}. ${point.explanation}`,
@@ -1301,6 +1387,13 @@ export function LearningHub({
   const [warmupStats, setWarmupStats] = useState({ solved: 0, attempted: 0 });
   const [warmupNow, setWarmupNow] = useState(Date.now);
   const [openingPreview, setOpeningPreview] = useState<OpeningPreview>();
+  const [scorecardTrack, setScorecardTrack] = usePreference<ScorecardTrack>(
+    "chesslens-scorecard-track-v1",
+    "rook-v1",
+    isScorecardTrack,
+    (msg) => setError(msg),
+  );
+  const [scorecardCoaching, setScorecardCoaching] = useState(false);
   const [masterOrigin, setMasterOrigin] = useState<"home" | "practice">();
   const [comparing, setComparing] = useState(false);
   const [catalogue, setCatalogue] = useState(false);
@@ -1665,6 +1758,8 @@ export function LearningHub({
   }
 
   function openActivity(next: LearnTab, resume = false) {
+    if (scorecardCoaching) setMasterRestore(undefined);
+    setScorecardCoaching(false);
     setMiddlegameRestore(undefined);
     setEndgameRestore(undefined);
     setTab(next);
@@ -1817,6 +1912,26 @@ export function LearningHub({
       )}
       {tab === "scorecard" && (
         <TrainingScorecard
+          key={scorecardTrack}
+          track={scorecardTrack}
+          onTrack={setScorecardTrack}
+          onDefenseTrain={(gameId) => {
+            const game = masterGames.find((g) => g.id === gameId);
+            if (!game) return;
+            openActivity("practice");
+            setScorecardCoaching(true);
+            setMasterOrigin("home");
+            setMasterRestore({
+              nonce: Date.now(),
+              source: {
+                kind: "master-game",
+                label: game.title,
+                gameId,
+                pointIdx: 0,
+                origin: "home",
+              },
+            });
+          }}
           onBack={() => openActivity("home")}
           onTrain={() => {
             const firstEndgame = championshipSource.checkpoints.find(
@@ -2035,6 +2150,9 @@ export function LearningHub({
             onReviewGame={onReviewGame}
             origin={masterOrigin}
             restore={masterRestore}
+            onReturnToScorecard={
+              scorecardCoaching ? () => openActivity("scorecard") : undefined
+            }
             visible={visible}
             back={
               masterOrigin === "home" ? "Back to Learn" : "Back to Practice"

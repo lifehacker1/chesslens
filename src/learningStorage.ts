@@ -11,6 +11,11 @@ import {
   validateScorecardAttempts,
   type ScorecardAttempt,
 } from "./scorecardAttempts";
+import {
+  mergeCoachCompletions,
+  validateCoachCompletions,
+  type CoachCompletion,
+} from "./coachProgress";
 export type { ScorecardAttempt } from "./scorecardAttempts";
 export interface Puzzle {
   id: string;
@@ -384,3 +389,46 @@ export async function mergeScorecardForRestore(incoming: ScorecardAttempt[]) {
     };
   });
 }
+
+// Separate append-only coach history. Transactional merging protects other
+// tabs, and retries use the same event ID rather than double counting.
+const coachCompletionKey = "coach-completions-v1";
+async function editCoachCompletions(
+  incoming: CoachCompletion[],
+): Promise<CoachCompletion[]> {
+  const valid = validateCoachCompletions(incoming);
+  const db = await database();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction("data", "readwrite");
+      const store = tx.objectStore("data");
+      const request = store.get(coachCompletionKey);
+      let result: CoachCompletion[];
+      request.onsuccess = () => {
+        try {
+          const existing =
+            request.result === undefined
+              ? []
+              : validateCoachCompletions(request.result);
+          result = mergeCoachCompletions(existing, valid);
+          if (result.length > existing.length)
+            store.put(result, coachCompletionKey);
+        } catch (error) {
+          tx.abort();
+          reject(error);
+        }
+      };
+      tx.oncomplete = () => resolve(result);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () =>
+        reject(tx.error || new Error("Coach progress update interrupted."));
+    });
+  } finally {
+    db.close();
+  }
+}
+export const listCoachCompletions = () => editCoachCompletions([]);
+export const recordCoachCompletion = (event: CoachCompletion) =>
+  editCoachCompletions([event]);
+export const mergeCoachCompletionsForRestore = (events: CoachCompletion[]) =>
+  editCoachCompletions(events);

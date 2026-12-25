@@ -1,0 +1,769 @@
+{
+  "scope": "Matched developmental candidate pairs; not human-difficulty matched, not released measurement",
+  "sourceVersion": "b300387590410d819e71419f523154ed22b5002c47f46da9174fdad7a17dba12",
+  "license": "CC BY-SA 4.0",
+  "engine": "19.0.1",
+  "nodes": 1000000,
+  "screenSha256": "47da1257574e2c98c85e09f283d4d341dc5d164c58bf5e553975538d467245f5",
+  "gamesScanned": 600,
+  "screenedPositions": 25,
+  "pairs": [
+    {
+      "before": {
+        "gameId": "Hc2x332k",
+        "eventId": "rubinstein-chess-festival-2026-blitz-otwarcia",
+        "event": "Rubinstein Chess Festival 2026 - BLITZ OTWARCIA",
+        "date": "2026-08-14",
+        "side": "w",
+        "ply": 20,
+        "source": "https://lichess.org/broadcast/rubinstein-chess-festival-2026-blitz-otwarcia/round-10/x1G2WIUt/Hc2x332k",
+        "fen": "r2qkb1r/1p1b1ppp/p2ppn2/1N4B1/4P3/P1N5/1Pn2PPP/R2QKB1R w KQkq - 0 11",
+        "played": "d1c2",
+        "playedSan": "Qxc2",
+        "nonPawn": 14,
+        "legal": [
+          "d1c2",
+          "e1d2",
+          "e1e2"
+        ],
+        "targets": [
+          "a1"
+        ],
+        "knight": "c2",
+        "captures": [
+          "d1c2"
+        ],
+        "checks": [
+          {
+            "uci": "d1c2",
+            "san": "Qxc2",
+            "cp": 7,
+            "depth": 25,
+            "pv": [
+              "d1c2",
+              "a6b5",
+              "g5f6",
+              "d8f6",
+              "f1b5",
+              "f6d8",
+              "e1g1",
+              "f8e7",
+              "b5d7",
+              "d8d7",
+              "c2b3",
+              "e8g8",
+              "f1d1",
+              "f8c8",
+              "d1d4",
+              "e7f6",
+              "d4b4",
+              "d7c6",
+              "g2g3",
+              "h7h5",
+              "a1d1",
+              "h5h4",
+              "g1g2",
+              "a8a5",
+              "b4b6",
+              "c6c5",
+              "b6d6"
+            ]
+          },
+          {
+            "uci": "e1d2",
+            "san": "Kd2",
+            "cp": -851,
+            "depth": 25,
+            "pv": [
+              "e1d2",
+              "c2a1",
+              "g5f6",
+              "g7f6",
+              "d2c1",
+              "a6b5",
+              "f1b5",
+              "d7b5",
+              "c3b5",
+              "d8b6",
+              "d1d3",
+              "h8g8",
+              "h2h4",
+              "a8a5",
+              "a3a4",
+              "a5b5",
+              "d3b5",
+              "b6b5",
+              "a4b5",
+              "a1b3",
+              "c1c2"
+            ]
+          },
+          {
+            "uci": "e1e2",
+            "san": "Ke2",
+            "cp": -762,
+            "depth": 28,
+            "pv": [
+              "e1e2",
+              "c2a1",
+              "b5d6",
+              "f8d6",
+              "d1d6",
+              "d7c6",
+              "d6d8",
+              "a8d8",
+              "f2f3",
+              "h7h6",
+              "g5h4",
+              "b7b5",
+              "e2f2",
+              "a1b3",
+              "a3a4",
+              "b5a4",
+              "f1a6",
+              "d8d2",
+              "a6e2",
+              "e8g8",
+              "h4f6",
+              "g7f6",
+              "c3b1",
+              "d2b2"
+            ]
+          }
+        ],
+        "summary": {
+          "best": "d1c2",
+          "bestCp": 7,
+          "gap": 769,
+          "second": "e1e2"
+        }
+      },
+      "after": {
+        "gameId": "bl0v0HJk",
+        "eventId": "2026-mind-sports-olympiad-london-rapid-open",
+        "event": "2026 Mind Sports Olympiad London Rapid - Open",
+        "date": "2026-08-17",
+        "side": "w",
+        "ply": 50,
+        "source": "https://lichess.org/broadcast/2026-mind-sports-olympiad-london-rapid-open/round-3/Z5NjqJwe/bl0v0HJk",
+        "fen": "r3bk2/pp6/5p2/3N3q/4Q3/5nP1/PP3P2/R3R1K1 w - - 3 26",
+        "played": "g1g2",
+        "playedSan": "Kg2",
+        "nonPawn": 8,
+        "legal": [
+          "e4f3",
+          "g1g2",
+          "g1f1"
+        ],
+        "targets": [
+          "e1"
+        ],
+        "knight": "f3",
+        "captures": [
+          "e4f3"
+        ],
+        "checks": [
+          {
+            "uci": "e4f3",
+            "san": "Qxf3",
+            "cp": -841,
+            "depth": 27,
+            "pv": [
+              "e4f3",
+              "h5f3",
+              "d5e7",
+              "a8d8",
+              "e1e3",
+              "d8d1",
+              "a1d1",
+              "f3d1",
+              "g1g2",
+              "f8f7",
+              "a2a3",
+              "e8d7",
+              "b2b4",
+              "d7e6",
+              "e3e6",
+              "f7e6",
+              "e7g6",
+              "d1d5",
+              "g2h2",
+              "d5a2",
+              "h2g2",
+              "a2a3",
+              "g6f8",
+              "e6d6"
+            ]
+          },
+          {
+            "uci": "g1g2",
+            "san": "Kg2",
+            "cp": 0,
+            "depth": 37,
+            "pv": [
+              "g1g2",
+              "f3e1",
+              "a1e1",
+              "e8c6",
+              "e4e7",
+              "f8g8",
+              "e7e6",
+              "h5f7",
+              "e6g4",
+              "g8f8",
+              "g4b4",
+              "f8g8"
+            ]
+          },
+          {
+            "uci": "g1f1",
+            "san": "Kf1",
+            "cp": -895,
+            "depth": 22,
+            "pv": [
+              "g1f1",
+              "f3d2",
+              "f1g2",
+              "d2e4",
+              "d5f4",
+              "h5f5",
+              "f2f3",
+              "e4g5",
+              "a1c1",
+              "e8c6",
+              "c1c3",
+              "c6f3",
+              "c3f3",
+              "g5f3",
+              "g2f3",
+              "f8g8",
+              "f3g2"
+            ]
+          }
+        ],
+        "summary": {
+          "best": "g1g2",
+          "bestCp": 0,
+          "gap": 841,
+          "second": "e4f3"
+        }
+      }
+    },
+    {
+      "before": {
+        "gameId": "ZsEiFMvG",
+        "eventId": "gct-saint-louis-rapid-blitz-2026-blitz",
+        "event": "GCT: Saint Louis Rapid & Blitz 2026 | Blitz",
+        "date": "2026-08-05",
+        "side": "w",
+        "ply": 34,
+        "source": "https://lichess.org/broadcast/gct-saint-louis-rapid-blitz-2026-blitz/round-5/obsYDVMS/ZsEiFMvG",
+        "fen": "r2q1rk1/2p3p1/p4n1p/1p2p3/4N3/PP1P1n1P/2P2RP1/R3Q1K1 w - - 0 18",
+        "played": "f2f3",
+        "playedSan": "Rxf3",
+        "nonPawn": 9,
+        "legal": [
+          "f2f3",
+          "g2f3",
+          "g1h1",
+          "g1f1"
+        ],
+        "targets": [
+          "e1"
+        ],
+        "knight": "f3",
+        "captures": [
+          "f2f3",
+          "g2f3"
+        ],
+        "checks": [
+          {
+            "uci": "f2f3",
+            "san": "Rxf3",
+            "cp": -49,
+            "depth": 24,
+            "pv": [
+              "f2f3",
+              "d8d4",
+              "g1h2",
+              "f6e4",
+              "f3f8",
+              "a8f8",
+              "d3e4",
+              "d4b2",
+              "a3a4",
+              "b2c2",
+              "a1c1",
+              "c2b3",
+              "a4b5",
+              "a6b5",
+              "c1c7",
+              "b3d3",
+              "e1b4",
+              "f8f7",
+              "c7f7",
+              "g8f7",
+              "b4c5",
+              "d3c4",
+              "c5e5",
+              "b5b4",
+              "h3h4",
+              "b4b3",
+              "h4h5",
+              "c4b4",
+              "e5c7",
+              "f7e6",
+              "c7g7",
+              "b3b2",
+              "g7h6",
+              "e6d7",
+              "h6g7",
+              "d7c6",
+              "h5h6",
+              "b2b1q",
+              "h6h7",
+              "b4d6",
+              "e4e5",
+              "d6d1",
+              "g7h6",
+              "c6b5"
+            ]
+          },
+          {
+            "uci": "g2f3",
+            "san": "gxf3",
+            "cp": -276,
+            "depth": 19,
+            "pv": [
+              "g2f3",
+              "f6d5",
+              "a3a4",
+              "a8b8",
+              "a4b5",
+              "a6b5",
+              "g1h2",
+              "d5f4",
+              "f2f1",
+              "d8d7",
+              "e1h4",
+              "b8b6",
+              "f1g1",
+              "b6c6",
+              "a1a2",
+              "f4e2",
+              "g1g2",
+              "e2d4",
+              "h4g4",
+              "d4f3",
+              "h2h1",
+              "d7g4",
+              "h3g4"
+            ]
+          },
+          {
+            "uci": "g1h1",
+            "san": "Kh1",
+            "cp": -974,
+            "depth": 23,
+            "pv": [
+              "g1h1",
+              "f3e1",
+              "a1e1",
+              "f6e4",
+              "f2f8",
+              "d8f8",
+              "d3e4",
+              "f8a3",
+              "e1d1",
+              "a3f8",
+              "b3b4",
+              "f8f4",
+              "h1g1",
+              "h6h5",
+              "d1d7",
+              "g7g5",
+              "d7d5",
+              "g5g4",
+              "d5d1"
+            ]
+          },
+          {
+            "uci": "g1f1",
+            "san": "Kf1",
+            "cp": -1023,
+            "depth": 25,
+            "pv": [
+              "g1f1",
+              "f3e1",
+              "a1e1",
+              "f6e4",
+              "e1e4",
+              "f8f2",
+              "f1f2",
+              "d8f6",
+              "f2g3",
+              "a8f8",
+              "g3h2",
+              "f6f1",
+              "e4g4",
+              "f8f2",
+              "h3h4",
+              "a6a5",
+              "g4g3",
+              "h6h5"
+            ]
+          }
+        ],
+        "summary": {
+          "best": "f2f3",
+          "bestCp": -49,
+          "gap": 227,
+          "second": "g2f3"
+        }
+      },
+      "after": {
+        "gameId": "RpLDo8Te",
+        "eventId": "leca-chess-open-2026",
+        "event": "Leça Chess Open 2026",
+        "date": "2026-08-01",
+        "side": "w",
+        "ply": 44,
+        "source": "https://lichess.org/broadcast/leca-chess-open-2026/round-3/J9ohPvzk/RpLDo8Te",
+        "fen": "r2q2k1/1b1r1pbp/pp2p1p1/2p4n/P3P3/2N1Qn1P/1PP2PPB/2R1RBK1 w - - 0 23",
+        "played": "e3f3",
+        "playedSan": "Qxf3",
+        "nonPawn": 13,
+        "legal": [
+          "e3f3",
+          "g2f3",
+          "g1h1"
+        ],
+        "targets": [
+          "e1"
+        ],
+        "knight": "f3",
+        "captures": [
+          "e3f3",
+          "g2f3"
+        ],
+        "checks": [
+          {
+            "uci": "e3f3",
+            "san": "Qxf3",
+            "cp": 0,
+            "depth": 24,
+            "pv": [
+              "e3f3",
+              "d8e7",
+              "c1d1",
+              "a8d8",
+              "d1d7",
+              "d8d7",
+              "f1d3",
+              "g7d4",
+              "c3d1",
+              "e7g5",
+              "g2g4",
+              "h5g7",
+              "f3e2",
+              "h7h5",
+              "c2c3",
+              "h5g4",
+              "h3g4",
+              "d4e5",
+              "h2e5",
+              "g5e5",
+              "d3a6"
+            ]
+          },
+          {
+            "uci": "g2f3",
+            "san": "gxf3",
+            "cp": -341,
+            "depth": 19,
+            "pv": [
+              "g2f3",
+              "g7d4",
+              "e3d2",
+              "b7c6",
+              "c1a1",
+              "d8h4",
+              "f1g2",
+              "a6a5",
+              "d2e2",
+              "h5f4",
+              "e2f1",
+              "g6g5",
+              "a1d1",
+              "a8d8",
+              "d1d2",
+              "h4h6"
+            ]
+          },
+          {
+            "uci": "g1h1",
+            "san": "Kh1",
+            "cp": -838,
+            "depth": 22,
+            "pv": [
+              "g1h1",
+              "f3e1",
+              "e3e1",
+              "b7c6",
+              "f2f3",
+              "a8a7",
+              "c1b1",
+              "h7h6",
+              "e4e5",
+              "g6g5",
+              "b1d1",
+              "d7d1",
+              "e1d1",
+              "a7d7",
+              "d1e2",
+              "a6a5",
+              "e2e1",
+              "c6b7"
+            ]
+          }
+        ],
+        "summary": {
+          "best": "e3f3",
+          "bestCp": 0,
+          "gap": 341,
+          "second": "g2f3"
+        }
+      }
+    },
+    {
+      "before": {
+        "gameId": "fpDNrfSB",
+        "eventId": "fide-world-senior-chess-championships-2026-women-65",
+        "event": "FIDE World Senior Chess Championships 2026 |  Women 65+",
+        "date": "2026-11-12",
+        "side": "b",
+        "ply": 31,
+        "source": "https://lichess.org/broadcast/fide-world-senior-chess-championships-2026-women-65/round-9/ton8HvpM/fpDNrfSB",
+        "fen": "r1b1r1k1/ppq2pbp/2p2Np1/4pn2/1PP5/4PNP1/PBQ2PBP/R2R2K1 b - - 0 16",
+        "played": "g7f6",
+        "playedSan": "Bxf6",
+        "nonPawn": 13,
+        "legal": [
+          "g8h8",
+          "g8f8",
+          "g7f6"
+        ],
+        "targets": [
+          "e8"
+        ],
+        "knight": "f6",
+        "captures": [
+          "g7f6"
+        ],
+        "checks": [
+          {
+            "uci": "g8h8",
+            "san": "Kh8",
+            "cp": 1114,
+            "depth": 24,
+            "pv": [
+              "g8h8",
+              "f6e8",
+              "c7e7",
+              "e8g7",
+              "f5g7",
+              "f3e5",
+              "f7f6",
+              "e5f3",
+              "c8f5",
+              "c2e2",
+              "f5e6",
+              "b4b5",
+              "c6c5",
+              "b2a3",
+              "e6f7"
+            ]
+          },
+          {
+            "uci": "g8f8",
+            "san": "Kf8",
+            "cp": 916,
+            "depth": 20,
+            "pv": [
+              "g8f8",
+              "f6e8",
+              "f8e8",
+              "a1c1",
+              "e8f8",
+              "f3g5",
+              "g7h6",
+              "h2h4",
+              "h6g5",
+              "h4g5",
+              "c7e7",
+              "b4b5",
+              "e7g5",
+              "b2a3",
+              "f8g8"
+            ]
+          },
+          {
+            "uci": "g7f6",
+            "san": "Bxf6",
+            "cp": 105,
+            "depth": 23,
+            "pv": [
+              "g7f6",
+              "c4c5",
+              "c8e6",
+              "a2a4",
+              "a7a6",
+              "b2c3",
+              "h7h5",
+              "h2h4",
+              "a8d8",
+              "d1d8",
+              "e8d8",
+              "c2b2",
+              "e6d5",
+              "c3e5",
+              "f6e5",
+              "b2e5",
+              "c7e5",
+              "f3e5",
+              "d5g2",
+              "g1g2",
+              "d8d2",
+              "e5c4"
+            ]
+          }
+        ],
+        "summary": {
+          "best": "g7f6",
+          "bestCp": -105,
+          "gap": 811,
+          "second": "g8f8"
+        }
+      },
+      "after": {
+        "gameId": "1OLrMRcR",
+        "eventId": "european-junior-chess-championship-2026-open",
+        "event": "European Junior Chess Championship 2026 | Open",
+        "date": "2026-08-08",
+        "side": "b",
+        "ply": 17,
+        "source": "https://lichess.org/broadcast/european-junior-chess-championship-2026-open/round-3/b8axHxCy/1OLrMRcR",
+        "fen": "rn1qk1nr/ppNb1ppp/4p3/3pP3/1P1p1P2/P7/2P3PP/R1BQKBNR b KQkq - 0 9",
+        "played": "d8c7",
+        "playedSan": "Qxc7",
+        "nonPawn": 13,
+        "legal": [
+          "d8c7",
+          "e8f8",
+          "e8e7"
+        ],
+        "targets": [
+          "a8"
+        ],
+        "knight": "c7",
+        "captures": [
+          "d8c7"
+        ],
+        "checks": [
+          {
+            "uci": "d8c7",
+            "san": "Qxc7",
+            "cp": 61,
+            "depth": 23,
+            "pv": [
+              "d8c7",
+              "c1b2",
+              "a7a6",
+              "g1f3",
+              "d7a4",
+              "b2d4",
+              "b8d7",
+              "f1d3",
+              "a8c8",
+              "e1g1",
+              "g8e7",
+              "d1d2",
+              "a4b5",
+              "a3a4",
+              "b5c4",
+              "a4a5",
+              "h7h6",
+              "g1h1",
+              "c4d3",
+              "c2d3",
+              "c7c2",
+              "d2c2",
+              "c8c2",
+              "f1c1",
+              "c2c1",
+              "a1c1"
+            ]
+          },
+          {
+            "uci": "e8f8",
+            "san": "Kf8",
+            "cp": 870,
+            "depth": 23,
+            "pv": [
+              "e8f8",
+              "c7a8",
+              "b8c6",
+              "b4b5",
+              "c6e7",
+              "d1d4",
+              "d8a8",
+              "a3a4",
+              "g7g6",
+              "a1a3",
+              "a8d8",
+              "d4d2",
+              "g8h6",
+              "a3d3",
+              "f8e8",
+              "g1h3",
+              "e7f5"
+            ]
+          },
+          {
+            "uci": "e8e7",
+            "san": "Ke7",
+            "cp": 916,
+            "depth": 24,
+            "pv": [
+              "e8e7",
+              "c7a8",
+              "b8c6",
+              "b4b5",
+              "c6a5",
+              "d1d4",
+              "b7b6",
+              "c1d2",
+              "d8a8",
+              "d2a5",
+              "b6a5",
+              "g1f3",
+              "g8h6",
+              "e1c1"
+            ]
+          }
+        ],
+        "summary": {
+          "best": "d8c7",
+          "bestCp": -61,
+          "gap": 809,
+          "second": "e8f8"
+        }
+      }
+    }
+  ],
+  "independentValidation": {
+    "legalLinesMoves": 393,
+    "events": 6,
+    "allSymmetryAndColorSwapDisjoint": true
+  }
+}

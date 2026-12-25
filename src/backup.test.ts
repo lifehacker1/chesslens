@@ -357,3 +357,26 @@ it("validates the optional Rounded Classic design without changing independent p
   );
   expect(() => parse("toString")).toThrow("invalid board preferences");
 });
+
+it("round trips coach history without changing endgame progress or requiring it in old backups", () => {
+  const old = parseBackup(JSON.stringify(data()));
+  expect(old.coachCompletions).toEqual([]);
+  const coachCompletions = [
+    {
+      id: "12345678-1234-4234-8234-123456789abc",
+      pointId: "master-v1:anand-nie-blitz-2026:42",
+      completedAt: 1234,
+      outcome: "assisted",
+    },
+  ];
+  const parsed = parseBackup(JSON.stringify({ ...data(), coachCompletions }));
+  expect(parsed.coachCompletions).toEqual(coachCompletions);
+  expect(parsed.learning.completed).toEqual(old.learning.completed);
+  expect(parseBackup(JSON.stringify(parsed)).coachCompletions).toEqual(
+    coachCompletions,
+  );
+  for (const invalid of [null, [coachCompletions[0], coachCompletions[0]]])
+    expect(() =>
+      parseBackup(JSON.stringify({ ...data(), coachCompletions: invalid })),
+    ).toThrow("coach completion");
+});

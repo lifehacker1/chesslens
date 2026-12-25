@@ -5,26 +5,30 @@ import { Chess } from "chess.js";
 import { LearnLessonFrame } from "./LearnLessonFrame";
 import { LearnBoardControls, LearnBoardPanel } from "./LearnBoardActions";
 import { StudyBoard } from "./StudyBoard";
-import { ActionButton, ActionGroup, StatusBanner } from "./uiPrimitives";
+import {
+  ActionButton,
+  ActionGroup,
+  StatusBanner,
+  TabStrip,
+} from "./uiPrimitives";
 import {
   finishScorecardAttempt,
+  listCoachCompletions,
   listScorecardAttempts,
   startScorecardAttempt,
   type ScorecardAttempt,
 } from "./learningStorage";
-import { scorecardPairs } from "./scorecardPositions";
+import {
+  assessmentDefinitions,
+  assessmentTracks,
+  questionsForTrack,
+  defenseCoachPoints,
+  stages,
+  type ScorecardTrack,
+} from "./scorecardTracks";
+import { coachPracticeWindow, type CoachCompletion } from "./coachProgress";
 
 const limitMs = 90000;
-const stages = ["before", "after"] as const;
-const questions = stages.flatMap((stage) =>
-  scorecardPairs.map((pair, index) => ({
-    ...pair[stage],
-    stage,
-    objective: pair.objective,
-    id: `rook-v1:${stage}-${index + 1}`,
-    number: index + 1,
-  })),
-);
 
 function san(fen: string, uci: string) {
   try {
@@ -37,11 +41,38 @@ function san(fen: string, uci: string) {
 export function TrainingScorecard({
   onBack,
   onTrain,
+  track,
+  onTrack,
+  onDefenseTrain,
 }: {
   onBack: () => void;
   onTrain: () => void;
+  track: ScorecardTrack;
+  onTrack: (track: ScorecardTrack) => void;
+  onDefenseTrain: (gameId: string) => void;
 }) {
   const portrait = usePortraitPhone();
+  const definition = assessmentDefinitions[track];
+  const questions = questionsForTrack(track);
+  const pairs = definition.pairs;
+  const defense = track === "check-evasion-v1";
+  const [coachHistory, setCoachHistory] = useState<CoachCompletion[] | null>(
+    null,
+  );
+  const [coachHistoryError, setCoachHistoryError] = useState(false);
+  const loadCoach = useCallback(async () => {
+    try {
+      setCoachHistory(await listCoachCompletions());
+      setCoachHistoryError(false);
+    } catch {
+      setCoachHistory(null);
+      setCoachHistoryError(true);
+    }
+  }, []);
+  useEffect(() => {
+    if (defense) void loadCoach();
+  }, [defense, loadCoach]);
+
   const [attempts, setAttempts] = useState<ScorecardAttempt[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,6 +85,26 @@ export function TrainingScorecard({
   const entries = new Map((attempts ?? []).map((row) => [row.positionId, row]));
   const next = questions.find((q) => !entries.get(q.id)?.result);
   const attempt = next && entries.get(next.id);
+  const baseline = questions
+    .filter((q) => q.stage === "before")
+    .flatMap((q) => (entries.has(q.id) ? [entries.get(q.id)!] : []));
+  const after = questions
+    .filter((q) => q.stage === "after")
+    .flatMap((q) => (entries.has(q.id) ? [entries.get(q.id)!] : []));
+  const coachEvidence =
+    coachHistory &&
+    coachPracticeWindow(
+      coachHistory,
+      baseline.length === pairs.length ? baseline : [],
+      after,
+      defenseCoachPoints.map((p) => p.pointId),
+    );
+  const solvedCount = coachEvidence?.filter((p) => p.solved).length ?? 0;
+  const coachComplete =
+    coachEvidence !== null && solvedCount === defenseCoachPoints.length;
+  const nextCoach =
+    defenseCoachPoints.find((p, i) => !coachEvidence?.[i].solved) ??
+    defenseCoachPoints[0];
   const betweenChecks =
     next?.stage === "after" && next.number === 1 && !attempt;
   const deadline = attempt?.deadlineAt;
@@ -128,13 +179,26 @@ export function TrainingScorecard({
       );
   }
 
+  const activeTitle = defense ? "Check evasion" : "Rook endings";
+  const activeAttempt = !!(next && attempt);
+  const stageLabel = next
+    ? `${next.stage === "before" ? "First check" : "Second check"} · ${next.number}/${pairs.length}`
+    : "";
   return (
     <LearnLessonFrame
-      title="Training scorecard"
-      heading="Rook endings: before and after"
+      title={activeAttempt ? activeTitle : "Training scorecard"}
+      heading={activeAttempt ? activeTitle : definition.heading}
       className="training-scorecard"
       onBack={onBack}
     >
+      {attempts && !attempt && !busy && (
+        <TabStrip
+          items={assessmentTracks}
+          active={track}
+          onSelect={onTrack}
+          label="Assessment track"
+        />
+      )}
       {error && (
         <StatusBanner tone="alert">
           {error}{" "}
@@ -149,34 +213,77 @@ export function TrainingScorecard({
         !error && <p role="status">Loading scorecard…</p>
       ) : next ? (
         <>
-          <h3>
-            {betweenChecks
-              ? "First check complete"
-              : `${next.stage === "before" ? "First check" : "Second check"} · ${next.number}/${scorecardPairs.length}`}
-          </h3>
+          {attempt ? (
+            <div className="scorecard-active-status">
+              <h3>{stageLabel}</h3>
+              <p role="timer" aria-label="Time remaining">
+                {remaining}s remaining
+              </p>
+            </div>
+          ) : (
+            <h3>{betweenChecks ? "First check complete" : stageLabel}</h3>
+          )}
           {!attempt ? (
             <>
               {next.number === 1 && (
                 <p>
                   {betweenChecks &&
-                    "Practise the Capablanca rook endings, or continue directly to the second check. "}
-                  Play your first move in {scorecardPairs.length} fresh
-                  positions. You have 90 seconds per position. Answers stay
-                  hidden until both checks are complete.
+                    (defense
+                      ? "Practise both Anand defensive lessons, or continue directly to the second check. "
+                      : "Practise the Capablanca rook endings, or continue directly to the second check. ")}
+                  Play your first move in {pairs.length} fresh positions. You
+                  have 90 seconds per position. Answers stay hidden until both
+                  checks are complete.
+                </p>
+              )}
+              {betweenChecks && defense && (
+                <p role="status">
+                  {coachHistoryError ? (
+                    <>
+                      Could not read coach progress.{" "}
+                      <ActionButton onClick={() => void loadCoach()}>
+                        Retry
+                      </ActionButton>
+                    </>
+                  ) : coachEvidence ? (
+                    `${solvedCount}/${defenseCoachPoints.length} coached positions solved since the first check.`
+                  ) : (
+                    "Loading coach progress…"
+                  )}
                 </p>
               )}
               <ActionGroup
                 className="scorecard-assessment-actions"
                 aria-label="Assessment actions"
               >
-                {betweenChecks && (
-                  <ActionButton variant="primary" onClick={onTrain}>
-                    Practise rook endings
-                  </ActionButton>
-                )}
+                {betweenChecks &&
+                  (defense ? (
+                    <ActionButton
+                      variant={coachComplete ? "secondary" : "primary"}
+                      onClick={() => onDefenseTrain(nextCoach.gameId)}
+                    >
+                      {coachComplete
+                        ? "Practise again"
+                        : `Practise ${nextCoach.label}`}
+                    </ActionButton>
+                  ) : (
+                    <ActionButton variant="primary" onClick={onTrain}>
+                      Practise rook endings
+                    </ActionButton>
+                  ))}
                 <ActionButton
-                  variant={betweenChecks ? "secondary" : "primary"}
-                  disabled={busy}
+                  variant={
+                    betweenChecks && !(defense && coachComplete)
+                      ? "secondary"
+                      : "primary"
+                  }
+                  disabled={
+                    busy ||
+                    (betweenChecks &&
+                      defense &&
+                      !coachEvidence &&
+                      !coachHistoryError)
+                  }
                   onClick={() => {
                     setFlipped(false);
                     void update(() => startScorecardAttempt(next.id, limitMs));
@@ -187,7 +294,11 @@ export function TrainingScorecard({
                       ? portrait
                         ? "Start first check"
                         : "Start baseline"
-                      : "Start second check without practice"
+                      : defense && coachComplete
+                        ? "Start second check"
+                        : defense && solvedCount > 0
+                          ? "Start second check with partial practice"
+                          : "Start second check without practice"
                     : "Start next position"}
                 </ActionButton>
               </ActionGroup>
@@ -197,9 +308,6 @@ export function TrainingScorecard({
               <p>
                 {new Chess(next.fen).turn() === "w" ? "White" : "Black"} to
                 move. {next.objective}
-              </p>
-              <p role="timer" aria-label="Time remaining">
-                {remaining}s remaining
               </p>
               <LearnBoardPanel>
                 <StudyBoard
@@ -237,20 +345,34 @@ export function TrainingScorecard({
             return (
               <p key={stage}>
                 <strong>{stage === "before" ? "Before" : "After"}:</strong>{" "}
-                {result.correct}/{scorecardPairs.length} met the objective ·{" "}
+                {result.correct}/{pairs.length} met the objective ·{" "}
                 {result.timeouts}{" "}
                 {result.timeouts === 1 ? "timeout" : "timeouts"} ·{" "}
                 {Math.round(result.time / 1000)}s total
               </p>
             );
           })}
-          <p className="muted">
-            This small pilot measures first decisions, not your rating or
-            whether you can play out the whole ending.
-          </p>
+          {defense && (
+            <p role="status">
+              {coachHistoryError
+                ? "Coaching history unavailable. No coached comparison verified."
+                : coachEvidence
+                  ? `${solvedCount}/${defenseCoachPoints.length} coaching positions solved between checks; ${coachEvidence.filter((p) => p.unassisted).length} solved without a hint on at least one attempt.${coachComplete ? "" : " Coaching practice was incomplete."}`
+                  : "Loading coach progress…"}
+            </p>
+          )}
+          <p className="muted">{definition.limitation}</p>
           <NextActivity
-            label="Practise a championship ending"
-            onClick={onTrain}
+            label={
+              defense
+                ? "Practise Anand defense"
+                : "Practise a championship ending"
+            }
+            onClick={
+              defense
+                ? () => onDefenseTrain(defenseCoachPoints[0].gameId)
+                : onTrain
+            }
           />
           <details className="learn-disclosure">
             <summary>Review the decisions</summary>
@@ -267,6 +389,23 @@ export function TrainingScorecard({
                       : "Time expired."}{" "}
                     {q.rationale} One move that meets the objective:{" "}
                     {san(q.fen, q.accepted[0])}.
+                    {q.source && (
+                      <>
+                        {" "}
+                        <a href={q.source} target="_blank" rel="noreferrer">
+                          Source game
+                        </a>{" "}
+                        ·{" "}
+                        <a
+                          href="https://creativecommons.org/licenses/by-sa/4.0/"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          CC BY-SA 4.0
+                        </a>
+                        .
+                      </>
+                    )}
                   </li>
                 );
               })}

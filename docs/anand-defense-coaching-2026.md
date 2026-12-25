@@ -49,7 +49,9 @@ all legal check responses and PV replay, UI tests on mobile portrait
 lesson and common dock behavior preserved. Physical Android acceptance is
 separate.
 
-## Fresh assessment follow-on (research, not shipped)
+## Fresh assessment follow-on
+
+See the separately versioned [check-evasion scorecard](check-evasion-scorecard-v1.md) and its own release gates.
 
 A separate 600-game sample excluded all Anand games, the 4,350 selected
 curation candidate game IDs and the 72 frozen engine calibration events.
@@ -68,5 +70,4 @@ Local acceptance: 227 unit tests across 52 files, 18 archive browser checks
 on mobile first and 18 desktop, plus the existing master-game Play bridge
 on mobile and desktop. Production build independently replayed all old and
 current corpus editions and reproduced the exact 4,211-file SHA-256 manifest
-of the tested preview. Source/license and exact Review plies passed; full
-hosted CI/deployment remains required.
+of the tested preview. Source/license and exact Review plies passed; [Hosted Pages run 51708130533](https://github.com/lifehacker1/chesslens/actions/runs/51708130533) passed 227 unit tests, 170 mobile-first, 167 desktop and 3 expected skips; the exact tested artifact comparison and deployment passed. Actual public JS/CSS bytes match the validated local artifact, including both coaching records.

@@ -97,3 +97,23 @@
   max-width: 100%;
   white-space: normal;
 }
+
+/* Active assessment: keep status and timer on one compact line when they fit.
+   Use the existing shared board and dock, not a separate viewport. */
+.scorecard-active-status {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.scorecard-active-status > :is(h3, p) {
+  margin: 0;
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 490px) {
+  /* A short landscape viewport must reveal all ranks at once when scrolled
+     to the board. Reserve room for the shared toolbar and app navigation. */
+  .learning-hub .training-scorecard .learn-board-layout {
+    max-width: min(440px, max(180px, calc(100dvh - 120px)));
+  }
+}
