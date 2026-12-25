@@ -83,7 +83,7 @@ run mobile-first before desktop and compare the exact production artifact
 before and after testing. No automatic bulk score import to the phone.
 Physical Android verification remains separate.
 
-**Status:** independent and full cold replays, final unit and candidate browser gates passed; normal pinned production build comparison and hosted/public verification pending.
+**Status:** independent and full cold replays, final unit and candidate browser gates passed; normal pinned production build also matched; hosted/public verification pending.
 
 ## Profile reader correction
 
@@ -133,6 +133,4 @@ loading timeouts occurred while the separate full legal replay was consuming
 CPU; the exact original assertions and unchanged timeout passed in isolation
 after the cold replay (Anand 17.8 seconds, Gukesh 26.4 seconds for their entire
 tests). No skips or test weakening were introduced. The final before/after
-production artifact hash manifests match exactly. The normal pinned
-production build must independently match the candidate artifact before
-publishing; hosted deployment and physical Android remain separate.
+production artifact hash manifests match exactly. The normal pinned production build verified and reused the exact 8,700-file cold corpus and matched all 8,739 tested production artifact files byte for byte (manifest SHA-256 `5979fac057789acee9ce4e6c50722a134cda86dffea32515d1dac685ec6637b3`). Hosted deployment and physical Android remain separate.
