@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "50e7c08316192c0a223468dc154cd50da536e469",
+  "policyBundleSha256": "0d25ad110ab9af603febc245e74c17bba55d2ecd9121bbf5cb9aeef4c0f0f2a2",
+  "files": {
+    "src/engine.ts": "10d205ff27101452906803c1acecaa5ad25bd37740be629d5aeb818eed350385",
+    "src/playStorage.ts": "e934231a6208bab727135c50f4d3570e7378c27b278f58693baed4ad6a82f713",
+    "src/playDifficulty.ts": "a44a85715588fb12014ffde29ddc4c851c3944221586deaa0e30807446e4357d",
+    "package-lock.json": "3a75b411baac32798d86362c3a46f181fc09d7caf5fe3180efa022ed03fadf1c",
+    "benchmarks/engine-worker.mjs": "32448b6c0fba20c34bad07f7a5e83085db92c6a7fcd6baa2d6c60c99b257bbfd",
+    "node_modules/stockfish/bin/stockfish-19-single.js": "8071dee87312f74805a859de933e1a1ef465579ab1a51fbd597388cdce9d444d",
+    "node_modules/stockfish/bin/stockfish-19-single.wasm": "991bede2f253ebb08ff01fcc48270f4b9c8e66b12d5bd5f8d6f52eb3e3b3a740",
+    "node_modules/stockfish/bin/stockfish-19-lite-single.js": "ccb130d7ff29408531c47d859a49f91d59d4f482d05a53eb1a3231a4f624c91a",
+    "node_modules/stockfish/bin/stockfish-19-lite-single.wasm": "ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de"
+  }
+}

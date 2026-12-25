@@ -47,4 +47,4 @@ including full 31-reply evidence, exact PGN and actual alternatives.
 The new mobile Chromium test passed: 360/390/407 portrait and 844×390
 landscape board/prompt/tool geometry, invalid move, accepted e4 alternate,
 actual board continuation, 51…Ke2 solve, source license, exact Review plies
-97/101 and two independent local coach-completion backup events. Existing four coaching regressions passed on mobile, then all five (including new Carlsen case) passed on desktop. Post-test production SHA manifest unchanged; all 4,172 data-file hashes match the existing public corpus. Hosted release verification remains required.
+97/101 and two independent local coach-completion backup events. Existing four coaching regressions passed on mobile, then all five (including new Carlsen case) passed on desktop. Post-test production SHA manifest unchanged; all 4,172 data-file hashes match the existing public corpus. Hosted [Pages run 51724185538](https://github.com/lifehacker1/chesslens/actions/runs/51724185538) succeeded: 250 unit, 172 mobile-first, 169 desktop with three skips, exact tested artifact comparison, and deployment.

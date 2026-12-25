@@ -1,0 +1,24 @@
+[
+  {
+    "month": "2026-08",
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-08.pgn.zst",
+    "license": "CC0",
+    "bytes": 8388608,
+    "sha256": "d8e9c900da9dbcd275a84e4fa08097fcca2c164ba183c04f2659929c10c8ab38",
+    "httpStatus": 206,
+    "contentRange": "bytes 0-8388607/30145862359",
+    "completeRecords": 25597,
+    "decodedBytes": 60684843
+  },
+  {
+    "month": "2026-11",
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.pgn.zst",
+    "license": "CC0",
+    "bytes": 8388608,
+    "sha256": "09d11099f1ae17e6bd62798cc7198f28454cc247153bd0b708bf237b634b1068",
+    "httpStatus": 206,
+    "contentRange": "bytes 0-8388607/30885485643",
+    "completeRecords": 25661,
+    "decodedBytes": 60030941
+  }
+]
