@@ -72,7 +72,7 @@ normal pinned production build reused the exact 8,700-file reviewed V6
 corpus; the full tested artifact manifests match before and after
 browser tests (SHA-256
 `d3ef09e8f4b4e639bbfd69cddcbb6c9e3f1e235848a26b9dbd63d1405ad42f8a`).
-Hosted and public verification remain pending. Physical Android remains
+Hosted and public verification passed below. Physical Android remains
 a separate acceptance gate.
 
 Public player data only, same synthetic December 2025 date-scope fixture
@@ -80,3 +80,18 @@ at 390×844 CSS pixels:
 [before](ui-design/audits/master-achievements-2026-12-25/before-390.png),
 [after, collapsed](ui-design/audits/master-achievements-2026-12-25/after-collapsed-390.png),
 [after, expanded](ui-design/audits/master-achievements-2026-12-25/after-open-390.png).
+
+## Hosted and public verification
+
+[Pages run 51813391001](https://github.com/lifehacker1/chesslens/actions/runs/51813391001)
+for commit `8fcba956cf6404059a5a923de52b811b047c4cd2` passed on 25 December
+2026: 282 unit tests in 68 files, 186 mobile-first checks and 183 desktop
+checks (three mobile-only skips). The reviewed 8,700-file corpus was
+verified and reused; the tested production artifact remained unchanged
+and deployment succeeded. Independently fetched public JavaScript
+SHA-256 `2e7a1b8bfa9cf76ebfe0b72330c5b67f7a906cbf9080775e080176a78c3f8a0b`
+and CSS SHA-256
+`ecfcd5f3704bcedd53d971d4905c0c8cd63f2d2d035c1e26b3bec9827e48d5c1`
+matched the tested artifact. All seven catalogue pointers and sampled
+immutable scores and player-profile data, including retained prior
+editions and Anand, Carlsen and Gukesh V6 scores, were verified.
