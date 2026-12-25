@@ -392,6 +392,146 @@ try {
       associations: 13776,
     },
   );
+  // V6 closes the reviewed reserve gaps. It contains candidate games,
+  // not certified highlights or a validated named sparring policy.
+  const reserveBytes = readFileSync(
+    dir + "reserve-coverage-v6-supplement.json.gz",
+  );
+  if (
+    reserveBytes.length !== 201635 ||
+    hash(reserveBytes) !==
+      "11801d5ca4017cf42171b132665896cdf51a2166d85a9a75656c9cdba0c0835b"
+  )
+    throw Error("V6 delta archive checksum mismatch");
+  const reserveDecoded = gunzipSync(reserveBytes, {
+    maxOutputLength: 2 * 1024 * 1024,
+  });
+  if (
+    reserveDecoded.length !== 1057847 ||
+    hash(reserveDecoded) !==
+      "4addcc696e84f67a86344f74f9fff0c5554c0965a675ba13202722da94da8b4c"
+  )
+    throw Error("V6 delta decoded checksum mismatch");
+  const reserveDelta = JSON.parse(reserveDecoded.toString("utf8"));
+  if (
+    reserveDelta.schemaVersion !== 1 ||
+    !reserveDelta.files ||
+    typeof reserveDelta.files !== "object" ||
+    Array.isArray(reserveDelta.files) ||
+    Object.keys(reserveDelta.files).length !== 92 ||
+    reserveDelta.files["NOTICE.txt"] !==
+      readFileSync(dir + "NOTICE-v6-supplement.txt", "utf8").replaceAll(
+        "\r\n",
+        "\n",
+      )
+  )
+    throw Error("Invalid V6 delta envelope");
+  const reserveSource = join(temp, "reserve-supplement");
+  const reserveMerged = join(temp, "reserve-merged");
+  const reserveReportPath = join(temp, "reserve-merge-report.json");
+  materialize(reserveDelta.files, reserveSource);
+  execFileSync(
+    process.execPath,
+    [
+      "scripts/merge-masters-corpora.mjs",
+      "--base=" + editorialMerged,
+      "--supplement=" + reserveSource,
+      "--output=" + reserveMerged,
+      "--report=" + reserveReportPath,
+      "--partition-staging=true",
+    ],
+    { stdio: "inherit" },
+  );
+  const reserveReport = JSON.parse(readFileSync(reserveReportPath, "utf8"));
+  if (
+    reserveReport.baseGames !== 10268 ||
+    reserveReport.supplementGames !== 461 ||
+    reserveReport.games !== 10729 ||
+    reserveReport.players !== 399 ||
+    reserveReport.profilesWith50Collected !== 103 ||
+    reserveReport.profilesWith100Collected !== 13 ||
+    reserveReport.sourceIdDuplicates !== 0 ||
+    reserveReport.canonicalDuplicates !== 0 ||
+    reserveReport.conflicts.length ||
+    reserveReport.ambiguous.length
+  )
+    throw Error("Unexpected V6 merge result");
+  const reserveFiles = readMaterials(reserveMerged);
+  assertPreserved(editorialFiles, reserveFiles, 90);
+  const reserveIndex = JSON.parse(reserveFiles["index.json"]);
+  const reserveAdded = JSON.parse(reserveDelta.files["index.json"]);
+  const reserveGames = new Map(reserveIndex.games.map((g) => [g.id, g]));
+  const reserveProfiles = new Map(
+    reserveIndex.players.map((p) => [p.id, JSON.stringify(p)]),
+  );
+  if (
+    reserveAdded.players.some(
+      (p) => reserveProfiles.get(p.id) !== JSON.stringify(p),
+    )
+  )
+    throw Error("V6 supplement roster changed");
+  for (const prior of reserveAdded.games) {
+    const publishedGame = reserveGames.get(prior.id);
+    if (
+      !publishedGame ||
+      metaFor(prior) !== metaFor(publishedGame) ||
+      scoreFor(reserveDelta.files, prior) !==
+        scoreFor(reserveFiles, publishedGame)
+    )
+      throw Error("V6 supplement score changed: " + prior.id);
+  }
+  function playerCounts(index) {
+    const counts = new Map();
+    for (const game of index.games)
+      for (const id of game.players) counts.set(id, (counts.get(id) || 0) + 1);
+    return counts;
+  }
+  const beforeCounts = playerCounts(newIndex),
+    afterCounts = playerCounts(reserveIndex);
+  const targets = [
+    ["46616543", 74, 75],
+    ["13413937", 50, 75],
+    ["14187086", 50, 75],
+    ["26017962", 50, 75],
+    ["4160258", 50, 75],
+    ["13402960", 50, 75],
+    ["404853", 50, 75],
+    ["14618583", 50, 75],
+    ["14117908", 50, 75],
+    ["6300545", 50, 75],
+    ["911925", 50, 75],
+    ["448869", 50, 75],
+    ["5058422", 50, 75],
+    ["2921642", 50, 75],
+    ["2911086", 50, 75],
+    ["1506102", 50, 75],
+    ["8632200", 50, 75],
+    ["35042025", 50, 76],
+    ["34254854", 50, 75],
+    ["3802272", 50, 75],
+  ];
+  if (
+    [...afterCounts.values()].filter((n) => n >= 75).length !== 59 ||
+    targets.some(
+      ([id, before, after]) =>
+        beforeCounts.get(id) !== before || afterCounts.get(id) !== after,
+    )
+  )
+    throw Error("V6 reserve coverage mismatch");
+  const v6 = publishEdition(
+    reserveMerged,
+    join(temp, "stage-v6"),
+    reserveFiles,
+    {
+      version:
+        "ef4be555d40725b1a64dbb9ed4a2dc3bbd2a5c92cbe287ae92704d96d25e58b0",
+      games: 10729,
+      shards: 497,
+      insightVersion:
+        "573174ff4e5eaaf58b5e27d7b852a262ebf2ac4f6bb534480b3fa2aaae20a9f1",
+      associations: 14442,
+    },
+  );
   const legacy = readFileSync(join(published, "pilot.json"));
   if (
     JSON.parse(legacy.toString("utf8")).version !==
@@ -401,9 +541,10 @@ try {
   writePointer("pilot-v2.json", legacy);
   writePointer("pilot-v3.json", v3);
   writePointer("pilot-v4.json", v4);
-  writePointer("pilot.json", v5);
+  writePointer("pilot-v5.json", v5);
+  writePointer("pilot.json", v6);
   console.log(
-    "Verified partitioned Expanded: 10,268 games, 399 GMs; prior versions retained.",
+    "Verified partitioned Expanded: 10,729 games, 399 GMs; prior versions retained.",
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });

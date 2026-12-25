@@ -1,6 +1,6 @@
 # Anand coaching: turn an advanced pawn into a threat
 
-Implemented and verified locally on the live v5 catalogue and persistent-calendar base; hosted release pending.
+Implemented and deployed on the live v5 catalogue and persistent-calendar base.
 Use the exact existing licensed Anand – Nikita Petrov score, FIDE World
 Team Rapid 2026, [Lichess broadcast lkZJ8nmn](https://lichess.org/broadcast/fide-world-team-rapid-blitz-chess-championships-2026-rapid-matches-11/round-6/SS4fknq6/lkZJ8nmn),
 played 18 June 2026. Exact public v4 score SHA
@@ -59,5 +59,19 @@ historical continuation through rotation, and hands off to Review at ply 78.
 Both actual and stronger alternative moves are explicitly distinguished.
 Cloud process detach/resume retained passing tests by exact test title and
 source address; no failed tests, skips or weakened timeouts were introduced.
-Hosted CI and public artifact verification are still pending. Physical Android
-and measurable improvement on fresh positions remain separate acceptance gates.
+Physical Android and measurable improvement on fresh positions remain separate acceptance gates.
+
+## Hosted and public verification
+
+[Pages run 51782960182](https://github.com/lifehacker1/chesslens/actions/runs/51782960182)
+for commit `5126821b2892a5a75921ae94df3a367a25fc3afb` succeeded on 25 December
+2026. All 277 unit tests in 67 files, 182 mobile-first browser checks and
+179 desktop checks passed (three mobile-only skips). The reviewed 6,335-file
+V5 corpus was verified and reused, the tested production artifact remained
+unchanged, and deployment succeeded. Published JavaScript SHA-256
+`a9fa841a37cc03cbaff228cee6c0f924b3238f1627ca42b7614ee937478f14e4`
+and CSS SHA-256
+`1b10e0ced430fc13596451002b1f77007651219fd7032117880242799fe2b6a4`
+matched the tested bytes. All six public catalogue pointers and sampled
+immutable scores/profile data were independently fetched and verified.
+Physical Android and fresh-position transfer are separate acceptance gates.

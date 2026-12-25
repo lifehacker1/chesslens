@@ -13,12 +13,15 @@ export const PROFILE_INSIGHTS_SOURCE =
   "8cf3d098d3a9c89d0b4af448de46af428afc030d4db829d03dc8607cce9acb82";
 export const PROFILE_INSIGHTS_V4_SOURCE =
   "b300387590410d819e71419f523154ed22b5002c47f46da9174fdad7a17dba12";
-export const PROFILE_INSIGHTS_LATEST_SOURCE =
+export const PROFILE_INSIGHTS_V5_SOURCE =
   "6c3e4a36b1eda7ebababeb1afb3c23a921e3992bfdae1830ecf1c9386b477514";
+export const PROFILE_INSIGHTS_LATEST_SOURCE =
+  "ef4be555d40725b1a64dbb9ed4a2dc3bbd2a5c92cbe287ae92704d96d25e58b0";
 export function supportsProfileInsights(sourceVersion: string): boolean {
   return (
     sourceVersion === PROFILE_INSIGHTS_SOURCE ||
     sourceVersion === PROFILE_INSIGHTS_V4_SOURCE ||
+    sourceVersion === PROFILE_INSIGHTS_V5_SOURCE ||
     sourceVersion === PROFILE_INSIGHTS_LATEST_SOURCE
   );
 }
@@ -121,7 +124,11 @@ export function parseProfileInsight(
     throw Error("Invalid collected-game profile");
   let sum = 0;
   for (const [key, n] of Object.entries(v.timeControls)) {
-    if (!key || key.length > 100 || !integer(n) || n < 1)
+    // Official broadcast headers include descriptive classical time controls
+    // (up to 179 characters in the verified V5/V6 data). Keep their exact
+    // coverage without changing immutable profiles; never render the raw keys.
+    // The verified profile object still has a 16 KiB total read limit.
+    if (!key || key.length > 256 || !integer(n) || n < 1)
       throw Error("Invalid profile clock coverage");
     sum += n;
   }

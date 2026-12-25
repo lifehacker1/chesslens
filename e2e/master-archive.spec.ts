@@ -759,7 +759,7 @@ test("expanded catalogue is opt-in and saved players reopen their exact versions
     page.getByRole("button", { name: "Players (399)", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "All games (10268)", exact: true }),
+    page.getByRole("button", { name: "All games (10729)", exact: true }),
   ).toBeVisible();
   // Simulate an unavailable/evicted latest pointer. Old saved pins' own
   // validated immutable version references must remain usable independently.
@@ -1192,7 +1192,7 @@ test("partitioned 10000-game catalogue lazily browses, searches and reopens scop
   await page.getByRole("button", { name: "Starter", exact: true }).click();
   await page.getByRole("button", { name: "Expanded", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "All games (10268)", exact: true }),
+    page.getByRole("button", { name: "All games (10729)", exact: true }),
   ).toBeVisible();
   await page.evaluate(async () => {
     const name = (await caches.keys()).find((k) =>
@@ -1225,93 +1225,122 @@ test("partitioned 10000-game catalogue lazily browses, searches and reopens scop
   await context.setOffline(false);
 });
 
-test("v4 scoped offline score survives v5 pointer upgrade and exact Review handoff", async ({
-  page,
-  context,
-}) => {
-  const oldVersion =
-    "b300387590410d819e71419f523154ed22b5002c47f46da9174fdad7a17dba12";
-  const open = async () => {
-    await openMobileTab(page, "Learn");
+for (const historical of [
+  {
+    edition: "v4",
+    version: "b300387590410d819e71419f523154ed22b5002c47f46da9174fdad7a17dba12",
+    games: 10142,
+    anand: 87,
+  },
+  {
+    edition: "v5",
+    version: "6c3e4a36b1eda7ebababeb1afb3c23a921e3992bfdae1830ecf1c9386b477514",
+    games: 10268,
+    anand: 90,
+  },
+]) {
+  test(`${historical.edition} scoped offline score survives v6 pointer upgrade and exact Review handoff`, async ({
+    page,
+    context,
+  }) => {
+    const oldVersion = historical.version;
+    const open = async () => {
+      await openMobileTab(page, "Learn");
+      await page
+        .getByRole("button", { name: "Grand Masters", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "Current players", exact: true })
+        .click();
+    };
+    await openHistoricalPilot(page, `pilot-${historical.edition}.json`);
+    await page.goto("/");
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect
+      .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+      .toBe(true);
+    await open();
+    await page.getByRole("button", { name: "Expanded", exact: true }).click();
+    await expect(
+      page.getByRole("button", {
+        name: `All games (${historical.games})`,
+        exact: true,
+      }),
+    ).toBeVisible();
     await page
-      .getByRole("button", { name: "Grand Masters", exact: true })
+      .getByRole("searchbox", { name: "Search current players" })
+      .fill("Viswanathan Anand");
+    await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
+    const date = page.getByLabel("Game date filter");
+    const rows = page.locator(".master-games-list .master-game-row");
+    const download = page.getByRole("region", {
+      name: "Player offline download",
+    });
+    await expect(download).toContainText(
+      `All dates · ${historical.anand} games`,
+    );
+    await date.selectOption("2026-09");
+    await expect(rows).toHaveCount(1);
+    await expect(download).toContainText("September 2026 · 1 games");
+    const label = (await rows.first().getAttribute("aria-label"))!;
+    const scoreResponse = page.waitForResponse(
+      (r) => r.ok() && r.url().includes("/versions/" + oldVersion + "/events/"),
+    );
+    await download
+      .getByRole("button", { name: "Download for offline" })
       .click();
-    await page
-      .getByRole("button", { name: "Current players", exact: true })
+    await expect(download.getByRole("status")).toContainText(
+      "Saved for offline",
+    );
+    const score = (await (await scoreResponse).json())["CJFdcfwh"];
+    expect(typeof score).toBe("string");
+    expect(createHash("sha256").update(score).digest("hex")).toBe(
+      "d9e4e48ec8009a6cb348372b2d6bfa7470607263ee24ea06032aff886b942ebd",
+    );
+    await page.getByRole("button", { name: "Back to current players" }).click();
+    await page.unroute(historicalPilotPattern);
+    await page.getByRole("button", { name: "Starter", exact: true }).click();
+    await page.getByRole("button", { name: "Expanded", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "All games (10729)", exact: true }),
+    ).toBeVisible();
+    await page.evaluate(async () => {
+      const name = (await caches.keys()).find((k) =>
+        k.startsWith("chesslens-public-master-packs-v1:"),
+      )!;
+      const cache = await caches.open(name);
+      for (const req of await cache.keys())
+        if (/\/(latest|pilot)\.json$/.test(req.url)) await cache.delete(req);
+    });
+    await context.setOffline(true);
+    await page.reload();
+    await open();
+    await page.getByRole("button", { name: "Downloads", exact: true }).click();
+    await expect(rows).toHaveCount(1);
+    await rows.first().click();
+    await expect(
+      page.getByText(`Saved ${historical.games}-game catalogue`, {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await expect(rows.first()).toHaveAttribute("aria-label", label);
+    await expect(download.getByRole("status")).toContainText(
+      "Saved for offline",
+    );
+    await expect(date).toHaveCount(0);
+    await rows.first().click();
+    const nav = page.getByRole("group", {
+      name: "Tournament game board navigation",
+    });
+    await nav.locator('[data-learn-ply="2"]').click();
+    await nav.locator(".replay-menu > summary").click();
+    await nav
+      .getByRole("button", { name: "Open in Game Review", exact: true })
       .click();
-  };
-  await openHistoricalPilot(page, "pilot-v4.json");
-  await page.goto("/");
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await expect
-    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
-    .toBe(true);
-  await open();
-  await page.getByRole("button", { name: "Expanded", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "All games (10142)", exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("searchbox", { name: "Search current players" })
-    .fill("Viswanathan Anand");
-  await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
-  const date = page.getByLabel("Game date filter");
-  const rows = page.locator(".master-games-list .master-game-row");
-  const download = page.getByRole("region", {
-    name: "Player offline download",
+    await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+    await context.setOffline(false);
   });
-  await expect(download).toContainText("All dates · 87 games");
-  await date.selectOption("2026-09");
-  await expect(rows).toHaveCount(1);
-  await expect(download).toContainText("September 2026 · 1 games");
-  const label = (await rows.first().getAttribute("aria-label"))!;
-  const scoreResponse = page.waitForResponse(
-    (r) => r.ok() && r.url().includes("/versions/" + oldVersion + "/events/"),
-  );
-  await download.getByRole("button", { name: "Download for offline" }).click();
-  await expect(download.getByRole("status")).toContainText("Saved for offline");
-  const score = (await (await scoreResponse).json())["CJFdcfwh"];
-  expect(typeof score).toBe("string");
-  expect(createHash("sha256").update(score).digest("hex")).toBe(
-    "d9e4e48ec8009a6cb348372b2d6bfa7470607263ee24ea06032aff886b942ebd",
-  );
-  await page.getByRole("button", { name: "Back to current players" }).click();
-  await page.unroute(historicalPilotPattern);
-  await page.getByRole("button", { name: "Starter", exact: true }).click();
-  await page.getByRole("button", { name: "Expanded", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "All games (10268)", exact: true }),
-  ).toBeVisible();
-  await page.evaluate(async () => {
-    const name = (await caches.keys()).find((k) =>
-      k.startsWith("chesslens-public-master-packs-v1:"),
-    )!;
-    const cache = await caches.open(name);
-    for (const req of await cache.keys())
-      if (/\/(latest|pilot)\.json$/.test(req.url)) await cache.delete(req);
-  });
-  await context.setOffline(true);
-  await page.reload();
-  await open();
-  await page.getByRole("button", { name: "Downloads", exact: true }).click();
-  await expect(rows).toHaveCount(1);
-  await rows.first().click();
-  await expect(page.getByText(/Saved 10142-game catalogue/)).toBeVisible();
-  await expect(rows.first()).toHaveAttribute("aria-label", label);
-  await expect(download.getByRole("status")).toContainText("Saved for offline");
-  await expect(date).toHaveCount(0);
-  await rows.first().click();
-  const nav = page.getByRole("group", {
-    name: "Tournament game board navigation",
-  });
-  await nav.locator('[data-learn-ply="2"]').click();
-  await nav.locator(".replay-menu > summary").click();
-  await nav
-    .getByRole("button", { name: "Open in Game Review", exact: true })
-    .click();
-  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
-  await context.setOffline(false);
-});
+}
 
 test("partition metadata failure is recoverable instead of showing an empty player", async ({
   page,
@@ -1475,7 +1504,7 @@ test("collected-game profile insights are opt-in, scoped, recoverable and cached
   await context.setOffline(false);
 });
 
-test("latest 10268-game edition exposes expanded Anand collection and exact profile without loading scores", async ({
+test("latest 10729-game edition exposes expanded Anand collection and exact profile without loading scores", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -1493,7 +1522,7 @@ test("latest 10268-game edition exposes expanded Anand collection and exact prof
     .click();
   await page.getByRole("button", { name: "Expanded", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "All games (10268)", exact: true }),
+    page.getByRole("button", { name: "All games (10729)", exact: true }),
   ).toBeVisible();
   await page
     .getByRole("searchbox", { name: "Search current players" })
@@ -1555,6 +1584,78 @@ test("latest 10268-game edition exposes expanded Anand collection and exact prof
     .click();
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
   expect(requests.filter((p) => p.includes("/events/"))).toHaveLength(1);
+});
+
+test("v6 Gukesh reserve adds the exact October 2023 game and independently scoped profile", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.includes("/data/master-packs/")) requests.push(path);
+  });
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Current players", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Expanded", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "All games (10729)", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("searchbox", { name: "Search current players" })
+    .fill("Gukesh");
+  await page.getByRole("button", { name: /Gukesh/ }).click();
+  const download = page.getByRole("region", {
+    name: "Player offline download",
+  });
+  await expect(download).toContainText("All dates · 75 games");
+  expect(requests.filter((p) => p.includes("/profile-insights"))).toHaveLength(
+    0,
+  );
+  await page
+    .getByRole("button", { name: "Collected-game insights", exact: true })
+    .click();
+  await expect(page.getByText(/75 games · 12 events/)).toBeVisible();
+  await expect(
+    page.getByText("Time control recorded for 52 of 75 games."),
+  ).toBeVisible();
+  const date = page.getByLabel("Game date filter");
+  await date.selectOption("2023-10");
+  await expect(page.locator(".master-date-heading")).toHaveText("October 2023");
+  const rows = page.locator(".master-games-list .master-game-row");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText(/Narayanan/);
+  await expect(download).toContainText("October 2023 · 1 games");
+  expect(requests.filter((p) => p.includes("/events/"))).toHaveLength(0);
+  const scoreResponse = page.waitForResponse(
+    (r) =>
+      r.ok() &&
+      r
+        .url()
+        .includes(
+          "/versions/ef4be555d40725b1a64dbb9ed4a2dc3bbd2a5c92cbe287ae92704d96d25e58b0/events/",
+        ),
+  );
+  await rows.first().click();
+  const score = (await (await scoreResponse).json())["ASKCfobk"];
+  expect(typeof score).toBe("string");
+  expect(createHash("sha256").update(score).digest("hex")).toBe(
+    "b20a4eed404a6ff91bb80218d432b3e0e8a6be015e45bead0c5bc2934c153f01",
+  );
+  const nav = page.getByRole("group", {
+    name: "Tournament game board navigation",
+  });
+  await nav.locator('[data-learn-ply="2"]').click();
+  await nav.locator(".replay-menu > summary").click();
+  await nav
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
 });
 
 test("new Anand check-evasion coaching uses shared controls and exact recorded Review positions", async ({
@@ -1878,11 +1979,13 @@ test("Tal coach distinguishes historical sacrifices from strongest defence and l
   ).toBeVisible();
 });
 
-
 // Backup deliberately disables export during an active automatic Review job.
 // The coaching regression verifies recorded positions and backed-up coaching
 // outcomes, not the engine's speed. Stop any running Review before leaving.
-async function finishCoachReviewBefore(page: Page, next: () => Promise<unknown>) {
+async function finishCoachReviewBefore(
+  page: Page,
+  next: () => Promise<unknown>,
+) {
   await expect(page.locator(".board-analysis-status")).toContainText(
     /Analysing|Analysis complete|Analysis stopped|Analysis unavailable/,
   );

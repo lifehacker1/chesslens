@@ -63,3 +63,13 @@ was deployed through [Pages run 51745192165](https://github.com/lifehacker1/ches
 3 skips; benchmark run 51745192146 also passed. The public production
 bundle, all five catalogue pointers, profile samples and exact source
 score were independently verified.
+
+
+## Follow-on reserve selection
+
+The [V6 reserve coverage audit](grandmasters-reserve-coverage-v6.md) uses 15
+already verified archive files for targeted screening; 13 pinned source
+months contribute 461 exact selected scores. Each pin matches the frozen
+official checksum listing. That audit records exact source credit,
+independent legal replay and retained associations, as well as separate
+release gates. The frozen v1 ledger itself is unchanged.

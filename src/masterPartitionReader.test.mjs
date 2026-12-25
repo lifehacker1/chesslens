@@ -78,6 +78,106 @@ test("schema 2 opens only the directory, then selected player/month pages and ex
   ).rejects.toThrow();
   expect(requests).toHaveLength(n);
 });
+test("player page reads only selected distinct metadata pages with bounded concurrency and preserves group order", async () => {
+  const batchFixture = {
+    ...fixture,
+    players: [players[0]],
+    games: Array.from({ length: 10 }, (_, i) =>
+      game(
+        "batch-" + i,
+        "2026-11-" + String(i + 1).padStart(2, "0"),
+        ["1"],
+        "batch",
+      ),
+    ),
+  };
+  const batchScores = new Map([
+    [
+      "batch",
+      Object.fromEntries(
+        batchFixture.games.map((g) => [g.id, "score-" + g.id]),
+      ),
+    ],
+  ]);
+  const build = partitionMasterCatalogue(batchFixture, batchScores, notice, 1);
+  const paths = [];
+  let pending = 0,
+    maxPending = 0;
+  const controller = new AbortController();
+  const session = await openPartitionedMasters(
+    build.pointer,
+    async (ref) => {
+      paths.push(ref.path);
+      if (ref.path.startsWith("metadata/")) {
+        pending++;
+        maxPending = Math.max(maxPending, pending);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        pending--;
+      }
+      return new Uint8Array(build.files.get(ref.path));
+    },
+    controller.signal,
+  );
+  const page = await session.loadPlayerPage("1", 1, 7, controller.signal);
+  expect(page.total).toBe(10);
+  expect(page.games.map((g) => g.id)).toEqual([
+    "batch-8",
+    "batch-7",
+    "batch-6",
+    "batch-5",
+    "batch-4",
+    "batch-3",
+    "batch-2",
+  ]);
+  const metadata = paths.filter((p) => p.startsWith("metadata/"));
+  expect(metadata).toHaveLength(7);
+  expect(new Set(metadata).size).toBe(7);
+  expect(maxPending).toBe(4);
+  expect(paths.some((p) => p.startsWith("events/"))).toBe(false);
+});
+
+test("aborting player metadata stops before another bounded batch", async () => {
+  const batchFixture = {
+    ...fixture,
+    players: [players[0]],
+    games: Array.from({ length: 10 }, (_, i) =>
+      game(
+        "abort-" + i,
+        "2026-11-" + String(i + 1).padStart(2, "0"),
+        ["1"],
+        "abort",
+      ),
+    ),
+  };
+  const batchScores = new Map([
+    [
+      "abort",
+      Object.fromEntries(
+        batchFixture.games.map((g) => [g.id, "score-" + g.id]),
+      ),
+    ],
+  ]);
+  const build = partitionMasterCatalogue(batchFixture, batchScores, notice, 1);
+  const controller = new AbortController();
+  const metadata = [];
+  const session = await openPartitionedMasters(
+    build.pointer,
+    async (ref) => {
+      if (ref.path.startsWith("metadata/")) {
+        metadata.push(ref.path);
+        if (metadata.length === 1) controller.abort();
+      }
+      return new Uint8Array(build.files.get(ref.path));
+    },
+    controller.signal,
+  );
+  await expect(
+    session.loadPlayerPage("1", 0, 10, controller.signal),
+  ).rejects.toThrow();
+  expect(metadata.length).toBeGreaterThanOrEqual(1);
+  expect(metadata.length).toBeLessThanOrEqual(4);
+});
+
 test("schema 2 rejects tampered selected metadata and invalid date scope without reading score shards", async () => {
   const build = partitionMasterCatalogue(fixture, scores, notice, 2);
   const requests = [];

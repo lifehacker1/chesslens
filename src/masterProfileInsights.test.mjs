@@ -155,6 +155,32 @@ test("reject invalid totals, outcome sides, opening counts or dates", () => {
     ).toThrow();
 });
 
+test("descriptive classical time controls remain counted and bounded", () => {
+  const control =
+    ": 90 minutes for the first 40 moves, followed by 30 minutes for the rest of the gamewith an increment of 30 seconds per move starting from move 1";
+  expect(control.length).toBe(145);
+  const profile = { ...expected, timeControls: { [control]: 1, unknown: 1 } };
+  expect(parseProfileInsight(profile, PROFILE_INSIGHTS_SOURCE, "1", 2)).toEqual(
+    profile,
+  );
+  expect(() =>
+    parseProfileInsight(
+      { ...expected, timeControls: { ["x".repeat(257)]: 2 } },
+      PROFILE_INSIGHTS_SOURCE,
+      "1",
+      2,
+    ),
+  ).toThrow("clock coverage");
+  expect(() =>
+    parseProfileInsight(
+      { ...expected, timeControls: { [control]: 3 } },
+      PROFILE_INSIGHTS_SOURCE,
+      "1",
+      2,
+    ),
+  ).toThrow("clock coverage mismatch");
+});
+
 test("all actual profiles reproduce the pinned companion and pass the runtime parser", async () => {
   const { readFileSync } = await import("node:fs");
   const { gunzipSync } = await import("node:zlib");
@@ -220,10 +246,12 @@ test("profile support is restricted to verified current and historical editions"
     supportsProfileInsights,
     PROFILE_INSIGHTS_LATEST_SOURCE,
     PROFILE_INSIGHTS_V4_SOURCE,
+    PROFILE_INSIGHTS_V5_SOURCE,
   } = await import("./masterProfileInsights");
   expect(supportsProfileInsights(PROFILE_INSIGHTS_SOURCE)).toBe(true);
   expect(supportsProfileInsights(PROFILE_INSIGHTS_LATEST_SOURCE)).toBe(true);
   expect(supportsProfileInsights(PROFILE_INSIGHTS_V4_SOURCE)).toBe(true);
+  expect(supportsProfileInsights(PROFILE_INSIGHTS_V5_SOURCE)).toBe(true);
   expect(supportsProfileInsights("0".repeat(64))).toBe(false);
 });
 
@@ -354,4 +382,122 @@ test("V5 supplement keeps the previous 10,142 exact identities and expands the t
       "12401137",
     ].map((id) => counts.get(id)),
   ).toEqual([90, 100, 74, 75, 75, 99, 75, 151, 75, 75]);
+});
+
+test("V6 supplement retains 10,268 source IDs and fills all twenty targeted reserve pools", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { gunzipSync } = await import("node:zlib");
+  const { createHash } = await import("node:crypto");
+  const dir = "data/masters-pilot/";
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const bytes = readFileSync(dir + "reserve-coverage-v6-supplement.json.gz");
+  expect(bytes.length).toBe(201635);
+  expect(sha(bytes)).toBe(
+    "11801d5ca4017cf42171b132665896cdf51a2166d85a9a75656c9cdba0c0835b",
+  );
+  const raw = gunzipSync(bytes, { maxOutputLength: 2 * 1024 * 1024 });
+  expect(raw.length).toBe(1057847);
+  expect(sha(raw)).toBe(
+    "4addcc696e84f67a86344f74f9fff0c5554c0965a675ba13202722da94da8b4c",
+  );
+  const v6 = JSON.parse(raw).files;
+  expect(Object.keys(v6)).toHaveLength(92);
+  expect(v6["NOTICE.txt"]).toBe(
+    readFileSync(dir + "NOTICE-v6-supplement.txt", "utf8").replaceAll(
+      "\r\n",
+      "\n",
+    ),
+  );
+  const v3 = JSON.parse(
+    gunzipSync(
+      Buffer.concat(
+        [0, 1, 2, 3].map((i) =>
+          readFileSync(dir + "august-november-2026.v3.json.gz.part-0" + i),
+        ),
+      ),
+      { maxOutputLength: 25 * 1024 * 1024 },
+    ),
+  ).files;
+  const prior = [
+    v3,
+    ...[
+      "targeted-coverage-v4.json.gz",
+      "editorial-coverage-v5-supplement.json.gz",
+    ].map(
+      (name) =>
+        JSON.parse(
+          gunzipSync(readFileSync(dir + name), { maxOutputLength: 512 * 1024 }),
+        ).files,
+    ),
+  ].map((f) => JSON.parse(f["index.json"]));
+  const added = JSON.parse(v6["index.json"]);
+  const roster = new Map(
+    prior[0].players.map((p) => [p.id, JSON.stringify(p)]),
+  );
+  expect(roster.size).toBe(399);
+  expect(added.games).toHaveLength(461);
+  expect(
+    added.players.every((p) => roster.get(p.id) === JSON.stringify(p)),
+  ).toBe(true);
+  const ids = new Set(),
+    counts = new Map();
+  function add(game) {
+    expect(ids.has(game.id)).toBe(false);
+    ids.add(game.id);
+    for (const p of game.players) {
+      expect(roster.has(p)).toBe(true);
+      counts.set(p, (counts.get(p) || 0) + 1);
+    }
+  }
+  for (const index of prior) for (const game of index.games) add(game);
+  expect(ids.size).toBe(10268);
+  const before = new Map(counts);
+  for (const game of added.games) add(game);
+  expect(ids.size).toBe(10729);
+  expect([...counts.values()].reduce((a, b) => a + b, 0)).toBe(14442);
+  for (const [threshold, total] of [
+    [50, 103],
+    [75, 59],
+    [100, 13],
+  ])
+    expect([...counts.values()].filter((n) => n >= threshold)).toHaveLength(
+      total,
+    );
+  const targets = [
+    ["46616543", 74, 75],
+    ["13413937", 50, 75],
+    ["14187086", 50, 75],
+    ["26017962", 50, 75],
+    ["4160258", 50, 75],
+    ["13402960", 50, 75],
+    ["404853", 50, 75],
+    ["14618583", 50, 75],
+    ["14117908", 50, 75],
+    ["6300545", 50, 75],
+    ["911925", 50, 75],
+    ["448869", 50, 75],
+    ["5058422", 50, 75],
+    ["2921642", 50, 75],
+    ["2911086", 50, 75],
+    ["1506102", 50, 75],
+    ["8632200", 50, 75],
+    ["35042025", 50, 76],
+    ["34254854", 50, 75],
+    ["3802272", 50, 75],
+  ];
+  for (const [id, b, a] of targets) {
+    expect(before.get(id)).toBe(b);
+    expect(counts.get(id)).toBe(a);
+  }
+  expect(counts.get("5000017")).toBe(90);
+  expect(counts.get("1503014")).toBe(100);
+  const newGukesh = added.games.find((g) => g.id === "ASKCfobk");
+  expect(newGukesh).toMatchObject({ date: "2023-10-29", result: "1-0" });
+  expect(
+    sha(
+      JSON.parse(
+        v6["events/" + (newGukesh.shard || newGukesh.event) + ".json"],
+      )[newGukesh.id],
+    ),
+  ).toBe("b20a4eed404a6ff91bb80218d432b3e0e8a6be015e45bead0c5bc2934c153f01");
 });

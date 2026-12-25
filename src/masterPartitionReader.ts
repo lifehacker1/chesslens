@@ -398,11 +398,21 @@ export async function openPartitionedMasters(
     );
     const selected = group.slice(offset, offset + limit);
     const loaded = new Map<string, RecordedGame[]>();
+    // A player's visible 30 games can span many tournament metadata pages.
+    // Fetch only the distinct selected pages in small batches, while keeping
+    // the verified group order, byte checks and cancellation semantics intact.
+    const selectedPages = [...new Set(selected.map((entry) => entry.page))];
+    const batchSize = 4;
+    for (let i = 0; i < selectedPages.length; i += batchSize) {
+      s.throwIfAborted();
+      const batch = selectedPages.slice(i, i + batchSize);
+      const rows = await Promise.all(batch.map((id) => loadPage(id, s)));
+      s.throwIfAborted();
+      batch.forEach((id, index) => loaded.set(id, rows[index]));
+    }
     const games: RecordedGame[] = [];
     for (const entry of selected) {
       s.throwIfAborted();
-      if (!loaded.has(entry.page))
-        loaded.set(entry.page, await loadPage(entry.page, s));
       const row = loaded.get(entry.page)!.find((g) => g.id === entry.id);
       if (
         !row ||

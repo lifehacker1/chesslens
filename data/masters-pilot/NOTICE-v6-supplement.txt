@@ -1,0 +1,1 @@
+Derived from official Lichess broadcast exports (https://database.lichess.org/#broadcasts), Creative Commons Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Exact source-linked factual normalized legal scores. Targeted reserve-free profile coverage only, not approved best games. Frozen FIDE player facts from base edition.
