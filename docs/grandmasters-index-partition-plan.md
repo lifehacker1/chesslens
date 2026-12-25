@@ -9,3 +9,115 @@ The combined catalogue compact index is 1,718,234 decoded / 175,851 gzip bytes, 
 4. Integrate 10k+ actual licensed canonical-deduplicated games from additional official months with provenance and roster facts. Report distinct unique and association counts, curated versus collected, measured bootstrap and per-page latency, cache bytes and release time; synthetic fixtures only for tests, never as corpus data. Preserve old versions. Build replay/integrity mandatory; future CI efficiency can move immutable legal replay to a verified data-artifact build on changes without weakening verification. Physical Android acceptance separate.
 
 Do not claim 10k is delivered from 3,350 collection. No named bot claim until held-out player-style gates; engine difficulty calibration independent of data growth.
+
+## Prototype on actual 3,350-game edition
+
+Schema 2 staging now has a bounded reader/writer prototype; **no application
+pointer is activated**. `scripts/partition-masters-corpus.mjs` independently
+replays the normalized source, assigns each canonical metadata row to one
+chronological month page, emits player/event ID references and per-shard
+membership descriptors, hashes every file and writes candidate.json only
+in a new non-public stage. `scripts/verify-partitioned-master-pack.mjs`
+independently checks graph counts, exact membership, ordering and all
+referenced bytes, including score files. Small manifest identifies the
+hashed directory; roster and month descriptors have bounded lazy refs.
+`src/masterPartitionReader.ts` opens only manifest/directory, then selected
+player/month metadata partitions and one requested score shard. Browser
+cache adapter, versioned pin management and UI migration are next; schema 1
+reader remains the production app path.
+
+| Actual verified prototype | Result |
+| --- | ---: |
+| Games / players | 3,350 / 174 |
+| Metadata pages (max 100 rows) | 36 |
+| Months / event groups / score shards | 4 / 101 / 119 |
+| Root directory decoded / gzip | 46,086 / 15,245 bytes |
+| Previous whole index gzip | 175,851 bytes |
+| Largest metadata page | 57,086 bytes |
+| Largest player association index | 11,786 bytes |
+| Manifest | 546 bytes |
+| All partition files including scores | 7,866,648 bytes |
+
+The actual directory bootstrap is 91% smaller; the full player metadata
+and score files are still fetched on demand (no claim of measured physical
+Android speedup). Source legal replay and independent graph verification
+passed. Prototype version
+`8751be8e26a96600f7c63b844d0c99324d21f6cd0f359aa54d5d73919e987558`.
+Four focused graph/lazy-reader unit tests and one separate actual-directory
+Anand reader smoke passed: it opens the real 174-player directory, retrieves
+only Anand's ten game metadata references/pages and one requested score.
+Checksum corruption and cancelled/invalid scope reads fail closed.
+
+A new August–November source intake has selected 10,000 legally normalized
+games and 399 verified GM profiles, with all 3,350 earlier score IDs,
+PGN bytes, metadata and prior roster associations unchanged. Independent
+full replay/partition validation is required before publication; the
+staged monolithic gzip index (~517 KB) exceeds the existing boot budget,
+which is precisely why the partitioned reader matters.
+
+## Staged 10,000-game edition and application integration
+
+Independent normalized source legal replay passed: **10,000 unique legal
+games, 399 verified formal GM profiles, 355 score shards**. All 3,350
+previous score IDs, texts, metadata and player associations remain unchanged.
+76 profiles have at least 50 collected games, nine at least 100; these are
+not curated best-game selections. Anand has 10, Carlsen 75, Caruana 141,
+Ding 41. Source civil dates: March 11, May 1, July 85, August 3,332,
+September 1,882, October 1,955, November 2,734.
+
+| Actual verified graph | Result |
+| --- | ---: |
+| Games / players | 10,000 / 399 |
+| Metadata pages / months | 104 / 7 |
+| Event groups / score shards | 305 / 355 |
+| Root directory decoded / gzip | 109,644 / 35,265 bytes |
+| Previous monolithic 10k index gzip (rejected by budget) | 517,392 bytes |
+| Largest metadata page / player group | 57,143 / 17,952 bytes |
+| Manifest / total version files | 547 / 22,871,094 bytes |
+
+Independent full graph checks passed for version
+`8cf3d098d3a9c89d0b4af448de46af428afc030d4db829d03dc8607cce9acb82`.
+The new bootstrap is about 93% smaller than the rejected monolithic index;
+this is byte size, not measured device latency. Do not load scores until
+selected or explicitly downloaded. All games page loads only intersecting
+metadata partitions, scoped search is explicit and cancellable, with exact
+verified coverage before showing no matches. Player metadata group contains
+the exact date references. The existing Current Masters views, shared
+action primitives, horizontal game replay and Review hand-off are reused.
+
+Schema 2 version/scope pins use a separate namespace in the same public
+cache; each stores immutable pointer and exact verified dependency refs.
+Full metadata + selected scores are independently re-read offline before
+pin completion. Removal deletes only unshared score files; malformed
+other pins retain bytes. No private data, auto-downloads, or new dock.
+Schema 1 Starter, 1,150 and 3,350 editions remain available, with historical
+pointers and unchanged legacy pins. Event-scoped download, explicit version
+update, broader source/partial-date ingestion, curated profiles and
+physical Android acceptance remain open. Release requires actual
+mobile-first and desktop browser checks, build and live SHA verification.
+
+The four normalized compressed source chunks are pinned individually and
+together in `scripts/prepare-partitioned-master-pack.mjs`. The build joins
+them, checks decoded count, license and exact bytes, then runs independent
+legal replay and graph verification before publishing the latest pointer.
+
+### Local acceptance before GitHub deployment
+
+- 215 unit tests across 49 suites passed; the exact normalized v3 source
+  archive was decompressed, independently legally replayed and graph-verified,
+  then production TypeScript/Vite build passed. The generated dist graph and
+  all three historical/current prior pointers were independently checked.
+- Six targeted mobile browser tests passed before six matching desktop tests:
+  actual 10000/399 lazy entry, date pagination and completed search coverage;
+  scoped Anand pack and exact same selected ply after offline reload even
+  without latest pointers; legacy Starter and 1150 packs survive catalogue
+  upgrade; actual 3350 historical browsing; source failure gives retry/back,
+  never false empty results; legacy shared full/month pack removal preserved.
+- Mobile touch rendering checked at 360×640, 390×844, 407×904 and 844×390;
+  date/download controls were 44px high, no horizontal overflow. Physical
+  Android remains unverified. No new dock or board-specific styling.
+- FIDE December 2026 rating data was refreshed and previous profile metadata
+  cross-checked; source extract SHA-256
+  `dd696418d9762c6f2dc53f206711121d21cccedbe575a9190d4c272a8b0f5ac5`.
+  The full rating dump is not published. Full CI and live verification remain
+  the release gate.

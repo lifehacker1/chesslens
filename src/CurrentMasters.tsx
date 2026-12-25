@@ -3,7 +3,10 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { parseGame } from "./game";
 import { GameIcon } from "./GameIcon";
 import { MasterGameReplay } from "./MasterGameReplay";
-import { MasterPlayerDownload } from "./MasterPlayerDownload";
+import {
+  MasterPlayerDownload,
+  PartitionPlayerDownload,
+} from "./MasterPlayerDownload";
 import { useHistoryBack } from "./appHistory";
 import { ActionButton, ActionGroup, TabStrip } from "./uiPrimitives";
 import {
@@ -16,7 +19,6 @@ import {
 } from "./masterDateGroups";
 
 import {
-  loadMasterRelease,
   loadMasterShard,
   listSavedMasterPlayers,
   type SavedMasterPlayer,
@@ -26,6 +28,22 @@ import {
   type MasterRelease,
 } from "./masterPack";
 
+import { loadCatalogueRelease, type PartitionRelease } from "./masterCatalogue";
+import { openPartitionDownloads } from "./masterPartitionDownloads";
+import {
+  searchPartitionGames,
+  type MasterSearchCoverage,
+} from "./masterPartitionSearch";
+
+type PartitionSaved = {
+  kind: "partitioned";
+  release: PartitionRelease;
+  player: Player;
+  dateScope?: string;
+  gameCount: number;
+  savedAt: number;
+};
+type SavedEntry = (SavedMasterPlayer & { kind: "legacy" }) | PartitionSaved;
 const PAGE_SIZE = 30;
 
 function searchText(text: string) {
@@ -92,7 +110,7 @@ function MasterDateFilter({
   value,
   onChange,
 }: {
-  games: readonly RecordedGame[];
+  games: readonly { id: string; date: string }[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -142,6 +160,14 @@ export function CurrentMasters({
     "starter",
   );
   const [release, setRelease] = useState<MasterRelease>();
+  const [partition, setPartition] = useState<PartitionRelease>();
+  const partitionIndex =
+    partition &&
+    (catalogue === "downloads"
+      ? partition.savedVersion
+      : partition.catalogue === catalogue)
+      ? partition.directory
+      : undefined;
   const index =
     release &&
     (catalogue === "downloads"
@@ -150,7 +176,7 @@ export function CurrentMasters({
       ? release.index
       : undefined;
   const [saved, setSaved] = useState<{
-    players: SavedMasterPlayer[];
+    players: SavedEntry[];
     unavailable: number;
   }>();
   const [browseMode, setBrowseMode] = useState<"players" | "games">("players");
@@ -172,6 +198,21 @@ export function CurrentMasters({
   const [playerPage, setPlayerPage] = useState(0);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [partitionGroup, setPartitionGroup] = useState<{
+    key: string;
+    games: { id: string; date: string }[];
+  }>();
+  const [partitionPage, setPartitionPage] = useState<{
+    key: string;
+    games: RecordedGame[];
+    total: number;
+  }>();
+  const [submittedSearch, setSubmittedSearch] = useState<string>();
+  const [partitionSearch, setPartitionSearch] = useState<{
+    key: string;
+    games: RecordedGame[];
+  }>();
+  const [coverage, setCoverage] = useState<MasterSearchCoverage>();
   const shardCache = useRef(new Map<string, Record<string, string>>());
 
   function back() {
@@ -184,6 +225,7 @@ export function CurrentMasters({
       setSavedDateScope(undefined);
       if (catalogue === "downloads") {
         setRelease(undefined);
+        setPartition(undefined);
         setSaved(undefined);
         shardCache.current.clear();
       }
@@ -192,26 +234,60 @@ export function CurrentMasters({
   useHistoryBack(active && (!!player || !!game), back, game ? 6 : 5);
 
   useEffect(() => {
-    if (index || !active || catalogue === "downloads") return;
+    if (index || partitionIndex || !active || catalogue === "downloads") return;
     const controller = new AbortController();
-    void loadMasterRelease(controller.signal, catalogue)
+    void loadCatalogueRelease(controller.signal, catalogue)
       .then((next) => {
-        if (!controller.signal.aborted) setRelease(next);
+        if (!controller.signal.aborted) {
+          if (next.kind === "legacy") setRelease(next.release);
+          else setPartition(next.release);
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted)
           setError("Could not load current players.");
       });
     return () => controller.abort();
-  }, [active, index, retry, catalogue]);
+  }, [active, index, partitionIndex, retry, catalogue]);
 
   useEffect(() => {
     if (!active || catalogue !== "downloads" || player || game) return;
     const controller = new AbortController();
     setSaved(undefined);
-    void listSavedMasterPlayers(controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setSaved(result);
+    void Promise.all([
+      listSavedMasterPlayers(controller.signal),
+      openPartitionDownloads().then((downloads) =>
+        downloads.list(controller.signal),
+      ),
+    ])
+      .then(([legacy, modern]) => {
+        if (!controller.signal.aborted) {
+          const players: SavedEntry[] = [
+            ...legacy.players.map((entry) => ({
+              ...entry,
+              kind: "legacy" as const,
+            })),
+            ...modern.players.map((entry) => ({
+              ...entry,
+              kind: "partitioned" as const,
+              release: {
+                ...entry.release,
+                pointer: entry.pointer,
+                cachedCatalogue: true,
+                savedVersion: true,
+              },
+            })),
+          ];
+          players.sort(
+            (a, b) =>
+              b.savedAt - a.savedAt ||
+              a.player.name.localeCompare(b.player.name),
+          );
+          setSaved({
+            players,
+            unavailable: legacy.unavailable + modern.unavailable,
+          });
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -221,7 +297,21 @@ export function CurrentMasters({
   }, [active, catalogue, player, game, retry]);
 
   useEffect(() => {
-    if (!active || !game || !release) return;
+    if (!active || !game || (!release && !partition)) return;
+    if (partition) {
+      const controller = new AbortController();
+      void partition
+        .loadGameScore(game, controller.signal)
+        .then((pgn) => {
+          if (!controller.signal.aborted)
+            setReplay({ pgn, parsed: parseGame(pgn) });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setError("Could not load this game.");
+        });
+      return () => controller.abort();
+    }
+    if (!release) return;
     const shardId = game.shard || game.event;
     const cacheKey = release.manifest.version + "/" + shardId;
     const cachedShard = shardCache.current.get(cacheKey);
@@ -243,17 +333,17 @@ export function CurrentMasters({
         if (!controller.signal.aborted) setError("Could not load this game.");
       });
     return () => controller.abort();
-  }, [active, game, release, retry]);
+  }, [active, game, release, partition, retry]);
 
   const normalizedQuery = searchText(query.trim());
   const filteredPlayers = useMemo(
     () =>
-      (index?.players ?? []).filter((entry) =>
+      (index?.players ?? partitionIndex?.players ?? []).filter((entry) =>
         searchText(
           `${displayName(entry.name)} ${entry.name} ${entry.country}`,
         ).includes(normalizedQuery),
       ),
-    [index, normalizedQuery],
+    [index, partitionIndex, normalizedQuery],
   );
 
   const filteredAllGames = useMemo(
@@ -271,10 +361,156 @@ export function CurrentMasters({
     [index, normalizedQuery, resultFilter, dateFilter],
   );
 
+  const globalScope = dateFilter === ALL_MASTER_DATES ? undefined : dateFilter;
+  const profileScope =
+    savedDateScope ??
+    (playerDateFilter === ALL_MASTER_DATES ? undefined : playerDateFilter);
+  const groupKey =
+    partition && player ? partition.manifest.version + ":" + player.id : "";
+  const pageKey = partition
+    ? [
+        partition.manifest.version,
+        player?.id ?? "all",
+        player ? profileScope : globalScope,
+        player ? playerPage : page,
+      ].join(":")
+    : "";
+  const needsSearch = !!normalizedQuery || resultFilter !== "all";
+  const searchKey = JSON.stringify([
+    partition?.manifest.version,
+    normalizedQuery,
+    resultFilter,
+    globalScope,
+  ]);
+  const matchedSearch =
+    partitionSearch?.key === searchKey ? partitionSearch : undefined;
+  const selectedPartitionPage =
+    partitionPage?.key === pageKey ? partitionPage : undefined;
+  const selectedPartitionGroup =
+    partitionGroup?.key === groupKey ? partitionGroup : undefined;
+
+  useEffect(() => {
+    if (!active || !partition || !player || game) return;
+    const controller = new AbortController();
+    void partition
+      .loadPlayerGroup(player.id, controller.signal)
+      .then((games) => {
+        if (!controller.signal.aborted)
+          setPartitionGroup({ key: groupKey, games });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError("Could not load player dates.");
+      });
+    return () => controller.abort();
+  }, [active, partition, player, game, groupKey, retry]);
+
+  useEffect(() => {
+    if (
+      !active ||
+      !partition ||
+      game ||
+      (!player && (browseMode !== "games" || needsSearch))
+    )
+      return;
+    const controller = new AbortController();
+    const task = player
+      ? partition.loadPlayerPage(
+          player.id,
+          playerPage * PAGE_SIZE,
+          PAGE_SIZE,
+          controller.signal,
+          profileScope,
+        )
+      : partition.loadCataloguePage(
+          page * PAGE_SIZE,
+          PAGE_SIZE,
+          controller.signal,
+          globalScope,
+        );
+    void task
+      .then((result) => {
+        if (!controller.signal.aborted)
+          setPartitionPage({ key: pageKey, ...result });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError("Could not load these games.");
+      });
+    return () => controller.abort();
+  }, [
+    active,
+    partition,
+    player,
+    game,
+    browseMode,
+    needsSearch,
+    pageKey,
+    playerPage,
+    page,
+    profileScope,
+    globalScope,
+    retry,
+  ]);
+
+  useEffect(() => {
+    if (
+      !active ||
+      !partition ||
+      game ||
+      player ||
+      browseMode !== "games" ||
+      !needsSearch ||
+      submittedSearch !== searchKey ||
+      matchedSearch
+    )
+      return;
+    const controller = new AbortController();
+    setCoverage(undefined);
+    void searchPartitionGames(
+      partition,
+      query,
+      resultFilter,
+      controller.signal,
+      globalScope,
+      (next) => {
+        if (!controller.signal.aborted) setCoverage(next);
+      },
+    )
+      .then((result) => {
+        if (!controller.signal.aborted)
+          setPartitionSearch({ key: searchKey, games: result.games });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError("Search incomplete. Retry to check the selected dates.");
+      });
+    return () => controller.abort();
+  }, [
+    active,
+    partition,
+    game,
+    player,
+    browseMode,
+    needsSearch,
+    submittedSearch,
+    searchKey,
+    matchedSearch,
+    query,
+    resultFilter,
+    globalScope,
+    retry,
+  ]);
+
   function selectCatalogue(next: MasterCatalogue | "downloads") {
     if (next === catalogue) return;
     setCatalogue(next);
     setRelease(undefined);
+    setPartition(undefined);
+    setPartitionGroup(undefined);
+    setPartitionPage(undefined);
+    setPartitionSearch(undefined);
+    setSubmittedSearch(undefined);
+    setCoverage(undefined);
     setSaved(undefined);
     setPlayer(undefined);
     setGame(undefined);
@@ -311,9 +547,15 @@ export function CurrentMasters({
         {!player && !game && catalogueNav}
         <div className="learning-actions">
           <p role="alert">{error}</p>
-          {game && (
+          {(player || game) && (
             <ActionButton onClick={back}>
-              {player ? "Back to player" : "Back to games"}
+              {game
+                ? player
+                  ? "Back to player"
+                  : "Back to games"
+                : catalogue === "downloads"
+                  ? "Back to downloads"
+                  : "Back to current players"}
             </ActionButton>
           )}
           <ActionButton
@@ -360,7 +602,13 @@ export function CurrentMasters({
                 }
                 onClick={() => {
                   shardCache.current.clear();
-                  setRelease(entry.release);
+                  if (entry.kind === "legacy") {
+                    setRelease(entry.release);
+                    setPartition(undefined);
+                  } else {
+                    setPartition(entry.release);
+                    setRelease(undefined);
+                  }
                   setPlayerPage(0);
                   setSavedDateScope(entry.dateScope);
                   setPlayerDateFilter(entry.dateScope ?? ALL_MASTER_DATES);
@@ -386,7 +634,7 @@ export function CurrentMasters({
       </>
     );
   }
-  if (!index)
+  if (!index && !partitionIndex)
     return (
       <>
         {catalogueNav}
@@ -492,11 +740,14 @@ export function CurrentMasters({
   }
 
   if (player) {
-    const playerGames = index.games.filter((entry) =>
+    const legacyPlayerGames = (index?.games ?? []).filter((entry) =>
       entry.players.includes(player.id),
     );
+    const playerDates = partition
+      ? (selectedPartitionGroup?.games ?? [])
+      : legacyPlayerGames;
     const games = filterMasterDates(
-      playerGames,
+      legacyPlayerGames,
       savedDateScope ?? playerDateFilter,
     );
     const downloadDateScope =
@@ -505,10 +756,13 @@ export function CurrentMasters({
         : playerDateFilter === ALL_MASTER_DATES
           ? undefined
           : playerDateFilter;
-    const pagedPlayerGames = games.slice(
-      playerPage * PAGE_SIZE,
-      (playerPage + 1) * PAGE_SIZE,
-    );
+    const pagedPlayerGames = partition
+      ? (selectedPartitionPage?.games ?? [])
+      : games.slice(playerPage * PAGE_SIZE, (playerPage + 1) * PAGE_SIZE);
+    const playerTotal = partition
+      ? (selectedPartitionPage?.total ?? 0)
+      : games.length;
+    const currentManifest = release?.manifest ?? partition?.manifest;
     return (
       <section className="master-archive-profile">
         <ActionButton onClick={back}>
@@ -520,8 +774,8 @@ export function CurrentMasters({
         <h2>{displayName(player.name)}</h2>
         {catalogue === "downloads" && (
           <small>
-            Saved {release?.manifest.gameCount}-game catalogue ·{" "}
-            {release?.manifest.version.slice(0, 8)}
+            Saved {currentManifest?.gameCount}-game catalogue ·{" "}
+            {currentManifest?.version.slice(0, 8)}
             {savedDateScope && <> · {masterDateScopeLabel(savedDateScope)}</>}
           </small>
         )}
@@ -535,9 +789,9 @@ export function CurrentMasters({
         >
           FIDE profile and achievements
         </a>
-        {!savedDateScope && (
+        {!savedDateScope && (!partition || selectedPartitionGroup) && (
           <MasterDateFilter
-            games={playerGames}
+            games={playerDates}
             value={playerDateFilter}
             onChange={(next) => {
               setPlayerDateFilter(next);
@@ -560,13 +814,34 @@ export function CurrentMasters({
             onRemoved={() => shardCache.current.clear()}
           />
         )}
+        {active && partition && selectedPartitionPage && playerTotal > 0 && (
+          <PartitionPlayerDownload
+            key={
+              partition.manifest.version +
+              ":" +
+              player.id +
+              ":" +
+              (downloadDateScope ?? "all")
+            }
+            release={partition}
+            playerId={player.id}
+            dateScope={downloadDateScope}
+            onRemoved={() => setReplay(undefined)}
+          />
+        )}
         <div className="master-games-list">
-          {renderDateGroups(pagedPlayerGames)}
-          {!games.length && <p role="status">No games match this date.</p>}
+          {partition && !selectedPartitionPage ? (
+            <p role="status">Loading games…</p>
+          ) : (
+            <>
+              {renderDateGroups(pagedPlayerGames)}
+              {!playerTotal && <p role="status">No games match this date.</p>}
+            </>
+          )}
         </div>
         <PaginationBar
           page={playerPage}
-          total={games.length}
+          total={playerTotal}
           onPage={setPlayerPage}
         />
       </section>
@@ -577,10 +852,27 @@ export function CurrentMasters({
     page * PAGE_SIZE,
     (page + 1) * PAGE_SIZE,
   );
-  const pagedGames = filteredAllGames.slice(
-    page * PAGE_SIZE,
-    (page + 1) * PAGE_SIZE,
-  );
+  const pagedGames =
+    partition && !needsSearch
+      ? (selectedPartitionPage?.games ?? [])
+      : (partition ? (matchedSearch?.games ?? []) : filteredAllGames).slice(
+          page * PAGE_SIZE,
+          (page + 1) * PAGE_SIZE,
+        );
+  const gamesTotal = partition
+    ? needsSearch
+      ? (matchedSearch?.games.length ?? 0)
+      : (selectedPartitionPage?.total ?? 0)
+    : filteredAllGames.length;
+  const gamesLoaded =
+    !partition || (needsSearch ? !!matchedSearch : !!selectedPartitionPage);
+  const allDates =
+    partitionIndex?.months.map((month) => ({
+      id: month.month,
+      date: month.month,
+    })) ??
+    index?.games ??
+    [];
 
   return (
     <>
@@ -590,8 +882,14 @@ export function CurrentMasters({
           label="Current masters view"
           active={browseMode}
           items={[
-            { id: "players", label: `Players (${index.players.length})` },
-            { id: "games", label: `All games (${index.games.length})` },
+            {
+              id: "players",
+              label: `Players (${index?.players.length ?? partitionIndex?.playerCount})`,
+            },
+            {
+              id: "games",
+              label: `All games (${index?.games.length ?? partitionIndex?.gameCount})`,
+            },
           ]}
           onSelect={(mode) => {
             setBrowseMode(mode);
@@ -636,7 +934,7 @@ export function CurrentMasters({
           )}
           {browseMode === "games" && (
             <MasterDateFilter
-              games={index.games}
+              games={allDates}
               value={dateFilter}
               onChange={(next) => {
                 setDateFilter(next);
@@ -645,16 +943,32 @@ export function CurrentMasters({
             />
           )}
         </div>
+        {partition &&
+          browseMode === "games" &&
+          needsSearch &&
+          !matchedSearch && (
+            <ActionButton
+              disabled={submittedSearch === searchKey}
+              onClick={() => {
+                setSubmittedSearch(searchKey);
+                setPage(0);
+              }}
+            >
+              Search selected dates
+            </ActionButton>
+          )}
         {browseMode === "players" && (
           <small>
             Classical ratings ·{" "}
-            <a href={index.ratingSource}>{index.ratingMonth}</a>
+            <a href={index?.ratingSource ?? partitionIndex?.ratingSource}>
+              {index?.ratingMonth ?? partitionIndex?.ratingMonth}
+            </a>
           </small>
         )}
         {catalogue === "pilot" && (
           <small>Collected broadcast games · not curated</small>
         )}
-        {release?.cachedCatalogue && (
+        {(release?.cachedCatalogue || partition?.cachedCatalogue) && (
           <small role="status">Saved catalogue · latest unavailable</small>
         )}
       </div>
@@ -694,16 +1008,26 @@ export function CurrentMasters({
       ) : (
         <>
           <div className="master-games-list">
-            {renderDateGroups(pagedGames)}
-            {!filteredAllGames.length && (
-              <p role="status">No tournament games match your search.</p>
+            {gamesLoaded ? (
+              <>
+                {renderDateGroups(pagedGames)}
+                {!gamesTotal && (
+                  <p role="status">No tournament games match your search.</p>
+                )}
+              </>
+            ) : (
+              <p role="status">
+                {needsSearch
+                  ? submittedSearch === searchKey
+                    ? coverage
+                      ? `Searching ${coverage.scanned}/${coverage.total} games…`
+                      : "Preparing search…"
+                    : "Search the selected dates to check matching games."
+                  : "Loading games…"}
+              </p>
             )}
           </div>
-          <PaginationBar
-            page={page}
-            total={filteredAllGames.length}
-            onPage={setPage}
-          />
+          <PaginationBar page={page} total={gamesTotal} onPage={setPage} />
         </>
       )}
     </>

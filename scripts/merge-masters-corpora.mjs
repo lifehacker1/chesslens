@@ -135,7 +135,13 @@ function main() {
     process.argv.slice(2).map((arg) => {
       const [key, ...parts] = arg.split("=");
       if (
-        !["--base", "--supplement", "--output", "--report"].includes(key) ||
+        ![
+          "--base",
+          "--supplement",
+          "--output",
+          "--report",
+          "--partition-staging",
+        ].includes(key) ||
         !parts.join("=")
       )
         throw Error("Invalid merge argument");
@@ -144,6 +150,12 @@ function main() {
   );
   if (!args.base || !args.supplement || !args.output || !args.report)
     throw Error("Requires --base= --supplement= --output= --report=");
+  if (
+    args["partition-staging"] !== undefined &&
+    args["partition-staging"] !== "true"
+  )
+    throw Error("Partition staging requires explicit --partition-staging=true");
+  const partitionStaging = args["partition-staging"] === "true";
   const roots = [args.base, args.supplement, args.output].map((p) =>
     resolve(p),
   );
@@ -210,6 +222,8 @@ function main() {
   const coverage = new Map(players.map((p) => [p.id, 0]));
   for (const g of games)
     for (const id of g.players) coverage.set(id, coverage.get(id) + 1);
+  const requiresPartition =
+    zipped > 200 * 1024 || compact.length > 4 * 1024 * 1024;
   const summary = {
     ...report,
     games: games.length,
@@ -221,11 +235,16 @@ function main() {
     shards: shards.size,
     decodedIndexBytes: compact.length,
     gzipIndexBytes: zipped,
+    requiresPartition,
+    partitionStaging,
   };
   writeFileSync(reportPath, JSON.stringify(summary, null, 2) + "\n", {
     flag: "wx",
   });
-  if (zipped > 200 * 1024 || compact.length > 4 * 1024 * 1024)
+  // Opt-in permits an oversized *offline source stage* for the schema 2
+  // partition builder only. The schema 1 publisher keeps its independent
+  // hard limit; this script cannot publish or activate a pointer.
+  if (requiresPartition && !partitionStaging)
     throw Error(
       "Combined index exceeds bootstrap budget; partition before expanding",
     );

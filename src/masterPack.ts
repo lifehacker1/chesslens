@@ -226,7 +226,7 @@ export function parseShard(
 }
 
 /** A bounded read: size is decoded bytes, not compressed transfer size. */
-async function readBytes(
+export async function readBytes(
   response: Response,
   limit: number,
   signal: AbortSignal,
@@ -260,7 +260,7 @@ async function readBytes(
   }
   return bytes;
 }
-export async function verifyBytes(
+export async function verifyMasterByteHash(
   bytes: Uint8Array<ArrayBuffer>,
   ref: FileRef,
   signal: AbortSignal,
@@ -274,9 +274,14 @@ export async function verifyBytes(
   ).join("");
   signal.throwIfAborted();
   if (hash !== ref.sha256) throw Error("Master pack checksum mismatch");
-  return JSON.parse(
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-  ) as unknown;
+}
+export async function verifyBytes(
+  bytes: Uint8Array<ArrayBuffer>,
+  ref: FileRef,
+  signal: AbortSignal,
+) {
+  await verifyMasterByteHash(bytes, ref, signal);
+  return decode(bytes);
 }
 function decode(bytes: Uint8Array) {
   return JSON.parse(
@@ -284,20 +289,20 @@ function decode(bytes: Uint8Array) {
   ) as unknown;
 }
 // Distinct cache from app shell/version and all private game storage.
-function packBase() {
+export function packBase() {
   return new URL(
     import.meta.env.BASE_URL + "data/master-packs/",
     document.baseURI,
   );
 }
-async function packCache(base: URL) {
+export async function packCache(base: URL) {
   try {
     return await caches.open("chesslens-public-master-packs-v1:" + base.href);
   } catch {
     return undefined;
   } // Browsing should still work when storage is unavailable.
 }
-async function save(
+export async function save(
   cache: Cache | undefined,
   url: URL,
   bytes: Uint8Array<ArrayBuffer>,
@@ -352,7 +357,7 @@ function cataloguePointer(base: URL, catalogue: MasterCatalogue = "starter") {
   return new URL(catalogue === "pilot" ? "pilot.json" : "latest.json", base);
 }
 
-async function openMasterVersion(
+export async function openMasterVersion(
   base: URL,
   pointer: Pointer,
   cache: Cache | undefined,
@@ -634,7 +639,7 @@ export function supportsMasterPlayerPacks() {
     !!navigator.locks
   );
 }
-async function playerPackLock<T>(
+export async function playerPackLock<T>(
   base: URL,
   signal: AbortSignal,
   task: () => Promise<T>,

@@ -95,10 +95,10 @@ Both features must use the existing Games design system, responsive layouts and 
 
 | ID | Status | Deliverable |
 | --- | --- | --- |
-| GM-01 | Expanded pilot in release testing | [1,150 legally replayed games, 67 GMs](grandmasters-pilot-2026-11.md) packaged in reviewed compressed Git data and separately selectable; default 100 unchanged. [Delivery contract](grandmasters-pack-delivery.md). |
-| GM-02 | In progress | Versioned Starter, explicit player downloads and 1,150-game/67-GM expanded pilot live; 3,350-game/174-GM corpus independently verified and in release testing. Actual index partitions and 10,000+ unique games remain open. |
-| GM-03 | In progress | 174 verified collected GM profiles staged (29 with at least 50 collected games); still need 50–100 curated games per profile, sourced achievements and measured strengths/weaknesses. |
-| GM-04 | In progress | Civil year/month grouping and filtering for current and downloaded profiles and All games; event filtering, physical partitioning and source-aware partial-date import remain open. |
+| GM-01 | Expanded 3,350-game edition live | [1,150 legally replayed games, 67 GMs](grandmasters-pilot-2026-11.md) packaged in reviewed compressed Git data and separately selectable; default 100 unchanged. [Delivery contract](grandmasters-pack-delivery.md). |
+| GM-02 | In progress | Versioned Starter, explicit player downloads and 1,150-game/67-GM expanded pilot live; 3,350-game/174-GM corpus live; 10,000-game/399-GM partitioned graph independently verified and in release testing. Prior edition pins retained. |
+| GM-03 | In progress | 399 verified collected GM profiles staged (76 with at least 50 collected games, nine with at least 100); still need 50–100 curated games per profile, sourced achievements and measured strengths/weaknesses. |
+| GM-04 | In progress | Civil year/month grouping and filtering for current and downloaded profiles and All games; physical metadata partitions and scoped offline storage in release testing; event filtering/scoped packs and source-aware partial-date import remain open. |
 | GM-05 | Queued | Connected opening, middlegame, endgame and tactical/defence training from verified games. |
 | GM-06 | Queued | Offline analysis, feature extraction, frozen dataset splits and profile-specific benchmarking; prerequisites for CL-02/05. |
 | GM-07 | Queued | Mobile engine performance, offline downloads, memory, latency and reliability budget; BOT-01 calibration separate. |

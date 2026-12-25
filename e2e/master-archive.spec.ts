@@ -740,10 +740,10 @@ test("expanded catalogue is opt-in and saved players reopen their exact versions
     .getByRole("button", { name: "Expanded", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Players (174)", exact: true }),
+    page.getByRole("button", { name: "Players (399)", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "All games (3350)", exact: true }),
+    page.getByRole("button", { name: "All games (10000)", exact: true }),
   ).toBeVisible();
   // Simulate an unavailable/evicted latest pointer. Old saved pins' own
   // validated immutable version references must remain usable independently.
@@ -1038,6 +1038,13 @@ test("updated expanded catalogue includes the larger verified roster and fresh d
     )
       requests.push(request.url());
   });
+  await page.route(historicalPilotPattern, async (route) => {
+    const response = await route.fetch({
+      url: new URL("pilot-v2.json", route.request().url()).href,
+    });
+    if (!response.ok()) throw Error("Prior expanded edition unavailable");
+    await route.fulfill({ response });
+  });
   await page.goto("/");
   await openMobileTab(page, "Learn");
   await page
@@ -1087,4 +1094,142 @@ test("updated expanded catalogue includes the larger verified roster and fresh d
     .getByRole("button", { name: "Open in Game Review", exact: true })
     .click();
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+});
+
+test("partitioned 10000-game catalogue lazily browses, searches and reopens scoped offline download", async ({
+  page,
+  context,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/data/master-packs/versions/"))
+      requests.push(new URL(request.url()).pathname);
+  });
+  const open = async () => {
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Grand Masters", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Current players", exact: true })
+      .click();
+  };
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+  await open();
+  await expect(
+    page.getByRole("button", { name: "Players (20)", exact: true }),
+  ).toBeVisible();
+  requests.length = 0;
+  await page.getByRole("button", { name: "Expanded", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Players (399)", exact: true }),
+  ).toBeVisible();
+  expect(requests.map((p) => p.split("/").at(-1))).toEqual([
+    "manifest.json",
+    "directory.json",
+  ]);
+  await page
+    .getByRole("button", { name: "All games (10000)", exact: true })
+    .click();
+  const rows = page.locator(".master-games-list .master-game-row");
+  const date = page.getByLabel("Game date filter");
+  await date.selectOption("2026-03");
+  await expect(page.locator(".master-date-heading")).toHaveText("March 2026");
+  await expect(rows).toHaveCount(11);
+  expect(requests.filter((p) => p.includes("/events/"))).toHaveLength(0);
+  await page
+    .getByRole("searchbox", { name: "Search tournament games" })
+    .fill("no-such-example");
+  await expect(
+    page.getByText("Search the selected dates to check matching games."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Search selected dates" }).click();
+  await expect(
+    page.getByText("No tournament games match your search."),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Players (399)", exact: true })
+    .click();
+  await page
+    .getByRole("searchbox", { name: "Search current players" })
+    .fill("Viswanathan Anand");
+  await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
+  const download = page.getByRole("region", {
+    name: "Player offline download",
+  });
+  await expect(download).toContainText("All dates · 10 games");
+  await date.selectOption("2026-09");
+  await expect(rows).toHaveCount(1);
+  await expect(download).toContainText("September 2026 · 1 games");
+  const label = (await rows.first().getAttribute("aria-label"))!;
+  expect(requests.filter((p) => p.includes("/events/"))).toHaveLength(0);
+  await download.getByRole("button", { name: "Download for offline" }).click();
+  await expect(download.getByRole("status")).toContainText("Saved for offline");
+  expect(requests.filter((p) => p.includes("/events/"))).toHaveLength(1);
+  await page.getByRole("button", { name: "Back to current players" }).click();
+  await page.evaluate(async () => {
+    const name = (await caches.keys()).find((k) =>
+      k.startsWith("chesslens-public-master-packs-v1:"),
+    )!;
+    const cache = await caches.open(name);
+    for (const req of await cache.keys())
+      if (/\/(latest|pilot)\.json$/.test(req.url)) await cache.delete(req);
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await open();
+  await page.getByRole("button", { name: "Downloads", exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await rows.first().click();
+  await expect(rows.first()).toHaveAttribute("aria-label", label);
+  await expect(download.getByRole("status")).toContainText("Saved for offline");
+  await expect(date).toHaveCount(0);
+  await rows.first().click();
+  const nav = page.getByRole("group", {
+    name: "Tournament game board navigation",
+  });
+  await nav.locator('[data-learn-ply="2"]').click();
+  await nav.locator(".replay-menu > summary").click();
+  await nav
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+  await context.setOffline(false);
+});
+
+test("partition metadata failure is recoverable instead of showing an empty player", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Current players", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Expanded", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Players (399)", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("searchbox", { name: "Search current players" })
+    .fill("Viswanathan Anand");
+  const pattern = "**/data/master-packs/versions/*/players/5000017.json";
+  await page.route(pattern, (route) => route.abort());
+  await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    /Could not load (player dates|these games)/,
+  );
+  await expect(page.getByText("No games match this date.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Back to current players" }).click();
+  await page.unroute(pattern);
+  await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
+  await expect(page.locator(".master-games-list .master-game-row")).toHaveCount(
+    10,
+  );
 });

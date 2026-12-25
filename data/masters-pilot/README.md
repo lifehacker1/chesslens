@@ -32,3 +32,24 @@ See [NOTICE-v2.txt](NOTICE-v2.txt) and the [source/merge/verification evidence](
 The builder verifies both editions and keeps the original immutable version
 accessible; Starter remains the default. Neither archive represents a
 curated signature-game collection or a validated style bot.
+
+## Partitioned 10,000-game edition
+
+The third edition stages 10,000 independently replayed unique games from
+official Lichess broadcasts, 399 verified formal GM profiles, and 355
+score shards. All 3,350 prior canonical scores and player associations are
+preserved. 76 players have 50+ collected games, not curated selections.
+See [NOTICE-v3.txt](NOTICE-v3.txt) and
+[partition evidence](../../docs/grandmasters-index-partition-plan.md).
+
+The normalized UTF-8 JSON envelope contains exactly 357 files; 22,693,261
+decoded bytes and 3,785,384 gzip bytes, split into four ordered parts
+`august-november-2026.v3.json.gz.part-00` through `part-03`.
+Combined SHA-256
+`1c842f0973248a661533e3a5e55d75d8353d65080df9f80c4a14b1b5f5a7f775`.
+Each part's exact byte count and digest is checked by the build. The
+schema 2 immutable version is
+`8cf3d098d3a9c89d0b4af448de46af428afc030d4db829d03dc8607cce9acb82`.
+No raw archives, full FIDE dump, copied annotations, training weights or
+personal games are stored here. Starter remains default; pilot-v1.json and
+pilot-v2.json keep the older Expanded versions accessible.

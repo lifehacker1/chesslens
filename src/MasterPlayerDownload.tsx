@@ -8,6 +8,8 @@ import {
   type PlayerPackStatus,
 } from "./masterPack";
 import { ActionButton, ActionGroup } from "./uiPrimitives";
+import { openPartitionDownloads } from "./masterPartitionDownloads";
+import { type PartitionRelease } from "./masterCatalogue";
 import { masterDateScopeLabel } from "./masterDateGroups";
 
 export function MasterPlayerDownload({
@@ -25,6 +27,132 @@ export function MasterPlayerDownload({
     () => planMasterPlayerPack(release, playerId, dateScope),
     [release, playerId, dateScope],
   );
+  const operations = useMemo(
+    () => ({
+      status: (signal: AbortSignal) =>
+        masterPlayerPackStatus(release, playerId, signal, dateScope),
+      download: (signal: AbortSignal, progress: (done: number) => void) =>
+        downloadMasterPlayerPack(
+          release,
+          playerId,
+          signal,
+          progress,
+          dateScope,
+        ),
+      remove: (signal: AbortSignal) =>
+        removeMasterPlayerPack(release, playerId, signal, dateScope),
+    }),
+    [release, playerId, dateScope],
+  );
+  return (
+    <PlayerDownloadControls
+      plan={plan}
+      operations={operations}
+      dateScope={dateScope}
+      onRemoved={onRemoved}
+    />
+  );
+}
+
+type DownloadPlan = {
+  gameCount: number;
+  scoreBytes: number;
+  shardIds: string[];
+};
+type Operations = {
+  status: (signal: AbortSignal) => Promise<PlayerPackStatus>;
+  download: (
+    signal: AbortSignal,
+    progress: (done: number) => void,
+  ) => Promise<void>;
+  remove: (signal: AbortSignal) => Promise<{ retained: boolean }>;
+};
+export function PartitionPlayerDownload({
+  release,
+  playerId,
+  dateScope,
+  onRemoved,
+}: {
+  release: PartitionRelease;
+  playerId: string;
+  dateScope?: string;
+  onRemoved: () => void;
+}) {
+  const [plan, setPlan] = useState<DownloadPlan>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    setPlan(undefined);
+    setFailed(false);
+    void release
+      .planPlayerPack(playerId, controller.signal, dateScope)
+      .then((next) => {
+        if (!controller.signal.aborted)
+          setPlan({
+            gameCount: next.gameCount,
+            scoreBytes: next.bytes,
+            shardIds: next.scoreFiles,
+          });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [release, playerId, dateScope]);
+  const operations = useMemo<Operations>(
+    () => ({
+      status: async (signal) =>
+        (await openPartitionDownloads()).status(
+          release.pointer,
+          playerId,
+          signal,
+          dateScope,
+        ),
+      download: async (signal, progress) =>
+        (await openPartitionDownloads()).download(
+          release.pointer,
+          playerId,
+          signal,
+          dateScope,
+          progress,
+        ),
+      remove: async (signal) =>
+        (await openPartitionDownloads()).remove(
+          release.pointer,
+          playerId,
+          signal,
+          dateScope,
+        ),
+    }),
+    [release, playerId, dateScope],
+  );
+  if (!plan)
+    return (
+      <small role="status" className="muted">
+        {failed ? "Download plan unavailable" : "Checking download size…"}
+      </small>
+    );
+  return (
+    <PlayerDownloadControls
+      plan={plan}
+      operations={operations}
+      dateScope={dateScope}
+      onRemoved={onRemoved}
+    />
+  );
+}
+
+function PlayerDownloadControls({
+  plan,
+  operations,
+  dateScope,
+  onRemoved,
+}: {
+  plan: DownloadPlan;
+  operations: Operations;
+  dateScope?: string;
+  onRemoved: () => void;
+}) {
   const [status, setStatus] = useState<PlayerPackStatus | "checking">(
     "checking",
   );
@@ -42,12 +170,7 @@ export function MasterPlayerDownload({
   }
   async function refresh(controller: AbortController) {
     try {
-      const next = await masterPlayerPackStatus(
-        release,
-        playerId,
-        controller.signal,
-        dateScope,
-      );
+      const next = await operations.status(controller.signal);
       if (operation.current === controller && !controller.signal.aborted)
         setStatus(next);
     } catch {
@@ -66,7 +189,7 @@ export function MasterPlayerDownload({
       operation.current?.abort();
       operation.current = undefined;
     };
-  }, [release, playerId, dateScope]);
+  }, [operations]);
 
   async function download() {
     const controller = begin();
@@ -75,16 +198,10 @@ export function MasterPlayerDownload({
     setMessage("");
     setRetry(false);
     try {
-      await downloadMasterPlayerPack(
-        release,
-        playerId,
-        controller.signal,
-        (done) => {
-          if (operation.current === controller && !controller.signal.aborted)
-            setProgress(done);
-        },
-        dateScope,
-      );
+      await operations.download(controller.signal, (done) => {
+        if (operation.current === controller && !controller.signal.aborted)
+          setProgress(done);
+      });
     } catch {
       if (operation.current === controller) {
         setRetry(true);
@@ -109,12 +226,7 @@ export function MasterPlayerDownload({
     setBusy("remove");
     setMessage("");
     try {
-      const result = await removeMasterPlayerPack(
-        release,
-        playerId,
-        controller.signal,
-        dateScope,
-      );
+      const result = await operations.remove(controller.signal);
       onRemoved();
       if (operation.current !== controller) return;
       setMessage(
