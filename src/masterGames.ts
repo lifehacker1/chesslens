@@ -1,5 +1,6 @@
 import { Chess } from "chess.js";
 import { anandDefenseGames } from "./anandDefenseGames";
+import { carlsenRookGames } from "./carlsenRookGames";
 
 export interface MasterTurningPoint {
   ply: number;
@@ -828,7 +829,7 @@ const rawGames: RawMasterGame[] = [
 /** Keep the precise normalized licensed score for offline coaching and exact
  * Review handoff. These games are already counted in the public corpus. */
 function buildLicensedMasterGame(
-  raw: (typeof anandDefenseGames)[number],
+  raw: (typeof anandDefenseGames)[number] | (typeof carlsenRookGames)[number],
 ): MasterGamePack {
   const board = new Chess();
   board.loadPgn(raw.pgn);
@@ -839,6 +840,7 @@ function buildLicensedMasterGame(
       throw Error("Invalid licensed coaching point: " + raw.id);
     return {
       ...pt,
+      alternateUcis: "alternateUcis" in pt ? [...pt.alternateUcis] : undefined,
       fen: move.before,
       side: move.color,
       moveNumber: Number(move.before.split(" ")[5]),
@@ -864,5 +866,6 @@ function buildLicensedMasterGame(
 export const masterGames: MasterGamePack[] = [
   buildMasterGame(rawGames[0]),
   ...anandDefenseGames.map(buildLicensedMasterGame),
+  ...carlsenRookGames.map(buildLicensedMasterGame),
   ...rawGames.slice(1).map(buildMasterGame),
 ];

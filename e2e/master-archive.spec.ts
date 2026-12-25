@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { openMobileTab } from "./mobile-helpers";
 
@@ -1581,4 +1582,123 @@ test("new Anand check-evasion coaching uses shared controls and exact recorded R
     .getByRole("button", { name: "Open in Game Review", exact: true })
     .click();
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "31");
+});
+
+test("Carlsen rook coaching accepts strong alternatives and preserves the historical continuation", async ({
+  page,
+}) => {
+  const open = async () => {
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Grand Masters", exact: true })
+      .click();
+    await page
+      .getByRole("group", { name: "Grand Masters catalogue" })
+      .getByRole("button", { name: "Players", exact: true })
+      .click();
+    await page
+      .getByRole("searchbox", { name: "Search Grand Masters catalogue" })
+      .fill("Carlsen");
+    await page.getByRole("button", { name: /Magnus Carlsen/ }).click();
+    await page
+      .getByRole("button", { name: /Artemiev vs Carlsen · Rook ending/ })
+      .click();
+  };
+  await page.goto("/");
+  await open();
+  const board = page.getByRole("group", {
+    name: "Master game challenge board",
+  });
+  const control = page.getByRole("group", {
+    name: "Board controls",
+    exact: true,
+  });
+  const square = (s: string) => board.locator(`[data-square="${s}"]`);
+  const move = async (from: string, to: string) => {
+    await square(from).click();
+    await square(to).click();
+  };
+  await expect(page.getByText(/Your king can march toward f2/)).toBeVisible();
+  if (test.info().project.name === "mobile") {
+    const original = page.viewportSize()!;
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [407, 904],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const prompt = await page
+        .getByText(/Your king can march toward f2/)
+        .boundingBox();
+      const b = await board.boundingBox();
+      expect(prompt!.y + prompt!.height).toBeLessThanOrEqual(b!.y);
+      expect(b!.width).toBeCloseTo(b!.height, 0);
+      expect(b!.width).toBeGreaterThanOrEqual(220);
+      if (height >= 640) {
+        const dock = page.getByRole("navigation", { name: "App navigation" });
+        await expect(dock).toBeVisible();
+        const c = await control.boundingBox();
+        expect(c!.y + c!.height).toBeLessThanOrEqual(
+          (await dock.boundingBox())!.y + 1,
+        );
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+    await page.setViewportSize(original);
+  }
+  await move("b2", "f2");
+  await expect(page.getByText(/Not the master continuation/)).toBeVisible();
+  await expect(square("f5")).toHaveAccessibleName("f5 Black k");
+  await move("e5", "e4");
+  await expect(
+    page.getByText(/Good alternative: e4. The master played 49… Ke4/),
+  ).toBeVisible();
+  // A sound alternative is acknowledged, but the board shows the recorded king move.
+  await expect(square("e4")).toHaveAccessibleName("e4 Black k");
+  await expect(square("e5")).toHaveAccessibleName("e5 Black p");
+  await expect(
+    page.getByRole("link", { name: "Lichess game record" }),
+  ).toHaveAttribute("href", /xEBTZPuQ$/);
+  await expect(page.getByRole("link", { name: "CC BY-SA 4.0" })).toBeVisible();
+  await control.locator("summary").click();
+  await page
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "97");
+  await page.goto("/");
+  await open();
+  await page
+    .getByRole("button", { name: "Next turning point", exact: true })
+    .click();
+  await expect(page.getByText(/Where did Carlsen put his king/)).toBeVisible();
+  await move("d3", "e2");
+  await expect(page.getByText(/Correct — 51… Ke2/)).toBeVisible();
+  await expect(square("e2")).toHaveAccessibleName("e2 Black k");
+  await control.locator("summary").click();
+  await page
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "101");
+  await openMobileTab(page, "Settings");
+  const panel = page.getByRole("region", { name: "Backup and restore" });
+  const download = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "Download full backup" }).click();
+  const data = JSON.parse(
+    (await readFile((await (await download).path())!)).toString("utf8"),
+  );
+  expect(
+    data.coachCompletions.map((e: { pointId: string; outcome: string }) => [
+      e.pointId,
+      e.outcome,
+    ]),
+  ).toEqual([
+    ["master-v1:artemiev-carlsen-rook-2026:97", "solved"],
+    ["master-v1:artemiev-carlsen-rook-2026:101", "solved"],
+  ]);
 });

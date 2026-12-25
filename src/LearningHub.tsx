@@ -519,9 +519,19 @@ function MasterGamesSection({
                         return;
                       setSolved(true);
                       if (!hintShown) setScoreCount((n) => n + 1);
-                      setFeedback(
-                        `Correct — ${point.moveNumber}${point.side === "w" ? "." : "…"} ${point.playedSan}! ${point.explanation}`,
-                      );
+                      const masterMove = `${point.moveNumber}${point.side === "w" ? "." : "…"} ${point.playedSan}`;
+                      if (uciMove === point.solutionUci) {
+                        setFeedback(
+                          `Correct — ${masterMove}! ${point.explanation}`,
+                        );
+                      } else {
+                        const alternative = new Chess(point.fen).move(
+                          uciMove,
+                        ).san;
+                        setFeedback(
+                          `Good alternative: ${alternative}. The master played ${masterMove}; showing the recorded continuation. ${point.explanation}`,
+                        );
+                      }
                     } else {
                       setFeedback(
                         "Not the master continuation. Try another candidate or use Master hint.",

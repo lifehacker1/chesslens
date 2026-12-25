@@ -194,8 +194,8 @@ export const grandmasters: MasterArchiveEntry[] = [
     achievement:
       "Won five classical World Championship matches and achieved the highest FIDE classical rating in history (2882).",
     studyFocus:
-      "Follow Game 5 in Chennai 2013: forcing structural concessions with 19.c5! and converting a balanced rook-and-bishop ending via outside passed pawns.",
-    gameIds: [chennai2013],
+      "Follow Game 5 in Chennai 2013 and study king activity and pawn conversion in Carlsen’s 2026 rook ending against Artemiev.",
+    gameIds: [chennai2013, "artemiev-carlsen-rook-2026"],
     source: timeline,
   },
 ];

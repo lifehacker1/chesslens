@@ -82,4 +82,4 @@ production artifact matched byte-for-byte.
 After gzip restoration the 4,211-file artifact still matched exactly. The
 focused production archive/scorecard suite passed 20 mobile checks first,
 then 20 desktop checks; post-test artifact SHA manifest was unchanged.
-Full hosted CI and the first GitHub cache save/hit remain to be confirmed.
+Hosted [Pages run 51718588941](https://github.com/lifehacker1/chesslens/actions/runs/51718588941) completed successfully: 248 unit tests, 171 mobile-first, 168 desktop (3 skips), exact tested production artifact comparison, and deployment. First exact Node22 cache key was absent, so CI replayed all editions (5m32.536s for the corpus replay) and saved that reviewed cache key after the successful job. The subsequent hosted cache hit and its timing remain to be measured.
