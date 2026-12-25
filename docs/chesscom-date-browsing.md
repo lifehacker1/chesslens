@@ -124,3 +124,8 @@ had identical checksums before and after browser tests; all 4,172 public
 corpus files match GL-01. GL-01's actual deployed JS/CSS, all five immutable
 edition pointers, profile samples and both Carlsen source scores independently
 verified. GL-02 hosted gates pending.
+
+GL-02 [Pages run 51732770171](https://github.com/lifehacker1/chesslens/actions/runs/51732770171)
+passed 259 unit tests, 176 mobile-first and 173 desktop browser checks
+(3 expected skips), verified exact corpus cache hit and all 4,172 public
+files, compared the full tested production artifact, and deployed it.

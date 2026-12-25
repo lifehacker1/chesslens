@@ -1702,3 +1702,89 @@ test("Carlsen rook coaching accepts strong alternatives and preserves the histor
     ["master-v1:artemiev-carlsen-rook-2026:101", "solved"],
   ]);
 });
+
+test("Tal coach distinguishes historical sacrifices from strongest defence and labels the excerpt", async ({
+  page,
+}) => {
+  const open = async (title: RegExp) => {
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Grand Masters", exact: true })
+      .click();
+    await page
+      .getByRole("group", { name: "Grand Masters catalogue" })
+      .getByRole("button", { name: "Players", exact: true })
+      .click();
+    await page
+      .getByRole("searchbox", { name: "Search Grand Masters catalogue" })
+      .fill("Tal");
+    await page.getByRole("button", { name: /Mikhail Tal/ }).click();
+    await page.getByRole("button", { name: title }).click();
+  };
+  await page.goto("/");
+  await open(/Botvinnik vs Tal · Game 6/);
+  const board = page.getByRole("group", {
+    name: "Master game challenge board",
+  });
+  const square = (s: string) => board.locator(`[data-square="${s}"]`);
+  const move = async (from: string, to: string) => {
+    await square(from).click();
+    await square(to).click();
+  };
+  await expect(
+    page.getByText(/not necessarily the best engine move/),
+  ).toBeVisible();
+  if (test.info().project.name === "mobile") {
+    const previous = page.viewportSize()!;
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [407, 904],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const rect = await board.boundingBox();
+      expect(rect!.width).toBeCloseTo(rect!.height, 0);
+      expect(rect!.width).toBeGreaterThanOrEqual(220);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+    await page.setViewportSize(previous);
+  }
+  await move("h5", "f4");
+  await expect(page.getByText(/Recorded move — 21… Nf4/)).toContainText(
+    "23.a3",
+  );
+  await expect(square("f4")).toHaveAccessibleName("f4 Black n");
+  await page
+    .getByRole("button", { name: "Next turning point", exact: true })
+    .click();
+  await move("f4", "f3");
+  await expect(page.getByText(/Recorded move — 24… f3/)).toContainText(
+    "25.Bxf3",
+  );
+  await page
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator(".replay-menu > summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "47");
+  await open(/Mikhail Tal · Candidates excerpt/);
+  await expect(
+    page.getByRole("button", { name: "Replay game excerpt", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Replay full game", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Replay game excerpt", exact: true })
+    .click();
+  await expect(
+    page.getByRole("group", { name: "Master game replay board", exact: true }),
+  ).toBeVisible();
+});

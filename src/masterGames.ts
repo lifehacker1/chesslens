@@ -9,6 +9,7 @@ export interface MasterTurningPoint {
   moveNumber: number;
   solutionUci: string;
   alternateUcis?: string[];
+  historicalChoice?: boolean;
   playedSan: string;
   prompt: string;
   hint: string;
@@ -22,6 +23,7 @@ export interface MasterGamePack {
   year: number;
   side: "w" | "b";
   pgn: string;
+  scoreExcerpt?: boolean;
   turningPoints: MasterTurningPoint[];
   source?: string;
   sourceLicense?: "CC BY-SA 4.0";
@@ -31,6 +33,7 @@ export interface MasterGamePack {
 
 interface RawTurningPoint {
   ply: number;
+  historicalChoice?: boolean;
   alternateUcis?: string[];
   prompt: string;
   hint: string;
@@ -50,6 +53,7 @@ interface RawMasterGame {
   source?: string;
   result: string;
   startingFen?: string;
+  scoreExcerpt?: boolean;
   sans: string[];
   points: RawTurningPoint[];
 }
@@ -88,6 +92,7 @@ function buildMasterGame(raw: RawMasterGame): MasterGamePack {
       moveNumber: Math.floor(pt.ply / 2) + 1,
       solutionUci: m.from + m.to + (m.promotion || ""),
       alternateUcis: pt.alternateUcis,
+      historicalChoice: pt.historicalChoice,
       playedSan: m.san,
       prompt: pt.prompt,
       hint: pt.hint,
@@ -102,6 +107,7 @@ function buildMasterGame(raw: RawMasterGame): MasterGamePack {
     year: raw.year,
     side: raw.side,
     pgn: replay.pgn(),
+    scoreExcerpt: raw.scoreExcerpt,
     turningPoints,
     source: raw.source,
   };
@@ -188,7 +194,7 @@ const rawGames: RawMasterGame[] = [
   {
     id: "tal-botvinnik-1960-game-6",
     title: "Botvinnik vs Tal · Game 6",
-    subtitle: "An attacking sacrifice and a dangerous passed pawn",
+    subtitle: "Practical sacrifices, best defence and a dangerous passed pawn",
     year: 1960,
     date: "1960.03.26",
     event: "World Chess Championship, Moscow, game 6",
@@ -203,17 +209,21 @@ const rawGames: RawMasterGame[] = [
     points: [
       {
         ply: 41,
-        prompt: "What practical sacrifice did Tal choose here?",
+        historicalChoice: true,
+        prompt:
+          "Find Tal’s recorded practical sacrifice, not necessarily the best engine move.",
         hint: "The knight can jump to a square defended by the g-pawn.",
         explanation:
-          "21…Nf4 invites gxf4. The recapture …exf4 frees the g7-bishop’s diagonal and opens lines toward White’s king.",
+          "21…Nf4 invites 22.gxf4 exf4 and opens lines. It is a practical risk: at a fixed Stockfish search budget, …Nf6 fares better and White can defend strongly with 23.a3! rather than the recorded 23.Ra1.",
       },
       {
         ply: 47,
-        prompt: "Your queen is attacked. How did Tal create a counterthreat?",
+        historicalChoice: true,
+        prompt:
+          "Your queen is attacked. What practical counterthreat did Tal play in the game?",
         hint: "Advance the f-pawn with an attack on White’s queen.",
         explanation:
-          "24…f3 threatens Qe2. After both queens disappear, Black has a passed pawn on e2.",
+          "24…f3 attacks White’s queen. In the game 25.Rxb2 fxe2 created a dangerous passer. But 25.Bxf3 is stronger defence in the engine line; …Bxb1 was a better Black candidate than …f3. Check the opponent’s best reply before sacrificing.",
       },
     ],
   },
@@ -347,8 +357,11 @@ const rawGames: RawMasterGame[] = [
   },
   {
     id: "tal-attack-1959",
-    title: "Mikhail Tal · Riga Attack (1959)",
-    subtitle: "Tal vs Smyslov, Candidates 1959 — fearless piece sacrifices",
+    title: "Mikhail Tal · Candidates excerpt (1959)",
+    subtitle: "Tal vs Smyslov · game excerpt · calculation and counterplay",
+    scoreExcerpt: true,
+    source:
+      "https://classicchess.com/games/tal-mikhail-vs-smyslov-vasily-v-19590918/",
     year: 1959,
     side: "w",
     white: "Mikhail Tal",
@@ -409,7 +422,7 @@ const rawGames: RawMasterGame[] = [
           "Both sides have castled on opposite wings. Plant an outpost knight deep in Black's camp!",
         hint: "Jump your e4-knight onto the weak d6 square where it cramps Black's bishop and rook.",
         explanation:
-          "10. Nd6! seizes a dominant central outpost and disrupts Black's coordination.",
+          "10. Nd6 seizes a central outpost and disrupts Black’s coordination. Nxf6+ is also a plausible candidate; this lesson follows Tal’s recorded move.",
       },
       {
         ply: 26,
@@ -417,31 +430,31 @@ const rawGames: RawMasterGame[] = [
           "Black's pawn on b5 attacks your c4-bishop while 13...Bd8 defends f6. Ignore the bishop and swing your queen toward Black's king!",
         hint: "Shift the queen to the kingside h-file while leaving the c4-bishop en prise.",
         explanation:
-          "14. Qh4! offers a full bishop on c4 to create immediate mating threats on g5 and g7.",
+          "14. Qh4 offers the c4-bishop and aims the queen at g7. The position is still approximately balanced at the tested engine budget: the attack is practical, not a forced win.",
       },
       {
         ply: 28,
         prompt:
           "Smyslov accepted the sacrifice with 14...bxc4. Threaten instant checkmate on g7!",
-        hint: "Step the queen closer to g7 so Black is forced to block with the knight.",
+        hint: "Step the queen closer to g7. Black has more than one way to defend.",
         explanation:
-          "15. Qg5! threatens Qxg7#, forcing 15...Nh5 and walking into a tactical storm.",
+          "15. Qg5 threatens mate on g7. Smyslov chose 15…Nh5, but 15…g6 is also a viable defence in the tested engine line. Look for defensive pawn moves before assuming a trap is forced.",
       },
       {
         ply: 30,
         prompt:
-          "Black played 15...Nh5 to cover g7, pinning their own f7-pawn. Unleash the double-threat knight check!",
-        hint: "Check on h6 — the g7-pawn cannot recapture without exposing the h5-knight or king!",
+          "Black played 15…Nh5 to cover g7. Find Tal’s forcing knight check.",
+        hint: "Check on h6: the queen on g5 pins the g7-pawn to the king on g8.",
         explanation:
-          "16. Nh6+! forces 16...Kh8 (since 16...gxh6?? allows Qxh5), letting Tal regain the piece with 17. Qxh5 while keeping a raging attack.",
+          "16. Nh6+ forces 16…Kh8, the only legal response. The pinned g7-pawn cannot capture the knight. Tal then played 17.Qxh5, but the position remains roughly balanced in the tested engine line.",
       },
       {
         ply: 36,
         prompt:
           "Black played 18...Nf6, contesting the long diagonal while eyeing a1+. Find Tal's thunderbolt queen sacrifice!",
-        hint: "Capture on f7 with the queen — if Black takes on f7, Rxd8+ mates; if Qa1+ Kd2 Rxf7, a royal fork awaits!",
+        hint: "Capture on f7 with the queen. Calculate the line after …Qa1+, Kd2 and …Rxf7, then find the knight check.",
         explanation:
-          "19. Qxf7!! — a stunning deflection! After 19...Qa1+ 20. Kd2 Rxf7 21. Nxf7+ Kg8 22. Rxa1, Tal emerges ahead in material and wins cleanly.",
+          "19. Qxf7 is a powerful deflection, supported by the fixed-budget engine search. The game continued 19…Qa1+ 20.Kd2 Rxf7 21.Nxf7+ Kg8 22.Rxa1. The available score is an excerpt of the game Tal won.",
       },
     ],
   },
