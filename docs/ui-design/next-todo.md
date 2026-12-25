@@ -3,15 +3,17 @@
 ## Games · GL-03 portrait calendar
 
 - [x] [Design and prototype](games-calendar.md) Recent → calendar icon beside Saved → years → 12 months → day.
-- [ ] Integrate the portrait flow, cache-aware year summaries and exact Review return. Preserve all list actions. Follow the GL-03 delivery checklist.
+- [x] Integrate portrait navigation, cache-aware year summaries, calendar filtering and Review return. See [screens and evidence](audits/games-calendar/README.md).
+- [ ] Test interrupted year loading, offline gaps and physical Android. Check exact scroll restoration for every filter combination.
 
 Prioritized plan combining user feedback, bug fixes, and improvised UX improvements.
 
-## Shared list numbering · planned after the calendar
+## Shared list numbering · portrait
 
 - [x] Document the [numbered list design and acceptance criteria](numbered-lists.md) using Endgames as the badge reference.
-- [ ] Introduce one shared number badge. Preserve completion marks and continue numbering across pagination and date groups.
-- [ ] Apply to Games first, then Learn including Practice, Openings and Grandmaster Games. Audit the remaining content lists and verify portrait layouts. See the linked rollout checklist.
+- [x] Introduce one shared number badge. Preserve completion marks and continue numbering across pagination and date groups.
+- [x] Apply to Games and Learn including Practice, Openings and Grandmaster Games.
+- [ ] Audit the remaining content lists and verify portrait layouts. See the linked rollout checklist.
 
 ## Learn P1 · Practice and drills
 

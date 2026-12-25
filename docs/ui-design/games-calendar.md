@@ -2,7 +2,7 @@
 
 [Interactive prototype](games-calendar.html) · [Years](references/calendar-years.png) · [Full year](references/calendar-year.png) · [Selected day](references/calendar-day.png)
 
-Design proposal for Games → Chess.com following [GL-01 and GL-02](../chesscom-date-browsing.md). The prototype uses fictional data and isolates the calendar controls. The app still has its existing month picker.
+Portrait implementation for Games → Chess.com following [GL-01 and GL-02](../chesscom-date-browsing.md). The prototype uses fictional data and isolates the calendar controls. [App evidence](audits/games-calendar/README.md) covers the portrait replacement. The original picker remains available on desktop.
 
 ## One entry point
 
@@ -32,7 +32,9 @@ Use one Back arrow and tappable ancestor labels. Browser Back follows history. R
 ## Delivery checklist
 
 - [x] Prototype with fictional data. Edge touch emulation passed at 360×640, 390×844 and 407×904 for Recent, year rows, 12 months, leap February, day selection, reset, Back, ancestor navigation, Saved and control size/overflow. Screenshots use 390×844.
-- [ ] Capture unchanged app and integrate the portrait toolbar and navigation state. Preserve existing session reuse, search, filters, selection and jobs.
-- [ ] Add cached rollups and explicit year fill. Test month boundaries, duplicate records, stale requests, offline gaps, unknown dates, leap years, partial retry and no fetch on tab revisit.
-- [ ] Wire the existing day grid directly into the month page. Extend recent-games and games-actions checks for exact export, Review return, browser Back, no regressions to Saved and no extra network calls.
-- [ ] Capture matching app screens, verify dock clearance on physical Android and run the UI and release gates before shipping.
+- [x] Capture unchanged app and integrate the portrait toolbar and navigation state. Preserve existing session reuse, search, filters, selection and jobs.
+- [x] Add cached rollups and explicit year fill.
+- [ ] Complete coverage of month boundaries, duplicate records, stale requests, offline gaps, unknown dates, leap years, partial retry and no fetch on tab revisit.
+- [x] Wire the existing day grid directly into the month page. Extend recent-games and games-actions checks for exact export, Review return, browser Back, no regressions to Saved and no extra network calls.
+- [x] Capture matching app screens.
+- [ ] Verify dock clearance on physical Android and run the UI and release gates before shipping.

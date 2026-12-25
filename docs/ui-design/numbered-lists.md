@@ -1,6 +1,6 @@
 # Shared numbering for Games and Learn
 
-Design proposal · portrait mobile first · implementation deferred
+Portrait implementation · [screens and checks](audits/games-calendar/README.md)
 
 ## What the player sees
 
@@ -28,8 +28,9 @@ These are separate row examples. Avoid repeating a generated position in the tit
 
 ## Rollout checklist
 
-- [ ] **Foundation** — Capture Endgames and Grandmaster Games before changes. Establish the shared badge and formatter. Check both incomplete and completed lesson rows and avoid a second badge wherever numbering already exists.
-- [ ] **Games** — Cover ChessLens games, Chess.com Recent, month/day results, saved games, downloaded game lists and imported PGN results. Preserve multi-select, current-game highlighting, analysis, bookmark, rename, delete, export and paging. Coordinate with [GL-03](games-calendar.md).
-- [ ] **Learn** — Apply the shared pattern to Practice and saved puzzles, Openings, Starter skills, Advanced tactics, Middlegames, Endgames and Championship training. Check the existing shared lesson rows first to avoid duplicate work.
-- [ ] **Master library and remaining lists** — Check player directories, games by player, all games, model games, offline collections and resumable games in New Game. Audit other selectable content lists against the same rule and record intentional exceptions.
+- [x] **Foundation** — Capture Endgames and Grandmaster Games before changes. Establish the shared badge and formatter. Check both incomplete and completed lesson rows and avoid a second badge wherever numbering already exists.
+- [x] **Games** — Cover ChessLens games, Chess.com Recent, month/day results, saved games, downloaded game lists and imported PGN results. Preserve multi-select, current-game highlighting, analysis, bookmark, rename, delete, export and paging. Coordinate with [GL-03](games-calendar.md).
+- [x] **Learn** — Apply the shared pattern to Practice and saved puzzles, Openings, Starter skills, Advanced tactics, Middlegames, Endgames and Championship training. Check the existing shared lesson rows first to avoid duplicate work.
+- [x] **Master library** — Check player directories, games by player, all games, model games, offline collections and resumable games in New Game. New Game opens the Games library for saved play. Its action menu keeps icons.
+- [ ] Audit remaining selectable content lists against the same rule and record intentional exceptions.
 - [ ] **Acceptance** — Test 01, 09→10, 30→31, 99→100 and 9999→10000. Check search, sort, date grouping, paging, solving, saving, deleting, Back and Review return. Verify no clipped text, duplicate announcements, hidden actions or horizontal scroll at 360×640, 390×844 and 407×904 portrait. Capture matched screenshots and verify theme switching.

@@ -19,7 +19,7 @@ Use semantic CSS variables for canvas, surface, surface-solid, text, muted text,
 
 ## Numbered content lists
 
-Planned for portrait mobile. Use the Endgames lesson badge as the visual reference for repeated, selectable content such as games, openings, players and exercises. Keep the primary title, one line of useful context and existing row actions. See the [numbering rules and rollout](numbered-lists.md).
+Implemented for portrait mobile. Use the Endgames lesson badge as the visual reference for repeated, selectable content such as games, openings, players and exercises. Keep the primary title, one line of useful context and existing row actions. See the [numbering rules and rollout](numbered-lists.md).
 
 Show the row's position in the current results, starting at `01`. Continue across pages and date headings. Keep completion, saved and analysis status distinct from the number. Preserve chess move numbers, tournament rounds, ECO codes, ratings and actual ranks. Leave navigation, settings and calendar cells unnumbered.
 
