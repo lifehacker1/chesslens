@@ -272,6 +272,9 @@ test("additive v2 resumes bounded scan, exact source order and selected legacy g
     };
     const pages: any[] = [];
     const pageStart = performance.now();
+    let pageMs = 0;
+    let queryMs = 0;
+    const sparse = { keys: [] as string[], physical: 0, max: 0, steps: 0 };
     let selected: any;
     try {
       for (const source of ["PGN import", "Chess.com", "ChessLens"]) {
@@ -298,13 +301,33 @@ test("additive v2 resumes bounded scan, exact source order and selected legacy g
           }
         } while (cursor);
       }
+      pageMs = Math.round(performance.now() - pageStart);
+      const queryStart = performance.now();
+      let cursor = null;
+      do {
+        const before = observed;
+        const next = await api.readIndexPrototypeQueryBatch(
+          db,
+          { source: "PGN import", order: "oldest", search: "Synthetic 00000" },
+          cursor,
+        );
+        if (!next.available) throw new Error("Complete query unavailable");
+        const physical = observed - before;
+        if (physical !== next.readRows)
+          throw new Error("Incorrect physical read count");
+        sparse.physical += physical;
+        sparse.max = Math.max(sparse.max, physical);
+        sparse.steps++;
+        sparse.keys.push(...next.rows.map((r) => r.keyHash));
+        cursor = next.cursor;
+      } while (cursor);
+      queryMs = Math.round(performance.now() - queryStart);
     } finally {
       IDBObjectStore.prototype.get = get;
       IDBObjectStore.prototype.getAll = all;
       IDBObjectStore.prototype.openCursor = open;
       IDBIndex.prototype.openCursor = indexOpen;
     }
-    const pageMs = Math.round(performance.now() - pageStart);
     const after = await api.listSavedGames();
     const active = await api.loadReview();
     const rawCount = await new Promise<number>((resolve, reject) => {
@@ -328,6 +351,8 @@ test("additive v2 resumes bounded scan, exact source order and selected legacy g
       rawCount,
       scanMs,
       pageMs,
+      sparse,
+      queryMs,
     };
   });
   expect(completed.resumed).toEqual(first.step.checkpoint);
@@ -387,6 +412,24 @@ test("additive v2 resumes bounded scan, exact source order and selected legacy g
     expect(pages[0].rows).toHaveLength(Math.min(30, ordered.length));
   }
   expect(completed.selectedMatches).toBe(true);
+  expect(completed.sparse.keys).toEqual([keyHash(rows[0].id)]);
+  expect(completed.sparse.physical).toBe(Math.ceil(count / 3));
+  expect(completed.sparse.max).toBeLessThanOrEqual(30);
+  expect(completed.sparse.steps).toBe(
+    Math.floor(Math.ceil(count / 3) / 30) + 1,
+  );
+  console.info(
+    "[sparse-index-query]",
+    count,
+    "total games",
+    completed.sparse.physical,
+    "physical source metadata rows",
+    completed.sparse.steps,
+    "steps",
+    completed.queryMs,
+    "ms",
+  );
+
   const metadataBytes = Buffer.byteLength(
     JSON.stringify(completed.pages.flatMap((p) => p.rows)),
   );
@@ -784,4 +827,384 @@ test("revision-only fence distinguishes empty, missing and corrupt state; ordina
     readRows: 0,
   });
   expect(result.active).not.toBeNull();
+});
+
+test.describe("saved-only query parity", () => {
+  test.use({ timezoneId: "Asia/Kolkata" });
+  test("bounded physical batches preserve legacy order and compound filter results, including sparse and empty searches", async ({
+    page,
+    context,
+  }) => {
+    const boundary = Date.parse("2026-12-26T00:00:00+05:30");
+    const rows = fixtures(243).map((g, i) => {
+      const result = ["*", "1-0", "0-1", "1/2-1/2"][i % 4];
+      const pgn = g.session.pgn
+        .replace('[Event "?"]', '[Event "Élite ' + (i % 5) + '"]')
+        .replace('[Result "*"]', '[Result "' + result + '"]')
+        .replace(/\*$/, result)
+        .replace('[Date "2023.11.14"]', '[Date "????.??.??"]');
+      const evaluations =
+        i % 4 === 0
+          ? Object.fromEntries(
+              Array.from({ length: 5 }, (_, j) => [
+                j,
+                { cp: j, depth: 12, best: "e2e4" },
+              ]),
+            )
+          : i % 4 === 1
+            ? { 0: { cp: 1, depth: 12, best: "e2e4" } }
+            : {};
+      return {
+        ...g,
+        id: pgn,
+        name: i === 0 ? "Unique sparse fixture" : "Fixture " + i,
+        playedAt:
+          i % 9 === 0
+            ? undefined
+            : boundary +
+              ((i % 8) - 4) * 86_400_000 +
+              (i % 2 || i % 16 === 4 ? 0 : -1),
+        collections: i % 3 === 0 ? ["alpha", "beta"] : ["beta"],
+        session: {
+          ...g.session,
+          pgn,
+          evaluations,
+          updatedAt: i % 11 === 0 ? 0 : boundary + Math.floor(i / 9) * 1000,
+          ...(i % 6 === 2 ? { sessionType: "position-practice" as const } : {}),
+        },
+      };
+    });
+    await seed(page, rows);
+    const result = await page.evaluate(async () => {
+      const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+      const original = await api.listSavedGames();
+      const originalRows = api.libraryRows(original, []);
+      const db = await api.explicitUpgradeForIndexPrototype();
+      let checkpoint = await api.beginIndexPrototype(db);
+      while (checkpoint.phase === "building")
+        checkpoint = (await api.stepIndexPrototype(db, checkpoint)).checkpoint;
+      const midnight = new Date(2026, 11, 26);
+      midnight.setHours(0, 0, 0, 0);
+      const monday = new Date(midnight);
+      monday.setDate(monday.getDate() - 6);
+      const month = new Date(midnight);
+      month.setDate(month.getDate() - 29);
+      const sources = ["Chess.com", "PGN import", "ChessLens"];
+      const orders = ["played", "recent", "oldest"];
+      const scenarios: any[] = sources.flatMap((source) =>
+        orders.map((order) => ({ source, order })),
+      );
+      scenarios.push(
+        { source: "PGN import", order: "recent", search: "  UNIQUE SPARSE  " },
+        { source: "PGN import", order: "oldest", search: "no match anywhere" },
+        { source: "Chess.com", order: "played", search: "ÉLITE" },
+        {
+          source: "Chess.com",
+          order: "recent",
+          search: "c20 élite",
+          dateFrom: +monday,
+        },
+        { source: "PGN import", order: "played", dateFrom: +midnight },
+        { source: "ChessLens", order: "oldest", type: "Position practice" },
+        {
+          source: "ChessLens",
+          order: "recent",
+          result: "1-0",
+          status: "Completed",
+        },
+        {
+          source: "ChessLens",
+          order: "played",
+          result: "*",
+          status: "Unknown",
+        },
+        {
+          source: "PGN import",
+          order: "played",
+          control: "3+2",
+          review: "pending",
+        },
+        { source: "Chess.com", order: "oldest", review: "analysed" },
+        {
+          source: "PGN import",
+          order: "recent",
+          collection: "alpha",
+          review: "analysed",
+          dateFrom: +monday,
+        },
+        { source: "Chess.com", order: "oldest", collection: "missing" },
+        { source: "ChessLens", order: "played", status: "In progress" },
+        { source: "ChessLens", order: "oldest", dateFrom: +month },
+        { source: "PGN import", order: "played", collection: "" },
+      );
+      // Literal legacy filter and comparator from GamesWorkspace; never call
+      // the prototype match or sort helpers to generate the oracle.
+      const expected = [];
+      for (const q of scenarios) {
+        const matches = originalRows
+          .filter((r) => r.source === q.source)
+          .map((r) => ({
+            ...r,
+            review:
+              Object.keys(r.saved.session.evaluations).length >=
+              api.reviewPositionCount(r.saved.session.pgn)
+                ? "Analysed"
+                : "Pending",
+          }))
+          .filter(
+            (r) =>
+              [
+                r.players,
+                r.title,
+                r.h.ECO,
+                r.h.Event,
+                r.play?.options.engine.name,
+              ]
+                .join(" ")
+                .toLowerCase()
+                .includes((q.search ?? "").trim().toLowerCase()) &&
+              (!q.status || q.status === r.status) &&
+              (!q.type || q.type === r.type) &&
+              (!q.result || q.result === r.result) &&
+              (q.dateFrom === undefined || r.date >= q.dateFrom) &&
+              (!q.control || q.control === r.control) &&
+              (!q.review ||
+                q.review === "all" ||
+                (r.review === "Analysed") === (q.review === "analysed")) &&
+              (q.collection === undefined ||
+                q.collection === "all" ||
+                r.saved.collections?.includes(q.collection)),
+          )
+          .sort((a, b) => {
+            const recent = (r) => r.saved.session.updatedAt || r.date;
+            return q.order === "played"
+              ? b.date - a.date || recent(b) - recent(a)
+              : q.order === "oldest"
+                ? recent(a) - recent(b)
+                : recent(b) - recent(a);
+          });
+        expected.push(matches.map((r) => r.saved.id));
+      }
+      // Compute independent SHA-256 for the original canonical keys.
+      const digest = async (id: string) =>
+        [
+          ...new Uint8Array(
+            await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id)),
+          ),
+        ]
+          .map((n) => n.toString(16).padStart(2, "0"))
+          .join("");
+      const expectedHashes = await Promise.all(
+        expected.map((ids) => Promise.all(ids.map(digest))),
+      );
+      const objectGet = IDBObjectStore.prototype.get;
+      const objectCursor = IDBObjectStore.prototype.openCursor;
+      const objectAll = IDBObjectStore.prototype.getAll;
+      const indexCursor = IDBIndex.prototype.openCursor;
+      const indexAll = IDBIndex.prototype.getAll;
+      let deliveries = 0;
+      let stateTx: IDBTransaction | null = null;
+      let revisionTx: IDBTransaction | null = null;
+      IDBObjectStore.prototype.get = function (...args) {
+        if (this.name === "library-index-state" && args[0] === "checkpoint")
+          stateTx = this.transaction;
+        else if (this.name === "sessions" && args[0] === "library-revision-v1")
+          revisionTx = this.transaction;
+        else throw new Error("Unexpected full record/locator read in query");
+        return objectGet.apply(this, args);
+      };
+      IDBObjectStore.prototype.getAll = IDBIndex.prototype.getAll =
+        function () {
+          throw new Error("Unbounded query read");
+        };
+      IDBObjectStore.prototype.openCursor = function () {
+        throw new Error("Unbounded store cursor");
+      };
+      IDBIndex.prototype.openCursor = function (...args) {
+        if (
+          this.objectStore.name !== "library-index-metadata" ||
+          this.objectStore.transaction !== stateTx ||
+          this.objectStore.transaction !== revisionTx
+        )
+          throw new Error("Metadata query escaped the revision snapshot");
+        const req = indexCursor.apply(this, args);
+        req.addEventListener("success", () => {
+          if (req.result) deliveries++;
+        });
+        return req;
+      };
+      const actual = [];
+      let sparseEmptyBeforeMatch = false;
+      let selectedBatch;
+      let initial;
+      let changedQuery;
+      let changedOrder;
+      let changedSource;
+      let equivalent;
+      try {
+        for (const [i, q] of scenarios.entries()) {
+          let cursor = null;
+          const hashes: string[] = [];
+          const batches = [];
+          do {
+            const prior = deliveries;
+            const batch = await api.readIndexPrototypeQueryBatch(db, q, cursor);
+            if (!batch.available)
+              throw new Error("Unexpected unavailable query");
+            const physical = deliveries - prior;
+            batches.push({
+              physical,
+              reported: batch.readRows,
+              matches: batch.rows.length,
+            });
+            if (i === 9 && batch.cursor && !batch.rows.length && !hashes.length)
+              sparseEmptyBeforeMatch = true;
+            hashes.push(...batch.rows.map((r) => r.keyHash));
+            if (batch.rows.length && !selectedBatch) selectedBatch = batch;
+            cursor = batch.cursor;
+          } while (cursor);
+          actual.push({ hashes, batches });
+        }
+        const q = {
+          source: "PGN import",
+          order: "recent",
+          search: "  FIXTURE ",
+        };
+        initial = await api.readIndexPrototypeQueryBatch(db, q);
+        changedQuery = await api.readIndexPrototypeQueryBatch(
+          db,
+          { ...q, search: "other" },
+          initial.cursor,
+        );
+        changedOrder = await api.readIndexPrototypeQueryBatch(
+          db,
+          { ...q, order: "oldest" },
+          initial.cursor,
+        );
+        changedSource = await api.readIndexPrototypeQueryBatch(
+          db,
+          { ...q, source: "Chess.com" },
+          initial.cursor,
+        );
+        equivalent = await api.readIndexPrototypeQueryBatch(
+          db,
+          { ...q, search: "fixture" },
+          initial.cursor,
+        );
+      } finally {
+        IDBObjectStore.prototype.get = objectGet;
+        IDBObjectStore.prototype.openCursor = objectCursor;
+        IDBObjectStore.prototype.getAll = objectAll;
+        IDBIndex.prototype.openCursor = indexCursor;
+        IDBIndex.prototype.getAll = indexAll;
+      }
+      const chosen = await api.readIndexPrototypeGame(
+        db,
+        selectedBatch.fence,
+        selectedBatch.rows[0].keyHash,
+      );
+      const selected = original.find((g: SavedGame) => g.id === chosen.id);
+      const unchanged = await api.listSavedGames();
+      (window as any).__queryFixture = {
+        db,
+        initial,
+        q: { source: "PGN import", order: "recent", search: "fixture" },
+      };
+      return {
+        accepted: checkpoint.accepted,
+        boundary: +midnight,
+        expectedHashes,
+        actual,
+        sparseEmptyBeforeMatch,
+        changedQuery,
+        changedOrder,
+        changedSource,
+        equivalent,
+        selectedExact: JSON.stringify(chosen) === JSON.stringify(selected),
+        originalExact: JSON.stringify(original) === JSON.stringify(unchanged),
+        unknownDates: originalRows.filter((r) => r.date === 0).length,
+        todayDates: originalRows.filter((r) => r.date === +midnight).length,
+      };
+    });
+    expect(result.accepted).toBe(rows.length);
+    expect(result.boundary).toBe(boundary);
+    expect(result.unknownDates).toBeGreaterThan(0);
+    expect(result.todayDates).toBeGreaterThan(0);
+    expect(result.actual.map((x) => x.hashes)).toEqual(result.expectedHashes);
+    for (const query of result.actual)
+      for (const batch of query.batches) {
+        expect(batch.physical).toBe(batch.reported);
+        expect(batch.physical).toBeLessThanOrEqual(30);
+        expect(batch.matches).toBeLessThanOrEqual(batch.physical);
+      }
+    expect(result.actual.slice(0, 9).every((x) => x.hashes.length === 81)).toBe(
+      true,
+    );
+    expect(result.actual[9].hashes).toHaveLength(1);
+    expect(result.sparseEmptyBeforeMatch).toBe(true);
+    expect(result.actual[10].hashes).toHaveLength(0);
+    console.info(
+      "[bounded-query-parity]",
+      result.actual.length,
+      "queries",
+      result.actual.reduce((s, q) => s + q.batches.length, 0),
+      "steps",
+      result.actual.map((q) => q.hashes.length),
+      "matched records",
+    );
+
+    // Prove the positive facet cases actually matched records, not just
+    // an accidental all-empty parity result.
+    expect(result.actual.slice(11, 20).every((r) => r.hashes.length > 0)).toBe(
+      true,
+    );
+    expect(result.actual[20].hashes).toHaveLength(0);
+    expect(result.actual[21].hashes).toHaveLength(0);
+    expect(result.actual[22].hashes.length).toBeGreaterThan(0);
+    expect(result.actual[23].hashes).toHaveLength(0);
+    for (const res of [
+      result.changedQuery,
+      result.changedOrder,
+      result.changedSource,
+    ])
+      expect(res).toMatchObject({
+        available: false,
+        reason: "stale-cursor",
+        rows: [],
+      });
+    expect(result.equivalent.available).toBe(true);
+    expect(result.selectedExact).toBe(true);
+    expect(result.originalExact).toBe(true);
+    const other = await context.newPage();
+    await openFixture(other);
+    await other.evaluate(async (g) => {
+      const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+      await api.saveGame(g.session, "Changed by compatible writer");
+    }, rows[0]);
+    const stale = await page.evaluate(async () => {
+      const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+      const { db, q, initial } = (window as any).__queryFixture;
+      const prior = await api.readIndexPrototypeQueryBatch(
+        db,
+        q,
+        initial.cursor,
+      );
+      let state = await api.beginIndexPrototype(db);
+      while (state.phase === "building")
+        state = (await api.stepIndexPrototype(db, state)).checkpoint;
+      const old = await api.readIndexPrototypeQueryBatch(db, q, initial.cursor);
+      const fresh = await api.readIndexPrototypeQueryBatch(db, q);
+      db.close();
+      return { prior, old, fresh };
+    });
+    expect(stale.prior).toMatchObject({
+      available: false,
+      reason: "incomplete-or-stale",
+    });
+    expect(stale.old).toMatchObject({
+      available: false,
+      reason: "stale-cursor",
+    });
+    expect(stale.fresh.available).toBe(true);
+  });
 });
