@@ -1,5 +1,7 @@
 # Personal Chess.com library capacity and scaling
 
+[Architecture, migration gates and delivery phases](architecture/scaling.md) · [Agent workflow](development/workflow.md) · [Master task GA11](MASTER-TODO.md#games)
+
 ## Current constraints
 
 The saved library is different from the public, versioned grandmaster corpus.

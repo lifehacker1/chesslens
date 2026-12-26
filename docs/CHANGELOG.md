@@ -4,6 +4,18 @@
 
 This is a curated release history. A checkmark in a feature brief is not proof of deployment. Keep the tested commit, deployment run and public verification separate.
 
+## OPS01 · workflow and planning
+
+[Contributor workflow](development/workflow.md) introduces isolated agent worktrees, model-aware commit checks and issue/PR templates. The [capacity plan](architecture/scaling.md) maps existing PERF requirements to scoped work. No application migration or production release is part of this change.
+
+### Investigation and handoff
+
+- **Owner** — codex-ops, GPT-6 family, task OPS01, base `19925a7`. Scope covers process docs, templates, Git helpers, workflow checks and the scaling plan. No app or storage migration.
+- **Finding** — The main-only rule left concurrent editors sharing an index and build outputs. A branch switch in the same folder would still affect neighbouring agents. The local inventory had one primary worktree and an unrelated stash. The initial remote search returned no open issues or PRs. Neither observation proves sole ownership.
+- **Decision** — Use sibling worktrees for isolation, PR metadata for cross-machine coordination and compact handoffs for continuity. Keep Node commands dependency-free. Editing package.json just for aliases would invalidate the public corpus input fingerprint.
+- **Evidence** — Temporary repository tests preserved staged work, detected upstream overlap, rejected duplicate task claims and rejected the wrong model. Sandbox Git transport failed on Windows. The same isolated tests passed with local Git transport available. Synthetic register fixtures rejected duplicate IDs, missing dependencies, cycles, missing linked files and incorrect counts.
+- **Next** — Review the PR checks on GitHub, then verify merge protections under IF11. The UI agent has no scheduled invocation. The regular release gates are unchanged.
+
 ## Coordinate training · deployed at 9460e41
 
 - [CT01–08 and CT13](coordinate-training.md) add Learn → Coordinates, two exercises, timed and unlimited practice, paused recovery, records and a side-specific accuracy map. Full backups carry completed rounds and personal bests. The unfinished round stays local.

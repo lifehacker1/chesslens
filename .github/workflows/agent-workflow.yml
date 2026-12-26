@@ -1,0 +1,29 @@
+name: Agent workflow
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  provenance:
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check branch, task and commit attribution
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/agent-worktree.mjs ci
+      - name: Check project register and relative links
+        run: node scripts/check-register.mjs
+      - name: Test isolated worktrees with temporary local repositories
+        run: node --test scripts/agent-worktree.test.mjs
