@@ -359,6 +359,60 @@ export async function listSavedGames(): Promise<SavedGame[]> {
   }
   return valid.sort((a, b) => b.session.updatedAt - a.session.updatedAt);
 }
+/**
+ * Experimental shadow-index input: read at most 30 legacy records per
+ * transaction, in primary-key order. This does not change v1 or the
+ * authoritative library reader. Invalid records consume a cursor position.
+ */
+export async function readLegacyGameBatch(after: string | null, limit = 30) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 30)
+    throw new Error("Legacy scan batch must contain 1–30 records.");
+  const database = await db();
+  const raw: { key: string; value: SavedGame }[] = [];
+  let exhausted = false;
+  await new Promise<void>((resolve, reject) => {
+    const tx = database.transaction("games", "readonly");
+    const request = tx
+      .objectStore("games")
+      .openCursor(
+        after === null ? undefined : IDBKeyRange.lowerBound(after, true),
+      );
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) {
+        exhausted = true;
+        return;
+      }
+      // The old schema uses canonical PGN strings. Never silently index an
+      // unsupported key as a different identity.
+      if (typeof cursor.primaryKey !== "string") {
+        reject(new Error("Unsupported legacy game key."));
+        tx.abort();
+        return;
+      }
+      raw.push({ key: cursor.primaryKey, value: cursor.value });
+      if (raw.length < limit) cursor.continue();
+    };
+    tx.oncomplete = () => resolve();
+    tx.onerror = tx.onabort = () =>
+      reject(tx.error || new Error("Legacy scan interrupted."));
+  });
+  const games: { offset: number; game: SavedGame }[] = [];
+  for (const [offset, entry] of raw.entries()) {
+    const g = entry.value;
+    const session = validateSession(g?.session);
+    if (session && typeof g.name === "string") {
+      if (g.id !== entry.key) throw new Error("Legacy game key mismatch.");
+      games.push({ offset, game: { ...g, session } });
+    }
+  }
+  return {
+    games,
+    scanned: raw.length,
+    after: raw.at(-1)?.key ?? after,
+    exhausted,
+  };
+}
 /** Read, merge and write in one transaction, including across browser tabs. */
 async function mutateSavedGame(
   id: string,

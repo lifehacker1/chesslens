@@ -42,3 +42,5 @@ CHESSLENS_PARITY_RECORDS=10000 CHESSLENS_TEST_PREBUILT=1 npx playwright test e2e
 ```
 
 This is a baseline for the old reader, not migration or indexed-query acceptance. The next shadow index PR must compare the new metadata reader against this fixture and add interruption and concurrent mutation cases. Before an indexed cutover, also verify longer mixed full analyses, search/date/collection parity at scale, compatible rollback and independent review.
+
+The next [bounded shadow experiment](library-shadow-index.md) implements a diagnostic-only metadata projection, checkpoint and page reader. It does not change authoritative storage or claim migration completion.
