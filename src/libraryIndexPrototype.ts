@@ -19,10 +19,18 @@ const STATE = "library-index-state";
 const ROWS = "library-index-metadata";
 const LOCATORS = "library-index-locators";
 const INDEX = "sourcePlayed";
+const RECENT_INDEX = "sourceRecent";
+const OLDEST_INDEX = "sourceOldest";
 const CHECKPOINT = "checkpoint";
 const PAGE = 30;
 type Source = ShadowRow["source"];
 type SortKey = ShadowRow["sortKey"];
+type RecentKey = [Source, number, number, number];
+type QueryKey = SortKey | RecentKey;
+type IndexRow = ShadowRow & {
+  recentKey: RecentKey;
+  oldestKey: RecentKey;
+};
 type Fence = { generation: string; token: string };
 export type IndexCheckpoint = Fence & {
   schema: 1;
@@ -92,6 +100,8 @@ function validateLayout(db: IDBDatabase) {
     rows = tx.objectStore(ROWS),
     locators = tx.objectStore(LOCATORS);
   const index = rows.index(INDEX);
+  const recentIndex = rows.index(RECENT_INDEX);
+  const oldestIndex = rows.index(OLDEST_INDEX);
   if (
     !originalLayout(tx) ||
     state.keyPath !== null ||
@@ -102,7 +112,13 @@ function validateLayout(db: IDBDatabase) {
     locators.autoIncrement ||
     index.keyPath !== "sortKey" ||
     !index.unique ||
-    index.multiEntry
+    index.multiEntry ||
+    recentIndex.keyPath !== "recentKey" ||
+    !recentIndex.unique ||
+    recentIndex.multiEntry ||
+    oldestIndex.keyPath !== "oldestKey" ||
+    !oldestIndex.unique ||
+    oldestIndex.multiEntry
   )
     throw new Error("Incompatible prototype schema.");
 }
@@ -124,6 +140,10 @@ export function explicitUpgradeForIndexPrototype(): Promise<IDBDatabase> {
         r.result.createObjectStore(STATE);
         const rows = r.result.createObjectStore(ROWS, { keyPath: "keyHash" });
         rows.createIndex(INDEX, "sortKey", { unique: true });
+        // Synthetic-only v2 layout revision. Old fixture v2 is rejected,
+        // not silently reused with missing ordering indexes.
+        rows.createIndex(RECENT_INDEX, "recentKey", { unique: true });
+        rows.createIndex(OLDEST_INDEX, "oldestKey", { unique: true });
         r.result.createObjectStore(LOCATORS, { keyPath: "keyHash" });
       } catch (error) {
         failure = error;
@@ -227,10 +247,11 @@ function checkedGame(
 async function project(
   game: SavedGame,
   ordinal: number,
-): Promise<{ row: ShadowRow; locator: Locator }> {
+): Promise<{ row: IndexRow; locator: Locator }> {
   const row = libraryRows([game], [])[0];
   const updatedAt = game.session.updatedAt,
     source = row.source as Source;
+  const recent = updatedAt || row.date;
   const [keyHash, recordHash] = await Promise.all([
     hash(game.id),
     hash(JSON.stringify(game)),
@@ -254,13 +275,9 @@ async function project(
       collections: [...(game.collections || [])],
       analysisCount: Object.keys(game.session.evaluations).length,
       positionCount: reviewPositionCount(game.session.pgn),
-      sortKey: [
-        source,
-        -row.date,
-        -(updatedAt || row.date),
-        -updatedAt,
-        ordinal,
-      ],
+      sortKey: [source, -row.date, -recent, -updatedAt, ordinal],
+      recentKey: [source, -recent, -updatedAt, ordinal],
+      oldestKey: [source, recent, -updatedAt, ordinal],
     },
     // The full legacy key is separate from the list projection. It may be
     // a canonical PGN string; only selected-game lookup reads this record.
@@ -466,6 +483,172 @@ export async function readIndexPrototypePage(
           cursor: c ? { ...identity, key: rows.at(-1)!.sortKey } : null,
           readRows: rows.length + (c ? 1 : 0),
         });
+      };
+    });
+  });
+}
+
+/**
+ * Saved-only query experiment. The date cutoff is calculated at the caller's
+ * local midnight (as in GamesWorkspace), and held constant during traversal.
+ * The separate play-session join is deliberately NOT included.
+ */
+export type IndexPrototypeQuery = {
+  source: Source;
+  order: "played" | "recent" | "oldest";
+  search?: string;
+  status?: string;
+  type?: string;
+  result?: string;
+  control?: string;
+  dateFrom?: number;
+  review?: "all" | "analysed" | "pending";
+  collection?: string;
+};
+type QueryCursor = Fence & { query: string; key: QueryKey };
+type QueryBatch =
+  | {
+      available: false;
+      reason: "incomplete-or-stale" | "stale-cursor";
+      rows: [];
+      cursor: null;
+      readRows: 0;
+    }
+  | {
+      available: true;
+      fence: Fence;
+      rows: ShadowRow[];
+      cursor: QueryCursor | null;
+      readRows: number;
+    };
+function queryUnavailable(
+  reason: "incomplete-or-stale" | "stale-cursor",
+): QueryBatch {
+  return { available: false, reason, rows: [], cursor: null, readRows: 0 };
+}
+function queryIdentity(q: IndexPrototypeQuery) {
+  return JSON.stringify([
+    q.source,
+    q.order,
+    (q.search ?? "").trim().toLowerCase(),
+    q.status ?? "",
+    q.type ?? "",
+    q.result ?? "",
+    q.control ?? "",
+    q.dateFrom ?? null,
+    q.review ?? "all",
+    q.collection ?? "all",
+  ]);
+}
+function matchesQuery(r: ShadowRow, q: IndexPrototypeQuery) {
+  return (
+    // Array.join reproduces empty intervening fields and the missing engine
+    // name slot for saved-only rows; do not collapse whitespace.
+    [r.players, r.title, r.opening, r.event, undefined]
+      .join(" ")
+      .toLowerCase()
+      .includes((q.search ?? "").trim().toLowerCase()) &&
+    (!q.status || r.status === q.status) &&
+    (!q.type || r.type === q.type) &&
+    (!q.result || r.result === q.result) &&
+    (!q.control || r.control === q.control) &&
+    (q.dateFrom === undefined || r.date >= q.dateFrom) &&
+    (!q.review ||
+      q.review === "all" ||
+      r.analysisCount >= r.positionCount === (q.review === "analysed")) &&
+    (q.collection === undefined ||
+      q.collection === "all" ||
+      r.collections.includes(q.collection))
+  );
+}
+
+/**
+ * One bounded scan step, not a guarantee of 30 matching rows per step.
+ * Selective substring predicates may take many steps; the caller can yield
+ * or cancel between transactions. Even an empty step may have a continuation.
+ * No full records or locators are opened; no count or export is inferred.
+ */
+export async function readIndexPrototypeQueryBatch(
+  db: IDBDatabase,
+  query: IndexPrototypeQuery,
+  cursor: QueryCursor | null = null,
+): Promise<QueryBatch> {
+  if (
+    !["Chess.com", "PGN import", "ChessLens"].includes(query.source) ||
+    !["played", "recent", "oldest"].includes(query.order) ||
+    (query.dateFrom !== undefined && !Number.isFinite(query.dateFrom)) ||
+    (query.review !== undefined &&
+      !["all", "analysed", "pending"].includes(query.review))
+  )
+    throw new Error("Invalid prototype query.");
+  // Snapshot the scalar request before any asynchronous IDB work.
+  const q = { ...query };
+  const identity = queryIdentity(q);
+  const index =
+    q.order === "played"
+      ? INDEX
+      : q.order === "recent"
+        ? RECENT_INDEX
+        : OLDEST_INDEX;
+  return transaction(db, [STATE, SESSIONS, ROWS], "readonly", async (tx) => {
+    const state = await fence(tx);
+    if (!state || state.phase !== "complete")
+      return queryUnavailable("incomplete-or-stale");
+    if (
+      cursor &&
+      (!sameFence(state, cursor) ||
+        cursor.query !== identity ||
+        cursor.key[0] !== q.source ||
+        cursor.key.length !== (q.order === "played" ? 5 : 4) ||
+        !cursor.key
+          .slice(1)
+          .every((n) => typeof n === "number" && Number.isFinite(n)))
+    )
+      return queryUnavailable("stale-cursor");
+    const snapshot = { generation: state.generation, token: state.token };
+    return new Promise<QueryBatch>((resolve, reject) => {
+      const rows: ShadowRow[] = [];
+      let readRows = 0;
+      const r = tx
+        .objectStore(ROWS)
+        .index(index)
+        .openCursor(
+          IDBKeyRange.bound(
+            cursor?.key ?? [q.source],
+            [q.source, []],
+            !!cursor,
+            true,
+          ),
+        );
+      r.onerror = () => reject(r.error);
+      r.onsuccess = () => {
+        const c = r.result;
+        if (!c) {
+          resolve({
+            available: true,
+            fence: snapshot,
+            rows,
+            cursor: null,
+            readRows,
+          });
+          return;
+        }
+        readRows++;
+        const row = c.value as IndexRow;
+        if (matchesQuery(row, q)) rows.push(row);
+        if (readRows === PAGE) {
+          // No hidden lookahead or full-library scan. The next step may
+          // return exhausted; a zero-match step is not a verified empty query.
+          resolve({
+            available: true,
+            fence: snapshot,
+            rows,
+            cursor: { ...snapshot, query: identity, key: c.key as QueryKey },
+            readRows,
+          });
+          return;
+        }
+        c.continue();
       };
     });
   });
