@@ -4,6 +4,12 @@
 
 This is a curated release history. A checkmark in a feature brief is not proof of deployment. Keep the tested commit, deployment run and public verification separate.
 
+## OPS02 and IF11 · skills and main protection
+
+- [Eight portable skills](../SKILLS.md) cover feature planning, implementation, Git, requested UI regression, performance, storage, releases and documentation. [Discovery evidence](development/skills-verification.md) distinguishes verified Codex discovery from additional client checks tracked by OPS03.
+- [Protected main](development/protection.md) requires current PRs, three GitHub Actions checks and resolved conversations. Administrators are included. No mandatory independent approval count was introduced.
+- The GitHub settings are live independently of the role files. No application, training data or deployment artifact changes are intended.
+
 ## OPS01 · workflow and planning
 
 [Contributor workflow](development/workflow.md) introduces isolated agent worktrees, model-aware commit checks and issue/PR templates. The [capacity plan](architecture/scaling.md) maps existing PERF requirements to scoped work. No application migration or production release is part of this change.

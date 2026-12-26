@@ -1,10 +1,12 @@
 # Repository workflow
 
+Use [the shared skill index](SKILLS.md) to select one role when needed. Clients without native skill discovery can read the selected SKILL.md directly. Do not load all skills or start other agents by default.
+
 Read [the Git workflow](docs/development/workflow.md) and [role and investigation guide](docs/development/agent-roles.md) before starting. These rules apply to every agent and to “continue”.
 
 1. Introduce yourself with a unique agent name, role, reported LLM model and task ID. Use the known family if that is all the runtime discloses, or `unknown` with a reason. Never invent a version. Keep the Git author identity unchanged.
 2. Assume concurrent work. Inspect staged and unstaged files, stashes, worktrees, local and remote history, active issues and PRs. Read the [backlog](docs/MASTER-TODO.md), latest handoff and relevant notes. Verify whether the task already landed. Preserve other contributors’ state and do not switch their checkout.
-3. Claim one outcome and identify paths, dependencies, worktree, base SHA and collision risks. Use an isolated worktree and `type/agent/model/ID-description` branch off fetched origin/main. This supersedes main-only development. Direct main changes require an explicit isolated exception. Never force-push.
+3. Claim one outcome and identify paths, dependencies, worktree, base SHA and collision risks. Use an isolated worktree and `type/agent/model/ID-description` branch off fetched origin/main. Use a PR for every change. [Protected main](docs/development/protection.md) requires a current base, three checks and resolved conversations, including for admins. Never force-push.
 4. Document material findings, evidence, alternatives, decisions and remaining risks concisely. Keep personal data out of Git. Do not spawn agents, reuse a claimed task or merge someone else's active work merely because a role exists.
 5. Test the affected flow. Review the exact diff and commit only owned paths with a meaningful subject and Agent, Model, Task and Tests trailers. Run the workflow checks, fetch again, reconcile and retest overlaps. Use a PR to main. Record implementation, review, merge, deployment and public verification separately.
 
