@@ -38,5 +38,21 @@ Existing partial adjacent-source retries, timezone boundary, saved archive
 reuse and rollover coverage also passed. The focused new browser test
 passed in 36.9 seconds mobile and 16.2 seconds desktop (both within the
 unchanged timeout). The before/after tested production manifest matched
-byte for byte. Hosted deployment/public verification remains pending;
+byte for byte. Hosted deployment/public verification passed below;
 physical Android remains a separate gate.
+
+## Hosted and public verification
+
+[Pages run 51820887308](https://github.com/lifehacker1/chesslens/actions/runs/51820887308)
+for `12de8c2050964b7d07ba307486e7d2cc0b281ed1` succeeded on 25 December
+2026. All 283 units in 68 files passed, followed by 187 mobile-first
+and 184 desktop browser checks (three mobile-only skips), exact tested
+artifact comparison and deployment. The verified 8,700-file V6 catalogue
+was reused. Independently fetched public JavaScript SHA-256
+`051bb558456f00aa3e52714f045c82b6ed61c70c162e913861424a3dae45a032`
+and CSS SHA-256
+`ecfcd5f3704bcedd53d971d4905c0c8cd63f2d2d035c1e26b3bec9827e48d5c1`
+matched the tested artifact. All seven catalogue pointers and sampled
+immutable score and profile references across editions were verified,
+including V6 Anand, Carlsen and Gukesh. The V6 sample was retried after
+a transient network timeout and passed separately.

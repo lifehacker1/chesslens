@@ -4,7 +4,7 @@
 
 No unresolved P0 was reproduced in this audit. This page separates user-visible defects from release history and checks that need equipment or credentials.
 
-## GA06 · A fetched month can stay marked as missing (local fix verified)
+## GA06 · A fetched month can stay marked as missing (resolved and live)
 
 **Impact** — On the portrait calendar a player can finish loading a year, see zero loaded months and retry indefinitely. The games still open. No record loss was observed.
 
@@ -18,7 +18,7 @@ No unresolved P0 was reproduced in this audit. This page separates user-visible 
 
 **Cause** — [Date aggregation](../src/chesscomActivity.ts) marks the day counts incomplete if any record has no date. [Year progress](../src/ArchiveCalendar.tsx) treats that flag as a missing download. [Source selection](../src/calendarActivity.ts) correctly sees no missing source, so the action cannot change the result. Earlier `5fa9fa5` made two source requests for two presses. The updated implementation made one. Opening the month separately fetched the game details.
 
-**Resolution** — [GA06 local fix and evidence](ui-design/calendar-undated-coverage.md): independent archive retrieval and date placement, unknown daily counts retained. [Calendar unit checks](../src/calendarActivity.test.ts) and [browser checks](../e2e/recent-games.spec.ts) now cover mixed and all-undated records, a failed adjacent source, reload, genuine refresh, labels, day selection, unfiltered export and exact request counts. All 283 distinct units, 22 mobile-first and 22 desktop checks passed. Hosted verification pending.
+**Resolution** — [GA06 local fix and evidence](ui-design/calendar-undated-coverage.md): independent archive retrieval and date placement, unknown daily counts retained. [Calendar unit checks](../src/calendarActivity.test.ts) and [browser checks](../e2e/recent-games.spec.ts) now cover mixed and all-undated records, a failed adjacent source, reload, genuine refresh, labels, day selection, unfiltered export and exact request counts. All 283 distinct units, 22 mobile-first and 22 desktop checks passed locally; [hosted and public verification](ui-design/calendar-undated-coverage.md#hosted-and-public-verification) passed.
 
 ## Resolved regressions
 

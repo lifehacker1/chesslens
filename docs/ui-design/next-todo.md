@@ -6,10 +6,11 @@ Use the [master register](../MASTER-TODO.md) for priority and status. This page 
 
 - [x] [Design and prototype](games-calendar.md) Recent → calendar icon beside Saved → years → 12 months → day.
 - [x] Integrate portrait navigation, cache-aware year summaries, calendar filtering and Review return. See [screens and evidence](audits/games-calendar/README.md).
-- [ ] Test interrupted year loading, offline gaps and physical Android. Check exact scroll restoration for every filter combination.
+- [x] [Cancellation, cross-account isolation and offline partial-history resume](calendar-interruption-recovery.md): focused mobile-first and desktop regression passes on verified GA06 and `691f9c5`. Offline timezone reload UTC → Asia/Kolkata → UTC also passed on both projects without extra requests. No runtime change.
+- [ ] Verify physical Android. Check exact scroll/focus/filter/page restoration for every remaining combination.
 - [x] [Persist generated activity, generate/resume all history and reuse saved archive sources](calendar-persistence.md): [Pages run 51776503899](https://github.com/lifehacker1/chesslens/actions/runs/51776503899) passed 275 unit / 181 mobile-first / 178 desktop (3 skips); exact published app and unchanged master-game data verified. Physical Android remains separate.
 - [x] [Refresh latest discovers a new archive month](calendar-rollover.md): synthetic January boundary, failure and offline retention verified; 281 distinct unit, 21 mobile-first and 21 desktop local checks passed; hosted 281 unit, 185 mobile-first and 182 desktop checks passed, public verified. GA06 remains separately tracked below.
-- [x] [Distinguish fetched sources from undated games](calendar-undated-coverage.md): 283 distinct unit, 22 mobile-first and 22 desktop local checks passed; hosted verification pending. Retain unknown daily counts and only retry missing or invalid sources.
+- [x] [Distinguish fetched sources from undated games](calendar-undated-coverage.md): 283 distinct unit, 22 mobile-first and 22 desktop local checks passed; hosted 283 unit, 187 mobile-first and 184 desktop checks passed, public verified. Retain unknown daily counts and only retry missing or invalid sources.
 
 Prioritized plan combining user feedback, bug fixes, and improvised UX improvements.
 

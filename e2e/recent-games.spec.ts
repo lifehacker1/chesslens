@@ -1147,3 +1147,336 @@ test.describe("Chess.com undated archive coverage", () => {
     expect(calls).toEqual(["02", "01", "01", "02"]);
   });
 });
+
+test.describe("Chess.com calendar interruption and account isolation", () => {
+  test.use({ timezoneId: "UTC" });
+  test("cancelled year preserves completed sources without leaking accounts or replaying them", async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const a = "cancelcalendara",
+      b = "cancelcalendarb";
+    const base = (user: string) =>
+      `https://api.chess.com/pub/player/${user}/games/`;
+    const monthsA = ["2024/01", "2024/02", "2024/03"];
+    const monthsB = ["2025/06"];
+    const calls: string[] = [];
+    const indexCalls: string[] = [];
+    let held = true;
+    let release!: () => void;
+    const deferred = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const game = (user: string, month: string, id: string) => {
+      const [y, m] = month.split("/").map(Number);
+      return {
+        url: "https://www.chess.com/game/live/" + id,
+        pgn: `[White "${user}"]\n[Black "other"]\n\n1. e4 e5 *`,
+        white: { username: user, result: "win" },
+        black: { username: "other", result: "resigned" },
+        rules: "chess",
+        time_class: "rapid",
+        time_control: "600",
+        end_time: Date.UTC(y, m - 1, 15, 12) / 1000,
+      };
+    };
+    for (const [user, months] of [
+      [a, monthsA],
+      [b, monthsB],
+    ] as const) {
+      await page.route(base(user) + "archives", (r) => {
+        indexCalls.push(user);
+        return r.fulfill({
+          json: { archives: months.map((m) => base(user) + m) },
+        });
+      });
+      for (const month of months) {
+        await page.route(base(user) + month, async (r) => {
+          calls.push(user + "/" + month);
+          // First A February request pauses until after account B has loaded.
+          if (user === a && month === "2024/02" && held) {
+            held = false;
+            await deferred;
+            // A cancelled route may already be closed by Chromium.
+            try {
+              await r.fulfill({
+                json: { games: [game(user, month, "40299")] },
+              });
+            } catch {}
+            return;
+          }
+          const id = (user === a ? "1" : "2") + month.replace("/", "");
+          await r.fulfill({ json: { games: [game(user, month, id)] } });
+        });
+      }
+    }
+    await page.addInitScript(() =>
+      localStorage.setItem("chesslens-auto-sync-v1", "false"),
+    );
+    await page.goto("/");
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect
+      .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+      .toBe(true);
+    const calendar = page.getByRole("region", {
+      name: "Game activity",
+      exact: true,
+    });
+    const open = async (user: string) => {
+      await openMobileTab(page, "Games");
+      await page
+        .getByRole("button", { name: "Chess.com", exact: true })
+        .click();
+      await page.getByLabel("Chess.com username").fill(user);
+      await page
+        .getByRole("button", { name: "Activity calendar", exact: true })
+        .click();
+    };
+    const resetUsername = () =>
+      page.evaluate(() => {
+        localStorage.removeItem("chesslens-games-username");
+        localStorage.removeItem("chesslens_cc_user");
+      });
+    try {
+      await open(a);
+      const yearA = page.locator('[data-year="2024"]');
+      await yearA.click();
+      await page.getByRole("button", { name: "Load year" }).click();
+      await expect.poll(() => calls).toEqual([a + "/2024/03", a + "/2024/02"]);
+      // A second network request means the first source's IndexedDB
+      // transaction already completed, not merely that a label appeared.
+      await expect(
+        calendar.getByText("1 / 3 months loaded", { exact: true }),
+      ).toBeVisible();
+      await calendar
+        .getByRole("button", { name: "Cancel", exact: true })
+        .click();
+      await expect(
+        calendar.getByRole("button", { name: "Load year" }),
+      ).toBeVisible();
+      await expect(
+        calendar.getByText("1 / 3 months loaded", { exact: true }),
+      ).toBeVisible();
+      await expect(calendar.getByRole("alert")).toHaveCount(0);
+
+      await page.getByLabel("Chess.com username").fill(b);
+      await page
+        .getByRole("button", { name: "Load archive months", exact: true })
+        .click();
+      await expect(yearA).toHaveCount(0);
+      const yearB = page.locator('[data-year="2025"]');
+      await expect(yearB).toContainText("0 / 1 months loaded");
+      await page.getByRole("button", { name: "Generate all history" }).click();
+      await expect(yearB).toContainText("1 game");
+      await expect(
+        page.getByText("History generated", { exact: true }),
+      ).toBeVisible();
+      release();
+      await expect(yearA).toHaveCount(0);
+      await expect(yearB).toContainText("1 game");
+      expect(calls).toEqual([a + "/2024/03", a + "/2024/02", b + "/2025/06"]);
+      expect(indexCalls).toEqual([a, b]);
+
+      // Reopen A offline. The partial saved year must not show B or
+      // trigger a new request; A's completed March is still visible.
+      await context.setOffline(true);
+      await resetUsername();
+      await page.reload();
+      await open(a);
+      await expect(yearA).toContainText("1 / 3 months loaded");
+      await expect(yearB).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: "Resume all history" }),
+      ).toBeVisible();
+      await yearA.click();
+      await expect(page.locator('[data-month="2024-03"]')).toContainText(
+        "1 game",
+      );
+      await page.getByRole("button", { name: "Back from activity" }).click();
+      expect(calls).toHaveLength(3);
+      expect(indexCalls).toEqual([a, b]);
+
+      await context.setOffline(false);
+      await page.getByRole("button", { name: "Resume all history" }).click();
+      await expect(yearA).toContainText("3 games");
+      await expect(
+        page.getByText("History generated", { exact: true }),
+      ).toBeVisible();
+      expect(calls).toEqual([
+        a + "/2024/03",
+        a + "/2024/02",
+        b + "/2025/06",
+        a + "/2024/02",
+        a + "/2024/01",
+      ]);
+      expect(indexCalls).toEqual([a, b]);
+      for (const [width, height] of [
+        [360, 640],
+        [390, 844],
+        [407, 904],
+        [844, 390],
+      ]) {
+        await page.setViewportSize({ width, height });
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+      }
+    } finally {
+      release();
+      await context.setOffline(false);
+    }
+  });
+});
+
+test.describe("Chess.com saved activity after timezone change", () => {
+  test("offline calendar re-buckets cached finish times without refetching or double counting", async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const user = "calendartimezone";
+    const base = `https://api.chess.com/pub/player/${user}/games/`;
+    const calls: string[] = [];
+    const game = (id: number, date: string) => ({
+      url: "https://www.chess.com/game/live/" + id,
+      pgn: `[White "${user}"]\n[Black "other"]\n\n1. e4 e5 *`,
+      white: { username: user, result: "win" },
+      black: { username: "other", result: "resigned" },
+      rules: "chess",
+      time_class: "rapid",
+      time_control: "600",
+      end_time: Date.parse(date) / 1000,
+    });
+    const boundary = game(501, "2024-01-31T23:30:00Z");
+    await page.route(base + "archives", (r) => {
+      calls.push("index");
+      return r.fulfill({
+        json: { archives: [base + "2024/01", base + "2024/02"] },
+      });
+    });
+    await page.route(base + "2024/01", (r) => {
+      calls.push("01");
+      return r.fulfill({
+        json: { games: [game(502, "2024-01-15T12:00:00Z"), boundary] },
+      });
+    });
+    await page.route(base + "2024/02", (r) => {
+      calls.push("02");
+      return r.fulfill({
+        json: { games: [boundary, game(503, "2024-02-01T00:30:00Z")] },
+      });
+    });
+    await page.addInitScript(() =>
+      localStorage.setItem("chesslens-auto-sync-v1", "false"),
+    );
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setTimezoneOverride", { timezoneId: "UTC" });
+    await page.goto("/");
+    expect(
+      await page.evaluate(() =>
+        new Date("2024-02-01T00:00:00Z").getTimezoneOffset(),
+      ),
+    ).toBe(0);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect
+      .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+      .toBe(true);
+    const openCalendar = async () => {
+      await openMobileTab(page, "Games");
+      await page
+        .getByRole("button", { name: "Chess.com", exact: true })
+        .click();
+      await page.getByLabel("Chess.com username").fill(user);
+      await page
+        .getByRole("button", { name: "Activity calendar", exact: true })
+        .click();
+    };
+    const year = page.locator('[data-year="2024"]');
+    const month = (m: string) => page.locator(`[data-month="2024-${m}"]`);
+    const day = (d: string) => page.locator(`[data-date="2024-${d}"]`);
+    const reopen = async (timezoneId: string) => {
+      await cdp.send("Emulation.setTimezoneOverride", { timezoneId: "" });
+      await cdp.send("Emulation.setTimezoneOverride", { timezoneId });
+      await cdp.send("Network.emulateNetworkConditions", {
+        offline: true,
+        latency: 0,
+        downloadThroughput: 0,
+        uploadThroughput: 0,
+      });
+      await page.evaluate(() => {
+        localStorage.removeItem("chesslens-games-username");
+        localStorage.removeItem("chesslens_cc_user");
+      });
+      await page.reload();
+      await expect
+        .poll(() => page.evaluate(() => navigator.onLine))
+        .toBe(false);
+      expect(
+        await page.evaluate(() =>
+          new Date("2024-02-01T00:00:00Z").getTimezoneOffset(),
+        ),
+      ).toBe(timezoneId === "Asia/Kolkata" ? -330 : 0);
+      await openCalendar();
+      await expect(year).toContainText("3 games");
+      await year.click();
+      await expect(page.getByRole("button", { name: "Load year" })).toHaveCount(
+        0,
+      );
+    };
+    const back = () =>
+      page.getByRole("button", { name: "Back from activity" }).click();
+    try {
+      await openCalendar();
+      await page.getByRole("button", { name: "Generate all history" }).click();
+      await expect(
+        page.getByText("History generated", { exact: true }),
+      ).toBeVisible();
+      await expect(year).toContainText("3 games");
+      expect(calls).toEqual(["index", "02", "01"]);
+      await context.setOffline(true);
+      await reopen("UTC");
+      await expect(month("01")).toContainText("2 games");
+      await expect(month("02")).toContainText("1 game");
+      await month("01").click();
+      await expect(page.getByLabel("Saved activity summary")).toContainText(
+        "2 dated games",
+      );
+      await expect(day("01-31")).toHaveAccessibleName(/: 1 game$/);
+      await back();
+      await reopen("Asia/Kolkata");
+      await expect(month("01")).toContainText("1 game");
+      await expect(month("02")).toContainText("2 games");
+      await expect(month("03")).toContainText("0 games");
+      await month("01").click();
+      await expect(page.getByLabel("Saved activity summary")).toContainText(
+        "1 dated game",
+      );
+      await expect(day("01-31")).toHaveAccessibleName(/: 0 games$/);
+      await back();
+      await month("02").click();
+      await expect(page.getByLabel("Saved activity summary")).toContainText(
+        "2 dated games",
+      );
+      await expect(day("02-01")).toHaveAccessibleName(/: 2 games$/);
+      await expect(day("02-02")).toHaveAccessibleName(/: 0 games$/);
+      await back();
+      await reopen("UTC");
+      await expect(month("01")).toContainText("2 games");
+      await expect(month("02")).toContainText("1 game");
+      expect(calls).toEqual(["index", "02", "01"]);
+    } finally {
+      await cdp.send("Network.emulateNetworkConditions", {
+        offline: false,
+        latency: 0,
+        downloadThroughput: -1,
+        uploadThroughput: -1,
+      });
+      await context.setOffline(false);
+      await cdp.send("Emulation.setTimezoneOverride", { timezoneId: "" });
+      await cdp.detach();
+    }
+  });
+});
