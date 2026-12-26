@@ -10,6 +10,7 @@ import {
   type SavedGame,
 } from "./reviewStorage";
 import type { ShadowRow } from "./libraryShadow";
+import { changedKeys } from "./libraryRevisionJournal";
 
 const DB_NAME = "chesslens-reviews";
 const GAMES = "games";
@@ -197,14 +198,18 @@ function checkpointOf(value: unknown): IndexCheckpoint | null {
     ? s
     : null;
 }
-async function fence(tx: IDBTransaction) {
+async function snapshotFence(tx: IDBTransaction) {
   const [state, revision] = await Promise.all([
     request(tx.objectStore(STATE).get(CHECKPOINT)),
     request(tx.objectStore(SESSIONS).get(REVISION)),
   ]);
-  const checkpoint = checkpointOf(state);
-  const token = tokenOf(revision);
-  return checkpoint && token === checkpoint.token ? checkpoint : null;
+  return { checkpoint: checkpointOf(state), revision };
+}
+async function fence(tx: IDBTransaction) {
+  const { checkpoint, revision } = await snapshotFence(tx);
+  return checkpoint && tokenOf(revision) === checkpoint.token
+    ? checkpoint
+    : null;
 }
 function same(a: IndexCheckpoint | null, b: IndexCheckpoint) {
   return (
@@ -303,8 +308,9 @@ export async function beginIndexPrototype(
         if (value !== undefined)
           throw new Error("Invalid saved-library revision.");
         token = freshToken();
-        sessions.put({ kind: REVISION, token }, REVISION);
       }
+      // Starting a fresh generation no longer needs earlier mutation keys.
+      sessions.put({ kind: REVISION, token }, REVISION);
       const state: IndexCheckpoint = {
         schema: 1,
         generation: crypto.randomUUID(),
@@ -412,6 +418,137 @@ export async function stepIndexPrototype(
     applied,
     checkpoint: applied ? next : await currentIndexCheckpoint(db),
   };
+}
+
+/** Test-only incremental repair. Only already indexed keys can be changed
+ * or removed; inserts, invalid originals/locators and any discontinuity must
+ * rebuild. A deletion retains ordinal gaps so legacy tie ordering survives.
+ * No hash or PGN validation awaits inside an IndexedDB transaction. */
+export async function repairIndexPrototype(db: IDBDatabase) {
+  validateLayout(db);
+  const stale = {
+    applied: false,
+    reason: "rebuild-required" as const,
+    readRecords: 0,
+  };
+  const seed = await transaction(
+    db,
+    [STATE, SESSIONS],
+    "readonly",
+    snapshotFence,
+  );
+  const previous = seed.checkpoint;
+  const revision = tokenOf(seed.revision);
+  if (!previous || previous.phase !== "complete" || !revision) return stale;
+  const keys = changedKeys(previous.token, seed.revision);
+  if (!keys) return stale;
+  if (!keys.length)
+    return {
+      applied: false,
+      reason: "already-current" as const,
+      readRecords: 0,
+    };
+  const hashes = await Promise.all(keys.map(hash));
+  if (new Set(hashes).size !== hashes.length) return stale;
+  const sameSource = async (tx: IDBTransaction) => {
+    const current = await snapshotFence(tx);
+    return (
+      same(current.checkpoint, previous) &&
+      tokenOf(current.revision) === revision &&
+      JSON.stringify(changedKeys(previous.token, current.revision)) ===
+        JSON.stringify(keys)
+    );
+  };
+  const snapshots = await transaction(
+    db,
+    [STATE, SESSIONS, GAMES, ROWS, LOCATORS],
+    "readonly",
+    async (tx) => {
+      if (!(await sameSource(tx))) return null;
+      return Promise.all(
+        keys.map(async (key, i) => {
+          const keyHash = hashes[i];
+          const [raw, row, locator] = await Promise.all([
+            request(tx.objectStore(GAMES).get(key)) as Promise<
+              SavedGame | undefined
+            >,
+            request(tx.objectStore(ROWS).get(keyHash)) as Promise<
+              IndexRow | undefined
+            >,
+            request(tx.objectStore(LOCATORS).get(keyHash)) as Promise<
+              Locator | undefined
+            >,
+          ]);
+          return { key, keyHash, raw, row, locator };
+        }),
+      );
+    },
+  );
+  if (!snapshots) return stale;
+  const changes: { keyHash: string; row: IndexRow | null }[] = [];
+  let deleted = 0;
+  for (const { key, keyHash, raw, row, locator } of snapshots) {
+    if (
+      !row ||
+      !locator ||
+      row.keyHash !== keyHash ||
+      locator.keyHash !== keyHash ||
+      locator.key !== key ||
+      !Number.isSafeInteger(row.ordinal) ||
+      row.ordinal < 0 ||
+      !/^[0-9a-f]{64}$/.test(row.recordHash) ||
+      row.sortKey?.[4] !== row.ordinal ||
+      row.recentKey?.[3] !== row.ordinal ||
+      row.oldestKey?.[3] !== row.ordinal
+    )
+      return { ...stale, readRecords: snapshots.length };
+    if (raw === undefined) {
+      changes.push({ keyHash, row: null });
+      deleted++;
+    } else {
+      const game = checkedGame(raw, key);
+      if (!game) return { ...stale, readRecords: snapshots.length };
+      const next = await project(game, row.ordinal);
+      if (next.row.keyHash !== keyHash || next.locator.key !== key)
+        return { ...stale, readRecords: snapshots.length };
+      changes.push({ keyHash, row: next.row });
+    }
+  }
+  if (deleted > previous.accepted)
+    return { ...stale, readRecords: snapshots.length };
+  const next: IndexCheckpoint = {
+    ...previous,
+    token: revision,
+    generation: crypto.randomUUID(),
+    accepted: previous.accepted - deleted,
+    scanned: previous.scanned - deleted,
+    step: previous.step + 1,
+  };
+  const applied = await transaction(
+    db,
+    [STATE, SESSIONS, ROWS, LOCATORS],
+    "readwrite",
+    async (tx) => {
+      if (!(await sameSource(tx))) return false;
+      for (const change of changes) {
+        if (change.row) tx.objectStore(ROWS).put(change.row);
+        else {
+          tx.objectStore(ROWS).delete(change.keyHash);
+          tx.objectStore(LOCATORS).delete(change.keyHash);
+        }
+      }
+      tx.objectStore(STATE).put(next, CHECKPOINT);
+      // Keep the regular page fence small and promptly discard journal keys.
+      tx.objectStore(SESSIONS).put(
+        { kind: REVISION, token: revision },
+        REVISION,
+      );
+      return true;
+    },
+  );
+  return applied
+    ? { applied: true, checkpoint: next, readRecords: snapshots.length }
+    : { ...stale, readRecords: snapshots.length };
 }
 
 type PageResult =
