@@ -984,6 +984,44 @@ export async function listPlaySessions(): Promise<PlaySession[]> {
   }
 }
 
+/** Bounded snapshot for the isolated joined-index experiment. The count and
+ * payload use the same readonly transaction. Above the admission limit, no
+ * Play payload is cloned; the existing live library reader is unchanged. */
+export async function readPlaySessionSnapshot(
+  maxRecords: number,
+): Promise<PlaySession[] | null> {
+  if (!Number.isSafeInteger(maxRecords) || maxRecords < 1 || maxRecords > 1000)
+    throw Error("Invalid play snapshot limit.");
+  const db = await openDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction("sessions", "readonly");
+      const store = tx.objectStore("sessions");
+      let value: PlaySession[] | null = null;
+      const count = store.count();
+      count.onsuccess = () => {
+        if (count.result > maxRecords) return;
+        const read = store.getAll(undefined, maxRecords);
+        read.onsuccess = () => {
+          try {
+            value = read.result
+              .map(readSavedPlay)
+              .sort((a, b) => b.updatedAt - a.updatedAt);
+          } catch (err) {
+            reject(err);
+            tx.abort();
+          }
+        };
+      };
+      tx.oncomplete = () => resolve(value);
+      tx.onabort = tx.onerror = () =>
+        reject(tx.error ?? Error("Play snapshot interrupted."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export async function renamePlaySession(id: string, title: string) {
   const db = await openDb();
   try {

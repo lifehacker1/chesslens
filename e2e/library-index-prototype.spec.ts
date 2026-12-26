@@ -97,7 +97,7 @@ test.beforeAll(async () => {
     await build({
       stdin: {
         contents:
-          'export * from "./src/libraryIndexPrototype.ts"; export * from "./src/reviewStorage.ts"; export * from "./src/gameLibrary.ts"; export async function fixtureDigest(v){ const b=new TextEncoder().encode(JSON.stringify(v));return {bytes:b.length,hash:[...new Uint8Array(await crypto.subtle.digest("SHA-256",b))].map(x=>x.toString(16).padStart(2,"0")).join("")}; }',
+          'export * from "./src/libraryIndexPrototype.ts"; export * from "./src/reviewStorage.ts"; export * from "./src/gameLibrary.ts"; export * from "./src/playStorage.ts"; export async function fixtureDigest(v){ const b=new TextEncoder().encode(JSON.stringify(v));return {bytes:b.length,hash:[...new Uint8Array(await crypto.subtle.digest("SHA-256",b))].map(x=>x.toString(16).padStart(2,"0")).join("")}; }',
         resolveDir: process.cwd(),
       },
       bundle: true,
@@ -2304,4 +2304,632 @@ test("explicit selection spanning more than 30 saved rows uses bounded metadata 
     keys: result.oracle,
   });
   expect(result.gets).toEqual([30, 3]);
+});
+
+test("joined metadata pages preserve legacy play and saved identity, clock checks, order and filters", async ({
+  page,
+}) => {
+  await seed(page, fixtures(97));
+  const result = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    const now = 1700000020000;
+    const seedReview = (await api.listSavedGames())[0];
+    const play = (id, extra = {}) => ({
+      ...api.newPlaySession(),
+      id,
+      createdAt: now - 6000,
+      updatedAt: now - 5000,
+      ...extra,
+    });
+    const played = Array.from({ length: 34 }, (_, i) =>
+      play("play-" + String(i).padStart(2, "0"), {
+        moves: ["e2e4", "e7e5"],
+        updatedAt: now - 5000 - (i % 3),
+      }),
+    );
+    played[0] = play("exact-title", {
+      moves: ["e2e4", "e7e5"],
+      title: "Player title",
+    });
+    played[1] = play("exact-review", { moves: ["d2d4", "d7d5"] });
+    // Old untagged play records can share a PGN; both have their own identity.
+    played[2] = play("old-a", { taggedPgn: false, moves: ["e2e4", "e7e5"] });
+    played[3] = play("old-b", { taggedPgn: false, moves: ["e2e4", "e7e5"] });
+    played[4] = {
+      ...api.newPlaySession(undefined, "w", undefined, 180000, 2000),
+      id: "timeout",
+      createdAt: now - 200000,
+      updatedAt: now - 200000,
+      clock: {
+        initialMs: 180000,
+        incrementMs: 2000,
+        remaining: { w: 180000, b: 180000 },
+        startedAt: now - 200000,
+      },
+    };
+    played[5] = play("practice", {
+      sessionType: "position-practice",
+      practiceSource: {
+        kind: "opening",
+        label: "Italian Game",
+        openingId: "italian",
+        mode: "study",
+        ply: 2,
+      },
+    });
+    played[6] = {
+      ...api.newPlaySession(undefined, "w", undefined, 180000, 2000),
+      id: "checkpoint-change",
+      createdAt: now - 10000,
+      updatedAt: now - 10000,
+      clock: {
+        initialMs: 180000,
+        incrementMs: 2000,
+        remaining: { w: 180000, b: 180000 },
+        startedAt: now - 10000,
+      },
+    };
+    for (let i = 0; i < played.length; i++)
+      played[i] = await api.savePlaySession(played[i]);
+    // Checkpoint expires white; listPlaySessions freezes at this checkpoint.
+    api.checkpointPlayClocks(played[4], now);
+    const review = (s, name, source, collections, pgn = api.playPgn(s)) => ({
+      ...seedReview,
+      id: pgn,
+      name,
+      collections,
+      sourceUrl: undefined,
+      playedAt: now - 5000,
+      session: {
+        ...seedReview.session,
+        pgn,
+        ply: 0,
+        evaluations: {},
+        source,
+        sessionType: undefined,
+        updatedAt: now - 5000,
+      },
+    });
+    const effective = await api.listPlaySessions();
+    const timeout = api.settlePlayTimeout(
+      effective.find((x) => x.id === "timeout"),
+      now,
+    );
+    const extras = [
+      review(played[0], "Review title", "pgn", ["a"]),
+      review(played[1], "Review only title", "chesscom", ["b"]),
+      review(played[2], "Shared untagged review", "pgn", ["a", "b"]),
+      review(timeout, "Expired review", "chesscom", ["b"]),
+      // Not the current PGN, but references an existing play ID.
+      review(
+        played[0],
+        "Stale review",
+        "chesscom",
+        ["a"],
+        api.playPgn({ ...played[0], moves: ["e2e4"] }),
+      ),
+      review(
+        played[1],
+        "Stale import",
+        "pgn",
+        ["b"],
+        api.playPgn({ ...played[1], moves: ["d2d4"] }),
+      ),
+      // An orphan ChessLensId must remain visible if the Play record is absent.
+      review(play("orphan", { moves: ["e2e4"] }), "Orphan survives", "pgn", [
+        "a",
+      ]),
+    ];
+    extras[1].session.evaluations = Object.fromEntries(
+      Array.from({ length: api.reviewPositionCount(extras[1].id) }, (_, i) => [
+        i,
+        { cp: 0, depth: 12, best: "e2e4" },
+      ]),
+    );
+    // Seed exact legacy keys and source membership before the explicit upgrade.
+    const raw = await new Promise<IDBDatabase>((resolve, reject) => {
+      const r = indexedDB.open("chesslens-reviews");
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const t = raw.transaction("games", "readwrite");
+      for (const x of extras) t.objectStore("games").put(x);
+      t.oncomplete = () => resolve();
+      t.onabort = () => reject(t.error);
+    });
+    raw.close();
+    const saved = await api.listSavedGames();
+    const db = await api.explicitUpgradeForIndexPrototype();
+    let state = await api.beginIndexPrototype(db);
+    while (state.phase === "building")
+      state = (await api.stepIndexPrototype(db, state)).checkpoint;
+    const old = api.libraryRows(saved, await api.listPlaySessions(), now);
+    const hash = async (s) => (await api.fixtureDigest(s)).hash; // fixtureDigest hashes JSON; use raw hash for ids below
+    const keyHash = async (s) =>
+      [
+        ...new Uint8Array(
+          await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)),
+        ),
+      ]
+        .map((x) => x.toString(16).padStart(2, "0"))
+        .join("");
+    const expected = async (q) =>
+      Promise.all(
+        old
+          .filter(
+            (r) =>
+              r.source === q.source &&
+              [
+                r.players,
+                r.title,
+                r.h.ECO,
+                r.h.Event,
+                r.play?.options.engine.name,
+              ]
+                .join(" ")
+                .toLowerCase()
+                .includes((q.search ?? "").trim().toLowerCase()) &&
+              (!q.type || q.type === r.type) &&
+              (!q.status || q.status === r.status) &&
+              (!q.result || q.result === r.result) &&
+              (!q.control || q.control === r.control) &&
+              (q.dateFrom === undefined || r.date >= q.dateFrom) &&
+              (!q.collection ||
+                q.collection === "all" ||
+                r.saved?.collections?.includes(q.collection)) &&
+              (!q.review ||
+                q.review === "all" ||
+                (!!r.saved &&
+                  Object.keys(r.saved.session.evaluations).length >=
+                    api.reviewPositionCount(r.pgn)) ===
+                  (q.review === "analysed")),
+          )
+          .sort((a, b) => {
+            const ar = a.saved?.session.updatedAt || a.date,
+              br = b.saved?.session.updatedAt || b.date;
+            return q.order === "played"
+              ? b.date - a.date || br - ar
+              : q.order === "oldest"
+                ? ar - br
+                : br - ar;
+          })
+          .map(async (r) => ({
+            identity: r.play ? r.id : await keyHash(r.id),
+            savedKeyHash: r.saved ? await keyHash(r.saved.id) : undefined,
+            savedRecordHash: r.saved ? await hash(r.saved) : undefined,
+            title: r.title,
+            players: r.players,
+            status: r.status,
+            result: r.result,
+            date: r.date,
+            type: r.type,
+            control: r.control,
+            collections: r.saved?.collections ?? [],
+            engine: r.play?.options.engine.name,
+          })),
+      );
+    const queries = [
+      ...["ChessLens", "PGN import", "Chess.com"].flatMap((source) =>
+        ["played", "recent", "oldest"].map((order) => ({ source, order })),
+      ),
+      { source: "ChessLens", order: "played", search: "stockfish" },
+      {
+        source: "ChessLens",
+        order: "recent",
+        status: "Completed",
+        result: "0-1",
+        control: "3+2",
+      },
+      { source: "ChessLens", order: "oldest", type: "Position practice" },
+      { source: "ChessLens", order: "played", collection: "b" },
+      { source: "PGN import", order: "recent", search: "orphan" },
+      { source: "Chess.com", order: "played", review: "analysed" },
+      { source: "ChessLens", order: "played", dateFrom: now + 1 },
+      { source: "ChessLens", order: "played", review: "analysed" },
+    ];
+    const oracle = await Promise.all(queries.map(expected));
+    let originalReads = 0,
+      metadataGets = 0,
+      maxGets = 0,
+      maxCursorRows = 0;
+    const get = IDBObjectStore.prototype.get,
+      getAll = IDBObjectStore.prototype.getAll,
+      open = IDBIndex.prototype.openCursor,
+      storeOpen = IDBObjectStore.prototype.openCursor;
+    const getCounts = new Map(),
+      cursorCounts = new Map();
+    IDBObjectStore.prototype.get = function (key) {
+      if (this.name === "games" || this.name === "library-index-locators") {
+        originalReads++;
+        throw Error("Original read during joined list");
+      }
+      if (this.name === "library-index-metadata") {
+        metadataGets++;
+        const n = (getCounts.get(this.transaction) || 0) + 1;
+        getCounts.set(this.transaction, n);
+        maxGets = Math.max(maxGets, n);
+      }
+      return get.call(this, key);
+    };
+    IDBObjectStore.prototype.getAll = function (...args) {
+      if (
+        this.name !== "sessions" ||
+        this.transaction.db.name !== "chesslens-play"
+      )
+        throw Error("Full saved read during join");
+      return getAll.apply(this, args);
+    };
+    IDBObjectStore.prototype.openCursor = function () {
+      throw Error("Unexpected store cursor");
+    };
+    let changeCheckpoint = false;
+    IDBIndex.prototype.openCursor = function (...args) {
+      if (changeCheckpoint) {
+        changeCheckpoint = false;
+        api.checkpointPlayClocks(played[6], now);
+      }
+      const request = open.apply(this, args),
+        tx = this.objectStore.transaction;
+      request.addEventListener("success", () => {
+        if (request.result) {
+          const n = (cursorCounts.get(tx) || 0) + 1;
+          cursorCounts.set(tx, n);
+          maxCursorRows = Math.max(maxCursorRows, n);
+        }
+      });
+      return request;
+    };
+    const actual = [],
+      pages = [],
+      counts = [];
+    let firstCursor;
+    try {
+      for (const q of queries) {
+        const rows = [];
+        let cursor = null,
+          n = 0;
+        do {
+          const next = await api.readJoinedIndexPrototypePage(
+            db,
+            q,
+            now,
+            cursor,
+            new AbortController().signal,
+          );
+          if (!next.available) throw Error("Unexpected stale join");
+          if (next.rows.length > 30) throw Error("Page exceeded limit");
+          rows.push(...next.rows);
+          cursor = next.cursor;
+          n++;
+          if (q === queries[0] && n === 1) firstCursor = cursor;
+          if (n > 20) throw Error("Cursor failed to progress");
+        } while (cursor);
+        actual.push(
+          rows.map((r) => ({
+            identity: r.identity,
+            savedKeyHash: r.savedKeyHash,
+            savedRecordHash: r.savedRecordHash,
+            title: r.title,
+            players: r.players,
+            status: r.status,
+            result: r.result,
+            date: r.date,
+            type: r.type,
+            control: r.control,
+            collections: r.collections,
+            engine: r.engine,
+          })),
+        );
+        pages.push(n);
+        counts.push(rows.length);
+      }
+      const wrongQuery = await api.readJoinedIndexPrototypePage(
+        db,
+        queries[1],
+        now,
+        firstCursor,
+        new AbortController().signal,
+      );
+      const wrongTime = await api.readJoinedIndexPrototypePage(
+        db,
+        queries[0],
+        now + 1,
+        firstCursor,
+        new AbortController().signal,
+      );
+      changeCheckpoint = true;
+      const checkpointChanged = await api.readJoinedIndexPrototypePage(
+        db,
+        queries[0],
+        now,
+        null,
+        new AbortController().signal,
+      );
+      const fresh = await api.readJoinedIndexPrototypePage(
+        db,
+        queries[0],
+        now,
+        null,
+        new AbortController().signal,
+      );
+      if (!fresh.available || !fresh.cursor)
+        throw Error("Expected refreshed cursor");
+      // Same-tab rename does not increment Play revision; snapshot must still reject.
+      await api.renamePlaySession("exact-title", "Renamed after page");
+      const changed = await api.readJoinedIndexPrototypePage(
+        db,
+        queries[0],
+        now,
+        fresh.cursor,
+        new AbortController().signal,
+      );
+      return {
+        checkpointChanged,
+        actual,
+        oracle,
+        pages,
+        counts,
+        originalReads,
+        metadataGets,
+        maxGets,
+        maxCursorRows,
+        wrongQuery,
+        wrongTime,
+        changed,
+        timeout: old.find((r) => r.id === "play:timeout")?.result,
+        matched: old.filter((r) => r.play && r.saved).length,
+      };
+    } finally {
+      IDBObjectStore.prototype.get = get;
+      IDBObjectStore.prototype.getAll = getAll;
+      IDBObjectStore.prototype.openCursor = storeOpen;
+      IDBIndex.prototype.openCursor = open;
+      db.close();
+    }
+  });
+  expect(result.actual).toEqual(result.oracle);
+  expect(result.pages[0]).toBeGreaterThan(1);
+  expect(result.matched).toBe(5);
+  expect(result.oracle[13]).toHaveLength(1);
+  expect(result.oracle[13][0].title).toBe("Orphan survives");
+  expect(result.oracle[16].map((r) => r.identity)).toEqual([
+    "play:exact-review",
+  ]);
+  const allSources = [0, 3, 6].flatMap((i) => result.oracle[i]);
+  expect(
+    allSources.some((r) => ["Stale review", "Stale import"].includes(r.title)),
+  ).toBe(false);
+  expect(result.timeout).toBe("0-1");
+  expect(result.originalReads).toBe(0);
+  expect(result.maxGets).toBe(30);
+  expect(result.maxCursorRows).toBeLessThanOrEqual(30);
+  for (const x of [
+    result.wrongQuery,
+    result.wrongTime,
+    result.changed,
+    result.checkpointChanged,
+  ])
+    expect(x).toEqual({ available: false, reason: "incomplete-or-stale" });
+  console.log("joined metadata fixture", {
+    counts: result.counts,
+    pages: result.pages,
+    maxGets: result.maxGets,
+    maxCursorRows: result.maxCursorRows,
+    originalReads: result.originalReads,
+  });
+});
+
+test("joined index reads first two pages from a large saved library and rejects a changed saved generation", async ({
+  page,
+  context,
+}) => {
+  const count = Number(process.env.CHESSLENS_JOIN_RECORDS || "97");
+  expect([97, 10000]).toContain(count);
+  if (count === 10000) test.setTimeout(300000);
+  await seed(page, fixtures(count));
+  const first = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    const now = 1700000020000;
+    const p = await api.savePlaySession({
+      ...api.newPlaySession(),
+      id: "recent-play",
+      moves: ["e2e4", "e7e5"],
+      createdAt: now - 10,
+      updatedAt: now,
+    });
+    const db = await api.explicitUpgradeForIndexPrototype();
+    let state = await api.beginIndexPrototype(db);
+    while (state.phase === "building")
+      state = (await api.stepIndexPrototype(db, state)).checkpoint;
+    const source = "ChessLens",
+      order = "played",
+      q = { source, order };
+    const saved = await api.listSavedGames();
+    const rows = api
+      .libraryRows(saved, await api.listPlaySessions(), now)
+      .filter((r) => r.source === source)
+      .sort(
+        (a, b) =>
+          b.date - a.date ||
+          (b.saved?.session.updatedAt || b.date) -
+            (a.saved?.session.updatedAt || a.date),
+      );
+    const ids = await Promise.all(
+      rows
+        .slice(0, 60)
+        .map(async (r) =>
+          r.play
+            ? r.id
+            : [
+                ...new Uint8Array(
+                  await crypto.subtle.digest(
+                    "SHA-256",
+                    new TextEncoder().encode(r.id),
+                  ),
+                ),
+              ]
+                .map((n) => n.toString(16).padStart(2, "0"))
+                .join(""),
+        ),
+    );
+    const get = IDBObjectStore.prototype.get,
+      all = IDBObjectStore.prototype.getAll,
+      open = IDBObjectStore.prototype.openCursor;
+    let original = 0;
+    IDBObjectStore.prototype.get = function (key) {
+      if (this.name === "games" || this.name === "library-index-locators") {
+        original++;
+        throw Error("Original read during join");
+      }
+      return get.call(this, key);
+    };
+    IDBObjectStore.prototype.getAll = function (...args) {
+      if (this.transaction.db.name !== "chesslens-play")
+        throw Error("All saved read during join");
+      return all.apply(this, args);
+    };
+    IDBObjectStore.prototype.openCursor = function () {
+      throw Error("Original cursor during join");
+    };
+    try {
+      const start = performance.now();
+      const first = await api.readJoinedIndexPrototypePage(
+        db,
+        q,
+        now,
+        null,
+        new AbortController().signal,
+      );
+      if (!first.available || !first.cursor)
+        throw Error("First page unavailable");
+      const second = await api.readJoinedIndexPrototypePage(
+        db,
+        q,
+        now,
+        first.cursor,
+        new AbortController().signal,
+      );
+      if (!second.available) throw Error("Second page unavailable");
+      const elapsed = Math.round(performance.now() - start);
+      return {
+        q,
+        now,
+        first,
+        second,
+        ids,
+        original,
+        elapsed,
+        replace: { ...saved[0], name: "Updated by other tab" },
+      };
+    } finally {
+      IDBObjectStore.prototype.get = get;
+      IDBObjectStore.prototype.getAll = all;
+      IDBObjectStore.prototype.openCursor = open;
+      db.close();
+    }
+  });
+  expect(
+    [...first.first.rows, ...first.second.rows].map((r) => r.identity),
+  ).toEqual(first.ids);
+  expect(first.first.pointReads).toBe(1);
+  expect(first.second.pointReads).toBe(1);
+  expect(first.first.scanRows).toBeLessThanOrEqual(30);
+  expect(first.second.scanRows).toBeLessThanOrEqual(60);
+  expect(first.original).toBe(0);
+  const other = await context.newPage();
+  await openFixture(other);
+  await other.evaluate(async (row) => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    await api.replaceSavedGame(row);
+  }, first.replace);
+  await other.close();
+  const stale = await page.evaluate(
+    async ({ q, now, cursor }) => {
+      const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+      const db = await api.explicitUpgradeForIndexPrototype();
+      try {
+        return await api.readJoinedIndexPrototypePage(
+          db,
+          q,
+          now,
+          cursor,
+          new AbortController().signal,
+        );
+      } finally {
+        db.close();
+      }
+    },
+    { q: first.q, now: first.now, cursor: first.first.cursor },
+  );
+  expect(stale).toEqual({ available: false, reason: "incomplete-or-stale" });
+  console.log("joined first two pages", {
+    count,
+    elapsedMs: first.elapsed,
+    metadataRows: first.first.scanRows + first.second.scanRows,
+    playPointReads: first.first.pointReads + first.second.pointReads,
+    originalReads: first.original,
+  });
+});
+
+test("joined play admission checks native count before cloning over-limit records", async ({
+  page,
+}) => {
+  await seed(page, fixtures(3));
+  const result = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    const p = await api.savePlaySession({
+      ...api.newPlaySession(),
+      id: "play-fixture",
+      moves: ["e2e4"],
+    });
+    const raw = await new Promise<IDBDatabase>((resolve, reject) => {
+      const r = indexedDB.open("chesslens-play");
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = raw.transaction("sessions", "readwrite");
+      for (let i = 0; i < 1000; i++)
+        tx.objectStore("sessions").put({ ...p, id: "over-" + i });
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    raw.close();
+    const db = await api.explicitUpgradeForIndexPrototype();
+    let state = await api.beginIndexPrototype(db);
+    while (state.phase === "building")
+      state = (await api.stepIndexPrototype(db, state)).checkpoint;
+    const getAll = IDBObjectStore.prototype.getAll,
+      count = IDBObjectStore.prototype.count;
+    let payloads = 0,
+      counts = 0;
+    IDBObjectStore.prototype.getAll = function (...args) {
+      if (this.transaction.db.name === "chesslens-play") payloads++;
+      return getAll.apply(this, args);
+    };
+    IDBObjectStore.prototype.count = function (...args) {
+      if (this.transaction.db.name === "chesslens-play") counts++;
+      return count.apply(this, args);
+    };
+    try {
+      const capped = await api.readJoinedIndexPrototypePage(
+        db,
+        { source: "ChessLens", order: "played" },
+        Date.now(),
+        null,
+        new AbortController().signal,
+      );
+      return { capped, payloads, counts };
+    } finally {
+      IDBObjectStore.prototype.getAll = getAll;
+      IDBObjectStore.prototype.count = count;
+      db.close();
+    }
+  });
+  expect(result).toEqual({
+    capped: { available: false, reason: "play-limit" },
+    payloads: 0,
+    counts: 1,
+  });
 });
