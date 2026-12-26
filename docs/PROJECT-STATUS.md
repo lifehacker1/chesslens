@@ -1,8 +1,8 @@
 # ChessLens project health
 
-**Audit baseline** — [76f341e](https://github.com/lifehacker1/chesslens/commit/76f341ea619533e8f9fac315193b8040cbe9888b) on main, 25 December 2026. The original audit covers that revision. Counts below also include the [coordinate trainer](coordinate-training.md) follow-up and calendar work through `691f9c5`. Later deployments belong in the [release log](CHANGELOG.md).
+**Audit baseline** — [76f341e](https://github.com/lifehacker1/chesslens/commit/76f341ea619533e8f9fac315193b8040cbe9888b) on main, 25 December 2026. The original audit covers that revision. Counts below also include the [coordinate trainer](coordinate-training.md) follow-up and calendar work through `308d7f4`. Later deployments belong in the [release log](CHANGELOG.md).
 
-**Next decision** — [GA06](ui-design/calendar-undated-coverage.md) is live and publicly verified. GA07 cancellation, account isolation and offline timezone reload passed locally on `691f9c5`. Continue focus, scroll, filter and page recovery cases without changing the dock or source separation. No active P0 was reproduced. Android, credentialed Drive recovery and player-model validation remain open.
+**Next decision** — [GA06](ui-design/calendar-undated-coverage.md) is live and publicly verified. GA07 [cancellation, account isolation and offline timezone reload](ui-design/calendar-interruption-recovery.md) passed hosted and public verification. [Review return](ui-design/calendar-review-return.md) repaired the filtered second-page scroll jump; validate the remaining filter/physical-device cases without changing the dock or source separation. No active P0 was reproduced. Android, credentialed Drive recovery and player-model validation remain open.
 
 [Master backlog](MASTER-TODO.md) · [Roadmap](ROADMAP.md) · [Issues](KNOWN-ISSUES.md) · [Top ten](IMPROVEMENTS.md) · [Debt](TECHNICAL-DEBT.md) · [History](CHANGELOG.md)
 

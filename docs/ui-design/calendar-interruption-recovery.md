@@ -66,3 +66,19 @@ The new timezone test passed mobile-first (13.4 seconds) and desktop
 and after all four local checks. No runtime code changed; no defect was
 reproduced. Hosted verification is separate. Remaining GA07 coverage is
 focus, scroll, filters, page combinations and physical-device behavior.
+
+## Hosted and public verification
+
+The test-only revision `308d7f43865681c14b5293403a59dfb270b8f720`
+passed [Pages run 51891424935](https://github.com/lifehacker1/chesslens/actions/runs/51891424935)
+on 26 December: 288 unit tests, 194 mobile-first checks and 191 desktop
+checks (three mobile-only skips). Both new tests passed in both projects;
+the verified 8,700-file corpus pin was reused and the tested artifact
+was unchanged before deployment. Public HTML referenced the exact local
+JavaScript (`index-5MK8M-Pn.js`, SHA-256
+`a6f7ab00a13a2f66a339bd1e4be2c4f08c779c252e6d0842872d911ee6610d10`)
+and stylesheet (`index-i-5tortl.css`, SHA-256
+`e75286f7f1a843e6d8421d540fd532965d269317e27c80968d1deda77a4f2355`).
+All seven catalogue pointers and their referenced manifest lengths and
+SHA-256 digests matched the previously verified editions. No runtime or
+private data change was published by this test-only increment.

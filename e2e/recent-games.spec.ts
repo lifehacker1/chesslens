@@ -1480,3 +1480,146 @@ test.describe("Chess.com saved activity after timezone change", () => {
     }
   });
 });
+
+test.describe("Calendar list restoration", () => {
+  test.use({ timezoneId: "Asia/Kolkata" });
+  test("returning from Review preserves filtered day, second page and list position", async ({
+    page,
+  }) => {
+    const user = "calendarrestore";
+    const base = `https://api.chess.com/pub/player/${user}/games/`;
+    const calls: string[] = [];
+    const game = (
+      id: number,
+      opponent: string,
+      day = 1,
+      speed = "blitz",
+      win = true,
+    ) => ({
+      url: "https://www.chess.com/game/live/" + id,
+      pgn: `[White "${user}"]\n[Black "${opponent}"]\n[Result "${win ? "1-0" : "0-1"}"]\n\n1. e4 e5 ${win ? "1-0" : "0-1"}`,
+      white: { username: user, result: win ? "win" : "resigned" },
+      black: { username: opponent, result: win ? "resigned" : "win" },
+      rules: "chess",
+      time_class: speed,
+      time_control: "180",
+      end_time: Date.UTC(2026, 9, day, 12, 0, id) / 1000,
+    });
+    await page.route(base + "archives", (r) => {
+      calls.push("index");
+      return r.fulfill({ json: { archives: [base + "2026/10"] } });
+    });
+    await page.route(base + "2026/10", (r) => {
+      calls.push("10");
+      return r.fulfill({
+        json: {
+          games: [
+            ...Array.from({ length: 38 }, (_, i) =>
+              game(i + 1, `Match ${String(i + 1).padStart(2, "0")}`),
+            ),
+            game(39, "Unrelated"),
+            game(40, "Match rapid", 1, "rapid"),
+            game(41, "Match loss", 1, "blitz", false),
+            game(42, "Match other day", 2),
+          ],
+        },
+      });
+    });
+    await page.addInitScript(() =>
+      localStorage.setItem("chesslens-auto-sync-v1", "false"),
+    );
+    await page.goto("/");
+    await openMobileTab(page, "Games");
+    await page.getByRole("button", { name: "Chess.com", exact: true }).click();
+    await page.getByLabel("Chess.com username").fill(user);
+    await openOctober(page);
+    const activity = page.getByRole("button", { name: /^Activity calendar/ });
+    if (!mobile()) await activity.click();
+    const day = page.locator('[data-date="2026-10-01"]');
+    await expect(day).toHaveAccessibleName(/: 41 games$/);
+    await day.click();
+    await showGamesSearch(page);
+    await page.getByLabel("Search games").fill("Match");
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    const filters = page.getByRole("dialog", { name: "Filters" });
+    await filters.getByLabel("Speed").selectOption("blitz");
+    await filters.getByLabel("Result").selectOption("win");
+    await expect(filters.getByRole("status")).toContainText(
+      "38 matching games",
+    );
+    await filters.getByRole("button", { name: "Done" }).click();
+    const pagination = page.getByRole("navigation", {
+      name: "Games pagination",
+    });
+    const cards = page.locator(".cc-game-card");
+    await expect(pagination).toContainText("1–30 of 38");
+    await pagination.getByRole("button", { name: "Next page" }).click();
+    await expect(pagination).toContainText("31–38 of 38");
+    await expect(cards).toHaveCount(8);
+    const target = cards.filter({ hasText: "Match 05" });
+    await expect(target).toHaveCount(1);
+    await target.evaluate((el) =>
+      window.scrollBy({
+        top: el.getBoundingClientRect().top - 170,
+        behavior: "instant",
+      }),
+    );
+    await expect(
+      target.getByRole("button", { name: "Review game", exact: true }),
+    ).toBeInViewport();
+    const before = await target.evaluate((el) => ({
+      scroll: scrollY,
+      top: el.getBoundingClientRect().top,
+    }));
+    expect(before.top).toBeGreaterThan(100);
+    await target
+      .getByRole("button", { name: "Review game", exact: true })
+      .click();
+    await openMobileTab(page, "Games");
+    await expect(day).toHaveAttribute("aria-pressed", "true");
+    await expect(pagination).toContainText("31–38 of 38");
+    await expect(cards).toHaveCount(8);
+    await expect(target).toHaveAttribute("aria-current", "true");
+    await expect(page.getByLabel("Search games")).toHaveValue("Match");
+    await expect(
+      page.getByRole("button", { name: "blitz ×", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "win ×", exact: true }),
+    ).toBeVisible();
+    // Compare the actual selected row's position, not just visibility or a
+    // stored scroll value; the Review return must not recenter it.
+    await expect
+      .poll(async () =>
+        Math.abs(
+          (await target.evaluate((el) => el.getBoundingClientRect().top)) -
+            before.top,
+        ),
+      )
+      .toBeLessThanOrEqual(6);
+    expect(calls).toEqual(["index", "10"]);
+    if (mobile()) {
+      const size = page.viewportSize()!;
+      for (const [width, height] of [
+        [360, 640],
+        [390, 844],
+        [407, 904],
+        [844, 390],
+      ]) {
+        await page.setViewportSize({ width, height });
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+        await expect(day).toHaveAttribute("aria-pressed", "true");
+        await expect(pagination).toContainText("31–38 of 38");
+      }
+      await page.setViewportSize(size);
+      await page.getByRole("button", { name: "Back from activity" }).click();
+      await expect(page.locator('[data-month="2026-10"]')).toBeFocused();
+      await page.getByRole("button", { name: "Back from activity" }).click();
+      await expect(page.locator('[data-year="2026"]')).toBeFocused();
+    }
+  });
+});

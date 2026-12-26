@@ -75,6 +75,10 @@ import "./games.css";
 const Dialog = DialogShell;
 // Keep the portrait bookmark view through Review, then start fresh on reload.
 let portraitSavedView = false;
+// A calendar Review handoff is a same-page navigation, not a new search.
+// Restore the selected row's viewport position only for that exact view/game.
+let calendarReviewReturn:
+  { scope: string; id: string; url: string; top: number } | undefined;
 const pageSize = 30;
 const positionCounts = new Map<string, number>();
 function gameStatus(session: ReviewSession) {
@@ -237,6 +241,18 @@ export function GamesWorkspace({
         "-" +
         (archive.year ? archive.selected || archive.year : "years")
       : scrollKeyPrefix;
+  const calendarReturnScope =
+    recentView && monthMode && archive.selected
+      ? JSON.stringify([
+          username.trim().toLowerCase(),
+          archive.selected,
+          archive.day,
+          onlineQuery,
+          speed,
+          outcome,
+          onlineReview,
+        ])
+      : "";
   const displayOnline = monthMode ? (archive.coverage?.games ?? []) : online;
   const displayProfile = monthMode
     ? archive.coverage
@@ -650,9 +666,26 @@ export function GamesWorkspace({
   }, [section, recentView, currentId]);
   useEffect(() => {
     if (library.loading || browseBusy || locatedCurrent.current) return;
-    const index = recentView
-      ? visibleOnline.findIndex((g) => onlineIds.get(g.url) === currentId)
-      : rows.findIndex((r) => r.saved?.id === currentId);
+    const anchor =
+      calendarReturnScope &&
+      calendarReviewReturn?.scope === calendarReturnScope &&
+      calendarReviewReturn.id === currentId
+        ? calendarReviewReturn
+        : undefined;
+    const anchoredIndex = anchor
+      ? visibleOnline.findIndex(
+          (g) => g.url === anchor.url && onlineIds.get(g.url) === currentId,
+        )
+      : -1;
+    const index =
+      anchoredIndex >= 0
+        ? anchoredIndex
+        : recentView
+          ? visibleOnline.findIndex((g) => onlineIds.get(g.url) === currentId)
+          : rows.findIndex((r) => r.saved?.id === currentId);
+    // If the game no longer matches the filters or the view changed, retain
+    // the normal current-game locating behavior rather than restoring a stale anchor.
+    if (anchoredIndex < 0) calendarReviewReturn = undefined;
     if (index < 0) return;
     const currentPage = Math.floor(index / pageSize);
     if (currentPage !== activePage) {
@@ -660,9 +693,20 @@ export function GamesWorkspace({
       return;
     }
     const frame = requestAnimationFrame(() => {
-      const card = document.querySelector<HTMLElement>(".game-row.is-current");
+      const card =
+        anchor && anchoredIndex >= 0
+          ? listRef.current?.querySelectorAll<HTMLElement>(".cc-game-card")[
+              index - pageStart
+            ]
+          : document.querySelector<HTMLElement>(".game-row.is-current");
       if (card) {
-        card.scrollIntoView({ block: "center", behavior: "instant" });
+        if (anchor && anchoredIndex >= 0) {
+          window.scrollBy({
+            top: card.getBoundingClientRect().top - anchor.top,
+            behavior: "instant",
+          });
+          calendarReviewReturn = undefined;
+        } else card.scrollIntoView({ block: "center", behavior: "instant" });
         locatedCurrent.current = true;
       }
     });
@@ -676,6 +720,8 @@ export function GamesWorkspace({
     currentId,
     recentView,
     activePage,
+    pageStart,
+    calendarReturnScope,
   ]);
   async function filteredAction(analyseGames: boolean) {
     if (job || browseBusy) return;
@@ -1893,12 +1939,34 @@ export function GamesWorkspace({
                           className={portrait ? "row-review" : "primary"}
                           aria-label="Review game"
                           title="Review game"
-                          onClick={() =>
-                            savedGame &&
-                            gameStatus(savedGame.session) === "Analysed"
-                              ? onOpen(savedGame.session)
-                              : onImport(g.pgn, "chesscom")
-                          }
+                          onClick={(event) => {
+                            const row =
+                              event.currentTarget.closest(".cc-game-card");
+                            const id = onlineIds.get(g.url);
+                            calendarReviewReturn =
+                              calendarReturnScope && row && id
+                                ? {
+                                    scope: calendarReturnScope,
+                                    id,
+                                    url: g.url,
+                                    top: row.getBoundingClientRect().top,
+                                  }
+                                : undefined;
+                            if (calendarReviewReturn) {
+                              try {
+                                sessionStorage.setItem(
+                                  scrollKey,
+                                  String(scrollY),
+                                );
+                              } catch {}
+                            }
+                            if (
+                              savedGame &&
+                              gameStatus(savedGame.session) === "Analysed"
+                            )
+                              onOpen(savedGame.session);
+                            else onImport(g.pgn, "chesscom");
+                          }}
                         >
                           <GameIcon name="play" />
                           {!portrait && " Review"}
