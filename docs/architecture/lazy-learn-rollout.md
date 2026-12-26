@@ -49,3 +49,31 @@ games for its explicit or automatic task. Next: GA11 legacy parity fixture
 and additive indexed metadata sidecar under PERF-06/PERF-02; then scoped
 LE13 bounded cache. No real Android capacity or latency guarantee. Roll back
 by reverting this PR; no persistent game schema changes to reverse.
+
+## PR #8 validation follow-up — 26 December 2026
+
+Exact first candidate `2d5054bffd64ed0fb4623f34012966a8bc2dc2d2`:
+[full PR gate](https://github.com/lifehacker1/chesslens/actions/runs/51920211494)
+and [UI gate](https://github.com/lifehacker1/chesslens/actions/runs/51920211428)
+both passed 288 unit tests and production build; mobile gates each had one
+distinct failure (197 and 147 passes, respectively). The new lazy route's
+three browser assertions passed locally and on hosted full mobile CI.
+
+- Theme test checked `home.isVisible()` immediately after activating the
+  lazy route and incorrectly clicked a non-existent Back to Learn button.
+  The recorded failure snapshot showed all eight Learn Home activities.
+  Wait for Learn Home instead, preserving all three themes, row count,
+  hit-target and overflow assertions.
+- Storage retention test tried clicking the dock immediately after a
+  reload restored the scrolled Settings screen. The failure screenshot
+  showed the restored Settings/retention control and offscreen dock. Assert
+  the restored view, value and saved count first; scroll to top before
+  explicitly asserting the actual dock is in the viewport and using it.
+  This strengthens the existing recovery check without changing dock
+  design, auto-hide, CSS, or any runtime code.
+- Focused mobile rerun: 3/3 theme and 3/3 storage-retention passes on the
+  unchanged final production artifact. Local related mobile suite 20/21:
+  one existing 120-second Rapid practice test timed out near the final
+  Review move; both hosted mobile runs passed that exact test (5.6s and
+  9.7s). No assertion or timeout was relaxed. Full successor CI remains
+  mandatory before merge.
