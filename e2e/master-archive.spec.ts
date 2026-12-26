@@ -2356,3 +2356,108 @@ test("Expanded player navigation reuses verified metadata without caching scores
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
   expect(scores(await reads()).length).toBeGreaterThan(0);
 });
+
+test("hot Expanded metadata survives actual Learn remounts while rechecking the edition and exact Review handoff", async ({
+  page,
+}, info) => {
+  await page.addInitScript(() => {
+    const reads: string[] = [];
+    Object.defineProperty(window, "__hotMasterReads", { value: reads });
+    const match = Cache.prototype.match;
+    Cache.prototype.match = function (request, options) {
+      const url = typeof request === "string" ? request : request.url;
+      if (/\/data\/master-packs\//.test(url)) reads.push(url);
+      return match.call(this, request, options);
+    };
+  });
+  const reads = () =>
+    page.evaluate(() =>
+      (
+        window as unknown as { __hotMasterReads: string[] }
+      ).__hotMasterReads.slice(),
+    );
+  const metadata = (paths: string[]) =>
+    paths.filter((p) => /\/(players\/|metadata\/|scores-index\.json)/.test(p));
+  const scores = (paths: string[]) =>
+    paths.filter((p) => /\/(events|members)\//.test(p));
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const rows = page.locator(".master-games-list .master-game-row");
+  const pin = page.getByRole("region", { name: "Player offline download" });
+  const current = button("Current players");
+  const labels = () =>
+    rows.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+  async function browse() {
+    await current.click();
+    await expect(button("Players (20)")).toBeVisible();
+    await button("Expanded").click();
+    await expect(button("Players (399)")).toBeVisible();
+    await page
+      .getByRole("searchbox", { name: "Search current players" })
+      .fill("Viswanathan Anand");
+    await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
+    await expect(rows).toHaveCount(30);
+    await expect(pin).toContainText("All dates");
+  }
+
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+  await button("Next move").click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "1");
+  await openMobileTab(page, "Learn");
+  await button("Grand Masters").click();
+  await browse();
+  const expected = await labels();
+  const initial = await reads();
+  expect(metadata(initial).length).toBeGreaterThan(0);
+  expect(scores(initial)).toHaveLength(0);
+
+  const originalViewport = page.viewportSize()!;
+  const viewports = [
+    { width: 360, height: 640 },
+    { width: 407, height: 904 },
+    { width: 740, height: 360 },
+    { width: 390, height: 844 },
+  ];
+  for (let i = 0; i < 4; i++) {
+    if (info.project.name === "mobile")
+      await page.setViewportSize(viewports[i]);
+    // Leave the actual LearningHub subtree, not merely the player profile.
+    // The existing Review position and navigation remain untouched.
+    await openMobileTab(page, "Review");
+    await expect(rows).toHaveCount(0);
+    await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "1");
+    const n = (await reads()).length;
+    await openMobileTab(page, "Learn");
+    await button("Grand Masters").click();
+    await browse();
+    await expect.poll(labels).toEqual(expected);
+    const reopened = (await reads()).slice(n);
+    expect(
+      reopened.some((p) => /\/versions\/[^/]+\/manifest\.json$/.test(p)),
+    ).toBe(true);
+    expect(
+      reopened.some((p) => /\/versions\/[^/]+\/directory\.json$/.test(p)),
+    ).toBe(true);
+    expect(metadata(reopened)).toHaveLength(0);
+    expect(scores(reopened)).toHaveLength(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+  }
+  await page.setViewportSize(originalViewport);
+  await rows.first().click();
+  const nav = page.getByRole("group", {
+    name: "Tournament game board navigation",
+  });
+  await nav.locator('[data-learn-ply="2"]').click();
+  await nav.locator(".replay-menu > summary").click();
+  await nav
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+  expect(scores(await reads()).length).toBeGreaterThan(0);
+});

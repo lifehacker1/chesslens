@@ -1,6 +1,6 @@
 // Opt-in synthetic public catalogue benchmark. Run only against an isolated
 // production build; no user data, network account or external API is needed.
-// node benchmarks/learn-metadata-cache.mjs <build-dir> [samples] [label]
+// node benchmarks/learn-metadata-cache.mjs <build-dir> [samples] [label] [remount]
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { resolve, extname, sep } from "node:path";
@@ -9,6 +9,7 @@ import { chromium, expect } from "@playwright/test";
 const root = resolve(process.argv[2] ?? "dist");
 const samples = Number(process.argv[3] ?? 3);
 const label = process.argv[4] ?? "candidate";
+const remount = process.argv[5] === "remount";
 const mime = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -165,6 +166,44 @@ async function measure(browser, origin, sample) {
     await open();
     const warmEnd = now();
     const warmCache = counts(await readsSince(warmCacheStart));
+    let hot;
+    if (remount) {
+      await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement)
+          document.activeElement.blur();
+        window.scrollTo({ top: 0, behavior: "instant" });
+      });
+      await expect(dock).not.toHaveAttribute("data-dock-hidden", "true");
+      await dock.getByRole("button", { name: "Review", exact: true }).click();
+      await expect(rows).toHaveCount(0);
+      await expect(page.locator(".app")).toHaveAttribute(
+        "data-current-ply",
+        "1",
+      );
+      const from = now(),
+        prior = await readCount();
+      await dock.getByRole("button", { name: "Learn", exact: true }).click();
+      await button("Grand Masters").click();
+      await button("Current players").click();
+      await expect(button("Players (20)")).toBeVisible();
+      await button("Expanded").click();
+      await expect(button("Players (399)")).toBeVisible();
+      await page
+        .getByRole("searchbox", { name: "Search current players" })
+        .fill("Viswanathan Anand");
+      const profileStart = now(),
+        profilePrior = await readCount();
+      await open();
+      const end = now();
+      hot = {
+        totalMs: ms(from, end),
+        profileMs: ms(profileStart, end),
+        all: summary(from, end),
+        profile: summary(profileStart, end),
+        allCache: counts(await readsSince(prior)),
+        profileCache: counts(await readsSince(profilePrior)),
+      };
+    }
     return {
       label,
       sample,
@@ -182,6 +221,7 @@ async function measure(browser, origin, sample) {
       coldCache,
       warm: summary(warmStart, warmEnd),
       warmCache,
+      ...(hot ? { remount: hot } : {}),
     };
   } finally {
     await context.close();
