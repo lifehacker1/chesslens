@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChessLens Git Integration"
+  short_description: "Check worktree ownership and safe integration"
+  default_prompt: "Use $chesslens-git-integration to review a ChessLens branch for integration risks."

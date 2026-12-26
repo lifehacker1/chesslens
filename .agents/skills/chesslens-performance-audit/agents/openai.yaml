@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChessLens Performance Audit"
+  short_description: "Measure UI latency and engine contention"
+  default_prompt: "Use $chesslens-performance-audit to measure a ChessLens performance bottleneck."

@@ -25,5 +25,7 @@ jobs:
         run: node scripts/agent-worktree.mjs ci
       - name: Check project register and relative links
         run: node scripts/check-register.mjs
+      - name: Check portable skills and manual UI policy
+        run: node scripts/skills.mjs check && node --test scripts/skills.test.mjs
       - name: Test isolated worktrees with temporary local repositories
         run: node --test scripts/agent-worktree.test.mjs

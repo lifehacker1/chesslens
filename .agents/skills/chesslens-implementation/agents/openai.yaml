@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChessLens Implementation Owner"
+  short_description: "Deliver an isolated change with focused tests"
+  default_prompt: "Use $chesslens-implementation to implement the assigned ChessLens task in isolation."
