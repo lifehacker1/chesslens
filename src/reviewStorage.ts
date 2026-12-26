@@ -1,3 +1,4 @@
+import { LIBRARY_REVISION, nextRevision } from "./libraryRevisionJournal";
 import { Chess } from "chess.js";
 import { parseGame, type Evaluation } from "./game";
 import { defaultOptions, type AnalysisOptions } from "./engine";
@@ -6,7 +7,7 @@ import type { CaptureLedger } from "./material";
 
 const SETTINGS = "chesslens-analysis-v1";
 const CHECKPOINT = "chesslens-review-checkpoint-v1";
-const LIBRARY_REVISION = "library-revision-v1";
+
 export const REVIEW_VERSION = 1;
 export interface ReviewSession {
   version: 1;
@@ -159,7 +160,8 @@ export function validateSession(value: unknown): ReviewSession | null {
     } = s;
     return {
       ...rest,
-      ...(rawSessionType === "new-game" || rawSessionType === "position-practice"
+      ...(rawSessionType === "new-game" ||
+      rawSessionType === "position-practice"
         ? { sessionType: rawSessionType }
         : {}),
       ...(typeof rawPracticeLabel === "string" &&
@@ -299,14 +301,33 @@ function db(): Promise<IDBDatabase> {
  * a missing or corrupt token means it cannot certify freshness.
  * This single sessions record is neither a review nor an analysis cache.
  */
-function markLibraryRevision(tx: IDBTransaction) {
+function markLibraryRevision(tx: IDBTransaction, key?: string) {
   const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
-  tx.objectStore("sessions").put(
-    { kind: LIBRARY_REVISION, token },
-    LIBRARY_REVISION,
-  );
+  const sessions = tx.objectStore("sessions");
+  // Explicit experimental layout only. Legacy v1 and other additive
+  // layouts keep their exact old marker and do not read a journal.
+  if (
+    key !== undefined &&
+    tx.db.version === 2 &&
+    [
+      "library-index-state",
+      "library-index-metadata",
+      "library-index-locators",
+    ].every((name) => tx.db.objectStoreNames.contains(name))
+  ) {
+    const prior = sessions.get(LIBRARY_REVISION);
+    prior.onsuccess = () => {
+      try {
+        sessions.put(nextRevision(prior.result, token, key), LIBRARY_REVISION);
+      } catch {
+        tx.abort();
+      }
+    };
+  } else {
+    sessions.put({ kind: LIBRARY_REVISION, token }, LIBRARY_REVISION);
+  }
 }
 export async function readLibraryRevision(): Promise<string | null> {
   const value = await transact("sessions", "readonly", (store) =>
@@ -322,6 +343,7 @@ async function transact<T>(
   store: string,
   mode: IDBTransactionMode,
   operation: (s: IDBObjectStore) => IDBRequest<T>,
+  pointKey?: string,
 ): Promise<T> {
   const database = await db();
   return new Promise((resolve, reject) => {
@@ -333,7 +355,7 @@ async function transact<T>(
     let request: IDBRequest<T>;
     try {
       request = operation(tx.objectStore(store));
-      if (libraryWrite) markLibraryRevision(tx);
+      if (libraryWrite) markLibraryRevision(tx, pointKey);
     } catch (error) {
       tx.abort();
       reject(error);
@@ -521,7 +543,9 @@ async function mutateSavedGame(
         if (next === undefined) return;
         if (next === null) store.delete(id);
         else store.put(next);
-        markLibraryRevision(tx);
+        // A new identity can change legacy primary-key tie order. Reset
+        // the chain so it must rebuild, even if the game was deleted earlier.
+        markLibraryRevision(tx, request.result !== undefined ? id : undefined);
         changed = true;
       } catch (error) {
         tx.abort();
@@ -649,7 +673,7 @@ export async function updateSavedGame(session: ReviewSession) {
   );
 }
 export async function deleteSavedGame(id: string) {
-  await transact("games", "readwrite", (s) => s.delete(id));
+  await transact("games", "readwrite", (s) => s.delete(id), id);
   libraryChanged();
 }
 export function exportPgn(session: ReviewSession) {

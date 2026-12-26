@@ -1208,3 +1208,448 @@ test.describe("saved-only query parity", () => {
     expect(stale.fresh.available).toBe(true);
   });
 });
+
+test("bounded v2 journal repairs repeated updates and deletion with exact legacy parity", async ({
+  page,
+}) => {
+  const count = Number(process.env.CHESSLENS_REPAIR_RECORDS || "97");
+  expect([97, 1000, 10000]).toContain(count);
+  const plies = Number(process.env.CHESSLENS_REPAIR_PLIES || "4");
+  expect([4, 80]).toContain(plies);
+  const games = fixtures(count, plies, plies > 4);
+  await seed(page, games);
+  const result = await page.evaluate(
+    async ({ first, second, removed, unchanged, count }) => {
+      const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+      const db = await api.explicitUpgradeForIndexPrototype();
+      const build = async () => {
+        let s = await api.beginIndexPrototype(db);
+        while (s.phase === "building")
+          s = (await api.stepIndexPrototype(db, s)).checkpoint;
+        return s;
+      };
+      const before = await build();
+      const prior = await api.readIndexPrototypePage(db, "PGN import");
+      const original = await api.listSavedGames();
+      const noOpToken = await api.readLibraryRevision();
+      await api.removeGameCollection(first.id, "not-a-member");
+      if ((await api.readLibraryRevision()) !== noOpToken)
+        throw Error("no-op changed revision");
+      await api.saveGame(
+        {
+          ...first.session,
+          updatedAt: first.session.updatedAt + 999,
+          evaluations: { 0: { cp: 99, depth: 14, best: "e2e4" } },
+        },
+        "Renamed fixture",
+      );
+      await api.removeGameCollection(first.id, "a");
+      await api.saveGame(
+        { ...second.session, updatedAt: second.session.updatedAt + 500 },
+        "Second renamed",
+      );
+      await api.deleteSavedGame(removed.id);
+      const stale = await api.readIndexPrototypePage(db, "PGN import");
+      const start = performance.now();
+      let getCount = 0,
+        fullReads = 0;
+      const get = IDBObjectStore.prototype.get,
+        all = IDBObjectStore.prototype.getAll,
+        open = IDBObjectStore.prototype.openCursor;
+      IDBObjectStore.prototype.get = function (key) {
+        if (this.name === "games") getCount++;
+        return get.call(this, key);
+      };
+      IDBObjectStore.prototype.getAll = function (...args) {
+        if (this.name === "games") fullReads++;
+        return all.apply(this, args);
+      };
+      IDBObjectStore.prototype.openCursor = function (...args) {
+        if (this.name === "games") fullReads++;
+        return open.apply(this, args);
+      };
+      let repaired;
+      try {
+        repaired = await api.repairIndexPrototype(db);
+      } finally {
+        IDBObjectStore.prototype.get = get;
+        IDBObjectStore.prototype.getAll = all;
+        IDBObjectStore.prototype.openCursor = open;
+      }
+      const repairMs = Math.round(performance.now() - start);
+      const invalid = await api.readIndexPrototypePage(
+        db,
+        "PGN import",
+        prior.cursor,
+      );
+      const legacy = await api.listSavedGames();
+      const metadata = {};
+      const parity = {};
+      const selections = [];
+      for (const source of ["PGN import", "Chess.com", "ChessLens"]) {
+        for (const order of ["played", "recent", "oldest"]) {
+          let cursor = null,
+            collected = [];
+          do {
+            const p = await api.readIndexPrototypeQueryBatch(
+              db,
+              { source, order },
+              cursor,
+            );
+            if (!p.available) throw Error("repair unavailable");
+            collected.push(...p.rows);
+            cursor = p.cursor;
+          } while (cursor);
+          const expected = api
+            .libraryRows(legacy, [])
+            .filter((r) => r.source === source);
+          const recent = (r) => r.saved.session.updatedAt || r.date;
+          expected.sort((a, b) =>
+            order === "played"
+              ? b.date - a.date || recent(b) - recent(a)
+              : order === "recent"
+                ? recent(b) - recent(a)
+                : recent(a) - recent(b),
+          );
+          const hashes = await Promise.all(
+            expected.map(async (r) =>
+              [
+                ...new Uint8Array(
+                  await crypto.subtle.digest(
+                    "SHA-256",
+                    new TextEncoder().encode(r.id),
+                  ),
+                ),
+              ]
+                .map((x) => x.toString(16).padStart(2, "0"))
+                .join(""),
+            ),
+          );
+          parity[source + order] =
+            JSON.stringify(collected.map((r) => r.keyHash)) ===
+            JSON.stringify(hashes);
+          if (order === "played") {
+            for (let i = 0; i < collected.length; i++) {
+              const row = collected[i],
+                expectedRow = expected[i];
+              if (
+                count === 97 ||
+                i === 0 ||
+                i === collected.length - 1 ||
+                [first.id, second.id, unchanged].includes(expectedRow.id)
+              ) {
+                const exact = await api.readIndexPrototypeGame(
+                  db,
+                  repaired.checkpoint,
+                  row.keyHash,
+                );
+                selections.push(
+                  JSON.stringify(exact) === JSON.stringify(expectedRow.saved),
+                );
+              }
+              if (
+                row.title !== expectedRow.title ||
+                JSON.stringify(row.collections) !==
+                  JSON.stringify(expectedRow.saved.collections) ||
+                row.analysisCount !==
+                  Object.keys(expectedRow.saved.session.evaluations).length
+              )
+                throw Error("metadata mismatch");
+            }
+            metadata[source] = collected.length;
+          }
+        }
+      }
+      const marker = await new Promise<any>((resolve) => {
+        const r = db
+          .transaction("sessions")
+          .objectStore("sessions")
+          .get("library-revision-v1");
+        r.onsuccess = () => resolve(r.result);
+      });
+      if ("changes" in marker || marker.token !== repaired.checkpoint.token)
+        throw Error("repaired marker not compact");
+      const noOp = await api.repairIndexPrototype(db);
+      const active = await api.loadReview();
+      db.close();
+      return {
+        before,
+        repaired,
+        stale,
+        invalid,
+        getCount,
+        fullReads,
+        repairMs,
+        parity,
+        selections,
+        metadata,
+        noOp,
+        renamed: legacy.find((g) => g.id === first.id),
+        removed: legacy.some((g) => g.id === removed.id),
+        unchanged:
+          JSON.stringify(legacy.find((g) => g.id === unchanged)) ===
+          JSON.stringify(original.find((g) => g.id === unchanged)),
+        active,
+      };
+    },
+    {
+      first: games[0],
+      second: games[1],
+      removed: games[3],
+      unchanged: games[4].id,
+      count,
+    },
+  );
+  expect(result.repaired).toMatchObject({
+    applied: true,
+    readRecords: 3,
+    checkpoint: { phase: "complete", accepted: count - 1, scanned: count },
+  });
+  expect(result.repaired.checkpoint.generation).not.toBe(
+    result.before.generation,
+  );
+  expect(result.getCount).toBe(3);
+  expect(result.fullReads).toBe(0);
+  expect(result.stale.available).toBe(false);
+  expect(result.invalid).toMatchObject({
+    available: false,
+    reason: "stale-cursor",
+  });
+  expect(Object.values(result.parity)).toEqual(Array(9).fill(true));
+  expect(result.selections.length).toBeGreaterThanOrEqual(
+    count === 97 ? 96 : 6,
+  );
+  expect(result.selections.every(Boolean)).toBe(true);
+  expect(Object.values(result.metadata).reduce((a, b) => a + b, 0)).toBe(
+    count - 1,
+  );
+  expect(result.noOp).toMatchObject({
+    applied: false,
+    reason: "already-current",
+    readRecords: 0,
+  });
+  expect(result.renamed.name).toBe("Renamed fixture");
+  expect(result.renamed.collections).toEqual([]);
+  expect(result.renamed.session.evaluations[0].cp).toBe(99);
+  expect(result.removed).toBe(false);
+  expect(result.unchanged).toBe(true);
+  expect(result.active.session.pgn).toBe(games[0].session.pgn);
+  console.info(
+    "[point-repair]",
+    count,
+    plies,
+    "plies",
+    result.getCount,
+    "original reads",
+    result.repairMs,
+    "ms for 3 distinct changes",
+  );
+});
+
+test("old writer, insertion, clear, truncation and corrupt locator require rebuilding", async ({
+  page,
+}) => {
+  await seed(page, fixtures(9));
+  const result = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    const db = await api.explicitUpgradeForIndexPrototype();
+    const build = async () => {
+      let s = await api.beginIndexPrototype(db);
+      while (s.phase === "building")
+        s = (await api.stepIndexPrototype(db, s)).checkpoint;
+      return s;
+    };
+    const done = (tx) =>
+      new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
+    const results = [];
+    const saved = (await api.listSavedGames())[0];
+    await build();
+    // Simulate the exact compatible prior version: atomically write a
+    // changed game and token-only marker, without the new journal.
+    let tx = db.transaction(["games", "sessions"], "readwrite");
+    tx.objectStore("games").put({ ...saved, name: "Old writer" });
+    tx.objectStore("sessions").put(
+      { kind: "library-revision-v1", token: "1".repeat(32) },
+      "library-revision-v1",
+    );
+    await done(tx);
+    await api.saveGame(saved.session, "New point after old writer");
+    results.push(await api.repairIndexPrototype(db));
+    await build();
+    await api.saveGame(
+      {
+        ...saved.session,
+        pgn: saved.session.pgn.replace("Synthetic", "New identity"),
+      },
+      "Inserted",
+    );
+    results.push(await api.repairIndexPrototype(db));
+    await build();
+    for (let i = 0; i < 31; i++) await api.saveGame(saved.session, "Edit " + i);
+    results.push(await api.repairIndexPrototype(db));
+    await build();
+    await api.saveGame(saved.session, "Corrupt locator mutation");
+    const hash = [
+      ...new Uint8Array(
+        await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(saved.id),
+        ),
+      ),
+    ]
+      .map((x) => x.toString(16).padStart(2, "0"))
+      .join("");
+    tx = db.transaction("library-index-locators", "readwrite");
+    tx.objectStore("library-index-locators").put({
+      keyHash: hash,
+      key: "wrong",
+    });
+    await done(tx);
+    results.push(await api.repairIndexPrototype(db));
+    await build();
+    await api.clearSavedGames();
+    results.push(await api.repairIndexPrototype(db));
+    const stale = await api.readIndexPrototypePage(db, "PGN import");
+    const empty = await build();
+    db.close();
+    return { results, stale, empty };
+  });
+  expect(result.results).toHaveLength(5);
+  for (const r of result.results)
+    expect(r).toMatchObject({ applied: false, reason: "rebuild-required" });
+  expect(result.stale.available).toBe(false);
+  expect(result.empty.accepted).toBe(0);
+});
+
+test("incremental repair is atomic on quota failure and concurrent point writer", async ({
+  page,
+  context,
+}) => {
+  const rows = fixtures(9);
+  await seed(page, rows);
+  const other = await context.newPage();
+  await openFixture(other);
+  const initial = await page.evaluate(async (g) => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    const db = await api.explicitUpgradeForIndexPrototype();
+    let s = await api.beginIndexPrototype(db);
+    while (s.phase === "building")
+      s = (await api.stepIndexPrototype(db, s)).checkpoint;
+    (window as any).__db = db;
+    const originalPut = IDBObjectStore.prototype.put;
+    let writerRejected = false;
+    IDBObjectStore.prototype.put = function (...args) {
+      if (
+        this.name === "sessions" &&
+        args[1] === "library-revision-v1" &&
+        args[0]?.changes
+      )
+        throw new DOMException("synthetic journal quota", "QuotaExceededError");
+      return originalPut.apply(this, args);
+    };
+    try {
+      await api.saveGame(g.session, "Must not commit");
+    } catch {
+      writerRejected = true;
+    } finally {
+      IDBObjectStore.prototype.put = originalPut;
+    }
+    if (
+      !writerRejected ||
+      (await api.readLibraryRevision()) !== s.token ||
+      (await api.getSavedGame(g.id)).name !== g.name
+    )
+      throw Error("journal failure did not roll back original mutation");
+    await api.saveGame(g.session, "New name");
+    let rejected = "";
+    IDBObjectStore.prototype.put = function (...args) {
+      if (this.name === "library-index-state")
+        throw new DOMException("synthetic quota", "QuotaExceededError");
+      return originalPut.apply(this, args);
+    };
+    try {
+      await api.repairIndexPrototype(db);
+    } catch (e) {
+      rejected = e.name;
+    } finally {
+      IDBObjectStore.prototype.put = originalPut;
+    }
+    const raw = await new Promise<any>((resolve) => {
+      const r = db
+        .transaction("library-index-state")
+        .objectStore("library-index-state")
+        .get("checkpoint");
+      r.onsuccess = () => resolve(r.result);
+    });
+    const hash = [
+      ...new Uint8Array(
+        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(g.id)),
+      ),
+    ]
+      .map((x) => x.toString(16).padStart(2, "0"))
+      .join("");
+    const indexed = await new Promise<any>((resolve) => {
+      const r = db
+        .transaction("library-index-metadata")
+        .objectStore("library-index-metadata")
+        .get(hash);
+      r.onsuccess = () => resolve(r.result);
+    });
+    const real = crypto.subtle.digest.bind(crypto.subtle);
+    const original = crypto.subtle.digest;
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    (window as any).__release = release;
+    (window as any).__hashStarted = false;
+    let count = 0;
+    crypto.subtle.digest = async (...args) => {
+      if (++count === 2) {
+        (window as any).__hashStarted = true;
+        await hold;
+      }
+      return real(...args);
+    };
+    (window as any).__repair = api
+      .repairIndexPrototype(db)
+      .finally(() => (crypto.subtle.digest = original));
+    return { s, rejected, raw, indexedTitle: indexed.title };
+  }, rows[0]);
+  expect(initial.rejected).toBe("QuotaExceededError");
+  expect(initial.raw).toEqual(initial.s);
+  expect(initial.indexedTitle).toBe(rows[0].name);
+  await expect
+    .poll(() => page.evaluate(() => (window as any).__hashStarted))
+    .toBe(true);
+  await other.evaluate(async (g) => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    await api.saveGame(g.session, "Concurrent change");
+  }, rows[1]);
+  const result = await page.evaluate(async () => {
+    (window as any).__release();
+    const stale = await (window as any).__repair;
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    const db = (window as any).__db;
+    const unavailable = await api.readIndexPrototypePage(db, "PGN import");
+    const repaired = await api.repairIndexPrototype(db);
+    const originals = await api.listSavedGames();
+    db.close();
+    return {
+      stale,
+      unavailable,
+      repaired,
+      names: originals.map((g) => g.name),
+    };
+  });
+  expect(result.stale).toMatchObject({
+    applied: false,
+    reason: "rebuild-required",
+  });
+  expect(result.unavailable.available).toBe(false);
+  expect(result.repaired).toMatchObject({ applied: true, readRecords: 2 });
+  expect(result.names).toContain("New name");
+  expect(result.names).toContain("Concurrent change");
+  await other.close();
+});
