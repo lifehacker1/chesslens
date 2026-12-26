@@ -1653,3 +1653,655 @@ test("incremental repair is atomic on quota failure and concurrent point writer"
   expect(result.names).toContain("Concurrent change");
   await other.close();
 });
+
+test("indexed source/filter counts, cross-page selection and exact PGN export match saved-only legacy", async ({
+  page,
+}) => {
+  const count = Number(process.env.CHESSLENS_EXPORT_RECORDS || "97");
+  expect([97, 1000, 10000]).toContain(count);
+  const games = fixtures(count).map((g, i) => ({
+    ...g,
+    session: {
+      ...g.session,
+      updatedAt: i % 11 === 0 ? 0 : g.session.updatedAt,
+      evaluations:
+        i % 6 === 0
+          ? Object.fromEntries(
+              Array.from({ length: 5 }, (_, j) => [
+                j,
+                { cp: j, depth: 12, best: "e2e4" },
+              ]),
+            )
+          : g.session.evaluations,
+    },
+  }));
+  await seed(page, games);
+  const result = await page.evaluate(async (count) => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    const db = await api.explicitUpgradeForIndexPrototype();
+    let state = await api.beginIndexPrototype(db);
+    while (state.phase === "building")
+      state = (await api.stepIndexPrototype(db, state)).checkpoint;
+    const legacy = api.libraryRows(await api.listSavedGames(), []);
+    const hash = async (key: string) =>
+      [
+        ...new Uint8Array(
+          await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)),
+        ),
+      ]
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    const digest = async (rows) => Promise.all(rows.map((r) => hash(r.id)));
+    const source = "PGN import";
+    const all = legacy.filter((r) => r.source === source);
+    const query = { source, order: "played" };
+    const filteredQuery = { source, order: "oldest", collection: "b" };
+    const recent = (r) => r.saved.session.updatedAt || r.date;
+    const expected = all
+      .filter((r) => r.saved.collections.includes("b"))
+      .sort((a, b) => recent(a) - recent(b));
+    const sortedAll = all
+      .slice()
+      .sort((a, b) => b.date - a.date || recent(b) - recent(a));
+    const signal = new AbortController().signal;
+    const originalGet = IDBObjectStore.prototype.get,
+      originalAll = IDBObjectStore.prototype.getAll,
+      originalOpen = IDBObjectStore.prototype.openCursor,
+      originalIndex = IDBIndex.prototype.openCursor;
+    let originalReads = 0,
+      locatorReads = 0,
+      unboundedReads = 0,
+      cursorReads = 0;
+    const perTx = new Map<IDBTransaction, number>();
+    IDBObjectStore.prototype.get = function (key) {
+      if (this.name === "games") originalReads++;
+      if (this.name === "library-index-locators") locatorReads++;
+      return originalGet.call(this, key);
+    };
+    IDBObjectStore.prototype.getAll = function (...args) {
+      unboundedReads++;
+      return originalAll.apply(this, args);
+    };
+    IDBObjectStore.prototype.openCursor = function (...args) {
+      unboundedReads++;
+      return originalOpen.apply(this, args);
+    };
+    IDBIndex.prototype.openCursor = function (...args) {
+      const tx = this.objectStore.transaction,
+        r = originalIndex.apply(this, args);
+      r.addEventListener("success", () => {
+        if (r.result) {
+          cursorReads++;
+          perTx.set(tx, (perTx.get(tx) || 0) + 1);
+        }
+      });
+      return r;
+    };
+    let summaries,
+      selection,
+      filteredExport,
+      selectedExport,
+      emptyExport,
+      invalid,
+      limited,
+      readBefore,
+      readAfter,
+      measure,
+      byteLimited;
+    try {
+      const begin = performance.now();
+      const totals = await Promise.all(
+        ["PGN import", "Chess.com", "ChessLens"].map((source) =>
+          api.summarizeIndexPrototypeQuery(
+            db,
+            { source, order: "played" },
+            signal,
+          ),
+        ),
+      );
+      const allSelection = await api.summarizeIndexPrototypeQuery(
+        db,
+        query,
+        signal,
+        true,
+      );
+      const filtered = await api.summarizeIndexPrototypeQuery(
+        db,
+        filteredQuery,
+        signal,
+        true,
+      );
+      const sparse = await api.summarizeIndexPrototypeQuery(
+        db,
+        { ...query, search: "Synthetic 00000" },
+        signal,
+        true,
+      );
+      const empty = await api.summarizeIndexPrototypeQuery(
+        db,
+        { ...query, search: "unmatched fixture" },
+        signal,
+        true,
+      );
+      const emptyCollection = await api.summarizeIndexPrototypeQuery(
+        db,
+        { ...query, collection: "" },
+        signal,
+      );
+      const reviewed = await api.summarizeIndexPrototypeQuery(
+        db,
+        { ...query, review: "analysed" },
+        signal,
+      );
+      measure = Math.round(performance.now() - begin);
+      if (
+        !allSelection.available ||
+        !filtered.available ||
+        !sparse.available ||
+        !empty.available
+      )
+        throw Error("summary unavailable");
+      const selectedKeys =
+        count === 97
+          ? [
+              ...filtered.keys,
+              ...sparse.keys,
+              allSelection.keys.at(-1),
+              filtered.keys[0],
+            ]
+          : [
+              allSelection.keys[0],
+              allSelection.keys[Math.floor(allSelection.keys.length / 2)],
+              allSelection.keys.at(-1),
+              ...sparse.keys,
+              allSelection.keys[0],
+            ];
+      const expectedKeys = new Set(selectedKeys);
+      const selectedExpected = [];
+      for (const r of all) {
+        const key = await hash(r.id);
+        if (expectedKeys.has(key)) selectedExpected.push(r);
+      }
+      const ordered = await api.orderIndexPrototypeSelection(
+        db,
+        source,
+        state,
+        selectedKeys,
+        signal,
+      );
+      invalid = await Promise.all([
+        api.orderIndexPrototypeSelection(
+          db,
+          source,
+          state,
+          ["0".repeat(64)],
+          signal,
+        ),
+        api.orderIndexPrototypeSelection(
+          db,
+          source,
+          state,
+          [await hash(legacy.find((r) => r.source === "Chess.com").id)],
+          signal,
+        ),
+        api.orderIndexPrototypeSelection(db, source, state, ["bad"], signal),
+      ]);
+      limited = await api.orderIndexPrototypeSelection(
+        db,
+        source,
+        state,
+        Array(25001).fill(selectedKeys[0]),
+        signal,
+      );
+      readBefore = {
+        originalReads,
+        locatorReads,
+        unboundedReads,
+        cursorReads,
+        max: Math.max(0, ...perTx.values()),
+      };
+      summaries = {
+        totals,
+        allSelection,
+        filtered,
+        sparse,
+        empty,
+        emptyCollection,
+        reviewed,
+        expectedTotals: ["PGN import", "Chess.com", "ChessLens"].map(
+          (s) => legacy.filter((r) => r.source === s).length,
+        ),
+        allKeys: await digest(sortedAll),
+        filteredKeys: await digest(expected),
+        reviewedCount: all.filter(
+          (r) =>
+            Object.keys(r.saved.session.evaluations).length >=
+            api.reviewPositionCount(r.pgn),
+        ).length,
+        sparseKeys: await digest(
+          sortedAll.filter((r) => r.players.includes("Synthetic 00000")),
+        ),
+      };
+      selection = { ordered, expected: await digest(selectedExpected) };
+      // Explicit selection must export legacy allRows order, not selected
+      // insertion order or the active oldest/played filter order.
+      const selected = await api.prepareIndexPrototypePgn(
+        db,
+        { mode: "selected", source, keys: selectedKeys, fence: state },
+        signal,
+      );
+      const exportQuery =
+        count === 97 ? filteredQuery : { ...query, search: "Synthetic 00000" };
+      const filteredFile = await api.prepareIndexPrototypePgn(
+        db,
+        { mode: "filtered", query: exportQuery, fence: state },
+        signal,
+      );
+      const emptyFile = await api.prepareIndexPrototypePgn(
+        db,
+        {
+          mode: "filtered",
+          query: { ...query, search: "unmatched fixture" },
+          fence: state,
+        },
+        signal,
+      );
+      if (
+        !selected.available ||
+        !filteredFile.available ||
+        !emptyFile.available
+      )
+        throw Error("export unavailable");
+      selectedExport = {
+        count: selected.count,
+        type: selected.blob.type,
+        exact:
+          (await selected.blob.text()) ===
+          selectedExpected.map((r) => r.pgn).join("\n\n"),
+      };
+      const filteredExpected =
+        count === 97
+          ? expected
+          : sortedAll.filter((r) => r.players.includes("Synthetic 00000"));
+      filteredExport = {
+        count: filteredFile.count,
+        type: filteredFile.blob.type,
+        exact:
+          (await filteredFile.blob.text()) ===
+          filteredExpected.map((r) => r.pgn).join("\n\n"),
+      };
+      emptyExport = { count: emptyFile.count, size: emptyFile.blob.size };
+      readAfter = {
+        originalReads,
+        locatorReads,
+        unboundedReads,
+        max: Math.max(...perTx.values()),
+      };
+      // First PGN fits, second cannot. No partial download/Blob may leak.
+      byteLimited = await api.prepareIndexPrototypePgn(
+        db,
+        {
+          mode: "selected",
+          source,
+          keys: selectedKeys,
+          fence: state,
+        },
+        signal,
+        new Blob([selectedExpected[0].pgn]).size,
+      );
+    } finally {
+      IDBObjectStore.prototype.get = originalGet;
+      IDBObjectStore.prototype.getAll = originalAll;
+      IDBObjectStore.prototype.openCursor = originalOpen;
+      IDBIndex.prototype.openCursor = originalIndex;
+      db.close();
+    }
+    return {
+      summaries,
+      selection,
+      selectedExport,
+      filteredExport,
+      emptyExport,
+      invalid,
+      limited,
+      readBefore,
+      readAfter,
+      measure,
+      byteLimited,
+    };
+  }, count);
+  const s = result.summaries;
+  expect(s.totals.map((t) => t.total)).toEqual(s.expectedTotals);
+  expect(
+    s.totals.every(
+      (t) =>
+        t.available &&
+        t.matched === t.total &&
+        t.readRows === 0 &&
+        t.steps === 0,
+    ),
+  ).toBe(true);
+  expect(s.allSelection).toMatchObject({
+    available: true,
+    total: s.expectedTotals[0],
+    matched: s.allKeys.length,
+    keys: s.allKeys,
+  });
+  expect(s.allSelection.matched).toBeGreaterThan(30);
+  expect(s.filtered).toMatchObject({
+    available: true,
+    matched: s.filteredKeys.length,
+    keys: s.filteredKeys,
+  });
+  expect(s.sparse).toMatchObject({
+    available: true,
+    matched: 1,
+    keys: s.sparseKeys,
+  });
+  expect(s.empty).toMatchObject({
+    available: true,
+    matched: 0,
+    keys: [],
+    readRows: s.expectedTotals[0],
+  });
+  expect(s.emptyCollection).toMatchObject({
+    available: true,
+    matched: 0,
+    readRows: s.expectedTotals[0],
+  });
+  expect(s.reviewed).toMatchObject({
+    available: true,
+    matched: s.reviewedCount,
+  });
+  expect(result.selection.ordered).toMatchObject({
+    available: true,
+    keys: result.selection.expected,
+    count: result.selection.expected.length,
+  });
+  for (const invalid of result.invalid)
+    expect(invalid).toEqual({ available: false, reason: "invalid-selection" });
+  expect(result.limited).toEqual({
+    available: false,
+    reason: "selection-limit",
+  });
+  expect(result.readBefore).toMatchObject({
+    originalReads: 0,
+    locatorReads: 0,
+    unboundedReads: 0,
+  });
+  expect(result.readBefore.max).toBeLessThanOrEqual(30);
+  expect(result.selectedExport).toMatchObject({
+    count: result.selection.expected.length,
+    type: "application/x-chess-pgn",
+    exact: true,
+  });
+  expect(result.filteredExport).toMatchObject({
+    count: count === 97 ? s.filteredKeys.length : 1,
+    type: "application/x-chess-pgn",
+    exact: true,
+  });
+  expect(result.emptyExport).toEqual({ count: 0, size: 0 });
+  expect(result.readAfter).toMatchObject({
+    originalReads: result.selectedExport.count + result.filteredExport.count,
+    locatorReads: result.selectedExport.count + result.filteredExport.count,
+    unboundedReads: 0,
+  });
+  expect(result.readAfter.max).toBeLessThanOrEqual(30);
+  expect(result.byteLimited).toEqual({
+    available: false,
+    reason: "export-limit",
+  });
+  console.info(
+    "[index-count-select]",
+    count,
+    "games",
+    result.readBefore.cursorReads,
+    "metadata deliveries",
+    result.measure,
+    "ms summaries/selection setup",
+    result.readAfter.originalReads,
+    "explicit export reads",
+  );
+});
+
+test("counts and exports are cancelled or stale without returning a partial count or blob", async ({
+  page,
+  context,
+}) => {
+  const games = fixtures(97);
+  await seed(page, games);
+  const other = await context.newPage();
+  await openFixture(other);
+  const initial = await page.evaluate(async (g) => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    const db = await api.explicitUpgradeForIndexPrototype();
+    let state = await api.beginIndexPrototype(db);
+    while (state.phase === "building")
+      state = (await api.stepIndexPrototype(db, state)).checkpoint;
+    const query = { source: "PGN import", order: "played" };
+    const sig = new AbortController().signal;
+    const expected = await api.summarizeIndexPrototypeQuery(
+      db,
+      query,
+      sig,
+      true,
+    );
+    const cancelCount = new AbortController();
+    const open = IDBIndex.prototype.openCursor;
+    IDBIndex.prototype.openCursor = function (...args) {
+      const r = open.apply(this, args);
+      r.addEventListener("success", () => cancelCount.abort(), { once: true });
+      return r;
+    };
+    let countAbort = "";
+    try {
+      await api.summarizeIndexPrototypeQuery(
+        db,
+        query,
+        cancelCount.signal,
+        true,
+      );
+    } catch (e) {
+      countAbort = e.name;
+    } finally {
+      IDBIndex.prototype.openCursor = open;
+    }
+    // Queue a genuine atomic old-compatible writer after first query cursor
+    // starts; overlapping transactions serialize before the next batch.
+    let write: Promise<void> | undefined;
+    IDBIndex.prototype.openCursor = function (...args) {
+      const r = open.apply(this, args);
+      if (!write) {
+        const t = db.transaction(["games", "sessions"], "readwrite");
+        t.objectStore("games").put({ ...g, name: "Concurrent count update" });
+        t.objectStore("sessions").put(
+          { kind: "library-revision-v1", token: "8".repeat(32) },
+          "library-revision-v1",
+        );
+        write = new Promise<void>((resolve, reject) => {
+          t.oncomplete = () => resolve();
+          t.onabort = () => reject(t.error);
+        });
+      }
+      return r;
+    };
+    let staleCount;
+    try {
+      staleCount = await api.summarizeIndexPrototypeQuery(db, query, sig, true);
+      await write;
+    } finally {
+      IDBIndex.prototype.openCursor = open;
+    }
+    const staleExport = await api.prepareIndexPrototypePgn(
+      db,
+      {
+        mode: "selected",
+        source: query.source,
+        keys: expected.keys,
+        fence: state,
+      },
+      sig,
+    );
+    state = await api.beginIndexPrototype(db);
+    while (state.phase === "building")
+      state = (await api.stepIndexPrototype(db, state)).checkpoint;
+    const fresh = await api.summarizeIndexPrototypeQuery(db, query, sig, true);
+    const cancelExport = new AbortController();
+    const digest = crypto.subtle.digest,
+      real = digest.bind(crypto.subtle);
+    crypto.subtle.digest = async (...args) => {
+      cancelExport.abort();
+      return real(...args);
+    };
+    let exportAbort = "";
+    try {
+      await api.prepareIndexPrototypePgn(
+        db,
+        {
+          mode: "selected",
+          source: query.source,
+          keys: fresh.keys.slice(0, 2),
+          fence: state,
+        },
+        cancelExport.signal,
+      );
+    } catch (e) {
+      exportAbort = e.name;
+    } finally {
+      crypto.subtle.digest = digest;
+    }
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    (window as any).__release = release;
+    (window as any).__hashStarted = false;
+    let once = false;
+    crypto.subtle.digest = async (...args) => {
+      if (!once) {
+        once = true;
+        (window as any).__hashStarted = true;
+        await hold;
+      }
+      return real(...args);
+    };
+    (window as any).__db = db;
+    (window as any).__pending = api
+      .prepareIndexPrototypePgn(
+        db,
+        {
+          mode: "selected",
+          source: query.source,
+          keys: fresh.keys.slice(0, 1),
+          fence: state,
+        },
+        sig,
+      )
+      .finally(() => (crypto.subtle.digest = digest));
+    return { countAbort, exportAbort, staleCount, staleExport };
+  }, games[0]);
+  expect(initial.countAbort).toBe("AbortError");
+  expect(initial.exportAbort).toBe("AbortError");
+  expect(initial.staleCount).toEqual({
+    available: false,
+    reason: "incomplete-or-stale",
+  });
+  expect(initial.staleExport).toEqual({
+    available: false,
+    reason: "incomplete-or-stale",
+  });
+  await expect
+    .poll(() => page.evaluate(() => (window as any).__hashStarted))
+    .toBe(true);
+  await other.evaluate(async (g) => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    await api.saveGame(g.session, "Changed after export read");
+  }, games[3]);
+  const result = await page.evaluate(async () => {
+    (window as any).__release();
+    const stale = await (window as any).__pending;
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    const db = (window as any).__db;
+    const repaired = await api.repairIndexPrototype(db);
+    const fresh = await api.summarizeIndexPrototypeQuery(
+      db,
+      { source: "PGN import", order: "played" },
+      new AbortController().signal,
+      true,
+    );
+    db.close();
+    return { stale, repaired, fresh };
+  });
+  expect(result.stale).toEqual({
+    available: false,
+    reason: "incomplete-or-stale",
+  });
+  expect(result.repaired).toMatchObject({ applied: true, readRecords: 1 });
+  expect(result.fresh).toMatchObject({
+    available: true,
+    matched: 33,
+    total: 33,
+  });
+  await other.close();
+});
+
+test("explicit selection spanning more than 30 saved rows uses bounded metadata gets in legacy order", async ({
+  page,
+}) => {
+  const games = fixtures(97);
+  await seed(page, games);
+  const result = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    const db = await api.explicitUpgradeForIndexPrototype();
+    let state = await api.beginIndexPrototype(db);
+    while (state.phase === "building")
+      state = (await api.stepIndexPrototype(db, state)).checkpoint;
+    const source = "PGN import",
+      signal = new AbortController().signal;
+    const expected = api
+      .libraryRows(await api.listSavedGames(), [])
+      .filter((r) => r.source === source);
+    const summary = await api.summarizeIndexPrototypeQuery(
+      db,
+      { source, order: "oldest" },
+      signal,
+      true,
+    );
+    const hash = async (key) =>
+      [
+        ...new Uint8Array(
+          await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)),
+        ),
+      ]
+        .map((x) => x.toString(16).padStart(2, "0"))
+        .join("");
+    const oracle = await Promise.all(expected.map((r) => hash(r.id)));
+    const get = IDBObjectStore.prototype.get;
+    const counts = new Map<IDBTransaction, number>();
+    IDBObjectStore.prototype.get = function (key) {
+      if (this.name === "games" || this.name === "library-index-locators")
+        throw Error("selection read original");
+      if (this.name === "library-index-metadata")
+        counts.set(this.transaction, (counts.get(this.transaction) || 0) + 1);
+      return get.call(this, key);
+    };
+    let ordered;
+    try {
+      ordered = await api.orderIndexPrototypeSelection(
+        db,
+        source,
+        state,
+        [...summary.keys].reverse().concat(summary.keys[0]),
+        signal,
+      );
+    } finally {
+      IDBObjectStore.prototype.get = get;
+      db.close();
+    }
+    return { ordered, oracle, gets: [...counts.values()] };
+  });
+  expect(result.ordered).toMatchObject({
+    available: true,
+    count: 33,
+    keys: result.oracle,
+  });
+  expect(result.gets).toEqual([30, 3]);
+});

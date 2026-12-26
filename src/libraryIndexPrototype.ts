@@ -699,6 +699,16 @@ function matchesQuery(r: ShadowRow, q: IndexPrototypeQuery) {
   );
 }
 
+function validateQuery(query: IndexPrototypeQuery) {
+  if (
+    !["Chess.com", "PGN import", "ChessLens"].includes(query.source) ||
+    !["played", "recent", "oldest"].includes(query.order) ||
+    (query.dateFrom !== undefined && !Number.isFinite(query.dateFrom)) ||
+    (query.review !== undefined &&
+      !["all", "analysed", "pending"].includes(query.review))
+  )
+    throw new Error("Invalid prototype query.");
+}
 /**
  * One bounded scan step, not a guarantee of 30 matching rows per step.
  * Selective substring predicates may take many steps; the caller can yield
@@ -710,14 +720,7 @@ export async function readIndexPrototypeQueryBatch(
   query: IndexPrototypeQuery,
   cursor: QueryCursor | null = null,
 ): Promise<QueryBatch> {
-  if (
-    !["Chess.com", "PGN import", "ChessLens"].includes(query.source) ||
-    !["played", "recent", "oldest"].includes(query.order) ||
-    (query.dateFrom !== undefined && !Number.isFinite(query.dateFrom)) ||
-    (query.review !== undefined &&
-      !["all", "analysed", "pending"].includes(query.review))
-  )
-    throw new Error("Invalid prototype query.");
+  validateQuery(query);
   // Snapshot the scalar request before any asynchronous IDB work.
   const q = { ...query };
   const identity = queryIdentity(q);
@@ -838,4 +841,291 @@ export async function readIndexPrototypeGame(
   )
     return null;
   return game;
+}
+
+// Saved-only operations used by synthetic v2 fixtures. None is wired to the
+// actual GamesWorkspace yet. Explicit selection uses the legacy unsorted
+// allRows order (last update descending, primary-key order for ties).
+export const INDEX_SELECTION_LIMIT = 25_000;
+export const INDEX_EXPORT_BYTES = 128 * 1024 * 1024;
+type OperationFailure = {
+  available: false;
+  reason:
+    | "incomplete-or-stale"
+    | "selection-limit"
+    | "export-limit"
+    | "invalid-selection";
+};
+const operationFailure = (
+  reason: OperationFailure["reason"],
+): OperationFailure => ({ available: false, reason });
+async function currentFence(db: IDBDatabase, expected: Fence) {
+  const state = await currentIndexCheckpoint(db);
+  return !!state && state.phase === "complete" && sameFence(state, expected);
+}
+async function yieldIndexOperation(signal: AbortSignal) {
+  signal.throwIfAborted();
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  signal.throwIfAborted();
+}
+async function sourceTotal(db: IDBDatabase, source: Source) {
+  return transaction(db, [STATE, SESSIONS, ROWS], "readonly", async (tx) => {
+    const state = await fence(tx);
+    if (!state || state.phase !== "complete") return null;
+    const count = await request(
+      tx
+        .objectStore(ROWS)
+        .index(INDEX)
+        .count(IDBKeyRange.bound([source], [source, []], false, true)),
+    );
+    return {
+      total: count,
+      fence: { generation: state.generation, token: state.token },
+    };
+  });
+}
+function isUnfiltered(q: IndexPrototypeQuery) {
+  return (
+    !(q.search ?? "").trim() &&
+    !q.status &&
+    !q.type &&
+    !q.result &&
+    !q.control &&
+    q.dateFrom === undefined &&
+    (!q.review || q.review === "all") &&
+    (q.collection === undefined || q.collection === "all")
+  );
+}
+/** Walker never publishes partial results. The only row-bearing requests
+ * are existing ≤30 physical metadata deliveries per transaction. */
+async function walkQuery(
+  db: IDBDatabase,
+  q: IndexPrototypeQuery,
+  expected: Fence,
+  signal: AbortSignal,
+  visit: (
+    rows: ShadowRow[],
+  ) => Promise<OperationFailure | null> | OperationFailure | null,
+) {
+  let cursor: QueryCursor | null = null,
+    readRows = 0,
+    steps = 0;
+  do {
+    signal.throwIfAborted();
+    const page = await readIndexPrototypeQueryBatch(db, q, cursor);
+    if (!page.available || !sameFence(page.fence, expected))
+      return operationFailure("incomplete-or-stale");
+    readRows += page.readRows;
+    steps++;
+    const failure = await visit(page.rows);
+    if (failure) return failure;
+    cursor = page.cursor;
+    if (cursor) await yieldIndexOperation(signal);
+  } while (cursor);
+  signal.throwIfAborted();
+  if (!(await currentFence(db, expected)))
+    return operationFailure("incomplete-or-stale");
+  signal.throwIfAborted();
+  return { available: true as const, readRows, steps };
+}
+
+/** Source count uses native index.count, filtered count scans only metadata.
+ * No success before exhausting sparse matches. When asked, retain only a
+ * bounded list of compact hashes for Select All Matching. */
+export async function summarizeIndexPrototypeQuery(
+  db: IDBDatabase,
+  query: IndexPrototypeQuery,
+  signal: AbortSignal,
+  collectSelection = false,
+) {
+  const q = { ...query };
+  validateQuery(q);
+  signal.throwIfAborted();
+  const initial = await sourceTotal(db, q.source);
+  if (!initial) return operationFailure("incomplete-or-stale");
+  const keys: string[] = [];
+  let matched = 0;
+  if (!collectSelection && isUnfiltered(q)) {
+    signal.throwIfAborted();
+    if (!(await currentFence(db, initial.fence)))
+      return operationFailure("incomplete-or-stale");
+    signal.throwIfAborted();
+    return {
+      available: true as const,
+      ...initial,
+      matched: initial.total,
+      readRows: 0,
+      steps: 0,
+    };
+  }
+  const walked = await walkQuery(db, q, initial.fence, signal, (rows) => {
+    matched += rows.length;
+    if (collectSelection) {
+      if (keys.length + rows.length > INDEX_SELECTION_LIMIT)
+        return operationFailure("selection-limit");
+      keys.push(...rows.map((r) => r.keyHash));
+    }
+    return null;
+  });
+  if (!walked.available) return walked;
+  return {
+    ...walked,
+    ...initial,
+    matched,
+    ...(collectSelection ? { keys } : {}),
+  };
+}
+
+/** Validate explicit compact selection under the current source and exact
+ * generation. Selection survives filter/sort changes, not silent missing,
+ * cross-source or stale identities. No original data or locator reads. */
+export async function orderIndexPrototypeSelection(
+  db: IDBDatabase,
+  source: Source,
+  expected: Fence,
+  selected: readonly string[],
+  signal: AbortSignal,
+) {
+  expected = { ...expected };
+  signal.throwIfAborted();
+  if (selected.length > INDEX_SELECTION_LIMIT)
+    return operationFailure("selection-limit");
+  if (
+    !["PGN import", "Chess.com", "ChessLens"].includes(source) ||
+    ![...selected].every(
+      (key) => typeof key === "string" && /^[0-9a-f]{64}$/.test(key),
+    )
+  )
+    return operationFailure("invalid-selection");
+  const keys = [...new Set(selected)];
+  const compact: { key: string; updatedAt: number; ordinal: number }[] = [];
+  for (let i = 0; i < keys.length; i += PAGE) {
+    signal.throwIfAborted();
+    const batch = await transaction(
+      db,
+      [STATE, SESSIONS, ROWS],
+      "readonly",
+      async (tx) => {
+        const state = await fence(tx);
+        if (!state || state.phase !== "complete" || !sameFence(state, expected))
+          return null;
+        return Promise.all(
+          keys
+            .slice(i, i + PAGE)
+            .map(
+              (key) =>
+                request(tx.objectStore(ROWS).get(key)) as Promise<
+                  IndexRow | undefined
+                >,
+            ),
+        );
+      },
+    );
+    if (!batch) return operationFailure("incomplete-or-stale");
+    for (let j = 0; j < batch.length; j++) {
+      const row = batch[j],
+        key = keys[i + j];
+      if (
+        !row ||
+        row.keyHash !== key ||
+        row.source !== source ||
+        !Number.isFinite(row.updatedAt) ||
+        !Number.isSafeInteger(row.ordinal) ||
+        row.ordinal < 0
+      )
+        return operationFailure("invalid-selection");
+      compact.push({ key, updatedAt: row.updatedAt, ordinal: row.ordinal });
+    }
+    if (i + PAGE < keys.length) await yieldIndexOperation(signal);
+  }
+  signal.throwIfAborted();
+  if (!(await currentFence(db, expected)))
+    return operationFailure("incomplete-or-stale");
+  signal.throwIfAborted();
+  compact.sort((a, b) => b.updatedAt - a.updatedAt || a.ordinal - b.ordinal);
+  return {
+    available: true as const,
+    fence: expected,
+    keys: compact.map((r) => r.key),
+    count: compact.length,
+  };
+}
+export type IndexPrototypeExport =
+  | { mode: "filtered"; query: IndexPrototypeQuery; fence: Fence }
+  | { mode: "selected"; source: Source; keys: readonly string[]; fence: Fence };
+/** Explicit local PGN preparation, not an automatic save/download. One
+ * original record at a time; retain only Blob parts (not session/evaluation
+ * arrays), with a trial byte cap. No partial Blob on stale/cancel/limit. */
+export async function prepareIndexPrototypePgn(
+  db: IDBDatabase,
+  selection: IndexPrototypeExport,
+  signal: AbortSignal,
+  maxBytes = INDEX_EXPORT_BYTES,
+) {
+  if (
+    !Number.isSafeInteger(maxBytes) ||
+    maxBytes < 0 ||
+    maxBytes > INDEX_EXPORT_BYTES
+  )
+    throw new Error("Invalid export byte budget.");
+  const expected = { ...selection.fence };
+  signal.throwIfAborted();
+  const parts: Blob[] = [];
+  let size = 0,
+    count = 0;
+  const append = async (key: string): Promise<OperationFailure | null> => {
+    signal.throwIfAborted();
+    const game = await readIndexPrototypeGame(db, expected, key);
+    signal.throwIfAborted();
+    if (!game) return operationFailure("incomplete-or-stale");
+    const part = new Blob([count ? "\n\n" : "", game.session.pgn]);
+    if (size + part.size > maxBytes) return operationFailure("export-limit");
+    parts.push(part);
+    size += part.size;
+    count++;
+    return null;
+  };
+  if (selection.mode === "filtered") {
+    const query = { ...selection.query };
+    validateQuery(query);
+    const result = await walkQuery(
+      db,
+      query,
+      expected,
+      signal,
+      async (rows) => {
+        for (const row of rows) {
+          const failed = await append(row.keyHash);
+          if (failed) return failed;
+        }
+        return null;
+      },
+    );
+    if (!result.available) return result;
+  } else {
+    const ordered = await orderIndexPrototypeSelection(
+      db,
+      selection.source,
+      expected,
+      selection.keys,
+      signal,
+    );
+    if (!ordered.available) return ordered;
+    for (let i = 0; i < ordered.keys.length; i++) {
+      const failed = await append(ordered.keys[i]);
+      if (failed) return failed;
+      if (i % PAGE === PAGE - 1 && i + 1 < ordered.keys.length)
+        await yieldIndexOperation(signal);
+    }
+  }
+  signal.throwIfAborted();
+  if (!(await currentFence(db, expected)))
+    return operationFailure("incomplete-or-stale");
+  signal.throwIfAborted();
+  return {
+    available: true as const,
+    fence: expected,
+    count,
+    blob: new Blob(parts, { type: "application/x-chess-pgn" }),
+  };
 }
