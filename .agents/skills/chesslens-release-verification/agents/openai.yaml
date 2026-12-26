@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChessLens Release Verification"
+  short_description: "Distinguish merged code from a verified release"
+  default_prompt: "Use $chesslens-release-verification to verify the published ChessLens release revision."

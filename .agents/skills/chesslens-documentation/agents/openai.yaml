@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChessLens Documentation Steward"
+  short_description: "Keep the task register and handoffs consistent"
+  default_prompt: "Use $chesslens-documentation to update the ChessLens handoff from verified evidence."

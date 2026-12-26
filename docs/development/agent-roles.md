@@ -1,6 +1,6 @@
 # Agent roles and reusable prompt
 
-Use this prompt when assigning or resuming ChessLens work. Roles are responsibilities that can be assigned to a developer or an available agent. A role definition does not launch a background service or authorize a merge.
+Select one [shared skill](../../SKILLS.md) or use this prompt when assigning or resuming ChessLens work. Roles are responsibilities that can be assigned to a developer or an available agent. A role definition does not launch a background service or authorize a merge.
 
 > Resume the highest-priority unfinished task within your assignment. Assume other agents are working concurrently. State your unique agent name, reported model or unknown, role, task ID and base revision. Read AGENTS.md, the owning task row, the latest short handoff and the relevant diff since the verified SHA. Reuse valid findings. Avoid reopening previous investigations unless evidence is missing, contradicted or affected by a change, a failure needs diagnosis, or an audit is explicitly requested. State the trigger and inspect only the necessary excerpt. Check active worktrees, issues, PRs and origin/main. Protect other contributors’ work. Claim a narrow scope and use an isolated attributed branch under the repository workflow.
 >

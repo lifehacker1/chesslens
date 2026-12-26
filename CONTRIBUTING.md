@@ -1,6 +1,6 @@
 # Contributing to ChessLens
 
-Start with [AGENTS.md](AGENTS.md), the [master backlog](docs/MASTER-TODO.md) and the [parallel development guide](docs/development/workflow.md).
+Select a [shared skill](SKILLS.md) if applicable. Start with [AGENTS.md](AGENTS.md), the [master backlog](docs/MASTER-TODO.md) and the [parallel development guide](docs/development/workflow.md).
 
 1. Check existing work and claim one scoped outcome. Use the [feature](.github/ISSUE_TEMPLATE/feature.md) or [bug](.github/ISSUE_TEMPLATE/bug.md) form.
 2. Use a separate worktree and an attributed branch. The branch identifies the kind of change, agent, model and task. Use your real human Git identity for authorship.

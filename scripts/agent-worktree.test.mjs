@@ -120,6 +120,9 @@ test("register rejects duplicate IDs, cycles, missing files and wrong totals", (
     "docs/development/workflow.md",
     "docs/development/templates.md",
     "docs/development/agent-roles.md",
+    "docs/development/protection.md",
+    "docs/development/skills-verification.md",
+    "SKILLS.md",
   ];
   for (const f of files) {
     mkdirSync(resolve(root, f, ".."), { recursive: true });

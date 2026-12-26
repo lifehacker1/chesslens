@@ -1,0 +1,6 @@
+interface:
+  display_name: "ChessLens UI Regression"
+  short_description: "Inspect requested visual regressions on demand"
+  default_prompt: "Use $chesslens-ui-regression to run the requested ChessLens UI regression review."
+policy:
+  allow_implicit_invocation: false

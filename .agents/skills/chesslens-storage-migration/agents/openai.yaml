@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChessLens Storage Migration"
+  short_description: "Protect saved games and verify data recovery"
+  default_prompt: "Use $chesslens-storage-migration to review the proposed storage change for data safety."

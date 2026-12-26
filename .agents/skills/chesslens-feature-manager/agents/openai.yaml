@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChessLens Feature Manager"
+  short_description: "Plan work and coordinate scoped assignments"
+  default_prompt: "Use $chesslens-feature-manager to plan the next ChessLens task and check ownership."

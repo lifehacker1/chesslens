@@ -67,6 +67,9 @@ for (const f of [
   "docs/development/workflow.md",
   "docs/development/templates.md",
   "docs/development/agent-roles.md",
+  "docs/development/protection.md",
+  "docs/development/skills-verification.md",
+  "SKILLS.md",
 ]) {
   for (const [, url] of read(f).matchAll(/\]\(([^)]+)\)/g)) {
     if (/^(https?:|#)/.test(url)) continue;

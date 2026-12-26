@@ -138,14 +138,16 @@ P0 covers outages and data loss, P1 usability and reliability, P2 migration and 
 | IF08 | Proposed | P2 · S | IF01 | **Expose installed revision** — Show build and active service worker versions in Settings, test offline old-tab upgrade with a saved game. | [sw.js](../public/sw.js) · [browser](../e2e/reliability.spec.ts) · [notes](KNOWN-ISSUES.md) |
 | IF09 | Deferred | P5 · L | IF04 | **Desktop and landscape redesign** — Wait for explicit scope. Retain desktop regression gates and document any later approved layout baseline. | [workspace-layout.css](../src/workspace-layout.css) · [browser](../e2e/ui-migration.spec.ts) · [notes](ui-design/audits/cross-tab-2026-12-24/portrait.md) |
 | IF10 | Completed | P2 · S | - | **Automate documentation checks** — Fail on duplicate IDs, missing references, impossible dependencies or mismatched rollups in a fixture. | [MASTER-TODO.md](../docs/MASTER-TODO.md) · [check](../scripts/check-register.mjs) · [fixtures](../scripts/agent-worktree.test.mjs) |
-| IF11 | Pending | P2 · S | IF01 | **Verify merge protections** — Record effective required checks and exemptions from repository settings before relying on enforcement. | [test.yml](../.github/workflows/test.yml) · [check](../.github/workflows/test.yml) · [notes](ui-design/release-checklist.md) |
+| IF11 | Completed | P2 · S | IF01 | **Verify merge protections** — Confirm PR enforcement for admins, current base, resolved conversations, three required checks, zero mandatory approvals and blocked force pushes/deletion. | [Checks](../.github/workflows/test.yml) · [read-back](development/protection.md) |
 | IF12 | Proposed | P2 · L | IF05, IF02 | **Lazy app-shell and route activation** — Split heavy tabs into versioned chunks, gate hidden data reads/worker work, preserve active board and recover offline/navigation state. Profile initial transfer, startup and repeated tab entry before release. | [main.tsx](../src/main.tsx) · [requirements PERF-01/05/08](personal-library-capacity.md#functional-and-non-functional-requirements-register-ga11) |
 
 ### Coordination
 
 | ID | Status | Priority · Size | Needs | Outcome and acceptance | Component · Test · Record |
 | --- | --- | --- | --- | --- | --- |
-| OPS01 | Completed | P1 · M | - | **Isolate and attribute agent work** — Verify worktree safety, duplicate claims, metadata mismatches and documentation consistency. Hosted rules remain IF11. | [Workflow](development/workflow.md) · [test](../scripts/agent-worktree.test.mjs) · [roles](development/agent-roles.md) |
+| OPS01 | Completed | P1 · M | - | **Isolate and attribute agent work** — Verify worktree safety, duplicate claims, metadata mismatches and documentation consistency. See IF11 for hosted rules. | [Workflow](development/workflow.md) · [test](../scripts/agent-worktree.test.mjs) · [roles](development/agent-roles.md) |
+| OPS02 | Completed | P1 · M | OPS01 | **Package eight portable roles** — Validate all manifests and Codex discovery. Verify the one-role reader for clients with file access and keep UI invocation opt-in. | [Index](../SKILLS.md) · [check](../scripts/skills.mjs) · [evidence](development/skills-verification.md) |
+| OPS03 | Pending | P2 · S | OPS02 | **Verify additional clients** — Record actual Antigravity workspace selection and a connected Dot read-only handoff. Check source paths, avoid starting the UI reviewer and distinguish native from file access. | [Client checks](development/skills-verification.md) · [roles](development/agent-roles.md) |
 
 ## Source reconciliation
 
