@@ -347,9 +347,9 @@ test("unified control radii, card padding, and single-line tab strips stay consi
 
     await openMobileTab(page, "Learn");
     const home = page.getByRole("navigation", { name: "Learning activities" });
-    if (!(await home.isVisible())) {
-      await page.getByRole("button", { name: "Back to Learn" }).click();
-    }
+    // Each visit starts at Learn Home; the lazy module can still be loading.
+    // Wait for the actual route instead of treating a pending load as a lesson.
+    await expect(home).toBeVisible();
     const activities = home.getByRole("button");
     await expect(activities).toHaveCount(8);
     for (const activity of await activities.all()) {

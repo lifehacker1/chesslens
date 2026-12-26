@@ -81,6 +81,22 @@ test("storage retention keeps saved games, active review and preferences", async
   expect(counts.games).toBe(1);
   expect(counts.cache).toBe(1);
   await page.reload();
+  // The browser restores the scrolled Settings page, where the auto-hide
+  // dock may be off-screen. First verify actual recovery; then scroll up
+  // as a phone user would before navigating via the dock again.
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-mobile-view",
+    "settings",
+  );
+  await expect(page.getByLabel("Analysis cache retention")).toHaveValue("0");
+  await expect(storage).toContainText("1 saved games");
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  const nav = page.getByRole("navigation", { name: "App navigation" });
+  await expect(nav).not.toHaveAttribute("data-dock-hidden", "true");
+  await expect(
+    nav.getByRole("button", { name: "More", exact: true }),
+  ).toBeInViewport();
   await openMobileTab(page, "Settings");
   await expect(page.getByLabel("Analysis cache retention")).toHaveValue("0");
 });
