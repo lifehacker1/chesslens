@@ -1,7 +1,10 @@
 // Schema 2 lazy reader for the independently verified partition prototype.
 // Does not replace the schema 1 app loader until the cache/pin/UI integration.
 import { verifyBytes, type Player, type RecordedGame } from "./masterPack";
-import { createMasterMetadataCache } from "./masterMetadataCache";
+import {
+  createMasterMetadataCache,
+  type MasterMetadataCache,
+} from "./masterMetadataCache";
 
 export interface PartitionRef {
   path: string;
@@ -115,7 +118,13 @@ export async function openPartitionedMasters(
   pointer: unknown,
   read: ReadPartition,
   signal: AbortSignal,
-  options: { cacheBrowsingMetadata?: boolean } = {},
+  options: {
+    cacheBrowsingMetadata?: boolean;
+    sharedBrowsingMetadata?: {
+      cache: MasterMetadataCache;
+      access: "online" | "offline";
+    };
+  } = {},
 ) {
   if (
     !object(pointer) ||
@@ -232,18 +241,27 @@ export async function openPartitionedMasters(
   if (total !== manifest.gameCount)
     throw Error("Partition directory game count mismatch");
   const directory = d as unknown as Directory;
-  // Only the live Expanded browser opts in. A fresh session is created on
-  // edition changes; download/pin verification never consults this cache.
-  const browsingCache = options.cacheBrowsingMetadata
-    ? createMasterMetadataCache()
-    : undefined;
+  // A document-level cache is injected only by the live Expanded browser.
+  // The edition has already been verified above. Isolate online and cache-only
+  // reads so a fallback session cannot coalesce onto a network-capable reader.
+  // Download/pin verification still uses the raw verified read path.
+  const browsingCache =
+    options.sharedBrowsingMetadata?.cache ??
+    (options.cacheBrowsingMetadata ? createMasterMetadataCache() : undefined);
+  const browsingNamespace =
+    version + ":" + (options.sharedBrowsingMetadata?.access ?? "session");
   function browse<T>(
     file: PartitionRef,
     s: AbortSignal,
     load: (signal: AbortSignal) => Promise<T>,
   ): Promise<T> {
     return browsingCache
-      ? browsingCache.get(file.path + ":" + file.sha256, file.bytes, s, load)
+      ? browsingCache.get(
+          browsingNamespace + ":" + file.path + ":" + file.sha256,
+          file.bytes,
+          s,
+          load,
+        )
       : load(s);
   }
 

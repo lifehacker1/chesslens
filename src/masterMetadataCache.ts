@@ -132,3 +132,5 @@ export function createMasterMetadataCache(
     }),
   };
 }
+
+export type MasterMetadataCache = ReturnType<typeof createMasterMetadataCache>;

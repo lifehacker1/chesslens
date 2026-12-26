@@ -10,6 +10,12 @@ import {
 } from "./masterPack";
 import { openPartitionedMasters } from "./masterPartitionReader";
 import { partitionStorage } from "./masterPartitionStorage";
+import { createMasterMetadataCache } from "./masterMetadataCache";
+
+// One lazy Learn-module cache per browser document. All verified Expanded
+// browsing sessions/editions share the same global weighted and entry caps.
+// No score files, durable pin state or personal records are retained here.
+const hotBrowsingMetadata = createMasterMetadataCache();
 
 type PartitionSession = Awaited<ReturnType<typeof openPartitionedMasters>>;
 export type PartitionRelease = PartitionSession & {
@@ -48,7 +54,12 @@ export async function loadCatalogueRelease(
         value,
         storage.read,
         signal,
-        { cacheBrowsingMetadata: true },
+        {
+          sharedBrowsingMetadata: {
+            cache: hotBrowsingMetadata,
+            access: offline ? "offline" : "online",
+          },
+        },
       );
       signal.throwIfAborted();
       if (!offline && storage.allStored()) await save(cache, latest, bytes);

@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { partitionMasterCatalogue } from "../scripts/partition-masters-corpus.mjs";
 import { openPartitionedMasters } from "./masterPartitionReader";
+import { createMasterMetadataCache } from "./masterMetadataCache";
 const players = [
   { id: "1", name: "Example A", country: "IND", rating: 2500 },
   { id: "2", name: "Example B", country: "USA", rating: 2500 },
@@ -356,4 +357,131 @@ test("a distinct verified edition starts with an independent decoded cache", asy
   expect(await sessions[0].loadPlayerPage("1", 0, 30, signal)).toEqual(
     original,
   );
+});
+
+test("shared browsing cache survives new verified sessions, isolating editions and offline access", async () => {
+  const first = partitionMasterCatalogue(fixture, scores, notice, 2);
+  const second = partitionMasterCatalogue(
+    {
+      ...fixture,
+      games: fixture.games.map((g) => ({
+        ...g,
+        eventName: g.eventName + " new edition",
+      })),
+    },
+    scores,
+    notice,
+    2,
+  );
+  const cache = createMasterMetadataCache();
+  const signal = new AbortController().signal;
+  async function open(build, access, corrupt = false) {
+    const reads = [];
+    const session = await openPartitionedMasters(
+      build.pointer,
+      async (ref) => {
+        reads.push(ref.path);
+        const bytes = new Uint8Array(build.files.get(ref.path));
+        if (corrupt && ref.path.startsWith("metadata/")) bytes[2] = 32;
+        return bytes;
+      },
+      signal,
+      { sharedBrowsingMetadata: { cache, access } },
+    );
+    return { session, reads };
+  }
+  const cold = await open(first, "online");
+  const original = await cold.session.loadPlayerPage("1", 0, 30, signal);
+  const plan = await cold.session.planPlayerPack("1", signal);
+  expect(cold.reads).toContain("players/1.json");
+  expect(cold.reads).toContain("scores-index.json");
+  expect(cold.reads.some((p) => p.startsWith("events/"))).toBe(false);
+
+  // A fresh session must validate the manifest/directory. It may then use
+  // the exact verified browsing objects already retained by the document.
+  const warm = await open(first, "online", true);
+  expect(warm.reads).toEqual(["manifest.json", "directory.json"]);
+  const page = await warm.session.loadPlayerPage("1", 0, 30, signal);
+  expect(page.games).toEqual(original.games);
+  expect(await warm.session.planPlayerPack("1", signal)).toEqual(plan);
+  expect(warm.reads).toEqual(["manifest.json", "directory.json"]);
+  // Durable pin and explicit full-search operations still re-read bytes.
+  await expect(warm.session.verifyPlayerPack("1", signal)).rejects.toThrow(
+    "checksum",
+  );
+  await expect(
+    warm.session.loadPage(plan.entries[0].page, signal),
+  ).rejects.toThrow("checksum");
+  const beforeScores = warm.reads.length;
+  await warm.session.loadGameScore(page.games[0], signal);
+  await warm.session.loadGameScore(page.games[0], signal);
+  expect(
+    warm.reads.slice(beforeScores).filter((p) => p.startsWith("events/")),
+  ).toHaveLength(2);
+
+  // Never let an offline fallback borrow an online read, or vice versa.
+  const offline = await open(first, "offline");
+  expect(await offline.session.loadPlayerPage("1", 0, 30, signal)).toEqual(
+    original,
+  );
+  expect(offline.reads).toContain("players/1.json");
+  const offlineWarm = await open(first, "offline");
+  expect(await offlineWarm.session.loadPlayerPage("1", 0, 30, signal)).toEqual(
+    original,
+  );
+  expect(offlineWarm.reads).toEqual(["manifest.json", "directory.json"]);
+
+  const newer = await open(second, "online");
+  const changed = await newer.session.loadPlayerPage("1", 0, 30, signal);
+  expect(changed.games[0].eventName).toBe(
+    original.games[0].eventName + " new edition",
+  );
+  expect(newer.reads).toContain("players/1.json");
+  expect(await cold.session.loadPlayerPage("1", 0, 30, signal)).toEqual(
+    original,
+  );
+  expect(cache.stats().entries).toBeLessThanOrEqual(64);
+  expect(cache.stats().estimatedBytes).toBeLessThanOrEqual(8 * 1024 * 1024);
+});
+
+test("one shared LRU cap applies across several verified edition and access namespaces", async () => {
+  const first = partitionMasterCatalogue(fixture, scores, notice, 2);
+  const second = partitionMasterCatalogue(
+    {
+      ...fixture,
+      games: fixture.games.map((g) => ({
+        ...g,
+        eventName: g.eventName + " alternate",
+      })),
+    },
+    scores,
+    notice,
+    2,
+  );
+  const signal = new AbortController().signal;
+  const cache = createMasterMetadataCache(8 * 1024 * 1024, 2);
+  const sessions = [];
+  for (const [build, access] of [
+    [first, "online"],
+    [first, "offline"],
+    [second, "online"],
+  ]) {
+    const reads = [];
+    const session = await openPartitionedMasters(
+      build.pointer,
+      async (ref) => {
+        reads.push(ref.path);
+        return new Uint8Array(build.files.get(ref.path));
+      },
+      signal,
+      { sharedBrowsingMetadata: { cache, access } },
+    );
+    await session.loadPlayerGroup("1", signal);
+    sessions.push({ session, reads });
+  }
+  expect(cache.stats()).toMatchObject({ entries: 2, evictions: 1, pending: 0 });
+  const earlier = sessions[0];
+  await earlier.session.loadPlayerGroup("1", signal);
+  expect(earlier.reads.filter((v) => v === "players/1.json")).toHaveLength(2);
+  expect(cache.stats()).toMatchObject({ entries: 2, evictions: 2 });
 });
