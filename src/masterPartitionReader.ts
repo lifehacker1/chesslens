@@ -1,6 +1,7 @@
 // Schema 2 lazy reader for the independently verified partition prototype.
 // Does not replace the schema 1 app loader until the cache/pin/UI integration.
 import { verifyBytes, type Player, type RecordedGame } from "./masterPack";
+import { createMasterMetadataCache } from "./masterMetadataCache";
 
 export interface PartitionRef {
   path: string;
@@ -114,6 +115,7 @@ export async function openPartitionedMasters(
   pointer: unknown,
   read: ReadPartition,
   signal: AbortSignal,
+  options: { cacheBrowsingMetadata?: boolean } = {},
 ) {
   if (
     !object(pointer) ||
@@ -230,6 +232,20 @@ export async function openPartitionedMasters(
   if (total !== manifest.gameCount)
     throw Error("Partition directory game count mismatch");
   const directory = d as unknown as Directory;
+  // Only the live Expanded browser opts in. A fresh session is created on
+  // edition changes; download/pin verification never consults this cache.
+  const browsingCache = options.cacheBrowsingMetadata
+    ? createMasterMetadataCache()
+    : undefined;
+  function browse<T>(
+    file: PartitionRef,
+    s: AbortSignal,
+    load: (signal: AbortSignal) => Promise<T>,
+  ): Promise<T> {
+    return browsingCache
+      ? browsingCache.get(file.path + ":" + file.sha256, file.bytes, s, load)
+      : load(s);
+  }
 
   async function loadPage(
     pageId: string,
@@ -286,6 +302,12 @@ export async function openPartitionedMasters(
     return v.games as RecordedGame[];
   }
 
+  function loadBrowsingPage(pageId: string, s: AbortSignal) {
+    const page = pages.get(pageId);
+    if (!page) return Promise.reject(Error("Unknown metadata page"));
+    return browse(page.ref, s, (signal) => loadPage(pageId, signal));
+  }
+
   // Exact pagination uses month directory counts and loads only pages that
   // intersect the request. Search/filter scans are a separate explicit path.
   async function loadCataloguePage(
@@ -319,7 +341,7 @@ export async function openPartitionedMasters(
         s.throwIfAborted();
         const end = cursor + page.gameCount;
         if (end > offset && cursor < offset + limit) {
-          const rows = await loadPage(page.id, s);
+          const rows = await loadBrowsingPage(page.id, s);
           for (const row of rows.slice(
             Math.max(0, offset - cursor),
             Math.min(page.gameCount, offset + limit - cursor),
@@ -338,7 +360,7 @@ export async function openPartitionedMasters(
     return { games, total };
   }
 
-  async function loadPlayerGroup(
+  async function readPlayerGroup(
     playerId: string,
     s: AbortSignal,
   ): Promise<GroupEntry[]> {
@@ -377,6 +399,14 @@ export async function openPartitionedMasters(
     return v.entries as GroupEntry[];
   }
 
+  function loadPlayerGroup(playerId: string, s: AbortSignal) {
+    const player = players.get(playerId);
+    if (!player) return Promise.reject(Error("Unknown partition player"));
+    return browse(player.games, s, (signal) =>
+      readPlayerGroup(playerId, signal),
+    );
+  }
+
   async function loadPlayerPage(
     playerId: string,
     offset: number,
@@ -406,7 +436,9 @@ export async function openPartitionedMasters(
     for (let i = 0; i < selectedPages.length; i += batchSize) {
       s.throwIfAborted();
       const batch = selectedPages.slice(i, i + batchSize);
-      const rows = await Promise.all(batch.map((id) => loadPage(id, s)));
+      const rows = await Promise.all(
+        batch.map((id) => loadBrowsingPage(id, s)),
+      );
       s.throwIfAborted();
       batch.forEach((id, index) => loaded.set(id, rows[index]));
     }
@@ -426,7 +458,7 @@ export async function openPartitionedMasters(
     return { games, total: group.length };
   }
 
-  async function loadScoreDirectory(s: AbortSignal): Promise<ScoreShard[]> {
+  async function readScoreDirectory(s: AbortSignal): Promise<ScoreShard[]> {
     const dir = await verified(directory.scoreDirectory, s);
     if (!object(dir) || dir.schemaVersion !== 2 || !Array.isArray(dir.shards))
       throw Error("Invalid score directory");
@@ -448,6 +480,10 @@ export async function openPartitionedMasters(
     if (total !== manifest.gameCount)
       throw Error("Score directory count mismatch");
     return dir.shards as ScoreShard[];
+  }
+
+  function loadScoreDirectory(s: AbortSignal) {
+    return browse(directory.scoreDirectory, s, readScoreDirectory);
   }
 
   async function loadScoreShard(shard: ScoreShard, s: AbortSignal) {
@@ -485,24 +521,27 @@ export async function openPartitionedMasters(
     return scores[game.id];
   }
 
-  async function planPlayerPack(
+  async function buildPlayerPlan(
     playerId: string,
     s: AbortSignal,
-    dateScope?: string,
+    dateScope: string | undefined,
+    allowCache: boolean,
   ) {
     if (dateScope !== undefined && !scope.test(dateScope))
       throw Error("Invalid player pack date scope");
     const player = players.get(playerId);
     if (!player) throw Error("Unknown partition player");
-    const entries = (await loadPlayerGroup(playerId, s)).filter(
-      (entry) => !dateScope || entry.date.startsWith(dateScope + "-"),
-    );
+    const entries = (
+      await (allowCache
+        ? loadPlayerGroup(playerId, s)
+        : readPlayerGroup(playerId, s))
+    ).filter((entry) => !dateScope || entry.date.startsWith(dateScope + "-"));
     if (!entries.length) throw Error("No games in player pack");
     const pageIds = [...new Set(entries.map((entry) => entry.page))];
     const scoreIds = new Set(entries.map((entry) => entry.scoreShard));
-    const shards = (await loadScoreDirectory(s)).filter((part) =>
-      scoreIds.has(part.id),
-    );
+    const shards = (
+      await (allowCache ? loadScoreDirectory(s) : readScoreDirectory(s))
+    ).filter((part) => scoreIds.has(part.id));
     if (shards.length !== scoreIds.size)
       throw Error("Missing player score shard");
     const refs = [
@@ -528,13 +567,22 @@ export async function openPartitionedMasters(
     };
   }
 
+  function planPlayerPack(
+    playerId: string,
+    s: AbortSignal,
+    dateScope?: string,
+  ) {
+    return buildPlayerPlan(playerId, s, dateScope, true);
+  }
+
   async function verifyPlayerPack(
     playerId: string,
     s: AbortSignal,
     dateScope?: string,
     progress?: (done: number, total: number) => void,
   ) {
-    const plan = await planPlayerPack(playerId, s, dateScope);
+    // A previously decoded value is not proof of durable completeness.
+    const plan = await buildPlayerPlan(playerId, s, dateScope, false);
     const loaded = new Map<string, RecordedGame[]>();
     for (const entry of plan.entries) {
       s.throwIfAborted();
@@ -575,5 +623,6 @@ export async function openPartitionedMasters(
     loadGameScore,
     planPlayerPack,
     verifyPlayerPack,
+    browsingCacheStats: () => browsingCache?.stats(),
   };
 }
