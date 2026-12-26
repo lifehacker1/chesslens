@@ -67,7 +67,8 @@ test.beforeAll(async () => {
   bundle = (
     await build({
       stdin: {
-        contents: 'export * from "./src/reviewStorage.ts";',
+        contents:
+          'export * from "./src/reviewStorage.ts"; export * from "./src/libraryShadow.ts";',
         resolveDir: process.cwd(),
       },
       bundle: true,
@@ -316,4 +317,379 @@ test("legacy Saved list has exact 30-row boundaries and filters across pages", a
   await openMobileTab(page, "Games");
   await expect(cards).toHaveCount(1);
   expect(await ids()).toEqual([rows[31].id]);
+});
+
+test("shadow index resumes bounded scan and returns non-authoritative 30-row metadata pages", async ({
+  page,
+}) => {
+  const count = Number(process.env.CHESSLENS_SHADOW_RECORDS || "61");
+  expect([61, 1000, 10000]).toContain(count);
+  if (count > 61)
+    page.on("console", (message) => {
+      if (message.text().startsWith("[shadow-scale]"))
+        console.log(message.text());
+    });
+  const rows = fixture(count);
+  // A deliberate equal-date/update pair verifies the stable legacy key tie.
+  rows[1].playedAt = rows[0].playedAt;
+  rows[1].session.updatedAt = rows[0].session.updatedAt;
+  await seed(page, rows);
+  const first = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+    const start = await api.beginShadowBuild();
+    const initial = await api.readShadowPreview("PGN import");
+    const step = await api.stepShadowBuild(start, 17);
+    const partial = await api.readShadowPreview("PGN import");
+    return { start, initial, step, partial };
+  });
+  expect(first.initial.available).toBe(false);
+  expect(first.partial.available).toBe(false);
+  expect(first.step.applied).toBe(true);
+  expect(first.step.checkpoint.scanned).toBe(17);
+  await page.reload();
+  const completed = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+    let checkpoint = await api.getShadowCheckpoint();
+    const resumed = checkpoint;
+    let maxBatch = 0;
+    const scanStart = performance.now();
+    let nextReport = 1000;
+    while (checkpoint.phase === "building") {
+      const step = await api.stepShadowBuild(checkpoint);
+      if (!step.applied) throw new Error("Unexpected shadow checkpoint race");
+      maxBatch = Math.max(
+        maxBatch,
+        step.checkpoint.scanned - checkpoint.scanned,
+      );
+      checkpoint = step.checkpoint;
+      if (checkpoint.scanned >= nextReport) {
+        console.info("[shadow-scale] scanned " + checkpoint.scanned);
+        nextReport += 1000;
+      }
+    }
+    const scanMs = Math.round(performance.now() - scanStart);
+    console.info(
+      "[shadow-scale] scan complete " +
+        checkpoint.scanned +
+        " rows in " +
+        scanMs +
+        "ms",
+    );
+    const compareStart = performance.now();
+    const parity = await api.compareShadowToLegacy();
+    console.info(
+      "[shadow-scale] compare complete in " +
+        Math.round(performance.now() - compareStart) +
+        "ms",
+    );
+    // Prove the diagnostic paging path does not use any legacy record read
+    // or getAll. Count actual cursor deliveries, not only rendered rows.
+    const original = IDBObjectStore.prototype.getAll;
+    const get = IDBObjectStore.prototype.get;
+    const open = IDBObjectStore.prototype.openCursor;
+    const indexOpen = IDBIndex.prototype.openCursor;
+    let observed = 0;
+    IDBObjectStore.prototype.getAll = function () {
+      throw new Error("Unbounded read");
+    };
+    IDBObjectStore.prototype.get = function (...args) {
+      if (this.name === "games" || this.name === "sessions")
+        throw new Error("Legacy record read in indexed preview");
+      return get.apply(this, args);
+    };
+    IDBObjectStore.prototype.openCursor = function () {
+      throw new Error("Store scan in indexed preview");
+    };
+    IDBIndex.prototype.openCursor = function (...args) {
+      const r = indexOpen.apply(this, args);
+      r.addEventListener("success", () => {
+        if (r.result) observed++;
+      });
+      return r;
+    };
+    try {
+      const pages = [];
+      const pageStart = performance.now();
+      let cursor = null;
+      do {
+        const before = observed;
+        const next = await api.readShadowPreview("PGN import", cursor);
+        if (!next.available || next.authoritative)
+          throw new Error("Unsafe diagnostic preview");
+        pages.push({
+          rows: next.rows,
+          reads: observed - before,
+          reported: next.readRows,
+        });
+        cursor = next.cursor;
+      } while (cursor);
+      const empty = await api.readShadowPreview("Chess.com");
+      console.info(
+        "[shadow-scale] " +
+          pages.length +
+          " pages in " +
+          Math.round(performance.now() - pageStart) +
+          "ms",
+      );
+      return { resumed, checkpoint, maxBatch, parity, pages, empty };
+    } finally {
+      IDBObjectStore.prototype.getAll = original;
+      IDBObjectStore.prototype.get = get;
+      IDBObjectStore.prototype.openCursor = open;
+      IDBIndex.prototype.openCursor = indexOpen;
+    }
+  });
+  expect(completed.resumed).toEqual(first.step.checkpoint);
+  expect(completed.maxBatch).toBeLessThanOrEqual(30);
+  expect(completed.checkpoint).toMatchObject({
+    phase: "scanned",
+    scanned: count + 1,
+    accepted: count,
+  });
+  expect(completed.parity).toEqual({
+    matched: true,
+    authoritative: false,
+    compared: count,
+  });
+  expect(completed.empty).toEqual({
+    available: true,
+    authoritative: false,
+    rows: [],
+    cursor: null,
+    readRows: 0,
+  });
+  const ordered = [...rows].sort(
+    (a, b) =>
+      b.playedAt! - a.playedAt! ||
+      b.session.updatedAt - a.session.updatedAt ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+  const expected = ordered.map((g) =>
+    createHash("sha256").update(g.id).digest("hex"),
+  );
+  const metadata = completed.pages.flatMap((p) => p.rows);
+  expect(metadata.map((r) => r.keyHash)).toEqual(expected);
+  expect(metadata.map((r) => r.title)).toEqual(ordered.map((g) => g.name));
+  expect(metadata.map((r) => r.collections)).toEqual(
+    ordered.map((g) => g.collections),
+  );
+  expect(metadata.map((r) => r.analysisCount)).toEqual(
+    ordered.map((g) => Object.keys(g.session.evaluations).length),
+  );
+  expect(
+    metadata.every(
+      (r) =>
+        r.positionCount === 5 &&
+        !("pgn" in r) &&
+        !("session" in r) &&
+        !("evaluations" in r),
+    ),
+  ).toBe(true);
+  expect(
+    completed.pages.every(
+      (p) => p.rows.length <= 30 && p.reads <= 31 && p.reported === p.reads,
+    ),
+  ).toBe(true);
+  expect(completed.pages[0].rows).toHaveLength(30);
+  expect(completed.pages.at(-1)!.rows).toHaveLength(count % 30 || 30);
+});
+
+test("shadow abort does not advance checkpoint, and concurrent tabs cannot commit stale generation", async ({
+  page,
+  context,
+}) => {
+  const rows = fixture(3);
+  await seed(page, rows);
+  const aborted = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+    const before = await api.listSavedGames();
+    const checkpoint = await api.beginShadowBuild();
+    const add = IDBObjectStore.prototype.add;
+    let calls = 0,
+      error = "";
+    IDBObjectStore.prototype.add = function (...args) {
+      if (this.name === "metadata" && ++calls === 2)
+        throw new DOMException("Synthetic quota failure", "QuotaExceededError");
+      return add.apply(this, args);
+    };
+    try {
+      await api.stepShadowBuild(checkpoint, 30);
+    } catch (e) {
+      error = e.name;
+    } finally {
+      IDBObjectStore.prototype.add = add;
+    }
+    const after = await api.getShadowCheckpoint();
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const r = indexedDB.open("chesslens-library-shadow-v1", 1);
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    const count = await new Promise<number>((resolve, reject) => {
+      const r = db.transaction("metadata").objectStore("metadata").count();
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    db.close();
+    const following = await api.listSavedGames();
+    return { checkpoint, after, count, error, before, following };
+  });
+  expect(aborted.error).toBe("QuotaExceededError");
+  expect(aborted.after).toEqual(aborted.checkpoint);
+  expect(aborted.count).toBe(0);
+  expect(digest(aborted.following.map(shape))).toBe(
+    digest(aborted.before.map(shape)),
+  );
+  const other = await context.newPage();
+  await openFixture(other);
+  const attempt = (p: Page) =>
+    p.evaluate(async (cp) => {
+      const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+      return api.stepShadowBuild(cp, 2);
+    }, aborted.checkpoint);
+  const race = await Promise.all([attempt(page), attempt(other)]);
+  expect(race.filter((r) => r.applied)).toHaveLength(1);
+  // Delay a real in-flight old batch after its legacy cursor read, before
+  // its shadow transaction. A new generation must fence the late commit.
+  await page.evaluate(
+    async (cp) => {
+      const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+      const original = SubtleCrypto.prototype.digest;
+      let release: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      (window as any).__shadowHashStarted = false;
+      (window as any).__shadowRelease = release!;
+      SubtleCrypto.prototype.digest = async function (...args) {
+        (window as any).__shadowHashStarted = true;
+        await gate;
+        return original.apply(this, args);
+      };
+      (window as any).__shadowPending = api
+        .stepShadowBuild(cp, 2)
+        .finally(() => {
+          SubtleCrypto.prototype.digest = original;
+        });
+    },
+    race.find((r) => r.applied)!.checkpoint,
+  );
+  await expect
+    .poll(() => page.evaluate(() => (window as any).__shadowHashStarted))
+    .toBe(true);
+  const restarted = await other.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+    return api.beginShadowBuild();
+  });
+  const stale = await page.evaluate(async () => {
+    (window as any).__shadowRelease();
+    return (window as any).__shadowPending;
+  });
+  expect(stale.applied).toBe(false);
+  expect(stale.checkpoint).toEqual(restarted);
+  const checked = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+    let cp = await api.getShadowCheckpoint();
+    while (cp.phase === "building")
+      cp = (await api.stepShadowBuild(cp, 2)).checkpoint;
+    const comparison = await api.compareShadowToLegacy();
+    const preview = await api.readShadowPreview("PGN import");
+    return { cp, comparison, preview };
+  });
+  expect(checked.cp.accepted).toBe(3);
+  expect(checked.comparison.matched).toBe(true);
+  expect(checked.preview.rows).toHaveLength(3);
+  expect(checked.preview.authoritative).toBe(false);
+  await other.close();
+});
+
+test("shadow comparison detects uncooperative same-count rename or delete/insert and disables diagnostic pages", async ({
+  page,
+  context,
+}) => {
+  const rows = fixture(61);
+  await seed(page, rows);
+  const older = await context.newPage();
+  await openFixture(older);
+  // Same legacy writer path, which has no reference to the shadow database.
+  const complete = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+    let cp = await api.beginShadowBuild();
+    while (cp.phase === "building")
+      cp = (await api.stepShadowBuild(cp)).checkpoint;
+    return { cp, preview: await api.readShadowPreview("PGN import") };
+  });
+  expect(complete.preview.authoritative).toBe(false);
+  await older.evaluate(async (game) => {
+    const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+    await api.saveGame(game.session, "Renamed by legacy tab");
+  }, rows[0]);
+  const dirty = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+    const beforeComparison = await api.readShadowPreview("PGN import");
+    const comparison = await api.compareShadowToLegacy();
+    return {
+      beforeComparison,
+      comparison,
+      cp: await api.getShadowCheckpoint(),
+      preview: await api.readShadowPreview("PGN import"),
+    };
+  });
+  expect(dirty.beforeComparison.available).toBe(true);
+  expect(dirty.beforeComparison.authoritative).toBe(false);
+  expect(dirty.comparison.matched).toBe(false);
+  expect(dirty.cp.phase).toBe("dirty");
+  expect(dirty.preview.available).toBe(false);
+  const first = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+    return api.stepShadowBuild(await api.beginShadowBuild(), 3);
+  });
+  // Delete an already scanned key and add a different canonical PGN. The
+  // physical number of valid records stays the same.
+  await older.evaluate(
+    async ({ deleted, inserted }) => {
+      const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+      await api.deleteSavedGame(deleted);
+      await api.saveGame(inserted.session, inserted.name);
+    },
+    { deleted: rows[0].id, inserted: fixture(62)[61] },
+  );
+  const interrupted = await page.evaluate(async (cp) => {
+    const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+    while (cp.phase === "building")
+      cp = (await api.stepShadowBuild(cp)).checkpoint;
+    const comparison = await api.compareShadowToLegacy();
+    const legacy = await api.listSavedGames();
+    return {
+      comparison,
+      checkpoint: await api.getShadowCheckpoint(),
+      legacyCount: legacy.length,
+    };
+  }, first.checkpoint);
+  expect(interrupted.legacyCount).toBe(61);
+  expect(interrupted.comparison.matched).toBe(false);
+  expect(interrupted.checkpoint.phase).toBe("dirty");
+  const fresh = await page.evaluate(async (token) => {
+    const api = await import(/* @vite-ignore */ "/__legacy-parity.js");
+    let cp = await api.beginShadowBuild();
+    while (cp.phase === "building")
+      cp = (await api.stepShadowBuild(cp)).checkpoint;
+    const comparison = await api.compareShadowToLegacy();
+    const stalePage = await api.readShadowPreview("PGN import", token);
+    const invalidated = await api.invalidateShadow();
+    return {
+      comparison,
+      stalePage,
+      invalidated,
+      preview: await api.readShadowPreview("PGN import"),
+    };
+  }, complete.preview.cursor);
+  expect(fresh.comparison.matched).toBe(true);
+  expect(fresh.stalePage).toMatchObject({
+    available: false,
+    reason: "stale-cursor",
+  });
+  expect(fresh.invalidated).toBe(true);
+  expect(fresh.preview.available).toBe(false);
+  await older.close();
 });
