@@ -379,16 +379,36 @@ test("Games has one primary heading action and solid game rows", async ({
     name: "New game",
     exact: true,
   });
-  expect(
-    await primary.evaluate((el) => getComputedStyle(el).backgroundColor),
-  ).not.toBe(
-    await secondary.evaluate((el) => getComputedStyle(el).backgroundColor),
-  );
-  const status = (await heading.locator(":scope > span").boundingBox())!;
-  const primaryRect = (await primary.boundingBox())!;
-  const secondaryRect = (await secondary.boundingBox())!;
-  expect(status.y + status.height).toBeLessThanOrEqual(primaryRect.y);
-  expect(Math.abs(primaryRect.y - secondaryRect.y)).toBeLessThan(1);
+  await expect(primary).toBeVisible();
+  await expect(secondary).toBeVisible();
+  // Capture all geometry in the same layout frame. Initial Games rendering
+  // can shift the whole workspace between separate boundingBox calls.
+  const layout = await heading.evaluate((el) => {
+    const buttons = Array.from(
+      el.querySelectorAll<HTMLButtonElement>(":scope > button"),
+    );
+    const primary = buttons.find(
+      (button) => button.textContent?.trim() === "Import PGN",
+    );
+    const secondary = buttons.find(
+      (button) => button.textContent?.trim() === "New game",
+    );
+    const status = el.querySelector(":scope > span");
+    if (!primary || !secondary || !status)
+      throw new Error("Saved games heading controls missing");
+    const primaryRect = primary.getBoundingClientRect();
+    const secondaryRect = secondary.getBoundingClientRect();
+    return {
+      primaryColor: getComputedStyle(primary).backgroundColor,
+      secondaryColor: getComputedStyle(secondary).backgroundColor,
+      statusBottom: status.getBoundingClientRect().bottom,
+      primaryY: primaryRect.y,
+      secondaryY: secondaryRect.y,
+    };
+  });
+  expect(layout.primaryColor).not.toBe(layout.secondaryColor);
+  expect(layout.statusBottom).toBeLessThanOrEqual(layout.primaryY);
+  expect(Math.abs(layout.primaryY - layout.secondaryY)).toBeLessThan(1);
   await secondary.click();
   await page.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(
