@@ -44,7 +44,12 @@ export async function loadCatalogueRelease(
     );
     if (catalogue === "pilot" && value?.schemaVersion === 2) {
       const storage = partitionStorage(base, value.version, cache, offline);
-      const release = await openPartitionedMasters(value, storage.read, signal);
+      const release = await openPartitionedMasters(
+        value,
+        storage.read,
+        signal,
+        { cacheBrowsingMetadata: true },
+      );
       signal.throwIfAborted();
       if (!offline && storage.allStored()) await save(cache, latest, bytes);
       return {

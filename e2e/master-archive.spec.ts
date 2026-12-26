@@ -2219,3 +2219,140 @@ test("Anand passed-pawn coaching distinguishes the best advance from the recorde
   await expect(page.getByText(/Recorded move — 40\. Ng4/)).toBeVisible();
   await expect(page.getByText(/engine preferred 40\.d6/)).toBeVisible();
 });
+
+test("Expanded player navigation reuses verified metadata without caching scores or losing the current page", async ({
+  page,
+}, info) => {
+  await page.addInitScript(() => {
+    const reads: string[] = [];
+    Object.defineProperty(window, "__masterCacheReads", { value: reads });
+    const match = Cache.prototype.match;
+    Cache.prototype.match = function (request, options) {
+      const url = typeof request === "string" ? request : request.url;
+      if (/\/data\/master-packs\/versions\//.test(url)) reads.push(url);
+      return match.call(this, request, options);
+    };
+  });
+  const reads = () =>
+    page.evaluate(() =>
+      (
+        window as unknown as { __masterCacheReads: string[] }
+      ).__masterCacheReads.slice(),
+    );
+  const metadata = (paths: string[]) =>
+    paths.filter((path) =>
+      /\/(players\/|metadata\/|scores-index\.json)/.test(path),
+    );
+  const scores = (paths: string[]) =>
+    paths.filter((path) => /\/(events|members)\//.test(path));
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Current players", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Players (20)", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Expanded", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Players (399)", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("searchbox", { name: "Search current players" })
+    .fill("Viswanathan Anand");
+  const player = page.getByRole("button", { name: /Viswanathan Anand/ });
+  const rows = page.locator(".master-games-list .master-game-row");
+  const download = page.getByRole("region", {
+    name: "Player offline download",
+  });
+  const pagination = page.getByRole("group", { name: "Catalogue pagination" });
+  await player.click();
+  await expect(rows).toHaveCount(30);
+  await expect(download).toContainText("All dates");
+  const firstLabels = await rows.evaluateAll((els) =>
+    els.map((el) => el.getAttribute("aria-label")),
+  );
+  const initial = await reads();
+  expect(
+    metadata(initial).filter((p) => p.endsWith("/players/5000017.json")),
+  ).toHaveLength(1);
+  expect(scores(initial)).toHaveLength(0);
+  await pagination.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(pagination).toContainText("Page 2");
+  await expect(rows).toHaveCount(30);
+  await expect(rows.first()).not.toHaveAttribute("aria-label", firstLabels[0]!);
+  const secondLabels = await rows.evaluateAll((els) =>
+    els.map((el) => el.getAttribute("aria-label")),
+  );
+  await pagination
+    .getByRole("button", { name: "Previous", exact: true })
+    .click();
+  await expect
+    .poll(() =>
+      rows.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label"))),
+    )
+    .toEqual(firstLabels);
+  const before = (await reads()).length;
+  if (info.project.name === "mobile") {
+    for (const viewport of [
+      { width: 360, height: 640 },
+      { width: 407, height: 904 },
+      { width: 740, height: 360 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect(rows).toHaveCount(30);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(viewport.width + 1);
+    }
+  }
+  for (let i = 0; i < 10; i++) {
+    await pagination.getByRole("button", { name: "Next", exact: true }).click();
+    await expect
+      .poll(() =>
+        rows.evaluateAll((els) =>
+          els.map((el) => el.getAttribute("aria-label")),
+        ),
+      )
+      .toEqual(secondLabels);
+    await pagination
+      .getByRole("button", { name: "Previous", exact: true })
+      .click();
+    await expect
+      .poll(() =>
+        rows.evaluateAll((els) =>
+          els.map((el) => el.getAttribute("aria-label")),
+        ),
+      )
+      .toEqual(firstLabels);
+  }
+  await page.getByRole("button", { name: "Back to current players" }).click();
+  await player.click();
+  await expect
+    .poll(() =>
+      rows.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label"))),
+    )
+    .toEqual(firstLabels);
+  await expect(download).toContainText("All dates");
+  expect(metadata((await reads()).slice(before))).toHaveLength(0);
+  expect(scores(await reads())).toHaveLength(0);
+  await rows.first().click();
+  const nav = page.getByRole("group", {
+    name: "Tournament game board navigation",
+  });
+  await nav.locator('[data-learn-ply="2"]').click();
+  await nav.locator(".replay-menu > summary").click();
+  await nav
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+  expect(scores(await reads()).length).toBeGreaterThan(0);
+});

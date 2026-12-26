@@ -4,7 +4,7 @@
 
 **Development** — [OPS01](development/workflow.md) introduces agent and model attribution, isolated worktrees, an [investigation record](development/agent-roles.md) and [planned scaling phases](architecture/scaling.md). [IF11](development/protection.md) records live main protection. [OPS02](../SKILLS.md) packages eight roles. OPS03 tracks live Antigravity and Dot checks.
 
-**Next decision** — [GA06](ui-design/calendar-undated-coverage.md) is live and publicly verified. GA07 [cancellation, account isolation and offline timezone reload](ui-design/calendar-interruption-recovery.md) passed hosted and public verification. [Review return](ui-design/calendar-review-return.md) repaired the filtered second-page scroll jump and passed hosted/public verification. [GA11](personal-library-capacity.md) measured personal-library scale before any indexed storage migration; [IF12](architecture/lazy-learn-rollout.md) shipped the first lazy Learn/Patterns split; broader route/data activation and LE13 usage-aware caching remain open, alongside GA07 filter/physical-device cases. No active P0 was reproduced. Android, credentialed Drive recovery and player-model validation remain open.
+**Next decision** — [GA06](ui-design/calendar-undated-coverage.md) is live and publicly verified. GA07 [cancellation, account isolation and offline timezone reload](ui-design/calendar-interruption-recovery.md) passed hosted and public verification. [Review return](ui-design/calendar-review-return.md) repaired the filtered second-page scroll jump and passed hosted/public verification. [GA11](personal-library-capacity.md) measured personal-library scale before any indexed storage migration; [IF12](architecture/lazy-learn-rollout.md) shipped the first lazy Learn/Patterns split; broader route/data activation and [LE13 usage-aware caching](architecture/learn-metadata-cache.md) remain open beyond the first Expanded catalogue metadata slice, alongside GA07 filter/physical-device cases. No active P0 was reproduced. Android, credentialed Drive recovery and player-model validation remain open.
 
 [Master backlog](MASTER-TODO.md) · [Roadmap](ROADMAP.md) · [Issues](KNOWN-ISSUES.md) · [Top ten](IMPROVEMENTS.md) · [Debt](TECHNICAL-DEBT.md) · [History](CHANGELOG.md)
 
@@ -15,15 +15,15 @@
 | Review | 6 | 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Games | 11 | 6 | 3 | 0 | 0 | 0 | 1 | 0 | 1 |
 | New Game | 5 | 3 | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
-| Learn | 26 | 16 | 5 | 0 | 4 | 0 | 1 | 0 | 0 |
+| Learn | 26 | 16 | 6 | 0 | 4 | 0 | 0 | 0 | 0 |
 | My Patterns | 4 | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Settings | 5 | 3 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
 | Engine and bots | 8 | 3 | 0 | 0 | 2 | 2 | 0 | 1 | 0 |
 | Grandmasters | 11 | 3 | 4 | 0 | 3 | 0 | 1 | 0 | 0 |
 | Infrastructure | 15 | 6 | 3 | 0 | 3 | 0 | 2 | 1 | 0 |
-| All | 91 | 46 | 17 | 0 | 13 | 3 | 9 | 2 | 1 |
+| All | 91 | 46 | 18 | 0 | 13 | 3 | 8 | 2 | 1 |
 
-These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **30 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
+These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **31 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
 
 ## Workspace review
 

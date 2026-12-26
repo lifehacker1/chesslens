@@ -263,3 +263,97 @@ test("filtered global search reports exact verified scope coverage, never fetche
     "metadata/2026-11-p002.json",
   ]);
 });
+
+test("opt-in browsing cache shares verified groups, retains warm pages, and does not substitute for offline verification", async () => {
+  const build = partitionMasterCatalogue(fixture, scores, notice, 2);
+  const requests = [];
+  let corruptMetadata = false;
+  const signal = new AbortController().signal;
+  const read = async (ref) => {
+    requests.push(ref.path);
+    const bytes = new Uint8Array(build.files.get(ref.path));
+    if (corruptMetadata && ref.path.startsWith("metadata/")) bytes[2] = 32;
+    return bytes;
+  };
+  const session = await openPartitionedMasters(build.pointer, read, signal, {
+    cacheBrowsingMetadata: true,
+  });
+  const [group, page, plan] = await Promise.all([
+    session.loadPlayerGroup("1", signal),
+    session.loadPlayerPage("1", 0, 30, signal),
+    session.planPlayerPack("1", signal),
+  ]);
+  expect(group.map((e) => e.id)).toEqual(page.games.map((g) => g.id));
+  expect(plan.gameCount).toBe(3);
+  expect(requests.filter((p) => p === "players/1.json")).toHaveLength(1);
+  expect(requests.filter((p) => p === "scores-index.json")).toHaveLength(1);
+  expect(requests.some((p) => p.startsWith("events/"))).toBe(false);
+  const n = requests.length;
+  expect(await session.loadPlayerPage("1", 0, 30, signal)).toEqual(page);
+  expect(await session.loadPlayerGroup("1", signal)).toBe(group);
+  expect(await session.planPlayerPack("1", signal)).toEqual(plan);
+  expect(requests).toHaveLength(n);
+  expect(session.browsingCacheStats()).toMatchObject({ pending: 0, shared: 2 });
+  expect(session.browsingCacheStats().estimatedBytes).toBeLessThan(
+    8 * 1024 * 1024,
+  );
+  // Direct raw page reads belong to explicit full-catalogue search.
+  const first = group[0].page;
+  await session.loadPage(first, signal);
+  expect(requests.at(-1)).toBe("metadata/" + first + ".json");
+  // Browsing can reuse content that was verified earlier in this exact session.
+  // The pin verifier must actually re-read disk and detect corruption.
+  corruptMetadata = true;
+  expect(await session.loadPlayerPage("1", 0, 30, signal)).toEqual(page);
+  await expect(session.verifyPlayerPack("1", signal)).rejects.toThrow(
+    "checksum",
+  );
+  corruptMetadata = false;
+  expect(await session.verifyPlayerPack("1", signal)).toEqual(plan);
+  const afterVerification = requests.length;
+  await session.loadGameScore(page.games[0], signal);
+  await session.loadGameScore(page.games[0], signal);
+  expect(
+    requests.slice(afterVerification).filter((p) => p.startsWith("events/")),
+  ).toHaveLength(2);
+});
+
+test("a distinct verified edition starts with an independent decoded cache", async () => {
+  const first = partitionMasterCatalogue(fixture, scores, notice, 2);
+  const secondFixture = {
+    ...fixture,
+    games: fixture.games.map((g) => ({
+      ...g,
+      eventName: g.eventName + " second",
+    })),
+  };
+  const second = partitionMasterCatalogue(secondFixture, scores, notice, 2);
+  const signal = new AbortController().signal;
+  const sessions = [];
+  const counts = [];
+  for (const build of [first, second]) {
+    const requests = [];
+    sessions.push(
+      await openPartitionedMasters(
+        build.pointer,
+        async (ref) => {
+          requests.push(ref.path);
+          return new Uint8Array(build.files.get(ref.path));
+        },
+        signal,
+        { cacheBrowsingMetadata: true },
+      ),
+    );
+    counts.push(requests);
+  }
+  const original = await sessions[0].loadPlayerPage("1", 0, 30, signal);
+  const changed = await sessions[1].loadPlayerPage("1", 0, 30, signal);
+  expect(first.pointer.version).not.toBe(second.pointer.version);
+  expect(changed.games[0].eventName).toBe(
+    original.games[0].eventName + " second",
+  );
+  expect(counts[1]).toContain("players/1.json");
+  expect(await sessions[0].loadPlayerPage("1", 0, 30, signal)).toEqual(
+    original,
+  );
+});
