@@ -6,6 +6,7 @@ import type { CaptureLedger } from "./material";
 
 const SETTINGS = "chesslens-analysis-v1";
 const CHECKPOINT = "chesslens-review-checkpoint-v1";
+const LIBRARY_REVISION = "library-revision-v1";
 export const REVIEW_VERSION = 1;
 export interface ReviewSession {
   version: 1;
@@ -222,22 +223,100 @@ export function validateSession(value: unknown): ReviewSession | null {
     return null;
   }
 }
+// The original stores must remain readable during an additive migration.
+// This release creates v1 only in a fresh browser; it never upgrades an
+// existing database. Version 2 is reserved for a compatible additive
+// layout. Unreviewed newer versions or incompatible store shapes fail
+// closed, rather than guessing how to write to them.
 let database: Promise<IDBDatabase> | undefined;
-function db() {
-  return (database ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("chesslens-reviews", 1);
-    request.onupgradeneeded = () => {
+function db(): Promise<IDBDatabase> {
+  if (database) return database;
+  let abandoned = false;
+  const pending = new Promise<IDBDatabase>((resolve, reject) => {
+    // Omitting the version opens the existing version (or creates v1).
+    const request = indexedDB.open("chesslens-reviews");
+    request.onupgradeneeded = (event) => {
+      if (abandoned || event.oldVersion !== 0) {
+        request.transaction?.abort();
+        return;
+      }
       request.result.createObjectStore("sessions");
       request.result.createObjectStore("games", { keyPath: "id" });
     };
     request.onsuccess = () => {
-      request.result.onversionchange = () => request.result.close();
-      resolve(request.result);
+      const connection = request.result;
+      if (abandoned) {
+        connection.close();
+        return;
+      }
+      const forget = () => {
+        // A late event from an obsolete connection cannot clear a new one.
+        if (database === pending) database = undefined;
+      };
+      connection.onversionchange = () => {
+        connection.close();
+        forget();
+      };
+      connection.onclose = forget;
+      try {
+        if (connection.version !== 1 && connection.version !== 2)
+          throw new Error("Unsupported review storage version.");
+        // No records are fetched or changed by this compatibility probe.
+        const probe = connection.transaction(["sessions", "games"], "readonly");
+        const sessions = probe.objectStore("sessions");
+        const games = probe.objectStore("games");
+        if (
+          sessions.keyPath !== null ||
+          sessions.autoIncrement ||
+          games.keyPath !== "id" ||
+          games.autoIncrement
+        )
+          throw new Error("Incompatible review storage layout.");
+        resolve(connection);
+      } catch (error) {
+        connection.close();
+        reject(error);
+      }
     };
     request.onerror = () => reject(request.error);
-    request.onblocked = () =>
+    request.onblocked = () => {
+      abandoned = true;
       reject(new Error("Close other ChessLens tabs to enable saved reviews."));
-  }));
+    };
+  });
+  database = pending;
+  // Opening can fail transiently (including a synchronous security error).
+  // The next explicit user/app read can retry; never replay a write whose
+  // transaction may have started.
+  void pending.catch(() => {
+    if (database === pending) database = undefined;
+  });
+  return pending;
+}
+/**
+ * One private opaque token per committed library change, atomically with
+ * the game mutation. A future same-DB index can reject a stale generation;
+ * a missing or corrupt token means it cannot certify freshness.
+ * This single sessions record is neither a review nor an analysis cache.
+ */
+function markLibraryRevision(tx: IDBTransaction) {
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  tx.objectStore("sessions").put(
+    { kind: LIBRARY_REVISION, token },
+    LIBRARY_REVISION,
+  );
+}
+export async function readLibraryRevision(): Promise<string | null> {
+  const value = await transact("sessions", "readonly", (store) =>
+    store.get(LIBRARY_REVISION),
+  );
+  return value?.kind === LIBRARY_REVISION &&
+    typeof value.token === "string" &&
+    /^[0-9a-f]{32}$/.test(value.token)
+    ? value.token
+    : null;
 }
 async function transact<T>(
   store: string,
@@ -246,8 +325,20 @@ async function transact<T>(
 ): Promise<T> {
   const database = await db();
   return new Promise((resolve, reject) => {
-    const tx = database.transaction(store, mode);
-    const request = operation(tx.objectStore(store));
+    const libraryWrite = store === "games" && mode === "readwrite";
+    const tx = database.transaction(
+      libraryWrite ? ["games", "sessions"] : store,
+      mode,
+    );
+    let request: IDBRequest<T>;
+    try {
+      request = operation(tx.objectStore(store));
+      if (libraryWrite) markLibraryRevision(tx);
+    } catch (error) {
+      tx.abort();
+      reject(error);
+      return;
+    }
     tx.oncomplete = () => resolve(request.result);
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error);
@@ -421,7 +512,7 @@ async function mutateSavedGame(
   const database = await db();
   let changed = false;
   await new Promise<void>((resolve, reject) => {
-    const tx = database.transaction("games", "readwrite");
+    const tx = database.transaction(["games", "sessions"], "readwrite");
     const store = tx.objectStore("games");
     const request = store.get(id);
     request.onsuccess = () => {
@@ -430,6 +521,7 @@ async function mutateSavedGame(
         if (next === undefined) return;
         if (next === null) store.delete(id);
         else store.put(next);
+        markLibraryRevision(tx);
         changed = true;
       } catch (error) {
         tx.abort();
