@@ -27,12 +27,7 @@ import { BackupSettings } from "./BackupSettings";
 import { LatestGameSync } from "./LatestGameSync";
 import { GamesWorkspace } from "./GamesWorkspace";
 import { reviewAlternatives, restoredAlternative } from "./alternatives";
-import {
-  LearningHub,
-  WeaknessDashboard,
-  type LearnRestoreRequest,
-  type LearnTab,
-} from "./LearningHub";
+import type { LearnRestoreRequest, LearnTab } from "./LearningHub";
 import { isReplaySpeed, type ReplaySpeed } from "./replaySpeed";
 import { useSettingsPage, usePreference, isBoolean } from "./preferences";
 import { AnalysisStatus } from "./AnalysisStatus";
@@ -115,10 +110,53 @@ import {
 } from "./MobileShell";
 import { MoveDetails } from "./MoveDetails";
 import { initAppHistory, useHistoryBack } from "./appHistory";
+// Keep shared styling eager and in the existing cascade order.
+import "./coordinates.css";
+import "./learning.css";
+import "./learn-mobile-lists.css";
 import "./style.css";
 import "./review-workspace.css";
 import "./app-appearance.css";
 import "./workspace-layout.css";
+
+// Do not evaluate the learning catalogue while restoring Review. Keep the
+// existing hidden opening session mounted once it has actually been visited.
+const LearningHub = React.lazy(() =>
+  import("./LearningHub").then((module) => ({ default: module.LearningHub })),
+);
+const WeaknessDashboard = React.lazy(() =>
+  import("./LearningHub").then((module) => ({
+    default: module.WeaknessDashboard,
+  })),
+);
+
+class DeferredViewBoundary extends React.Component<
+  { children: React.ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (this.state.failed)
+      return (
+        <section className="panel">
+          <p role="alert">
+            This view could not load. Your saved games are kept.
+          </p>
+          <button onClick={() => window.location.reload()}>
+            Reload ChessLens
+          </button>
+        </section>
+      );
+    return (
+      <React.Suspense fallback={<p role="status">Loading view…</p>}>
+        {this.props.children}
+      </React.Suspense>
+    );
+  }
+}
 
 function App({
   restored,
@@ -2361,39 +2399,41 @@ function App({
           learnTab === "openings" ||
           selectedOpening) && (
           <div hidden={mobileView !== "learn" && mobileView !== "coach"}>
-            <LearningHub
-              session={
-                mobileView === "coach" && coachPosition
-                  ? coachPosition
-                  : session
-              }
-              tab={mobileView === "coach" ? "coach" : learnTab}
-              setTab={(tab) => {
-                setLearnTab(tab);
-                if (mobileView === "coach") selectMobileView("learn");
-              }}
-              visible={mobileView === "learn" || mobileView === "coach"}
-              onBackFromCoach={
-                mobileView === "coach"
-                  ? () => selectMobileView("review")
-                  : undefined
-              }
-              selectedOpening={selectedOpening}
-              onSelectOpening={setSelectedOpening}
-              restorePractice={learnRestore}
-              onMissingSource={setNotice}
-              onReviewGame={(value, position) =>
-                void reviewStudyGame(value, position)
-              }
-              onSelect={(next) => {
-                if (mobileView === "coach" && coachPosition) {
-                  if (betterMovesOpen)
-                    selectAlternative(alternativeIndex, next);
-                } else navigate(next);
-                selectMobileView("review");
-              }}
-              onPlay={openPlay}
-            />
+            <DeferredViewBoundary>
+              <LearningHub
+                session={
+                  mobileView === "coach" && coachPosition
+                    ? coachPosition
+                    : session
+                }
+                tab={mobileView === "coach" ? "coach" : learnTab}
+                setTab={(tab) => {
+                  setLearnTab(tab);
+                  if (mobileView === "coach") selectMobileView("learn");
+                }}
+                visible={mobileView === "learn" || mobileView === "coach"}
+                onBackFromCoach={
+                  mobileView === "coach"
+                    ? () => selectMobileView("review")
+                    : undefined
+                }
+                selectedOpening={selectedOpening}
+                onSelectOpening={setSelectedOpening}
+                restorePractice={learnRestore}
+                onMissingSource={setNotice}
+                onReviewGame={(value, position) =>
+                  void reviewStudyGame(value, position)
+                }
+                onSelect={(next) => {
+                  if (mobileView === "coach" && coachPosition) {
+                    if (betterMovesOpen)
+                      selectAlternative(alternativeIndex, next);
+                  } else navigate(next);
+                  selectMobileView("review");
+                }}
+                onPlay={openPlay}
+              />
+            </DeferredViewBoundary>
           </div>
         )}
         {mobileView === "insights" && (
@@ -2572,12 +2612,14 @@ function App({
               back="Back to More"
               onBack={returnToMore}
             />
-            <WeaknessDashboard
-              onGames={portrait ? () => selectMobileView("games") : undefined}
-              onOpen={openSavedReview}
-              currentPlayers={[whiteName, blackName]}
-              preferredPlayer={rememberedUsername()}
-            />
+            <DeferredViewBoundary>
+              <WeaknessDashboard
+                onGames={portrait ? () => selectMobileView("games") : undefined}
+                onOpen={openSavedReview}
+                currentPlayers={[whiteName, blackName]}
+                preferredPlayer={rememberedUsername()}
+              />
+            </DeferredViewBoundary>
           </>
         )}
         <LatestGameSync

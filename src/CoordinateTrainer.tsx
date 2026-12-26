@@ -34,7 +34,6 @@ import {
   type Counts,
   type Round,
 } from "./coordinateTraining";
-import "./coordinates.css";
 
 function load() {
   try {

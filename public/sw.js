@@ -1,5 +1,7 @@
 const PREFIX = `chesslens-${self.registration.scope}-`;
-const CACHE = `${PREFIX}v31`;
+const RELEASE = /* RELEASE_ID */ "development";
+const RELEASE_ASSETS = /* RELEASE_ASSETS */ [];
+const CACHE = `${PREFIX}release-${RELEASE}`;
 const ENGINES = `${PREFIX}engines-v1`;
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -8,8 +10,16 @@ self.addEventListener("install", (event) => {
       const shell = await fetch("./", { cache: "reload" });
       if (!shell.ok) throw new Error("App shell unavailable");
       const html = await shell.clone().text();
-      await cache.put("./", shell);
       const assets = [...new Set(html.match(/\.\/assets\/[^"'\s<>]+/g) || [])];
+      if (
+        RELEASE_ASSETS.length &&
+        assets.some(
+          (path) =>
+            /\.(?:js|css)$/.test(path) && !RELEASE_ASSETS.includes(path),
+        )
+      )
+        throw new Error("App shell belongs to a different release");
+      await cache.put("./", shell);
       await cache.addAll([
         "./engine/lozza/LICENSE.txt",
         "./engine/lozza/manifest.json",
@@ -17,7 +27,7 @@ self.addEventListener("install", (event) => {
         "./icon.svg",
         "./icon-192.png",
         "./icon-512.png",
-        ...assets,
+        ...new Set([...assets, ...RELEASE_ASSETS]),
       ]);
       const engines = await caches.open(ENGINES);
       for (const path of [
@@ -39,6 +49,8 @@ self.addEventListener("activate", (event) =>
         Promise.all(
           keys
             .filter((k) => k.startsWith(PREFIX) && k !== CACHE && k !== ENGINES)
+            // Retain one previous release for a still-open older app tab.
+            .slice(0, -1)
             .map((k) => caches.delete(k)),
         ),
       )
@@ -69,6 +81,23 @@ self.addEventListener("fetch", (event) => {
       if (isEngine) {
         const saved = await cache.match(event.request, { ignoreVary: true });
         if (saved) return saved;
+      }
+      const asset = new URL(event.request.url);
+      const isReleaseAsset = RELEASE_ASSETS.some(
+        (path) => new URL(path, self.registration.scope).href === asset.href,
+      );
+      if (isReleaseAsset) {
+        const saved = await cache.match(event.request, { ignoreVary: true });
+        if (saved) return saved;
+      }
+      const immutableAsset =
+        /\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|css)$/.test(asset.pathname);
+      if (immutableAsset) {
+        // An older tab may request a lazy module from the previous release.
+        const previous = await caches.match(event.request, {
+          ignoreVary: true,
+        });
+        if (previous) return previous;
       }
       try {
         const response = await fetch(event.request);

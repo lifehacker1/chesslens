@@ -102,8 +102,6 @@ import {
   SurfacePanel,
   TabStrip,
 } from "./uiPrimitives";
-import "./learning.css";
-import "./learn-mobile-lists.css";
 
 export type LearnRestoreRequest = {
   nonce: number;
