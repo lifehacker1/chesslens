@@ -293,6 +293,11 @@ test.describe("Chess.com local date browsing", () => {
         ).toBeGreaterThanOrEqual(44);
       }
       await page.setViewportSize(previous);
+      // Wait for the portrait toolbar to remount after matchMedia reflow.
+      // An immediate isVisible probe can still see the landscape toolbar.
+      await expect(
+        page.getByRole("button", { name: "Search", exact: true }),
+      ).toBeVisible();
     }
     await showGamesSearch(page);
     await page.getByLabel("Search games").fill("Boundary");
