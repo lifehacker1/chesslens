@@ -15,7 +15,7 @@ The task register owns status. The sequence below defines when to advance. If a 
 ## 2. Finish portrait consistency and measure cost
 
 - GA08, LE12, GM07 and IF04 share one portrait matrix. Keep the calendar and the GM date browser on their own date semantics. Preserve the shared board, touch targets, headings and Back behaviour. Defer IF09.
-- [GA11](personal-library-capacity.md): measure current large saved libraries, then design an indexed metadata sidecar and bounded backup/analysis storage before promising 10,000 games per user. IF12 and LE13 define lazy route/code splitting and usage-aware Learn caching; implementation remains plan-first.
+- [GA11](personal-library-capacity.md): measure current large saved libraries, then design an indexed metadata sidecar and bounded backup/analysis storage before promising 10,000 games per user. [IF12](architecture/lazy-learn-rollout.md) shipped the first lazy Learn/Patterns route; remaining route activation and LE13 usage-aware cache are pending. PERF-06 freezes legacy parity before PERF-02 indexed queries.
 - Profile IF05 and EN05 before considering IF06. Check IF07 and revalidate [IF11](development/protection.md) alongside release work. OPS03 covers live client checks for the [shared skills](../SKILLS.md). Consider IF08 as a maintenance proposal. Use the IF10 register check when changing tasks.
 - Exit with matched before/after captures, a phone performance baseline, accessible controls, tested offline launch, working source links and recorded device limitations.
 

@@ -32,6 +32,7 @@ This is a curated release history. A checkmark in a feature brief is not proof o
 
 | Revision | Scope | Verified evidence |
 | --- | --- | --- |
+| `6fec6b8` | First lazy Learn/Patterns split, with compatible offline release assets. | [PR #8](https://github.com/lifehacker1/chesslens/pull/8) and [Pages 51927590912](https://github.com/lifehacker1/chesslens/actions/runs/51927590912): 288 unit, 198 mobile-first, 195 desktop; [exact public evidence](architecture/lazy-learn-rollout.md#verified-release). |
 | `3503ea2` | Restore exact selected calendar row location after Review; preserve day, search, filters and page. | [Pages run 51897752830](https://github.com/lifehacker1/chesslens/actions/runs/51897752830): 288 unit, 195 mobile-first, 192 desktop; [public evidence](ui-design/calendar-review-return.md#hosted-and-public-verification). |
 | `308d7f4` | Calendar cancellation, account isolation and offline timezone reload regression tests; no runtime change. | [Pages run 51891424935](https://github.com/lifehacker1/chesslens/actions/runs/51891424935): 288 unit, 194 mobile-first, 191 desktop; [public evidence](ui-design/calendar-interruption-recovery.md#hosted-and-public-verification). |
 

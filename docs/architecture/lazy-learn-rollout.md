@@ -77,3 +77,9 @@ three browser assertions passed locally and on hosted full mobile CI.
   Review move; both hosted mobile runs passed that exact test (5.6s and
   9.7s). No assertion or timeout was relaxed. Full successor CI remains
   mandatory before merge.
+
+## Verified release
+
+On 26 December, PR #8 reconciled main's OPS02 changes without overlapping files and passed all three protected-main gates at `53dac9b`: [provenance](https://github.com/lifehacker1/chesslens/actions/runs/51924507922), [full validation](https://github.com/lifehacker1/chesslens/actions/runs/51924507925) and [UI gate](https://github.com/lifehacker1/chesslens/actions/runs/51924507923). Self-review only; no independent review was available. The merge `6fec6b8610df117afa9a0c6511b82cd4dee8f46e` has parents `63e943f` and `53dac9b` and exactly the tested tree `4393ca0e81773dec847c361329d27508d5a37a8c`.
+
+[Pages deployment 51927590912](https://github.com/lifehacker1/chesslens/actions/runs/51927590912) independently passed 288 unit, 198 mobile-first and 195 desktop checks (three existing desktop skips). Its verified artifact ZIP SHA-256 is `64fb7702e40edac07f3803912951a84eda78a21170bc418620d8199cf9be8bf0`. On 26 December 09:54 UTC, compared 19 public HTTP responses byte-for-byte with that artifact: index, entry JS (566,156 bytes), lazy JS (1,324,516 bytes), unchanged CSS, service worker and seven master-pack pointers plus seven matching version manifests. All seven preserved prior version IDs and manifest digests. This establishes delivery and initial bundle reduction, not a measured 70% startup-time gain or a physical Android result. IF12 is partial: other heavy routes, hidden reads and startup-time measurements remain. [PERF-06](https://github.com/lifehacker1/chesslens/issues/9) is next; no storage change in this release.
