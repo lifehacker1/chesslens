@@ -1,15 +1,18 @@
 # Repository workflow
 
-- Develop directly on `main` by default.
-- Create or switch to a feature branch only when the user explicitly requests one.
-- Before starting work, inspect the working tree and preserve existing user changes.
-- Keep implementation documentation current and run checks appropriate to the change.
+Read [the Git workflow](docs/development/workflow.md) and [role and investigation guide](docs/development/agent-roles.md) before starting. These rules apply to every agent and to “continue”.
 
-## When the user says “continue”
+1. Introduce yourself with a unique agent name, role, reported LLM model and task ID. Use the known family if that is all the runtime discloses, or `unknown` with a reason. Never invent a version. Keep the Git author identity unchanged.
+2. Assume concurrent work. Inspect staged and unstaged files, stashes, worktrees, local and remote history, active issues and PRs. Read the [backlog](docs/MASTER-TODO.md), latest handoff and relevant notes. Verify whether the task already landed. Preserve other contributors’ state and do not switch their checkout.
+3. Claim one outcome and identify paths, dependencies, worktree, base SHA and collision risks. Use an isolated worktree and `type/agent/model/ID-description` branch off fetched origin/main. This supersedes main-only development. Direct main changes require an explicit isolated exception. Never force-push.
+4. Document material findings, evidence, alternatives, decisions and remaining risks concisely. Keep personal data out of Git. Do not spawn agents, reuse a claimed task or merge someone else's active work merely because a role exists.
+5. Test the affected flow. Review the exact diff and commit only owned paths with a meaningful subject and Agent, Model, Task and Tests trailers. Run the workflow checks, fetch again, reconcile and retest overlaps. Use a PR to main. Record implementation, review, merge, deployment and public verification separately.
 
-Resume the last unfinished task and assume other agents are working in parallel, including in this checkout. Read the latest master backlog, relevant notes, recent commits, staged changes and working tree before editing. Fetch origin and compare with main. Fast-forward when safe. Check whether someone already completed or changed the task. Verify and build on their work.
+## Context and invocation limits
 
-Keep the scope explicit. Preserve other contributors’ uncommitted work, staged files and stashes. Coordinate overlapping edits and stop only the conflicting part if ownership is unclear. Before publishing, fetch again, reconcile new commits, rerun affected checks, update the task register and review the exact diff. Commit only owned paths and push normally to main unless directed otherwise. Never force-push shared history. Report what changed, what was verified, what remains and whether deployment was confirmed.
+- Start from the current task row, latest short handoff and changes since its verified SHA. Read only the sections needed for the next decision. Do not reread prior investigations by default. Reopen the smallest relevant record when evidence is missing, contradictory, invalidated by a relevant change or needed to explain a failure or explicit audit. Record why and link the result.
+- Update the handoff with the verified SHA, decision, outstanding risk, next action and evidence link. Keep logs and repeated screenshots outside agent prompts. Use deterministic scripts before requesting another model pass.
+- The UI regression **agent** is opt-in only. Invoke it only on an explicitly approved schedule or a direct request for UI regression. “Continue”, code edits, PR creation and CI failures do not trigger that agent. No schedule is configured by this document. Existing automated CI checks and the implementation owner's required tests remain in force.
 
 ## UI consistency guardrails
 

@@ -4,6 +4,8 @@ A mobile-first React + TypeScript chess review PWA. Paste or import a PGN, repla
 
 [Project health](docs/PROJECT-STATUS.md) · [Master backlog](docs/MASTER-TODO.md) · [Roadmap](docs/ROADMAP.md) · [Release history](docs/CHANGELOG.md)
 
+[Contributing and parallel development](CONTRIBUTING.md) · [Architecture and performance plan](docs/architecture/scaling.md)
+
 ## Run
 
 Requires Node.js 22.12+ (tested with Node 24) and npm.

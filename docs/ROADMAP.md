@@ -16,7 +16,7 @@ The task register owns status. The sequence below defines when to advance. If a 
 
 - GA08, LE12, GM07 and IF04 share one portrait matrix. Keep the calendar and the GM date browser on their own date semantics. Preserve the shared board, touch targets, headings and Back behaviour. Defer IF09.
 - [GA11](personal-library-capacity.md): measure current large saved libraries, then design an indexed metadata sidecar and bounded backup/analysis storage before promising 10,000 games per user. IF12 and LE13 define lazy route/code splitting and usage-aware Learn caching; implementation remains plan-first.
-- Profile IF05 and EN05 before considering IF06. Check IF07 and IF11 alongside release work. Consider IF08 and IF10 as maintenance proposals.
+- Profile IF05 and EN05 before considering IF06. Check IF07 and IF11 alongside release work. Consider IF08 as a maintenance proposal. Use the IF10 register check when changing tasks.
 - Exit with matched before/after captures, a phone performance baseline, accessible controls, tested offline launch, working source links and recorded device limitations.
 
 ## 3. Improve teaching and validate player models
@@ -30,7 +30,7 @@ The task register owns status. The sequence below defines when to advance. If a 
 
 ## Working agreement
 
-1. Read [AGENTS](../AGENTS.md) and the relevant task. Check branch, status, staged files, upstream and recent commits. Work on main unless explicitly directed otherwise. Before concurrent work, record the responsible contributor and scope against the task. Coordinate overlapping files.
+1. Follow [AGENTS](../AGENTS.md) and the [attributed branch and worktree workflow](development/workflow.md). Check current assignments, base revisions and shared paths. The [scaling plan](architecture/scaling.md) maps phases, dependencies and review responsibilities.
 2. Preserve others’ edits. Fast-forward a clean branch, recheck before staging and pushing, review the exact diff and commit only owned paths. Stop on unresolved overlap. Never force-push shared main.
 3. Set In progress only for actual active work. Keep stable IDs. Record decisions, dependencies, tests, limitations and evidence beside the change. Derive counts from the register. Leave reusable release checklists reusable.
 4. Preserve existing functionality. Follow [migration checks](ui-design/migration-checklist.md) for UI work. Run unit, build and relevant browser checks on the same revision. Run mobile first in the release workflow, retain desktop checks and investigate failures without weakening assertions.

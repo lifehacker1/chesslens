@@ -2,6 +2,8 @@
 
 **Audit baseline** — [76f341e](https://github.com/lifehacker1/chesslens/commit/76f341ea619533e8f9fac315193b8040cbe9888b) on main, 25 December 2026. The original audit covers that revision. Counts below also include the [coordinate trainer](coordinate-training.md) follow-up and calendar work through `3503ea2`. Later deployments belong in the [release log](CHANGELOG.md).
 
+**Development** — [OPS01](development/workflow.md) introduces agent and model attribution, isolated worktrees, an [investigation record](development/agent-roles.md) and [planned scaling phases](architecture/scaling.md). Repository protection settings remain IF11.
+
 **Next decision** — [GA06](ui-design/calendar-undated-coverage.md) is live and publicly verified. GA07 [cancellation, account isolation and offline timezone reload](ui-design/calendar-interruption-recovery.md) passed hosted and public verification. [Review return](ui-design/calendar-review-return.md) repaired the filtered second-page scroll jump and passed hosted/public verification. [GA11](personal-library-capacity.md) measured personal-library scale before any indexed storage migration; IF12 and LE13 document proposed lazy-route and usage-aware Learn caching work, while remaining GA07 filter/physical-device cases are open. No active P0 was reproduced. Android, credentialed Drive recovery and player-model validation remain open.
 
 [Master backlog](MASTER-TODO.md) · [Roadmap](ROADMAP.md) · [Issues](KNOWN-ISSUES.md) · [Top ten](IMPROVEMENTS.md) · [Debt](TECHNICAL-DEBT.md) · [History](CHANGELOG.md)
@@ -18,8 +20,8 @@
 | Settings | 5 | 3 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
 | Engine and bots | 8 | 3 | 0 | 0 | 2 | 2 | 0 | 1 | 0 |
 | Grandmasters | 11 | 3 | 4 | 0 | 3 | 0 | 1 | 0 | 0 |
-| Infrastructure | 12 | 2 | 2 | 0 | 3 | 0 | 4 | 1 | 0 |
-| All | 88 | 42 | 16 | 0 | 13 | 3 | 11 | 2 | 1 |
+| Infrastructure | 13 | 4 | 2 | 0 | 3 | 0 | 3 | 1 | 0 |
+| All | 89 | 44 | 16 | 0 | 13 | 3 | 10 | 2 | 1 |
 
 These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **29 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
 

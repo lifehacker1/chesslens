@@ -137,9 +137,15 @@ P0 covers outages and data loss, P1 usability and reliability, P2 migration and 
 | IF07 | Pending | P2 · M | EN01, GM01 | **Audit release notices and links** — Check distributed licence, matching source, networks, checksums and broadcast credits on the hosted artifact, record gaps. | [prepare-engine.mjs](../scripts/prepare-engine.mjs) · [browser](../e2e/bundled-engines.spec.ts) · [notes](../THIRD_PARTY_NOTICES.md) |
 | IF08 | Proposed | P2 · S | IF01 | **Expose installed revision** — Show build and active service worker versions in Settings, test offline old-tab upgrade with a saved game. | [sw.js](../public/sw.js) · [browser](../e2e/reliability.spec.ts) · [notes](KNOWN-ISSUES.md) |
 | IF09 | Deferred | P5 · L | IF04 | **Desktop and landscape redesign** — Wait for explicit scope. Retain desktop regression gates and document any later approved layout baseline. | [workspace-layout.css](../src/workspace-layout.css) · [browser](../e2e/ui-migration.spec.ts) · [notes](ui-design/audits/cross-tab-2026-12-24/portrait.md) |
-| IF10 | Proposed | P2 · S | - | **Automate documentation checks** — Fail on duplicate IDs, missing references, impossible dependencies or mismatched rollups in a fixture. | [MASTER-TODO.md](../docs/MASTER-TODO.md) · [check](../docs/PROJECT-STATUS.md) · [notes](PROJECT-STATUS.md) |
+| IF10 | Completed | P2 · S | - | **Automate documentation checks** — Fail on duplicate IDs, missing references, impossible dependencies or mismatched rollups in a fixture. | [MASTER-TODO.md](../docs/MASTER-TODO.md) · [check](../scripts/check-register.mjs) · [fixtures](../scripts/agent-worktree.test.mjs) |
 | IF11 | Pending | P2 · S | IF01 | **Verify merge protections** — Record effective required checks and exemptions from repository settings before relying on enforcement. | [test.yml](../.github/workflows/test.yml) · [check](../.github/workflows/test.yml) · [notes](ui-design/release-checklist.md) |
 | IF12 | Proposed | P2 · L | IF05, IF02 | **Lazy app-shell and route activation** — Split heavy tabs into versioned chunks, gate hidden data reads/worker work, preserve active board and recover offline/navigation state. Profile initial transfer, startup and repeated tab entry before release. | [main.tsx](../src/main.tsx) · [requirements PERF-01/05/08](personal-library-capacity.md#functional-and-non-functional-requirements-register-ga11) |
+
+### Coordination
+
+| ID | Status | Priority · Size | Needs | Outcome and acceptance | Component · Test · Record |
+| --- | --- | --- | --- | --- | --- |
+| OPS01 | Completed | P1 · M | - | **Isolate and attribute agent work** — Verify worktree safety, duplicate claims, metadata mismatches and documentation consistency. Hosted rules remain IF11. | [Workflow](development/workflow.md) · [test](../scripts/agent-worktree.test.mjs) · [roles](development/agent-roles.md) |
 
 ## Source reconciliation
 
