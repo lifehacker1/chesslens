@@ -1,8 +1,8 @@
 # ChessLens project health
 
-**Audit baseline** — [76f341e](https://github.com/lifehacker1/chesslens/commit/76f341ea619533e8f9fac315193b8040cbe9888b) on main, 25 December 2026. The original audit covers that revision. Counts below also include the [coordinate trainer](coordinate-training.md) follow-up and calendar work through `308d7f4`. Later deployments belong in the [release log](CHANGELOG.md).
+**Audit baseline** — [76f341e](https://github.com/lifehacker1/chesslens/commit/76f341ea619533e8f9fac315193b8040cbe9888b) on main, 25 December 2026. The original audit covers that revision. Counts below also include the [coordinate trainer](coordinate-training.md) follow-up and calendar work through `3503ea2`. Later deployments belong in the [release log](CHANGELOG.md).
 
-**Next decision** — [GA06](ui-design/calendar-undated-coverage.md) is live and publicly verified. GA07 [cancellation, account isolation and offline timezone reload](ui-design/calendar-interruption-recovery.md) passed hosted and public verification. [Review return](ui-design/calendar-review-return.md) repaired the filtered second-page scroll jump; validate the remaining filter/physical-device cases without changing the dock or source separation. No active P0 was reproduced. Android, credentialed Drive recovery and player-model validation remain open.
+**Next decision** — [GA06](ui-design/calendar-undated-coverage.md) is live and publicly verified. GA07 [cancellation, account isolation and offline timezone reload](ui-design/calendar-interruption-recovery.md) passed hosted and public verification. [Review return](ui-design/calendar-review-return.md) repaired the filtered second-page scroll jump and passed hosted/public verification. [GA11](personal-library-capacity.md) measured personal-library scale before any indexed storage migration; IF12 and LE13 document proposed lazy-route and usage-aware Learn caching work, while remaining GA07 filter/physical-device cases are open. No active P0 was reproduced. Android, credentialed Drive recovery and player-model validation remain open.
 
 [Master backlog](MASTER-TODO.md) · [Roadmap](ROADMAP.md) · [Issues](KNOWN-ISSUES.md) · [Top ten](IMPROVEMENTS.md) · [Debt](TECHNICAL-DEBT.md) · [History](CHANGELOG.md)
 
@@ -11,24 +11,24 @@
 | Workspace | Total | Completed | Partial | In progress | Pending | Blocked | Proposed | Deferred | Obsolete |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Review | 6 | 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| Games | 10 | 6 | 2 | 0 | 0 | 0 | 1 | 0 | 1 |
+| Games | 11 | 6 | 3 | 0 | 0 | 0 | 1 | 0 | 1 |
 | New Game | 5 | 3 | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
-| Learn | 25 | 16 | 5 | 0 | 4 | 0 | 0 | 0 | 0 |
+| Learn | 26 | 16 | 5 | 0 | 4 | 0 | 1 | 0 | 0 |
 | My Patterns | 4 | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Settings | 5 | 3 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
 | Engine and bots | 8 | 3 | 0 | 0 | 2 | 2 | 0 | 1 | 0 |
 | Grandmasters | 11 | 3 | 4 | 0 | 3 | 0 | 1 | 0 | 0 |
-| Infrastructure | 11 | 2 | 2 | 0 | 3 | 0 | 3 | 1 | 0 |
-| All | 85 | 42 | 15 | 0 | 13 | 3 | 9 | 2 | 1 |
+| Infrastructure | 12 | 2 | 2 | 0 | 3 | 0 | 4 | 1 | 0 |
+| All | 88 | 42 | 16 | 0 | 13 | 3 | 11 | 2 | 1 |
 
-These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **28 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
+These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **29 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
 
 ## Workspace review
 
 | Area | Verified capability | Boundary and next check |
 | --- | --- | --- |
 | Review | Board replay, move icons, autoplay, tactical arrows, alternative lines and summary/timeline under Insights. Expected-score v4 has negative tests. | RV04 needs four annotated comparisons. RV06 would explain changed verdicts. Never present model estimates as proprietary service ratings. |
-| Games | Three sources, current review highlight, 30-row pages, saved collections, draft recovery, filtered analysis and PGN export. Portrait Recent and Saved are distinct. The [persistent calendar](ui-design/calendar-persistence.md) supersedes the session-only prototype. | GA06 is live and publicly verified. GA07 covers interrupted operations. GA08 still needs long labels and very large ordinals. Year overview counts unfiltered activity while the day view follows list filters. |
+| Games | Three sources, current review highlight, 30-row pages, saved collections, draft recovery, filtered analysis and PGN export. Portrait Recent and Saved are distinct. The [persistent calendar](ui-design/calendar-persistence.md) supersedes the session-only prototype. | GA06 is live and publicly verified. GA07 covers interrupted operations. GA08 still needs long labels and very large ordinals. GA11 measures large-library capacity; indexed/lazy loading and backup migration are not yet shipped. Year overview counts unfiltered activity while the day view follows list filters. |
 | New Game | Direct setup, side and engine choice, time categories, two elapsed clocks when untimed, promotion picker, history, Hint, Undo and deferred play. | Confirm first launch and pause behaviour on a real device under NG04. Retain legal-input and active-session guards. |
 | Learn | [Coordinate drills and accuracy heatmaps](coordinate-training.md), dedicated Practice, 26 opening lines, separate Middlegames, 30 endgames, championship decisions, tactical challenges, model replay and position-practice recovery. | CT09–12 cover adaptive practice, scorecard integration, memory and audio. LE06–09 and LE11–12 retain exact coverage, explanations, full-game training and layout work. Candidate moves and short drills do not establish mastery. |
 | My Patterns | Historical dates, recurring positions, opening outcomes, tactical groups and personal practice. First-decision scorecards exist. | MP03 needs delayed transfer tests. MP04 would show coverage and missing data. |

@@ -20,11 +20,11 @@ No unresolved P0 was reproduced in this audit. This page separates user-visible 
 
 **Resolution** — [GA06 local fix and evidence](ui-design/calendar-undated-coverage.md): independent archive retrieval and date placement, unknown daily counts retained. [Calendar unit checks](../src/calendarActivity.test.ts) and [browser checks](../e2e/recent-games.spec.ts) now cover mixed and all-undated records, a failed adjacent source, reload, genuine refresh, labels, day selection, unfiltered export and exact request counts. All 283 distinct units, 22 mobile-first and 22 desktop checks passed locally; [hosted and public verification](ui-design/calendar-undated-coverage.md#hosted-and-public-verification) passed.
 
-## GA07 · Calendar Review return jumps down the list (local repair verified)
+## GA07 · Calendar Review return jumps down the list (resolved and live)
 
 **Impact** — A selected day, search, speed and result filter produce 38 games. Page 2 and the current review stay selected after leaving Review, but the row moves 167 CSS pixels at 390 × 844 instead of retaining its previous position.
 
-**Resolution** — [Reproduction and fix](ui-design/calendar-review-return.md): restore only the exact calendar account/month/day/filter scope and clicked game URL, otherwise retain normal current-game location. The regression and full related suites passed 16 mobile-first and 16 desktop checks; 288 distinct unit tests passed with two unchanged timeouts rerun in isolation. Hosted verification pending. Cases where review-status filtering removes the reviewed row and physical Android remain unverified.
+**Resolution** — [Reproduction and fix](ui-design/calendar-review-return.md): restore only the exact calendar account/month/day/filter scope and clicked game URL, otherwise retain normal current-game location. The regression and full related suites passed 16 mobile-first and 16 desktop checks; 288 distinct unit tests passed with two unchanged timeouts rerun in isolation. [Hosted and public verification](ui-design/calendar-review-return.md#hosted-and-public-verification) passed. Cases where review-status filtering removes the reviewed row and physical Android remain unverified.
 
 ## Resolved regressions
 

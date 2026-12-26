@@ -47,3 +47,17 @@ load. Their original files were rerun independently without changing timeouts
 or assertions; the corpus test passed (19.15 seconds total run) and all three
 calibration tests passed (3.58 seconds total run). Artifact checks after unit
 tests still matched. Full hosted deployment verification remains pending.
+
+## Hosted and public verification
+
+Revision `3503ea2dc8dcbc9811db2ff3fed2d0000dd5686d` passed [Pages run
+51897752830](https://github.com/lifehacker1/chesslens/actions/runs/51897752830)
+with 288 unit tests, 195 mobile-first and 192 desktop checks (three mobile-only
+skips). The new exact-return case passed on both projects. The verified 8,700
+file corpus pin was reused; the tested artifact was unchanged before deployment.
+Public HTML referenced the exact tested JavaScript `index-BYbt4fiW.js`
+(SHA-256 `0a2e3d08835992991aed3eff8199a9023293d4232f7cd94d3ed7ff5ada4ad8f2`)
+and CSS `index-i-5tortl.css`
+(SHA-256 `e75286f7f1a843e6d8421d540fd532965d269317e27c80968d1deda77a4f2355`).
+All seven public catalogue pointers and their referenced manifest digests and
+lengths matched the previous verified release.

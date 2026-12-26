@@ -13,3 +13,14 @@ Run `npm run test:benchmark` for the benchmark checks. The GitHub Actions workfl
 For a separate personal export, run `npm run benchmark:export-chesscom -- --player zohhon --limit 100`. This reads the public monthly archives and writes PGN and JSON under `benchmarks/results/chesscom/`. Published accuracy, when available, is copied into the JSON. The export is separate from the Lichess benchmark and contains no signed-in Game Review details.
 
 Run `npm run benchmark:review-queue -- --player zohhon` to generate an HTML queue with links to games missing one or both published scores. Open each game and choose Game Review on Chess.com. Regenerate the export and queue after Chess.com publishes new scores.
+
+## Personal-library capacity (opt-in, not CI latency gate)
+
+[Requirements and baseline](../docs/personal-library-capacity.md) document the
+500–1,000-game bottlenecks and planning for larger personal libraries and Learn
+cache scopes. Run `npm run build` and a local production preview on port 4211,
+then `node benchmarks/library-capacity.mjs`. Configure
+`CHESSLENS_CAPACITY_COUNTS`, `CHESSLENS_CAPACITY_MODE` and
+`CHESSLENS_CAPACITY_STOP_MS` for staged runs. The harness refuses a non-loopback
+origin and uses only isolated synthetic data with no real user games. Do not
+run the opt-in large cases as a routine CI timing gate.

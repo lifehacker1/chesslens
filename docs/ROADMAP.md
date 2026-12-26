@@ -15,6 +15,7 @@ The task register owns status. The sequence below defines when to advance. If a 
 ## 2. Finish portrait consistency and measure cost
 
 - GA08, LE12, GM07 and IF04 share one portrait matrix. Keep the calendar and the GM date browser on their own date semantics. Preserve the shared board, touch targets, headings and Back behaviour. Defer IF09.
+- [GA11](personal-library-capacity.md): measure current large saved libraries, then design an indexed metadata sidecar and bounded backup/analysis storage before promising 10,000 games per user. IF12 and LE13 define lazy route/code splitting and usage-aware Learn caching; implementation remains plan-first.
 - Profile IF05 and EN05 before considering IF06. Check IF07 and IF11 alongside release work. Consider IF08 and IF10 as maintenance proposals.
 - Exit with matched before/after captures, a phone performance baseline, accessible controls, tested offline launch, working source links and recorded device limitations.
 
