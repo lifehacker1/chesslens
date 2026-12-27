@@ -4,6 +4,7 @@
  * Do not activate it on real users until rollout/rollback and parity gates.
  */
 import { libraryRows } from "./gameLibrary";
+import { readPlaySessionSnapshot } from "./playStorage";
 import {
   reviewPositionCount,
   validateSession,
@@ -31,10 +32,12 @@ type QueryKey = SortKey | RecentKey;
 type IndexRow = ShadowRow & {
   recentKey: RecentKey;
   oldestKey: RecentKey;
+  chessLensId: string;
+  savedName: string;
 };
 type Fence = { generation: string; token: string };
 export type IndexCheckpoint = Fence & {
-  schema: 1;
+  schema: 2;
   phase: "building" | "complete";
   after: string | null;
   scanned: number;
@@ -185,7 +188,7 @@ function tokenOf(value: unknown): string | null {
 }
 function checkpointOf(value: unknown): IndexCheckpoint | null {
   const s = value as IndexCheckpoint | undefined;
-  return s?.schema === 1 &&
+  return s?.schema === 2 &&
     typeof s.generation === "string" &&
     typeof s.token === "string" &&
     /^[0-9a-f]{32}$/.test(s.token) &&
@@ -283,6 +286,8 @@ async function project(
       sortKey: [source, -row.date, -recent, -updatedAt, ordinal],
       recentKey: [source, -recent, -updatedAt, ordinal],
       oldestKey: [source, recent, -updatedAt, ordinal],
+      chessLensId: row.h.ChessLensId || "",
+      savedName: game.name,
     },
     // The full legacy key is separate from the list projection. It may be
     // a canonical PGN string; only selected-game lookup reads this record.
@@ -312,7 +317,7 @@ export async function beginIndexPrototype(
       // Starting a fresh generation no longer needs earlier mutation keys.
       sessions.put({ kind: REVISION, token }, REVISION);
       const state: IndexCheckpoint = {
-        schema: 1,
+        schema: 2,
         generation: crypto.randomUUID(),
         token,
         phase: "building",
@@ -677,11 +682,29 @@ function queryIdentity(q: IndexPrototypeQuery) {
     q.collection ?? "all",
   ]);
 }
-function matchesQuery(r: ShadowRow, q: IndexPrototypeQuery) {
+function matchesQuery(
+  r: Pick<
+    ShadowRow,
+    | "players"
+    | "title"
+    | "opening"
+    | "event"
+    | "status"
+    | "type"
+    | "result"
+    | "control"
+    | "date"
+    | "analysisCount"
+    | "positionCount"
+    | "collections"
+  >,
+  q: IndexPrototypeQuery,
+  engine?: string,
+) {
   return (
-    // Array.join reproduces empty intervening fields and the missing engine
-    // name slot for saved-only rows; do not collapse whitespace.
-    [r.players, r.title, r.opening, r.event, undefined]
+    // Array.join preserves empty intervening fields, including the absent
+    // engine name for saved-only rows; do not collapse whitespace.
+    [r.players, r.title, r.opening, r.event, engine]
       .join(" ")
       .toLowerCase()
       .includes((q.search ?? "").trim().toLowerCase()) &&
@@ -1127,5 +1150,285 @@ export async function prepareIndexPrototypePgn(
     fence: expected,
     count,
     blob: new Blob(parts, { type: "application/x-chess-pgn" }),
+  };
+}
+
+/** Test-only joined reader. Play remains in its original database and is not
+ * scalable yet: two validated play snapshots bracket each bounded saved page.
+ * No cross-database transaction/linearizability is claimed. No Play writes. */
+type JoinedRow = Omit<ShadowRow, "sortKey" | "keyHash" | "recordHash"> & {
+  identity: string;
+  playId?: string;
+  savedKeyHash?: string;
+  savedRecordHash?: string;
+  engine?: string;
+};
+type JoinedCursor = Fence & {
+  query: string;
+  playDigest: string;
+  now: number;
+  playOffset: number;
+  savedAfter: QueryCursor | null;
+  savedDone: boolean;
+};
+const JOIN_PLAY_LIMIT = 1000;
+
+function joinedSaved(row: IndexRow): JoinedRow {
+  return {
+    identity: row.keyHash,
+    savedKeyHash: row.keyHash,
+    savedRecordHash: row.recordHash,
+    source: row.source,
+    ordinal: row.ordinal,
+    title: row.title,
+    players: row.players,
+    opening: row.opening,
+    event: row.event,
+    result: row.result,
+    type: row.type,
+    status: row.status,
+    control: row.control,
+    date: row.date,
+    updatedAt: row.updatedAt,
+    collections: row.collections,
+    analysisCount: row.analysisCount,
+    positionCount: row.positionCount,
+  };
+}
+function joinedCompare(a: JoinedRow, b: JoinedRow, q: IndexPrototypeQuery) {
+  const ar = a.updatedAt || a.date,
+    br = b.updatedAt || b.date;
+  return (
+    (q.order === "played"
+      ? b.date - a.date || br - ar
+      : q.order === "oldest"
+        ? ar - br
+        : br - ar) ||
+    // Legacy allRows begins with play records (in raw updatedAt/key order),
+    // then saved rows (raw updatedAt descending, primary-key order).
+    Number(!!b.playId) - Number(!!a.playId) ||
+    (!a.playId && !b.playId ? b.updatedAt - a.updatedAt : 0) ||
+    a.ordinal - b.ordinal
+  );
+}
+function joinRowShape(row: IndexRow) {
+  return (
+    typeof row.chessLensId === "string" && typeof row.savedName === "string"
+  );
+}
+function rowCursor(
+  row: IndexRow,
+  f: Fence,
+  q: IndexPrototypeQuery,
+): QueryCursor {
+  return {
+    ...f,
+    query: queryIdentity(q),
+    key:
+      q.order === "played"
+        ? row.sortKey
+        : q.order === "recent"
+          ? row.recentKey
+          : row.oldestKey,
+  };
+}
+async function playSnapshot() {
+  const played = await readPlaySessionSnapshot(JOIN_PLAY_LIMIT);
+  if (!played) return null;
+  return { played, digest: await hash(JSON.stringify(played)) };
+}
+
+/** Merge two ordered streams. Each saved read is at most 30 metadata rows or
+ * point lookups; do not load original PGNs or analysis for the Saved list.
+ * Cursor binds exact query, fixed clock instant, Saved generation and
+ * validated Play snapshot. A sparse query may need multiple short batches. */
+export async function readJoinedIndexPrototypePage(
+  db: IDBDatabase,
+  query: IndexPrototypeQuery,
+  now: number,
+  cursor: JoinedCursor | null,
+  signal: AbortSignal,
+) {
+  validateQuery(query);
+  if (!Number.isFinite(now)) throw new Error("Invalid join clock instant.");
+  const q = { ...query },
+    identity = queryIdentity(q);
+  const stale = () => ({
+    available: false as const,
+    reason: "incomplete-or-stale" as const,
+  });
+  signal.throwIfAborted();
+  const state = await currentIndexCheckpoint(db);
+  if (!state || state.phase !== "complete") return stale();
+  const f = { generation: state.generation, token: state.token };
+  const before = await playSnapshot();
+  if (!before)
+    return { available: false as const, reason: "play-limit" as const };
+  if (
+    cursor &&
+    (!sameFence(f, cursor) ||
+      cursor.query !== identity ||
+      cursor.now !== now ||
+      cursor.playDigest !== before.digest ||
+      !Number.isSafeInteger(cursor.playOffset) ||
+      cursor.playOffset < 0 ||
+      typeof cursor.savedDone !== "boolean")
+  )
+    return stale();
+  const allPlayRows = libraryRows([], before.played, now);
+  const playIds = new Set(before.played.map((p) => p.id));
+  const playKeys = await Promise.all(allPlayRows.map((r) => hash(r.pgn)));
+  const uniqueKeys = [...new Set(playKeys)];
+  const matches = new Map<string, IndexRow>();
+  let pointReads = 0,
+    scanRows = 0;
+  for (let i = 0; i < uniqueKeys.length; i += PAGE) {
+    signal.throwIfAborted();
+    const batch = await transaction(
+      db,
+      [STATE, SESSIONS, ROWS],
+      "readonly",
+      async (tx) => {
+        const s = await fence(tx);
+        if (!s || s.phase !== "complete" || !sameFence(s, f)) return null;
+        return Promise.all(
+          uniqueKeys
+            .slice(i, i + PAGE)
+            .map(
+              (key) =>
+                request(tx.objectStore(ROWS).get(key)) as Promise<
+                  IndexRow | undefined
+                >,
+            ),
+        );
+      },
+    );
+    if (!batch) return stale();
+    pointReads += batch.length;
+    for (let j = 0; j < batch.length; j++) {
+      const row = batch[j];
+      if (!row) continue;
+      if (!joinRowShape(row) || row.keyHash !== uniqueKeys[i + j])
+        return stale();
+      matches.set(row.keyHash, row);
+    }
+    if (i + PAGE < uniqueKeys.length) await yieldIndexOperation(signal);
+  }
+  const playRows: JoinedRow[] =
+    q.source === "ChessLens"
+      ? allPlayRows
+          .map((r, ordinal): JoinedRow => {
+            const saved = matches.get(playKeys[ordinal]);
+            return {
+              identity: r.id,
+              playId: r.play!.id,
+              ...(saved
+                ? {
+                    savedKeyHash: saved.keyHash,
+                    savedRecordHash: saved.recordHash,
+                  }
+                : {}),
+              engine: r.play!.options.engine.name,
+              source: "ChessLens",
+              ordinal,
+              title: r.play!.title || saved?.savedName || r.title,
+              players: r.players,
+              opening: r.h.ECO || "",
+              event: r.h.Event || "",
+              result: r.result,
+              type: r.type,
+              status: r.status,
+              control: r.control,
+              date: r.date,
+              updatedAt: saved?.updatedAt || 0,
+              collections: saved?.collections ?? [],
+              analysisCount: saved?.analysisCount ?? 0,
+              positionCount: saved?.positionCount ?? 1,
+            };
+          })
+          .filter((r) => matchesQuery(r, q, r.engine))
+          .sort((a, b) => joinedCompare(a, b, q))
+      : [];
+  let playOffset = cursor?.playOffset ?? 0;
+  if (playOffset > playRows.length) return stale();
+  let savedAfter = cursor?.savedAfter ?? null,
+    savedDone = cursor?.savedDone ?? false;
+  if (
+    savedAfter &&
+    (!sameFence(f, savedAfter) || savedAfter.query !== identity)
+  )
+    return stale();
+  let buffer: IndexRow[] = [],
+    tail: QueryCursor | null = null;
+  const rows: JoinedRow[] = [];
+  // At most one saved batch in memory, even when every row is suppressed.
+  while (rows.length < PAGE) {
+    signal.throwIfAborted();
+    if (!buffer.length && !savedDone) {
+      const batch = await readIndexPrototypeQueryBatch(db, q, savedAfter);
+      if (!batch.available || !sameFence(batch.fence, f)) return stale();
+      scanRows += batch.readRows;
+      buffer = batch.rows as IndexRow[];
+      tail = batch.cursor;
+      if (buffer.some((row) => !joinRowShape(row))) return stale();
+      if (!buffer.length) {
+        savedAfter = tail;
+        savedDone = !tail;
+        if (!savedDone) await yieldIndexOperation(signal);
+        continue;
+      }
+    }
+    const candidate = buffer[0];
+    // Even a saved review under another source disappears if either its
+    // original identity matches a play PGN or its header references Play.
+    if (
+      candidate &&
+      (matches.has(candidate.keyHash) || playIds.has(candidate.chessLensId))
+    ) {
+      buffer.shift();
+      savedAfter = rowCursor(candidate, f, q);
+    } else {
+      const play = playRows[playOffset];
+      const saved = candidate && joinedSaved(candidate);
+      if (play && (!saved || joinedCompare(play, saved, q) <= 0)) {
+        rows.push(play);
+        playOffset++;
+      } else if (saved) {
+        rows.push(saved);
+        buffer.shift();
+        savedAfter = rowCursor(candidate, f, q);
+      } else break;
+    }
+    if (candidate && !buffer.length) {
+      savedDone = !tail;
+      if (tail) savedAfter = tail;
+      if (!savedDone && rows.length < PAGE) await yieldIndexOperation(signal);
+    }
+  }
+  // Compare normalized Play (including valid clock checkpoint) again after
+  // all Saved operations. A third-party writer can change one database
+  // independently; reject observed mismatch, not a promise of atomicity.
+  const after = await playSnapshot();
+  if (!after || after.digest !== before.digest || !(await currentFence(db, f)))
+    return stale();
+  signal.throwIfAborted();
+  return {
+    available: true as const,
+    rows,
+    fence: f,
+    cursor:
+      savedDone && playOffset === playRows.length
+        ? null
+        : {
+            ...f,
+            query: identity,
+            now,
+            playDigest: before.digest,
+            playOffset,
+            savedAfter,
+            savedDone,
+          },
+    pointReads,
+    scanRows,
   };
 }

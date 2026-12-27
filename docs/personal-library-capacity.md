@@ -220,8 +220,10 @@ certified as a smooth-device limit; the observed delays justify the redesign.
 | PERF-08 | P2: performance acceptance, real device | Repeat tests across 360/390/407 portrait and landscape, then real Android; 1k→5k→10k→25k raw plus appropriate analysed subset. Record actual app shell, first page, warm visit, search, paging, heap/long-task, backup/restore times and storage; enforce functional CI invariant while treating timings as measured device-specific budgets. Do not promise a count before passing gate. |
 | PERF-09 | P1: bounded point repair of the personal index | In the explicit synthetic v2 layout only, a bounded atomic mutation journal repairs edits/deletes without full reads, preserving legacy ordering, exact selected PGN/analysis, and cursor fencing. Insert/clear/old-writer/missing journal/corruption fall back to rebuild. Verify rollback, quota abort, cross-tab mutation and compact markers before real activation. |
 | PERF-10 | P1: exact counts, selection and on-demand PGN export | Source totals use native indexed count; filtered totals and Select All Matching exhaust bounded metadata batches under one generation. Explicit selection retains legacy source order across filter/sort changes and deduplicates stable keys. Export reads only requested originals, returns exact PGN bytes, and never publishes partial output on cancel, stale revision, invalid selection or budget exhaustion. Prove 30-row boundary, sparse/empty filters and 10k synthetic library before joined Play and guarded activation. |
+| PERF-11 | P1: join Saved and New Game metadata pages | Exact Play PGN review match and ChessLensId suppression across sources; retain orphan and distinct legacy Play identities. Match titles, collection, analysis status, result, clock checkpoint, filters and stable sort against legacy libraryRows. Bounded 30-row Saved batches, no original Saved reads; count and refuse over-limit Play before cloning; bind cursor to both observed source snapshots and reject stale results. Joined totals/export and real activation remain gated. |
 
-**Scope boundary:** requirements, documentation, and the opt-in synthetic
-benchmark only in this increment. No lazy-loading or database migration code
-has been applied to the app. Implementation order is reviewable and should
-proceed one separately tested change at a time after the plan is accepted.
+**Original baseline scope:** requirements, documentation and the opt-in synthetic
+benchmark preceded implementation. Current completed slices and outstanding gates
+are tracked in the [master TODO](MASTER-TODO.md), [same-database prototype](architecture/library-index-prototype.md)
+and [lazy Learn rollout](architecture/lazy-learn-rollout.md). The production personal
+library index remains disabled. Continue one separately tested change at a time.
