@@ -568,8 +568,6 @@ test("ordinary v1 point writes retain the compact marker without journal reads",
   await openFixture(page);
   const observed = await page.evaluate(async (s) => {
     const api = await import(/* @vite-ignore */ "/__compat.js");
-    await api.saveGame(s, "Original", { collections: ["one", "two"] });
-    const id = (await api.listSavedGames())[0].id;
     const get = IDBObjectStore.prototype.get,
       put = IDBObjectStore.prototype.put;
     let journalReads = 0;
@@ -585,6 +583,9 @@ test("ordinary v1 point writes retain the compact marker without journal reads",
       return put.apply(this, args);
     };
     try {
+      // Include the first insert, not merely edits of a known identity.
+      await api.saveGame(s, "Original", { collections: ["one", "two"] });
+      const id = (await api.listSavedGames())[0].id;
       await api.saveGame(s, "Renamed");
       await api.removeGameCollection(id, "one");
       await api.updateSavedGame({ ...s, ply: 4, updatedAt: s.updatedAt + 10 });
@@ -596,7 +597,7 @@ test("ordinary v1 point writes retain the compact marker without journal reads",
     return { journalReads, markers, remaining: await api.listSavedGames() };
   }, session);
   expect(observed.journalReads).toBe(0);
-  expect(observed.markers).toHaveLength(4);
+  expect(observed.markers).toHaveLength(5);
   for (const marker of observed.markers) {
     expect(Object.keys(marker).sort()).toEqual(["kind", "token"]);
     expect(marker.kind).toBe("library-revision-v1");

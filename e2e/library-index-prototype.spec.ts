@@ -1446,7 +1446,7 @@ test("bounded v2 journal repairs repeated updates and deletion with exact legacy
   );
 });
 
-test("old writer, insertion, clear, truncation and corrupt locator require rebuilding", async ({
+test("old writer, invalid-to-valid original, clear, truncation and corrupt locator require rebuilding", async ({
   page,
 }) => {
   await seed(page, fixtures(9));
@@ -1486,6 +1486,12 @@ test("old writer, insertion, clear, truncation and corrupt locator require rebui
       },
       "Inserted",
     );
+    const inserted = await api.repairIndexPrototype(db);
+    if (!inserted.applied) throw Error("Known valid insertion should repair");
+    await build();
+    // A legacy record skipped during backfill is not a new key. Native
+    // original count detects the ambiguity instead of inventing an increment.
+    await api.replaceSavedGame({ ...saved, id: "corrupt-fixture" });
     results.push(await api.repairIndexPrototype(db));
     await build();
     for (let i = 0; i < 31; i++) await api.saveGame(saved.session, "Edit " + i);
@@ -1564,6 +1570,14 @@ test("incremental repair is atomic on quota failure and concurrent point writer"
     )
       throw Error("journal failure did not roll back original mutation");
     await api.saveGame(g.session, "New name");
+    const insertedId = g.id.replace("Synthetic 00000", "Synthetic 00000a");
+    const insertedGame = {
+      ...g,
+      id: insertedId,
+      name: "Concurrent insert",
+      session: { ...g.session, pgn: insertedId },
+    };
+    await api.replaceSavedGame(insertedGame);
     let rejected = "";
     IDBObjectStore.prototype.put = function (...args) {
       if (this.name === "library-index-state")
@@ -1598,6 +1612,28 @@ test("incremental repair is atomic on quota failure and concurrent point writer"
         .get(hash);
       r.onsuccess = () => resolve(r.result);
     });
+    const addedHash = [
+      ...new Uint8Array(
+        await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(insertedId),
+        ),
+      ),
+    ]
+      .map((x) => x.toString(16).padStart(2, "0"))
+      .join("");
+    const uncommitted = await new Promise<boolean>((resolve, reject) => {
+      const tx = db.transaction([
+        "library-index-metadata",
+        "library-index-locators",
+      ]);
+      const row = tx.objectStore("library-index-metadata").get(addedHash);
+      const loc = tx.objectStore("library-index-locators").get(addedHash);
+      tx.oncomplete = () =>
+        resolve(row.result === undefined && loc.result === undefined);
+      tx.onabort = () => reject(tx.error);
+    });
+    if (!uncommitted) throw Error("Aborted insertion left derived records");
     const real = crypto.subtle.digest.bind(crypto.subtle);
     const original = crypto.subtle.digest;
     let release!: () => void;
@@ -1606,7 +1642,7 @@ test("incremental repair is atomic on quota failure and concurrent point writer"
     (window as any).__hashStarted = false;
     let count = 0;
     crypto.subtle.digest = async (...args) => {
-      if (++count === 2) {
+      if (++count === 5) {
         (window as any).__hashStarted = true;
         await hold;
       }
@@ -1648,9 +1684,10 @@ test("incremental repair is atomic on quota failure and concurrent point writer"
     reason: "rebuild-required",
   });
   expect(result.unavailable.available).toBe(false);
-  expect(result.repaired).toMatchObject({ applied: true, readRecords: 2 });
+  expect(result.repaired).toMatchObject({ applied: true, readRecords: 3 });
   expect(result.names).toContain("New name");
   expect(result.names).toContain("Concurrent change");
+  expect(result.names).toContain("Concurrent insert");
   await other.close();
 });
 
@@ -3262,4 +3299,638 @@ test("joined play admission checks native count before cloning over-limit record
     cappedSummary: { available: false, reason: "play-limit" },
     counts: 2,
   });
+});
+
+test("new saved games get bounded stable ranks and exact joined ordering without rebuild", async ({
+  page,
+}) => {
+  const count = Number(process.env.CHESSLENS_INSERT_RECORDS || "97");
+  expect([97, 1000, 10000]).toContain(count);
+  const plies = Number(process.env.CHESSLENS_INSERT_PLIES || "4");
+  expect([4, 80]).toContain(plies);
+  if (count > 97) test.setTimeout(300000);
+  const rows = fixtures(count, plies, plies > 4);
+  await seed(page, rows);
+  const result = await page.evaluate(
+    async ({ first, second, third, middle, last, count }) => {
+      const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+      const db = await api.explicitUpgradeForIndexPrototype();
+      // This fixture specifically exercises both boundaries of a valid library.
+      // Other tests retain the intentionally unindexed corrupt original.
+      const tx = db.transaction("games", "readwrite");
+      tx.objectStore("games").delete("corrupt-fixture");
+      await new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
+      let before = await api.beginIndexPrototype(db);
+      while (before.phase === "building")
+        before = (await api.stepIndexPrototype(db, before)).checkpoint;
+      const oldPage = await api.readIndexPrototypePage(db, "PGN import");
+      const make = (g, label) => {
+        const id = g.id.replace(/Synthetic \d+/, label);
+        if (id === g.id) throw Error("Fixture identity unchanged");
+        return { ...g, id, name: label, session: { ...g.session, pgn: id } };
+      };
+      const baseName = first.id.match(/Synthetic \d+/)[0];
+      const newGames = [
+        make(first, "AAA first"),
+        make(first, baseName + "a"),
+        make(first, baseName + "b"),
+        make(first, baseName + "c"),
+        make(middle, middle.id.match(/Synthetic \d+/)[0] + "a"),
+        make(last, "ZZZ last"),
+      ];
+      for (const g of [...newGames].reverse()) await api.replaceSavedGame(g);
+      await api.saveGame(newGames[2].session, "Edited new game");
+      await api.deleteSavedGame(second.id);
+      await api.saveGame(third.session, "Renamed existing");
+      const unavailable = await api.readIndexPrototypePage(db, "PGN import");
+      const savedBeforeRepair = await api.listSavedGames();
+      const get = IDBObjectStore.prototype.get,
+        all = IDBObjectStore.prototype.getAll,
+        open = IDBObjectStore.prototype.openCursor,
+        keyOpen = IDBObjectStore.prototype.openKeyCursor;
+      const metadataCounts = new Map(),
+        keyCounts = new Map();
+      let originals = 0,
+        fullReads = 0,
+        neighbors = 0,
+        maxMetadata = 0,
+        maxKeyRows = 0;
+      IDBObjectStore.prototype.get = function (key) {
+        if (this.name === "games") originals++;
+        if (this.name === "library-index-metadata") {
+          const n = (metadataCounts.get(this.transaction) || 0) + 1;
+          metadataCounts.set(this.transaction, n);
+          maxMetadata = Math.max(maxMetadata, n);
+        }
+        return get.call(this, key);
+      };
+      IDBObjectStore.prototype.getAll = function (...args) {
+        if (this.name === "games") {
+          fullReads++;
+          throw Error("Full original read");
+        }
+        return all.apply(this, args);
+      };
+      IDBObjectStore.prototype.openCursor = function (...args) {
+        if (this.name === "games") {
+          fullReads++;
+          throw Error("Original cursor");
+        }
+        return open.apply(this, args);
+      };
+      IDBObjectStore.prototype.openKeyCursor = function (...args) {
+        const r = keyOpen.apply(this, args);
+        if (this.name === "games") {
+          const tx = this.transaction;
+          r.addEventListener("success", () => {
+            if (r.result) {
+              neighbors++;
+              const n = (keyCounts.get(tx) || 0) + 1;
+              keyCounts.set(tx, n);
+              maxKeyRows = Math.max(maxKeyRows, n);
+            }
+          });
+        }
+        return r;
+      };
+      let repaired, repairMs;
+      try {
+        const start = performance.now();
+        repaired = await api.repairIndexPrototype(db);
+        repairMs = Math.round(performance.now() - start);
+      } finally {
+        IDBObjectStore.prototype.get = get;
+        IDBObjectStore.prototype.getAll = all;
+        IDBObjectStore.prototype.openCursor = open;
+        IDBObjectStore.prototype.openKeyCursor = keyOpen;
+      }
+      if (!repaired.applied)
+        throw Error(
+          "Expected bounded new game repair: " + JSON.stringify(repaired),
+        );
+      // Existing keys are never re-ranked to make space for new games.
+      const sameRanks = async () => {
+        const tx = db.transaction("library-index-metadata");
+        const store = tx.objectStore("library-index-metadata");
+        const observed = await Promise.all(
+          oldPage.rows.map(
+            (r) =>
+              new Promise<any>((resolve, reject) => {
+                const req = store.get(r.keyHash);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+              }),
+          ),
+        );
+        if (
+          observed.some((r, i) => !r || r.ordinal !== oldPage.rows[i].ordinal)
+        )
+          throw Error("Existing rank changed");
+      };
+      await sameRanks();
+      const after = await api.listSavedGames();
+      if (JSON.stringify(after) !== JSON.stringify(savedBeforeRepair))
+        throw Error("Repair changed original data");
+      const oldCursor = await api.readIndexPrototypePage(
+        db,
+        "PGN import",
+        oldPage.cursor,
+      );
+      const hash = async (id) =>
+        [
+          ...new Uint8Array(
+            await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id)),
+          ),
+        ]
+          .map((x) => x.toString(16).padStart(2, "0"))
+          .join("");
+      const legacy = api.libraryRows(after, []);
+      const hashes = new Map(
+        await Promise.all(legacy.map(async (r) => [r.id, await hash(r.id)])),
+      );
+      const sig = () => new AbortController().signal;
+      let checked = 0;
+      for (const source of ["PGN import", "Chess.com", "ChessLens"]) {
+        const list = legacy.filter((r) => r.source === source);
+        for (const order of ["played", "recent", "oldest"]) {
+          const q = { source, order };
+          const recent = (r) => r.saved.session.updatedAt || r.date;
+          const expected = [...list].sort((a, b) =>
+            order === "played"
+              ? b.date - a.date || recent(b) - recent(a)
+              : order === "recent"
+                ? recent(b) - recent(a)
+                : recent(a) - recent(b),
+          );
+          const ids = expected.map((r) => hashes.get(r.id));
+          const summary = await api.summarizeJoinedIndexPrototypeQuery(
+            db,
+            q,
+            1700000020000,
+            sig(),
+            true,
+          );
+          if (
+            !summary.available ||
+            summary.total !== list.length ||
+            JSON.stringify(summary.keys) !== JSON.stringify(ids)
+          )
+            throw Error("Joined summary mismatch " + source + order);
+          const firstPage = await api.readJoinedIndexPrototypePage(
+            db,
+            q,
+            1700000020000,
+            null,
+            sig(),
+          );
+          if (
+            !firstPage.available ||
+            JSON.stringify(firstPage.rows.map((r) => r.identity)) !==
+              JSON.stringify(ids.slice(0, 30))
+          )
+            throw Error("Joined first page mismatch");
+          const selected = list
+            .filter((r) => newGames.some((g) => g.id === r.id))
+            .map((r) => hashes.get(r.id));
+          if (selected.length) {
+            const ordered = await api.orderJoinedIndexPrototypeSelection(
+              db,
+              summary.snapshot,
+              source,
+              [...selected].reverse(),
+              sig(),
+            );
+            if (
+              !ordered.available ||
+              JSON.stringify(ordered.keys) !== JSON.stringify(selected)
+            )
+              throw Error("Selected order mismatch");
+            const exp = await api.prepareJoinedIndexPrototypePgn(
+              db,
+              {
+                mode: "selected",
+                source,
+                keys: [...selected].reverse(),
+                snapshot: summary.snapshot,
+              },
+              sig(),
+            );
+            if (
+              !exp.available ||
+              (await exp.blob.text()) !==
+                list
+                  .filter((r) => selected.includes(hashes.get(r.id)))
+                  .map((r) => r.pgn)
+                  .join("\n\n")
+            )
+              throw Error("Exact selected export mismatch");
+            for (const id of selected) {
+              const opened = await api.readJoinedIndexPrototypeGame(
+                db,
+                summary.snapshot,
+                source,
+                id,
+                sig(),
+              );
+              const original = list.find((r) => hashes.get(r.id) === id).saved;
+              if (
+                !opened.available ||
+                JSON.stringify(opened.saved) !== JSON.stringify(original)
+              )
+                throw Error("Selected original mismatch");
+            }
+          }
+          checked++;
+        }
+      }
+      // A later insertion into the same gap must preserve the already assigned
+      // ranks (no re-ranking the existing library), including the current first.
+      const more = make(first, baseName + "aa");
+      await api.replaceSavedGame(more);
+      const secondRepair = await api.repairIndexPrototype(db);
+      if (!secondRepair.applied || secondRepair.readRecords !== 1)
+        throw Error("Second insert failed");
+      const order = await api.summarizeJoinedIndexPrototypeQuery(
+        db,
+        { source: "PGN import", order: "played" },
+        1700000020000,
+        sig(),
+        true,
+      );
+      const current = api
+        .libraryRows(await api.listSavedGames(), [])
+        .filter((r) => r.source === "PGN import")
+        .sort(
+          (a, b) =>
+            b.date - a.date ||
+            (b.saved.session.updatedAt || b.date) -
+              (a.saved.session.updatedAt || a.date),
+        );
+      if (
+        !order.available ||
+        JSON.stringify(order.keys) !==
+          JSON.stringify(await Promise.all(current.map((r) => hash(r.id))))
+      )
+        throw Error("Follow-up rank order mismatch");
+      await sameRanks();
+      const active = await api.loadReview();
+      db.close();
+      return {
+        before,
+        repaired,
+        oldCursor,
+        unavailable,
+        originals,
+        fullReads,
+        neighbors,
+        maxMetadata,
+        maxKeyRows,
+        repairMs,
+        checked,
+        secondRepair,
+        active: active.session.pgn,
+        count,
+      };
+    },
+    {
+      first: rows[0],
+      second: rows[1],
+      third: rows[2],
+      middle: rows[Math.floor(count / 2)],
+      last: rows.at(-1),
+      count,
+    },
+  );
+  expect(result.repaired).toMatchObject({
+    applied: true,
+    readRecords: 8,
+    checkpoint: { schema: 3, accepted: count + 5, scanned: count + 5 },
+  });
+  expect(result.repaired.checkpoint.generation).not.toBe(
+    result.before.generation,
+  );
+  expect(result.originals).toBe(8);
+  expect(result.fullReads).toBe(0);
+  expect(result.neighbors).toBeGreaterThan(0);
+  expect(result.maxKeyRows).toBeLessThanOrEqual(60);
+  expect(result.maxMetadata).toBeLessThanOrEqual(30);
+  expect(result.unavailable.available).toBe(false);
+  expect(result.oldCursor).toMatchObject({
+    available: false,
+    reason: "stale-cursor",
+  });
+  expect(result.checked).toBe(9);
+  expect(result.secondRepair.checkpoint.accepted).toBe(count + 6);
+  expect(result.active).toBe(rows[0].session.pgn);
+  console.info("[insert-repair]", {
+    count,
+    plies,
+    originals: result.originals,
+    neighbors: result.neighbors,
+    maxMetadata: result.maxMetadata,
+    maxKeyRows: result.maxKeyRows,
+    repairMs: result.repairMs,
+  });
+});
+
+test("insert gaps fail closed for exhausted ranks and corrupt neighbors; empty index inserts", async ({
+  page,
+}) => {
+  await seed(page, fixtures(9));
+  const result = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    const db = await api.explicitUpgradeForIndexPrototype();
+    const done = (tx) =>
+      new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
+    const req = (r) =>
+      new Promise<any>((resolve, reject) => {
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+    const build = async () => {
+      let s = await api.beginIndexPrototype(db);
+      while (s.phase === "building")
+        s = (await api.stepIndexPrototype(db, s)).checkpoint;
+      return s;
+    };
+    const orig = await api.listSavedGames(),
+      sorted = [...orig].sort((a, b) => indexedDB.cmp(a.id, b.id));
+    const make = (g, suffix) => {
+      const id = g.id.replace(
+        /Synthetic \d+/,
+        g.id.match(/Synthetic \d+/)[0] + suffix,
+      );
+      return { ...g, id, name: suffix, session: { ...g.session, pgn: id } };
+    };
+    const hash = async (id) =>
+      [
+        ...new Uint8Array(
+          await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id)),
+        ),
+      ]
+        .map((x) => x.toString(16).padStart(2, "0"))
+        .join("");
+    let before = await build();
+    const lo = await hash(sorted[0].id),
+      hi = await hash(sorted[1].id);
+    let t = db.transaction("library-index-metadata", "readwrite"),
+      store = t.objectStore("library-index-metadata");
+    const [left, right] = await Promise.all([
+      req(store.get(lo)),
+      req(store.get(hi)),
+    ]);
+    right.ordinal = left.ordinal + 1;
+    right.sortKey[4] = right.recentKey[3] = right.oldestKey[3] = right.ordinal;
+    store.put(right);
+    await done(t);
+    const inserted = make(sorted[0], "a");
+    await api.replaceSavedGame(inserted);
+    const exhausted = await api.repairIndexPrototype(db);
+    const stillOld = await req(
+      db
+        .transaction("library-index-state")
+        .objectStore("library-index-state")
+        .get("checkpoint"),
+    );
+    if (JSON.stringify(stillOld) !== JSON.stringify(before))
+      throw Error("Failed gap repair changed checkpoint");
+    await build();
+    t = db.transaction("library-index-locators", "readwrite");
+    t.objectStore("library-index-locators").put({ keyHash: lo, key: "wrong" });
+    await done(t);
+    await api.replaceSavedGame(make(sorted[0], "0"));
+    const corrupt = await api.repairIndexPrototype(db);
+    await api.clearSavedGames();
+    before = await build();
+    await api.replaceSavedGame(sorted[0]);
+    const empty = await api.repairIndexPrototype(db);
+    // Synthetic old checkpoint format cannot be reused with smaller old ranks.
+    t = db.transaction("library-index-state", "readwrite");
+    t.objectStore("library-index-state").put(
+      { ...empty.checkpoint, schema: 2 },
+      "checkpoint",
+    );
+    await done(t);
+    const oldSchema = await api.currentIndexCheckpoint(db);
+    const stalePage = await api.readIndexPrototypePage(db, "PGN import");
+    const rebuilt = await build();
+    const temporary = make(sorted[0], "temporary");
+    await api.replaceSavedGame(temporary);
+    await api.deleteSavedGame(temporary.id);
+    const ambiguous = await api.repairIndexPrototype(db);
+    db.close();
+    return {
+      exhausted,
+      corrupt,
+      empty,
+      oldSchema,
+      stalePage,
+      rebuilt,
+      before,
+      ambiguous,
+    };
+  });
+  for (const f of [result.exhausted, result.corrupt])
+    expect(f).toMatchObject({
+      applied: false,
+      reason: "rebuild-required",
+      readRecords: 1,
+    });
+  expect(result.before.accepted).toBe(0);
+  expect(result.empty).toMatchObject({
+    applied: true,
+    readRecords: 1,
+    checkpoint: { schema: 3, scanned: 1, accepted: 1 },
+  });
+  expect(result.oldSchema).toBeNull();
+  expect(result.stalePage.available).toBe(false);
+  expect(result.rebuilt.accepted).toBe(1);
+  expect(result.ambiguous).toMatchObject({
+    applied: false,
+    reason: "rebuild-required",
+  });
+});
+
+test("30 journal inserts across independent gaps keep bounded neighbor batches and join the new Play review", async ({
+  page,
+}) => {
+  await seed(page, fixtures(97));
+  const result = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__index-fixture.js");
+    const db = await api.explicitUpgradeForIndexPrototype();
+    const done = (tx) =>
+      new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
+    const tx = db.transaction("games", "readwrite");
+    tx.objectStore("games").delete("corrupt-fixture");
+    await done(tx);
+    let state = await api.beginIndexPrototype(db);
+    while (state.phase === "building")
+      state = (await api.stepIndexPrototype(db, state)).checkpoint;
+    const original = await api.listSavedGames(),
+      byKey = [...original].sort((a, b) => indexedDB.cmp(a.id, b.id));
+    const play = await api.savePlaySession({
+      ...api.newPlaySession(),
+      id: "linked-insert",
+      moves: ["e2e4", "e7e5"],
+      createdAt: 1700000000000,
+      updatedAt: 1700000000010,
+      title: "New linked Play",
+    });
+    for (let i = 0; i < 29; i++) {
+      const g = byKey[i * 3],
+        label = g.id.match(/Synthetic \d+/)[0];
+      const pgn = g.id.replace(label, label + "a");
+      await api.replaceSavedGame({
+        ...g,
+        id: pgn,
+        name: label + "a",
+        session: { ...g.session, pgn },
+      });
+    }
+    const pgn = api.playPgn(play);
+    const linked = {
+      ...byKey[0],
+      id: pgn,
+      name: "New linked review",
+      sourceUrl: undefined,
+      session: {
+        ...byKey[0].session,
+        pgn,
+        source: "pgn",
+        sessionType: undefined,
+        ply: 0,
+        evaluations: {},
+      },
+    };
+    await api.replaceSavedGame(linked);
+    const marker = await new Promise<any>((resolve) => {
+      const r = db
+        .transaction("sessions")
+        .objectStore("sessions")
+        .get("library-revision-v1");
+      r.onsuccess = () => resolve(r.result);
+    });
+    const get = IDBObjectStore.prototype.get,
+      keyOpen = IDBObjectStore.prototype.openKeyCursor,
+      all = IDBObjectStore.prototype.getAll,
+      open = IDBObjectStore.prototype.openCursor;
+    const batches = new Map();
+    let originals = 0,
+      neighbors = 0;
+    IDBObjectStore.prototype.get = function (key) {
+      if (this.name === "games") originals++;
+      if (this.name === "library-index-metadata")
+        batches.set(this.transaction, (batches.get(this.transaction) || 0) + 1);
+      return get.call(this, key);
+    };
+    IDBObjectStore.prototype.getAll = function (...args) {
+      if (this.name === "games") throw Error("Full original read");
+      return all.apply(this, args);
+    };
+    IDBObjectStore.prototype.openCursor = function (...args) {
+      if (this.name === "games") throw Error("Original value cursor");
+      return open.apply(this, args);
+    };
+    IDBObjectStore.prototype.openKeyCursor = function (...args) {
+      const r = keyOpen.apply(this, args);
+      if (this.name === "games")
+        r.addEventListener("success", () => {
+          if (r.result) neighbors++;
+        });
+      return r;
+    };
+    let repaired;
+    try {
+      repaired = await api.repairIndexPrototype(db);
+    } finally {
+      IDBObjectStore.prototype.get = get;
+      IDBObjectStore.prototype.openKeyCursor = keyOpen;
+      IDBObjectStore.prototype.getAll = all;
+      IDBObjectStore.prototype.openCursor = open;
+    }
+    if (!repaired.applied) throw Error("30 insert batch unavailable");
+    const now = 1700000020000,
+      sig = () => new AbortController().signal;
+    const old = api.libraryRows(
+      await api.listSavedGames(),
+      await api.listPlaySessions(),
+      now,
+    );
+    const summary = await api.summarizeJoinedIndexPrototypeQuery(
+      db,
+      { source: "ChessLens", order: "played" },
+      now,
+      sig(),
+      true,
+    );
+    if (
+      !summary.available ||
+      summary.total !== old.filter((r) => r.source === "ChessLens").length
+    )
+      throw Error("Joined source count mismatch");
+    const opened = await api.readJoinedIndexPrototypeGame(
+      db,
+      summary.snapshot,
+      "ChessLens",
+      "play:linked-insert",
+      sig(),
+    );
+    if (
+      !opened.available ||
+      opened.pgn !== pgn ||
+      opened.saved?.id !== pgn ||
+      opened.saved?.name !== linked.name
+    )
+      throw Error("New linked review was not joined exactly");
+    const pg = await api.summarizeJoinedIndexPrototypeQuery(
+      db,
+      { source: "PGN import", order: "played", search: linked.name },
+      now,
+      sig(),
+      true,
+    );
+    if (!pg.available || pg.matched !== 0)
+      throw Error("Linked Saved row not suppressed across sources");
+    const exported = await api.prepareJoinedIndexPrototypePgn(
+      db,
+      {
+        mode: "selected",
+        source: "ChessLens",
+        keys: ["play:linked-insert"],
+        snapshot: summary.snapshot,
+      },
+      sig(),
+    );
+    if (!exported.available || (await exported.blob.text()) !== pgn)
+      throw Error("New joined Play export mismatch");
+    db.close();
+    return {
+      repaired,
+      originals,
+      neighbors,
+      metadataBatches: [...batches.values()],
+      journal: marker.changes?.length,
+    };
+  });
+  expect(result.journal).toBe(30);
+  expect(result.repaired).toMatchObject({
+    applied: true,
+    readRecords: 30,
+    checkpoint: { accepted: 127, scanned: 127 },
+  });
+  expect(result.originals).toBe(30);
+  expect(result.neighbors).toBeGreaterThan(30);
+  expect(result.neighbors).toBeLessThanOrEqual(60);
+  expect(result.metadataBatches.length).toBeGreaterThanOrEqual(3);
+  expect(Math.max(...result.metadataBatches)).toBe(30);
+  console.info("[insert-boundary]", result.neighbors, result.metadataBatches);
 });
