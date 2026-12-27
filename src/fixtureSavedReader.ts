@@ -84,7 +84,7 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
         // Only the dense unfiltered cold first page gets this fast path.
         // Sparse queries may need to traverse the entire source anyway.
         if (
-          q.source === "PGN import" &&
+          (q.source === "PGN import" || q.source === "Chess.com") &&
           !summary &&
           attempt === 0 &&
           requested === 0 &&
