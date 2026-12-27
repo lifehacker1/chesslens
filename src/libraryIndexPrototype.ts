@@ -1686,11 +1686,11 @@ export async function readJoinedIndexPrototypePage(
   const ctx = await prepareJoin(db, now, cursor, signal);
   if (!ctx.available) return ctx;
   const { f, before, pointReads } = ctx;
-  // An optional current-review probe is only for the staged PGN reader.
+  // A current-review probe is only for staged non-Play sources.
   // Active clocks remain ineligible even though their Saved rows are suppressed.
   if (
     currentHash !== undefined &&
-    (q.source !== "PGN import" ||
+    ((q.source !== "PGN import" && q.source !== "Chess.com") ||
       !/^[0-9a-f]{64}$/.test(currentHash) ||
       before.played.some(
         (p) =>

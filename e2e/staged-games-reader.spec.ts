@@ -160,10 +160,18 @@ async function seedAndBoot(
   activeSavedIndex?: number,
   joinedMode?: "joined" | "advancing",
   chesscomMode = false,
+  coldSaved = false,
 ) {
   await page.goto("/__staged-games.html");
   await page.evaluate(
-    async ({ rows, mode, activeSavedIndex, joinedMode, chesscomMode }) => {
+    async ({
+      rows,
+      mode,
+      activeSavedIndex,
+      joinedMode,
+      chesscomMode,
+      coldSaved,
+    }) => {
       const api = await import(/* @vite-ignore */ "/__staged-entry.js");
       if (joinedMode) {
         const now = 1700000000000;
@@ -297,7 +305,7 @@ async function seedAndBoot(
             skipped: 0,
           });
         }
-        if (rows.length === 10000)
+        if (rows.length === 10000 || coldSaved)
           (globalThis as any).__stageColdSavedBookmark = true;
         localStorage.setItem("chesslens-chesscom-saved-view", "true");
         localStorage.setItem("chesslens-games-username", JSON.stringify(""));
@@ -371,7 +379,7 @@ async function seedAndBoot(
       (globalThis as any).__stageStats = stat;
       await api.boot();
     },
-    { rows, mode, activeSavedIndex, joinedMode, chesscomMode },
+    { rows, mode, activeSavedIndex, joinedMode, chesscomMode, coldSaved },
   );
   await expect(page.locator(".app")).toBeVisible();
   await expect(
@@ -787,159 +795,265 @@ async function holdFirstSummary(page: Page) {
   });
 }
 
-test("verified first cards publish before held counts, no invented totals, exact Review is available", async ({
-  page,
-}) => {
-  const rows = fixtures(97);
-  await seedAndBoot(page, rows);
-  await holdFirstSummary(page);
-  const before = await stats(page);
-  await openGames(page);
-  const cards = page.locator(".saved-game-card");
-  await expect(cards).toHaveCount(30);
-  expect(await ids(page)).toEqual(
-    [...rows]
-      .reverse()
-      .slice(0, 30)
-      .map((g) => hash(g.id)),
-  );
-  await expect(
-    page.getByRole("status").filter({ hasText: "Loading game counts…" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("navigation", { name: "Games pagination" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("group", { name: "Saved game analysis progress" }),
-  ).not.toContainText("fully analysed");
-  await expect(
-    page.getByText("No saved games yet.", { exact: true }),
-  ).toHaveCount(0);
-  await showListActions(page);
-  await expect(
-    page.getByRole("button", { name: "Select games", exact: true }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Export filtered PGN", exact: true }),
-  ).toHaveCount(0);
-  const modal = page.getByRole("dialog", { name: "List actions" });
-  if (await modal.isVisible()) await page.keyboard.press("Escape");
-  const interim = await stats(page);
-  expect(interim.full - before.full).toBe(0);
-  expect(interim.savedPoints - before.savedPoints).toBe(0);
-  expect(interim.metadataCursors - before.metadataCursors).toBeLessThanOrEqual(
-    30,
-  );
-  await cards
-    .first()
-    .getByRole("button", { name: "Open review", exact: true })
-    .click();
-  await expect(page.locator(".app")).toHaveAttribute(
-    "data-mobile-view",
-    "review",
-  );
-  await expect(page.locator(".app")).toHaveAttribute(
-    "data-current-ply",
-    String(rows[96].session.ply),
-  );
-  await page.evaluate(() => (globalThis as any).__releaseFirst());
-  await openGames(page);
-  await expect(
-    page.getByRole("navigation", { name: "Games pagination" }),
-  ).toContainText("1–30 of 97");
-  await expect(cards.first()).toHaveClass(/is-current/);
-  expect((await stats(page)).full - before.full).toBe(0);
-});
-
-test("obsolete held summary cannot overwrite a newer query", async ({
-  page,
-}) => {
-  const rows = fixtures(97);
-  await seedAndBoot(page, rows);
-  await holdFirstSummary(page);
-  await openGames(page);
-  const cards = page.locator(".saved-game-card");
-  await expect(cards).toHaveCount(30);
-  await showSearch(page);
-  await page
-    .getByRole("textbox", { name: "Search saved games" })
-    .fill("Synthetic 00002");
-  await expect(cards).toHaveCount(1);
-  expect(await ids(page)).toEqual([hash(rows[2].id)]);
-  await expect(
-    page.getByRole("status").filter({ hasText: "1 of 97 games" }),
-  ).toBeVisible();
-  await page.evaluate(() => (globalThis as any).__releaseFirst());
-  await expect
-    .poll(() => page.evaluate(() => (globalThis as any).__heldFirstFinished))
-    .toBe(true);
-  await expect(cards).toHaveCount(1);
-  expect(await ids(page)).toEqual([hash(rows[2].id)]);
-  expect((await stats(page)).full).toBe(0);
-});
-
-test("deep current Review location is not presented as an unrelated provisional page", async ({
-  page,
-}) => {
-  const rows = fixtures(97);
-  await seedAndBoot(page, rows, "ready", 5);
-  await page.evaluate(() => {
-    const globals = globalThis as any;
-    const reader = globals.__stageFixtureReader,
-      original = reader.read.bind(reader);
-    globals.__published = 0;
-    reader.read = (q, requested, currentId, signal, publish) =>
-      original(q, requested, currentId, signal, (view) => {
-        globals.__published++;
-        return publish(view);
-      });
-  });
-  await openGames(page);
-  await expect(
-    page.getByRole("navigation", { name: "Games pagination" }),
-  ).toContainText("91–97 of 97");
-  const card = page.locator(".saved-game-card.is-current");
-  await expect(card).toHaveAttribute("data-game-id", hash(rows[5].id));
-  expect(await page.evaluate(() => (globalThis as any).__published)).toBe(0);
-  expect((await stats(page)).full).toBe(0);
-});
-
-test("a token-only writer between first page and counts invalidates the provisional page", async ({
-  page,
-}) => {
-  const rows = fixtures(97);
-  await seedAndBoot(page, rows);
-  await holdFirstSummary(page);
-  await openGames(page);
-  const cards = page.locator(".saved-game-card");
-  await expect(cards).toHaveCount(30);
-  expect((await ids(page))[0]).toBe(hash(rows[96].id));
-  await page.evaluate(async (g) => {
-    // Deliberately no libraryChanged notification: the same-snapshot fence
-    // must catch the old writer independently of application events.
-    const db = (globalThis as any).__stageFixtureDb as IDBDatabase;
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(["games", "sessions"], "readwrite");
-      tx.objectStore("games").put({
-        ...g,
-        name: "Changed while counts pending",
-      });
-      tx.objectStore("sessions").put(
-        { kind: "library-revision-v1", token: "2".repeat(32) },
-        "library-revision-v1",
+for (const chesscom of [false, true]) {
+  const prefix = chesscom ? "Chess.com: " : "";
+  function earlyRows(): SavedGame[] {
+    return fixtures(97).map((g, i) =>
+      chesscom
+        ? {
+            ...g,
+            collections: i % 2 === 0 ? ["alpha"] : ["beta"],
+            session: { ...g.session, source: "chesscom" },
+            sourceUrl: "https://www.chess.com/game/live/" + (i + 1),
+          }
+        : g,
+    );
+  }
+  test(
+    prefix +
+      "verified first cards publish before held counts, no invented totals, exact Review is available",
+    async ({ page }) => {
+      const rows = earlyRows();
+      await seedAndBoot(
+        page,
+        rows,
+        "ready",
+        undefined,
+        undefined,
+        chesscom,
+        chesscom,
       );
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error);
-    });
-    (globalThis as any).__releaseFirst();
-  }, rows[96]);
-  await expect(cards.first()).toContainText("Changed while counts pending");
-  expect((await ids(page))[0]).toBe(rows[96].id);
-  await expect(
-    page.getByRole("navigation", { name: "Games pagination" }),
-  ).toContainText("1–30 of 97");
-  expect((await stats(page)).full).toBeGreaterThan(0);
-});
+      await holdFirstSummary(page);
+      const before = await stats(page);
+      await openGames(page);
+      if (chesscom) await openSavedOnline(page);
+      const cards = page.locator(".saved-game-card");
+      await expect(cards).toHaveCount(30);
+      expect(await ids(page)).toEqual(
+        [...rows]
+          .reverse()
+          .slice(0, 30)
+          .map((g) => hash(g.id)),
+      );
+      await expect(
+        page.getByRole("status").filter({ hasText: "Loading game counts…" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("navigation", { name: "Games pagination" }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("group", { name: "Saved game analysis progress" }),
+      ).not.toContainText("fully analysed");
+      await expect(
+        page.getByText("No saved games yet.", { exact: true }),
+      ).toHaveCount(0);
+      await showListActions(page);
+      await expect(
+        page.getByRole("button", { name: "Select games", exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: "Export filtered PGN", exact: true }),
+      ).toHaveCount(0);
+      const modal = page.getByRole("dialog", { name: "List actions" });
+      if (await modal.isVisible()) await page.keyboard.press("Escape");
+      if (chesscom) {
+        const manager = page.getByRole("region", { name: "Download manager" });
+        const alpha = manager
+          .locator(".download-card")
+          .filter({ hasText: "@fixture-alpha" });
+        await expect(alpha).toContainText("Loading collection totals…");
+        await expect(
+          alpha.getByRole("button", { name: "Analyse downloaded games" }),
+        ).toBeDisabled();
+        await alpha.locator("summary").click();
+        await expect(
+          alpha.getByRole("button", { name: "Export all PGN" }),
+        ).toBeDisabled();
+        await alpha.locator("summary").click();
+      }
+      const interim = await stats(page);
+      expect(interim.full - before.full).toBe(0);
+      expect(interim.savedPoints - before.savedPoints).toBe(0);
+      expect(
+        interim.metadataCursors - before.metadataCursors,
+      ).toBeLessThanOrEqual(30);
+      await cards
+        .first()
+        .getByRole("button", { name: "Open review", exact: true })
+        .click();
+      await expect(page.locator(".app")).toHaveAttribute(
+        "data-mobile-view",
+        "review",
+      );
+      await expect(page.locator(".app")).toHaveAttribute(
+        "data-current-ply",
+        String(rows[96].session.ply),
+      );
+      await page.evaluate(() => (globalThis as any).__releaseFirst());
+      await openGames(page);
+      if (chesscom) await openSavedOnline(page);
+      await expect(
+        page.getByRole("navigation", { name: "Games pagination" }),
+      ).toContainText("1–30 of 97");
+      await expect(
+        cards.first().and(page.locator(".is-current")),
+      ).toHaveAttribute("data-game-id", hash(rows[96].id));
+      if (chesscom) {
+        const alpha = page
+          .getByRole("region", { name: "Download manager" })
+          .locator(".download-card")
+          .filter({ hasText: "@fixture-alpha" });
+        await expect(alpha).toContainText("49 games · 1/2 months · 0 analysed");
+      }
+      expect((await stats(page)).full - before.full).toBe(0);
+    },
+  );
+
+  test(
+    prefix + "obsolete held summary cannot overwrite a newer query",
+    async ({ page }) => {
+      const rows = earlyRows();
+      await seedAndBoot(
+        page,
+        rows,
+        "ready",
+        undefined,
+        undefined,
+        chesscom,
+        chesscom,
+      );
+      await holdFirstSummary(page);
+      await openGames(page);
+      if (chesscom) await openSavedOnline(page);
+      const cards = page.locator(".saved-game-card");
+      await expect(cards).toHaveCount(30);
+      if (chesscom) {
+        const alpha = page
+          .getByRole("region", { name: "Download manager" })
+          .locator(".download-card")
+          .filter({ hasText: "@fixture-alpha" });
+        await alpha.getByRole("button", { name: "View games" }).click();
+        await expect(
+          page.getByRole("navigation", { name: "Games pagination" }),
+        ).toContainText("1–30 of 49", { timeout: 60000 });
+        const expected = rows
+          .filter((g) => g.collections?.includes("alpha"))
+          .reverse()
+          .slice(0, 30)
+          .map((g) => hash(g.id));
+        expect(await ids(page)).toEqual(expected);
+        await page.evaluate(() => (globalThis as any).__releaseFirst());
+        await expect
+          .poll(() =>
+            page.evaluate(() => (globalThis as any).__heldFirstFinished),
+          )
+          .toBe(true);
+        await expect(
+          page.getByRole("navigation", { name: "Games pagination" }),
+        ).toContainText("1–30 of 49", { timeout: 60000 });
+        expect(await ids(page)).toEqual(expected);
+      } else {
+        await showSearch(page);
+        await page
+          .getByRole("textbox", { name: "Search saved games" })
+          .fill("Synthetic 00002");
+        await expect(cards).toHaveCount(1);
+        expect(await ids(page)).toEqual([hash(rows[2].id)]);
+        await expect(
+          page.getByRole("status").filter({ hasText: "1 of 97 games" }),
+        ).toBeVisible();
+        await page.evaluate(() => (globalThis as any).__releaseFirst());
+        await expect
+          .poll(() =>
+            page.evaluate(() => (globalThis as any).__heldFirstFinished),
+          )
+          .toBe(true);
+        await expect(cards).toHaveCount(1);
+        expect(await ids(page)).toEqual([hash(rows[2].id)]);
+      }
+      expect((await stats(page)).full).toBe(0);
+    },
+  );
+
+  test(
+    prefix +
+      "deep current Review location is not presented as an unrelated provisional page",
+    async ({ page }) => {
+      const rows = earlyRows();
+      await seedAndBoot(page, rows, "ready", 5, undefined, chesscom, chesscom);
+      await page.evaluate(() => {
+        const globals = globalThis as any;
+        const reader = globals.__stageFixtureReader,
+          original = reader.read.bind(reader);
+        globals.__published = 0;
+        reader.read = (q, requested, currentId, signal, publish) =>
+          original(q, requested, currentId, signal, (view) => {
+            globals.__published++;
+            return publish(view);
+          });
+      });
+      await openGames(page);
+      if (chesscom) await openSavedOnline(page);
+      await expect(
+        page.getByRole("navigation", { name: "Games pagination" }),
+      ).toContainText("91–97 of 97");
+      const card = page.locator(".saved-game-card.is-current");
+      await expect(card).toHaveAttribute("data-game-id", hash(rows[5].id));
+      expect(await page.evaluate(() => (globalThis as any).__published)).toBe(
+        0,
+      );
+      expect((await stats(page)).full).toBe(0);
+    },
+  );
+
+  test(
+    prefix +
+      "a token-only writer between first page and counts invalidates the provisional page",
+    async ({ page }) => {
+      const rows = earlyRows();
+      await seedAndBoot(
+        page,
+        rows,
+        "ready",
+        undefined,
+        undefined,
+        chesscom,
+        chesscom,
+      );
+      await holdFirstSummary(page);
+      await openGames(page);
+      if (chesscom) await openSavedOnline(page);
+      const cards = page.locator(".saved-game-card");
+      await expect(cards).toHaveCount(30);
+      expect((await ids(page))[0]).toBe(hash(rows[96].id));
+      await page.evaluate(async (g) => {
+        // Deliberately no libraryChanged notification: the same-snapshot fence
+        // must catch the old writer independently of application events.
+        const db = (globalThis as any).__stageFixtureDb as IDBDatabase;
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(["games", "sessions"], "readwrite");
+          tx.objectStore("games").put({
+            ...g,
+            name: "Changed while counts pending",
+          });
+          tx.objectStore("sessions").put(
+            { kind: "library-revision-v1", token: "2".repeat(32) },
+            "library-revision-v1",
+          );
+          tx.oncomplete = () => resolve();
+          tx.onabort = () => reject(tx.error);
+        });
+        (globalThis as any).__releaseFirst();
+      }, rows[96]);
+      await expect(cards.first()).toContainText("Changed while counts pending");
+      expect((await ids(page))[0]).toBe(rows[96].id);
+      await expect(
+        page.getByRole("navigation", { name: "Games pagination" }),
+      ).toContainText("1–30 of 97");
+      expect((await stats(page)).full).toBeGreaterThan(0);
+    },
+  );
+}
 
 test("actual staged ChessLens history retains joined Play IDs, deep current review, exact export and resume", async ({
   page,
@@ -1256,6 +1370,10 @@ test("staged Chess.com Saved retains exact collections, page identities and lega
   const cards = page.locator(".saved-game-card");
   const pagination = page.getByRole("navigation", { name: "Games pagination" });
   const expected = rows.slice(0, n - 4).reverse();
+  await expect(cards).toHaveCount(30, { timeout: 60000 });
+  expect(await ids(page)).toEqual(expected.slice(0, 30).map((g) => hash(g.id)));
+  await expect(cards.first()).toBeVisible();
+  const firstVisibleMs = Date.now() - (n === 10000 ? start : savedStart);
   await expect(pagination).toContainText(`1–30 of ${expected.length}`, {
     timeout: 60000,
   });
@@ -1344,6 +1462,7 @@ test("staged Chess.com Saved retains exact collections, page identities and lega
     expect(end.savedPoints).toBe(first.savedPoints);
     console.info("[staged-chesscom-10k]", {
       n,
+      firstVisibleMs,
       countsReadyMs,
       initial,
       summaries,
@@ -1500,16 +1619,16 @@ test("Chess.com Saved with an older collection projection falls back to exact or
   await openSavedOnline(page);
   const cards = page.locator(".saved-game-card");
   await expect(cards).toHaveCount(30, { timeout: 60000 });
+  const alpha = page
+    .getByRole("region", { name: "Download manager" })
+    .locator(".download-card")
+    .filter({ hasText: "@fixture-alpha" });
+  await expect(alpha).toContainText("19 games · 1/2 months · 0 analysed");
   expect(await ids(page)).toEqual(
     [...rows]
       .reverse()
       .slice(0, 30)
       .map((g) => g.id),
   );
-  const alpha = page
-    .getByRole("region", { name: "Download manager" })
-    .locator(".download-card")
-    .filter({ hasText: "@fixture-alpha" });
-  await expect(alpha).toContainText("19 games · 1/2 months · 0 analysed");
   expect((await stats(page)).full).toBeGreaterThan(0);
 });
