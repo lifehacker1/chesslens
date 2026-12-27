@@ -2529,7 +2529,10 @@ test("joined metadata pages preserve legacy play and saved identity, clock check
       { source: "ChessLens", order: "played", review: "analysed" },
     ];
     const oracle = await Promise.all(queries.map(expected));
-    let originalReads = 0,
+    let allowExport = false,
+      explicitOriginals = 0,
+      playSnapshots = 0,
+      originalReads = 0,
       metadataGets = 0,
       maxGets = 0,
       maxCursorRows = 0;
@@ -2537,12 +2540,22 @@ test("joined metadata pages preserve legacy play and saved identity, clock check
       getAll = IDBObjectStore.prototype.getAll,
       open = IDBIndex.prototype.openCursor,
       storeOpen = IDBObjectStore.prototype.openCursor;
+    let abortNextOriginal: AbortController | null = null;
     const getCounts = new Map(),
       cursorCounts = new Map();
     IDBObjectStore.prototype.get = function (key) {
       if (this.name === "games" || this.name === "library-index-locators") {
-        originalReads++;
-        throw Error("Original read during joined list");
+        if (!allowExport) {
+          originalReads++;
+          throw Error("Original read during joined list or summary");
+        }
+        if (this.name === "games") {
+          explicitOriginals++;
+          if (abortNextOriginal) {
+            abortNextOriginal.abort();
+            abortNextOriginal = null;
+          }
+        }
       }
       if (this.name === "library-index-metadata") {
         metadataGets++;
@@ -2558,13 +2571,19 @@ test("joined metadata pages preserve legacy play and saved identity, clock check
         this.transaction.db.name !== "chesslens-play"
       )
         throw Error("Full saved read during join");
+      playSnapshots++;
       return getAll.apply(this, args);
     };
     IDBObjectStore.prototype.openCursor = function () {
       throw Error("Unexpected store cursor");
     };
     let changeCheckpoint = false;
+    let abortNextScan: AbortController | null = null;
     IDBIndex.prototype.openCursor = function (...args) {
+      if (abortNextScan) {
+        abortNextScan.abort();
+        abortNextScan = null;
+      }
       if (changeCheckpoint) {
         changeCheckpoint = false;
         api.checkpointPlayClocks(played[6], now);
@@ -2624,6 +2643,198 @@ test("joined metadata pages preserve legacy play and saved identity, clock check
         pages.push(n);
         counts.push(rows.length);
       }
+      const legacyIds = await Promise.all(
+        old.map(async (r) => (r.play ? r.id : await keyHash(r.id))),
+      );
+      const pgns = new Map(legacyIds.map((id, i) => [id, old[i].pgn]));
+      const sig = () => new AbortController().signal;
+      const summaries = [];
+      for (let i = 0; i < queries.length; i++) {
+        const q = queries[i],
+          before = playSnapshots;
+        const summary = await api.summarizeJoinedIndexPrototypeQuery(
+          db,
+          q,
+          now,
+          sig(),
+          true,
+        );
+        if (!summary.available || playSnapshots - before !== 2)
+          throw Error("Summary must use exactly two Play snapshots");
+        const sourceRows = old.filter((r) => r.source === q.source);
+        const reviewed = sourceRows.filter(
+          (r) =>
+            r.saved &&
+            Object.keys(r.saved.session.evaluations).length >=
+              api.reviewPositionCount(r.pgn),
+        ).length;
+        const expectedKeys = oracle[i].map((r) => r.identity);
+        if (
+          JSON.stringify(summary.keys) !== JSON.stringify(expectedKeys) ||
+          summary.matched !== expectedKeys.length ||
+          summary.total !== sourceRows.length ||
+          summary.reviewed !== reviewed ||
+          JSON.stringify(summary.controls) !==
+            JSON.stringify(
+              [...new Set(sourceRows.map((r) => r.control))].sort(),
+            )
+        )
+          throw Error(
+            "Joined summary differs from legacy: " + JSON.stringify(q),
+          );
+        summaries.push(summary);
+      }
+      const snapshot = summaries[0].snapshot;
+      const selected = [...summaries[0].keys.slice(0, 40)].reverse();
+      selected.push(selected[0]);
+      const expectedSelected = legacyIds.filter((id) => selected.includes(id));
+      const ordered = await api.orderJoinedIndexPrototypeSelection(
+        db,
+        snapshot,
+        "ChessLens",
+        selected,
+        sig(),
+      );
+      if (
+        !ordered.available ||
+        JSON.stringify(ordered.keys) !== JSON.stringify(expectedSelected)
+      )
+        throw Error("Legacy explicit selection mismatch");
+      const invalid = [];
+      for (const keys of [
+        [summaries[3].keys[0]],
+        ["play:missing"],
+        ["0".repeat(64)],
+        [await keyHash(extras[0].id)],
+      ]) {
+        invalid.push(
+          await api.orderJoinedIndexPrototypeSelection(
+            db,
+            snapshot,
+            "ChessLens",
+            keys,
+            sig(),
+          ),
+        );
+      }
+      const overCap = await api.orderJoinedIndexPrototypeSelection(
+        db,
+        snapshot,
+        "ChessLens",
+        Array(25001).fill(selected[0]),
+        sig(),
+      );
+      allowExport = true;
+      const openedIds = [
+        "play:exact-title",
+        "play:exact-review",
+        "play:old-a",
+        "play:old-b",
+        "play:timeout",
+        "play:practice",
+        summaries[3].keys[0],
+      ];
+      for (const id of openedIds) {
+        const legacy = old[legacyIds.indexOf(id)];
+        const before = explicitOriginals;
+        const opened = await api.readJoinedIndexPrototypeGame(
+          db,
+          snapshot,
+          legacy.source,
+          id,
+          sig(),
+        );
+        if (
+          !opened.available ||
+          opened.pgn !== legacy.pgn ||
+          JSON.stringify(opened.play) !== JSON.stringify(legacy.play) ||
+          JSON.stringify(opened.saved) !== JSON.stringify(legacy.saved) ||
+          explicitOriginals - before !== (legacy.saved ? 1 : 0)
+        )
+          throw Error("Opened game differs from legacy " + id);
+      }
+      let expectedOriginals = explicitOriginals;
+      for (const i of [0, 1, 2, 3, 6, 9, 12, 13, 15, 16]) {
+        const before = playSnapshots,
+          keys = summaries[i].keys;
+        const exp = await api.prepareJoinedIndexPrototypePgn(
+          db,
+          { mode: "filtered", query: queries[i], snapshot },
+          sig(),
+        );
+        if (
+          !exp.available ||
+          exp.count !== keys.length ||
+          (await exp.blob.text()) !==
+            keys.map((k) => pgns.get(k)).join("\n\n") ||
+          playSnapshots - before !== 2
+        )
+          throw Error("Filtered export mismatch " + i);
+        expectedOriginals += keys.filter((k) => !k.startsWith("play:")).length;
+      }
+      const chosen = await api.prepareJoinedIndexPrototypePgn(
+        db,
+        { mode: "selected", source: "ChessLens", keys: selected, snapshot },
+        sig(),
+      );
+      if (
+        !chosen.available ||
+        chosen.count !== expectedSelected.length ||
+        (await chosen.blob.text()) !==
+          expectedSelected.map((k) => pgns.get(k)).join("\n\n")
+      )
+        throw Error("Selected export mismatch");
+      expectedOriginals += expectedSelected.filter(
+        (k) => !k.startsWith("play:"),
+      ).length;
+      if (explicitOriginals !== expectedOriginals)
+        throw Error(
+          "Unexpected original reads: " +
+            explicitOriginals +
+            " vs " +
+            expectedOriginals,
+        );
+      const limited = await api.prepareJoinedIndexPrototypePgn(
+        db,
+        {
+          mode: "selected",
+          source: "ChessLens",
+          keys: [selected[0]],
+          snapshot,
+        },
+        sig(),
+        0,
+      );
+      abortNextOriginal = new AbortController();
+      const abortExport = await api
+        .prepareJoinedIndexPrototypePgn(
+          db,
+          {
+            mode: "selected",
+            source: "PGN import",
+            keys: [summaries[3].keys[0]],
+            snapshot,
+          },
+          abortNextOriginal.signal,
+        )
+        .then(
+          () => false,
+          (e) => e.name === "AbortError",
+        );
+      allowExport = false;
+      abortNextScan = new AbortController();
+      const aborted = await api
+        .summarizeJoinedIndexPrototypeQuery(
+          db,
+          queries[0],
+          now,
+          abortNextScan.signal,
+          true,
+        )
+        .then(
+          () => false,
+          (e) => e.name === "AbortError",
+        );
       const wrongQuery = await api.readJoinedIndexPrototypePage(
         db,
         queries[1],
@@ -2638,6 +2849,40 @@ test("joined metadata pages preserve legacy play and saved identity, clock check
         firstCursor,
         new AbortController().signal,
       );
+      changeCheckpoint = true;
+      const staleSummary = await api.summarizeJoinedIndexPrototypeQuery(
+        db,
+        queries[0],
+        now,
+        sig(),
+        true,
+      );
+      const staleExport = await api.prepareJoinedIndexPrototypePgn(
+        db,
+        { mode: "selected", source: "ChessLens", keys: selected, snapshot },
+        sig(),
+      );
+      api.checkpointPlayClocks(played[6], now - 1000);
+      const beforeExport = await api.summarizeJoinedIndexPrototypeQuery(
+        db,
+        queries[13],
+        now,
+        sig(),
+      );
+      if (!beforeExport.available) throw Error("Expected fresh summary");
+      allowExport = true;
+      changeCheckpoint = true;
+      const staleDuringExport = await api.prepareJoinedIndexPrototypePgn(
+        db,
+        {
+          mode: "filtered",
+          query: queries[13],
+          snapshot: beforeExport.snapshot,
+        },
+        sig(),
+      );
+      allowExport = false;
+      api.checkpointPlayClocks(played[6], now - 1000);
       changeCheckpoint = true;
       const checkpointChanged = await api.readJoinedIndexPrototypePage(
         db,
@@ -2666,6 +2911,15 @@ test("joined metadata pages preserve legacy play and saved identity, clock check
       );
       return {
         checkpointChanged,
+        invalid,
+        overCap,
+        limited,
+        aborted,
+        staleSummary,
+        staleExport,
+        staleDuringExport,
+        abortExport,
+        expectedOriginals,
         actual,
         oracle,
         pages,
@@ -2689,6 +2943,25 @@ test("joined metadata pages preserve legacy play and saved identity, clock check
     }
   });
   expect(result.actual).toEqual(result.oracle);
+  expect(result.aborted).toBe(true);
+  expect(result.abortExport).toBe(true);
+  expect(result.expectedOriginals).toBeGreaterThan(0);
+  for (const failure of result.invalid)
+    expect(failure).toEqual({ available: false, reason: "invalid-selection" });
+  expect(result.overCap).toEqual({
+    available: false,
+    reason: "selection-limit",
+  });
+  expect(result.limited).toEqual({ available: false, reason: "export-limit" });
+  for (const failure of [
+    result.staleSummary,
+    result.staleExport,
+    result.staleDuringExport,
+  ])
+    expect(failure).toEqual({
+      available: false,
+      reason: "incomplete-or-stale",
+    });
   expect(result.pages[0]).toBeGreaterThan(1);
   expect(result.matched).toBe(5);
   expect(result.oracle[13]).toHaveLength(1);
@@ -2717,6 +2990,7 @@ test("joined metadata pages preserve legacy play and saved identity, clock check
     maxGets: result.maxGets,
     maxCursorRows: result.maxCursorRows,
     originalReads: result.originalReads,
+    explicitVerifiedOriginalReads: result.expectedOriginals,
   });
 });
 
@@ -2756,27 +3030,26 @@ test("joined index reads first two pages from a large saved library and rejects 
             (a.saved?.session.updatedAt || a.date),
       );
     const ids = await Promise.all(
-      rows
-        .slice(0, 60)
-        .map(async (r) =>
-          r.play
-            ? r.id
-            : [
-                ...new Uint8Array(
-                  await crypto.subtle.digest(
-                    "SHA-256",
-                    new TextEncoder().encode(r.id),
-                  ),
+      rows.map(async (r) =>
+        r.play
+          ? r.id
+          : [
+              ...new Uint8Array(
+                await crypto.subtle.digest(
+                  "SHA-256",
+                  new TextEncoder().encode(r.id),
                 ),
-              ]
-                .map((n) => n.toString(16).padStart(2, "0"))
-                .join(""),
-        ),
+              ),
+            ]
+              .map((n) => n.toString(16).padStart(2, "0"))
+              .join(""),
+      ),
     );
     const get = IDBObjectStore.prototype.get,
       all = IDBObjectStore.prototype.getAll,
       open = IDBObjectStore.prototype.openCursor;
-    let original = 0;
+    let original = 0,
+      playSnapshots = 0;
     IDBObjectStore.prototype.get = function (key) {
       if (this.name === "games" || this.name === "library-index-locators") {
         original++;
@@ -2787,6 +3060,7 @@ test("joined index reads first two pages from a large saved library and rejects 
     IDBObjectStore.prototype.getAll = function (...args) {
       if (this.transaction.db.name !== "chesslens-play")
         throw Error("All saved read during join");
+      playSnapshots++;
       return all.apply(this, args);
     };
     IDBObjectStore.prototype.openCursor = function () {
@@ -2812,14 +3086,36 @@ test("joined index reads first two pages from a large saved library and rejects 
       );
       if (!second.available) throw Error("Second page unavailable");
       const elapsed = Math.round(performance.now() - start);
+      const readsBefore = playSnapshots;
+      const summaryStart = performance.now();
+      const summary = await api.summarizeJoinedIndexPrototypeQuery(
+        db,
+        q,
+        now,
+        new AbortController().signal,
+        true,
+      );
+      const summaryMs = Math.round(performance.now() - summaryStart);
+      if (
+        !summary.available ||
+        summary.total !== rows.length ||
+        summary.matched !== rows.length ||
+        JSON.stringify(summary.keys) !== JSON.stringify(ids) ||
+        playSnapshots - readsBefore !== 2
+      )
+        throw Error("Large joined summary differs from oracle");
+
       return {
         q,
         now,
         first,
         second,
-        ids,
+        ids: ids.slice(0, 60),
         original,
         elapsed,
+        summaryMs,
+        summaryRows: summary.readRows,
+        summaryTotal: summary.total,
         replace: { ...saved[0], name: "Updated by other tab" },
       };
     } finally {
@@ -2845,27 +3141,53 @@ test("joined index reads first two pages from a large saved library and rejects 
   }, first.replace);
   await other.close();
   const stale = await page.evaluate(
-    async ({ q, now, cursor }) => {
+    async ({ q, now, cursor, snapshot, identity }) => {
       const api = await import(/* @vite-ignore */ "/__index-fixture.js");
       const db = await api.explicitUpgradeForIndexPrototype();
       try {
-        return await api.readJoinedIndexPrototypePage(
-          db,
-          q,
-          now,
-          cursor,
-          new AbortController().signal,
-        );
+        const sig = () => new AbortController().signal;
+        return [
+          await api.readJoinedIndexPrototypePage(db, q, now, cursor, sig()),
+          await api.orderJoinedIndexPrototypeSelection(
+            db,
+            snapshot,
+            q.source,
+            [identity],
+            sig(),
+          ),
+          await api.prepareJoinedIndexPrototypePgn(
+            db,
+            { mode: "selected", source: q.source, keys: [identity], snapshot },
+            sig(),
+          ),
+          await api.readJoinedIndexPrototypeGame(
+            db,
+            snapshot,
+            q.source,
+            identity,
+            sig(),
+          ),
+        ];
       } finally {
         db.close();
       }
     },
-    { q: first.q, now: first.now, cursor: first.first.cursor },
+    {
+      q: first.q,
+      now: first.now,
+      cursor: first.first.cursor,
+      snapshot: first.first.snapshot,
+      identity: first.ids[0],
+    },
   );
-  expect(stale).toEqual({ available: false, reason: "incomplete-or-stale" });
+  for (const result of stale)
+    expect(result).toEqual({ available: false, reason: "incomplete-or-stale" });
   console.log("joined first two pages", {
     count,
     elapsedMs: first.elapsed,
+    summaryMs: first.summaryMs,
+    summaryRows: first.summaryRows,
+    summaryTotal: first.summaryTotal,
     metadataRows: first.first.scanRows + first.second.scanRows,
     playPointReads: first.first.pointReads + first.second.pointReads,
     originalReads: first.original,
@@ -2920,7 +3242,14 @@ test("joined play admission checks native count before cloning over-limit record
         null,
         new AbortController().signal,
       );
-      return { capped, payloads, counts };
+      const cappedSummary = await api.summarizeJoinedIndexPrototypeQuery(
+        db,
+        { source: "ChessLens", order: "played" },
+        Date.now(),
+        new AbortController().signal,
+        true,
+      );
+      return { capped, cappedSummary, payloads, counts };
     } finally {
       IDBObjectStore.prototype.getAll = getAll;
       IDBObjectStore.prototype.count = count;
@@ -2930,6 +3259,7 @@ test("joined play admission checks native count before cloning over-limit record
   expect(result).toEqual({
     capped: { available: false, reason: "play-limit" },
     payloads: 0,
-    counts: 1,
+    cappedSummary: { available: false, reason: "play-limit" },
+    counts: 2,
   });
 });
