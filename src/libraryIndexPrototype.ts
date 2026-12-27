@@ -25,6 +25,9 @@ const RECENT_INDEX = "sourceRecent";
 const OLDEST_INDEX = "sourceOldest";
 const CHECKPOINT = "checkpoint";
 const PAGE = 30;
+// Keep integer tie ranks stable between inserts, with room before the first key.
+const RANK_STEP = 2 ** 20;
+const RANK_START = 2 ** 40;
 type Source = ShadowRow["source"];
 type SortKey = ShadowRow["sortKey"];
 type RecentKey = [Source, number, number, number];
@@ -37,7 +40,7 @@ type IndexRow = ShadowRow & {
 };
 type Fence = { generation: string; token: string };
 export type IndexCheckpoint = Fence & {
-  schema: 2;
+  schema: 3;
   phase: "building" | "complete";
   after: string | null;
   scanned: number;
@@ -188,7 +191,7 @@ function tokenOf(value: unknown): string | null {
 }
 function checkpointOf(value: unknown): IndexCheckpoint | null {
   const s = value as IndexCheckpoint | undefined;
-  return s?.schema === 2 &&
+  return s?.schema === 3 &&
     typeof s.generation === "string" &&
     typeof s.token === "string" &&
     /^[0-9a-f]{32}$/.test(s.token) &&
@@ -317,7 +320,7 @@ export async function beginIndexPrototype(
       // Starting a fresh generation no longer needs earlier mutation keys.
       sessions.put({ kind: REVISION, token }, REVISION);
       const state: IndexCheckpoint = {
-        schema: 2,
+        schema: 3,
         generation: crypto.randomUUID(),
         token,
         phase: "building",
@@ -389,7 +392,10 @@ export async function stepIndexPrototype(
   const records = await Promise.all(
     batch.raw.map(async ({ key, value }, offset) => {
       const game = checkedGame(value, key);
-      return game ? project(game, expected.scanned + offset) : null;
+      const ordinal = RANK_START + (expected.scanned + offset) * RANK_STEP;
+      if (!Number.isSafeInteger(ordinal))
+        throw new Error("Prototype rank space exhausted.");
+      return game ? project(game, ordinal) : null;
     }),
   );
   const accepted = records.filter(
@@ -425,10 +431,107 @@ export async function stepIndexPrototype(
   };
 }
 
-/** Test-only incremental repair. Only already indexed keys can be changed
- * or removed; inserts, invalid originals/locators and any discontinuity must
- * rebuild. A deletion retains ordinal gaps so legacy tie ordering survives.
- * No hash or PGN validation awaits inside an IndexedDB transaction. */
+/** Validate the exact compact rank/locator identity before trusting a neighbor
+ * or rewriting an existing record. No original PGN value is needed for a
+ * neighbor and a malformed or unindexed neighbor fails closed. */
+function validRankedRow(
+  row: IndexRow | undefined,
+  locator: Locator | undefined,
+  key: string,
+  keyHash: string,
+): row is IndexRow {
+  if (
+    !row ||
+    !locator ||
+    row.keyHash !== keyHash ||
+    locator.keyHash !== keyHash ||
+    locator.key !== key ||
+    !Number.isSafeInteger(row.ordinal) ||
+    row.ordinal <= 0 ||
+    !/^[0-9a-f]{64}$/.test(row.recordHash) ||
+    !Number.isFinite(row.updatedAt) ||
+    !Number.isFinite(row.date) ||
+    !["ChessLens", "Chess.com", "PGN import"].includes(row.source)
+  )
+    return false;
+  const recent = row.updatedAt || row.date;
+  const matches = (actual: unknown, expected: (string | number)[]) =>
+    Array.isArray(actual) &&
+    actual.length === expected.length &&
+    expected.every((value, i) => actual[i] === value);
+  return (
+    matches(row.sortKey, [
+      row.source,
+      -row.date,
+      -recent,
+      -row.updatedAt,
+      row.ordinal,
+    ]) &&
+    matches(row.recentKey, [
+      row.source,
+      -recent,
+      -row.updatedAt,
+      row.ordinal,
+    ]) &&
+    matches(row.oldestKey, [row.source, recent, -row.updatedAt, row.ordinal])
+  );
+}
+type RankGap = { keys: string[]; left: string | null; right: string | null };
+/** Seek only primary keys, never cursor.value. Group adjacent journal inserts
+ * by their surviving legacy neighbors so each gap is scanned once. */
+function nearestRankedKey(
+  store: IDBObjectStore,
+  key: string,
+  dir: "next" | "prev",
+  inserted: Set<string>,
+) {
+  return new Promise<string | null | undefined>((resolve, reject) => {
+    const r = store.openKeyCursor(
+      dir === "next"
+        ? IDBKeyRange.lowerBound(key, true)
+        : IDBKeyRange.upperBound(key, true),
+      dir,
+    );
+    r.onerror = () => reject(r.error);
+    r.onsuccess = () => {
+      const c = r.result;
+      if (!c) return resolve(null);
+      if (typeof c.primaryKey !== "string") return resolve(undefined);
+      if (inserted.has(c.primaryKey)) c.continue();
+      else resolve(c.primaryKey);
+    };
+  });
+}
+function ranksForGap(
+  gap: RankGap,
+  known: Map<string, number>,
+): number[] | null {
+  const n = gap.keys.length;
+  const left = gap.left === null ? undefined : known.get(gap.left);
+  const right = gap.right === null ? undefined : known.get(gap.right);
+  if (
+    (gap.left !== null && left === undefined) ||
+    (gap.right !== null && right === undefined)
+  )
+    return null;
+  if (left === undefined && right === undefined)
+    return gap.keys.map((_, i) => RANK_START + i * RANK_STEP);
+  const span = (n + 1) * RANK_STEP;
+  const lo = left ?? Math.max(0, right! - span),
+    hi = right ?? Math.min(Number.MAX_SAFE_INTEGER, left! + span);
+  const spacing = Math.floor((hi - lo) / (n + 1));
+  if (spacing < 1) return null;
+  const ranks = gap.keys.map((_, i) => lo + (i + 1) * spacing);
+  return ranks.every((r) => Number.isSafeInteger(r) && r > lo && r < hi)
+    ? ranks
+    : null;
+}
+
+/** Test-only incremental repair of existing keys and bounded journal inserts.
+ * Rank spacing is fixture checkpoint format 3, not an IndexedDB upgrade.
+ * Source/metadata/locator counts and exact revision+checkpoint must still
+ * match; ambiguous invalid records, gaps, corruption or unknown writer
+ * history require rebuilding derived state. No original writes. */
 export async function repairIndexPrototype(db: IDBDatabase) {
   validateLayout(db);
   const stale = {
@@ -464,13 +567,24 @@ export async function repairIndexPrototype(db: IDBDatabase) {
         JSON.stringify(keys)
     );
   };
-  const snapshots = await transaction(
+  const readCounts = (tx: IDBTransaction) =>
+    Promise.all(
+      [GAMES, ROWS, LOCATORS].map((s) => request(tx.objectStore(s).count())),
+    );
+  const countsMatch = (counts: number[], original: number) =>
+    counts[0] === original &&
+    counts[1] === previous.accepted &&
+    counts[2] === previous.accepted;
+  const snapshot = await transaction(
     db,
     [STATE, SESSIONS, GAMES, ROWS, LOCATORS],
     "readonly",
     async (tx) => {
       if (!(await sameSource(tx))) return null;
-      return Promise.all(
+      const counts = await readCounts(tx);
+      if (counts[1] !== previous.accepted || counts[2] !== previous.accepted)
+        return null;
+      const snapshots = await Promise.all(
         keys.map(async (key, i) => {
           const keyHash = hashes[i];
           const [raw, row, locator] = await Promise.all([
@@ -487,56 +601,182 @@ export async function repairIndexPrototype(db: IDBDatabase) {
           return { key, keyHash, raw, row, locator };
         }),
       );
+      return { snapshots, counts };
     },
   );
-  if (!snapshots) return stale;
-  const changes: { keyHash: string; row: IndexRow | null }[] = [];
+  if (!snapshot) return stale;
+  const { snapshots, counts } = snapshot,
+    failure = { ...stale, readRecords: snapshots.length };
+  const changes: {
+    keyHash: string;
+    row: IndexRow | null;
+    locator?: Locator;
+  }[] = [];
+  const inserts: { key: string; keyHash: string; game: SavedGame }[] = [];
   let deleted = 0;
   for (const { key, keyHash, raw, row, locator } of snapshots) {
-    if (
-      !row ||
-      !locator ||
-      row.keyHash !== keyHash ||
-      locator.keyHash !== keyHash ||
-      locator.key !== key ||
-      !Number.isSafeInteger(row.ordinal) ||
-      row.ordinal < 0 ||
-      !/^[0-9a-f]{64}$/.test(row.recordHash) ||
-      row.sortKey?.[4] !== row.ordinal ||
-      row.recentKey?.[3] !== row.ordinal ||
-      row.oldestKey?.[3] !== row.ordinal
-    )
-      return { ...stale, readRecords: snapshots.length };
+    if (!row && !locator && raw !== undefined) {
+      const game = checkedGame(raw, key);
+      if (!game) return failure;
+      inserts.push({ key, keyHash, game });
+      continue;
+    }
+    // An absent key with no original is ambiguous (insert+delete or formerly
+    // corrupt row); never infer a deletion without an exact prior locator.
+    if (!validRankedRow(row, locator, key, keyHash)) return failure;
     if (raw === undefined) {
       changes.push({ keyHash, row: null });
       deleted++;
     } else {
       const game = checkedGame(raw, key);
-      if (!game) return { ...stale, readRecords: snapshots.length };
+      if (!game) return failure;
       const next = await project(game, row.ordinal);
       if (next.row.keyHash !== keyHash || next.locator.key !== key)
-        return { ...stale, readRecords: snapshots.length };
+        return failure;
       changes.push({ keyHash, row: next.row });
     }
   }
-  if (deleted > previous.accepted)
-    return { ...stale, readRecords: snapshots.length };
+  const newCount = previous.scanned + inserts.length - deleted;
+  if (
+    deleted > previous.accepted ||
+    !Number.isSafeInteger(newCount) ||
+    !countsMatch(counts, newCount)
+  )
+    return failure;
+  if (inserts.length) {
+    inserts.sort((a, b) => indexedDB.cmp(a.key, b.key));
+    const newKeys = new Set(inserts.map((x) => x.key));
+    const gaps = await transaction(
+      db,
+      [STATE, SESSIONS, GAMES],
+      "readonly",
+      async (tx) => {
+        if (!(await sameSource(tx))) return null;
+        const store = tx.objectStore(GAMES),
+          groups: RankGap[] = [];
+        for (let i = 0; i < inserts.length;) {
+          const first = inserts[i].key;
+          const [left, right] = await Promise.all([
+            nearestRankedKey(store, first, "prev", newKeys),
+            nearestRankedKey(store, first, "next", newKeys),
+          ]);
+          if (left === undefined || right === undefined) return null;
+          let j = i + 1;
+          while (
+            j < inserts.length &&
+            (right === null || indexedDB.cmp(inserts[j].key, right) < 0)
+          )
+            j++;
+          groups.push({
+            keys: inserts.slice(i, j).map((x) => x.key),
+            left,
+            right,
+          });
+          i = j;
+        }
+        return groups;
+      },
+    );
+    if (!gaps) return failure;
+    const neighbors = [
+      ...new Set(
+        gaps
+          .flatMap((g) => [g.left, g.right])
+          .filter((k): k is string => k !== null),
+      ),
+    ];
+    const neighborHashes = await Promise.all(neighbors.map(hash));
+    if (new Set(neighborHashes).size !== neighborHashes.length) return failure;
+    const known = new Map<string, number>();
+    for (let i = 0; i < neighbors.length; i += PAGE) {
+      const points = await transaction(
+        db,
+        [STATE, SESSIONS, ROWS, LOCATORS],
+        "readonly",
+        async (tx) => {
+          if (!(await sameSource(tx))) return null;
+          return Promise.all(
+            neighborHashes.slice(i, i + PAGE).map(async (keyHash) => {
+              const [row, locator] = await Promise.all([
+                request(tx.objectStore(ROWS).get(keyHash)) as Promise<
+                  IndexRow | undefined
+                >,
+                request(tx.objectStore(LOCATORS).get(keyHash)) as Promise<
+                  Locator | undefined
+                >,
+              ]);
+              return { keyHash, row, locator };
+            }),
+          );
+        },
+      );
+      if (!points) return failure;
+      for (let j = 0; j < points.length; j++) {
+        const { row, locator, keyHash } = points[j],
+          key = neighbors[i + j];
+        if (!validRankedRow(row, locator, key, keyHash)) return failure;
+        known.set(key, row.ordinal);
+      }
+    }
+    const orderedNeighbors = [...known].sort((a, b) =>
+      indexedDB.cmp(a[0], b[0]),
+    );
+    if (
+      orderedNeighbors.some(
+        (pair, i) => i > 0 && pair[1] <= orderedNeighbors[i - 1][1],
+      )
+    )
+      return failure;
+    const byKey = new Map(inserts.map((x) => [x.key, x]));
+    for (const gap of gaps) {
+      if (
+        gap.left === null &&
+        gap.right === null &&
+        previous.accepted !== deleted
+      )
+        return failure;
+      const ranks = ranksForGap(gap, known);
+      if (!ranks) return failure;
+      for (let i = 0; i < gap.keys.length; i++) {
+        const insert = byKey.get(gap.keys[i])!;
+        const next = await project(insert.game, ranks[i]);
+        if (
+          next.row.keyHash !== insert.keyHash ||
+          next.locator.key !== insert.key
+        )
+          return failure;
+        changes.push({
+          keyHash: insert.keyHash,
+          row: next.row,
+          locator: next.locator,
+        });
+      }
+    }
+  }
   const next: IndexCheckpoint = {
     ...previous,
     token: revision,
     generation: crypto.randomUUID(),
-    accepted: previous.accepted - deleted,
-    scanned: previous.scanned - deleted,
+    accepted: previous.accepted + inserts.length - deleted,
+    scanned: newCount,
     step: previous.step + 1,
   };
   const applied = await transaction(
     db,
-    [STATE, SESSIONS, ROWS, LOCATORS],
+    [STATE, SESSIONS, GAMES, ROWS, LOCATORS],
     "readwrite",
     async (tx) => {
-      if (!(await sameSource(tx))) return false;
+      if (
+        !(await sameSource(tx)) ||
+        !countsMatch(await readCounts(tx), newCount)
+      )
+        return false;
       for (const change of changes) {
-        if (change.row) tx.objectStore(ROWS).put(change.row);
+        if (change.row && change.locator) {
+          // Add only: an unexpected compact collision aborts the transaction.
+          tx.objectStore(ROWS).add(change.row);
+          tx.objectStore(LOCATORS).add(change.locator);
+        } else if (change.row) tx.objectStore(ROWS).put(change.row);
         else {
           tx.objectStore(ROWS).delete(change.keyHash);
           tx.objectStore(LOCATORS).delete(change.keyHash);
@@ -553,7 +793,7 @@ export async function repairIndexPrototype(db: IDBDatabase) {
   );
   return applied
     ? { applied: true, checkpoint: next, readRecords: snapshots.length }
-    : { ...stale, readRecords: snapshots.length };
+    : failure;
 }
 
 type PageResult =

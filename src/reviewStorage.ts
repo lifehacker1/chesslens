@@ -543,9 +543,10 @@ async function mutateSavedGame(
         if (next === undefined) return;
         if (next === null) store.delete(id);
         else store.put(next);
-        // A new identity can change legacy primary-key tie order. Reset
-        // the chain so it must rebuild, even if the game was deleted earlier.
-        markLibraryRevision(tx, request.result !== undefined ? id : undefined);
+        // Only the explicit experimental v2 layout retains point keys.
+        // Its ranked repair can now prove new insertions; v1 still writes
+        // exactly the compact token without reading or retaining the journal.
+        markLibraryRevision(tx, id);
         changed = true;
       } catch (error) {
         tx.abort();
