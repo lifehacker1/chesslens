@@ -2,12 +2,37 @@
  * fixture supplies an already-open DB. No opening/upgrade/rebuild here. */
 import {
   readStagedPgnDisplayPage,
+  readJoinedIndexPrototypePage,
   summarizeJoinedIndexPrototypeQuery,
   readJoinedIndexPrototypeGame,
   prepareJoinedIndexPrototypePgn,
   repairIndexPrototype,
 } from "./libraryIndexPrototype";
-import type { StagedSavedReader } from "./stagedSavedReader";
+import type { StagedSavedPage, StagedSavedReader } from "./stagedSavedReader";
+type JoinedDisplayRow = Extract<
+  Awaited<ReturnType<typeof readJoinedIndexPrototypePage>>,
+  { available: true }
+>["rows"][number];
+function displayRows(rows: JoinedDisplayRow[], currentHash: string) {
+  return rows.map((r) => ({
+    id: r.identity,
+    title: r.title,
+    players: r.players,
+    white: r.display.white,
+    black: r.display.black,
+    status: r.status,
+    result: r.result,
+    dateLabel: r.display.dateLocal
+      ? new Date(r.date).toLocaleString(undefined, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })
+      : (r.display.dateText ?? undefined),
+    control: r.control,
+    analysed: r.analysisCount >= r.positionCount,
+    current: r.identity === currentHash,
+  }));
+}
 async function compactHash(pgn: string) {
   return [
     ...new Uint8Array(
@@ -38,7 +63,7 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
     return repairing;
   };
   return {
-    async read(query, requested, currentId, signal) {
+    async read(query, requested, currentId, signal, publishFirst) {
       signal.throwIfAborted();
       const q = { ...query },
         identity = JSON.stringify(q);
@@ -51,21 +76,90 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
         let summary =
           cached?.identity === identity ? cached.summary : undefined;
         let failed = false;
-        if (!summary) {
-          const result = await summarizeJoinedIndexPrototypeQuery(
+        let first: StagedSavedPage | undefined;
+        // Only the dense unfiltered cold first page gets this fast path.
+        // Sparse queries may need to traverse the entire source anyway.
+        if (
+          !summary &&
+          attempt === 0 &&
+          requested === 0 &&
+          publishFirst &&
+          !q.search?.trim() &&
+          !q.status &&
+          !q.type &&
+          !q.result &&
+          !q.control &&
+          q.dateFrom === undefined &&
+          (!q.review || q.review === "all") &&
+          (!q.collection || q.collection === "all")
+        ) {
+          const initial = await readJoinedIndexPrototypePage(
             db,
             q,
             Date.now(),
+            null,
+            signal,
+            currentHash,
+          );
+          if (!initial.available) {
+            if (initial.reason !== "incomplete-or-stale") return null;
+            failed = true;
+          } else {
+            const currentIndex = initial.rows.findIndex(
+              (r) => r.identity === currentHash,
+            );
+            // Don't show a page that would mislocate a saved current review.
+            if (!initial.currentMatches || currentIndex >= 0) {
+              first = {
+                snapshot: initial.snapshot,
+                query: q,
+                rows: displayRows(initial.rows, currentHash),
+                currentSaved: initial.currentSaved,
+                currentIndex,
+                page: 0,
+              };
+              signal.throwIfAborted();
+              await publishFirst(first);
+              signal.throwIfAborted();
+            }
+          }
+        }
+        if (!summary && !failed) {
+          const result = await summarizeJoinedIndexPrototypeQuery(
+            db,
+            q,
+            first?.snapshot.now ?? Date.now(),
             signal,
             true,
+            first?.snapshot ?? null,
           );
           if (!result.available || !result.keys) {
+            // A stale provisional page cannot remain while repairing the index.
+            // The caller discards it and falls back to complete legacy data.
+            if (first) return null;
             if (!result.available && result.reason !== "incomplete-or-stale")
               return null;
             failed = true;
           } else {
             signal.throwIfAborted();
             summary = result;
+            if (first) {
+              const keys = result.keys;
+              if (
+                first.rows.length !== Math.min(30, keys.length) ||
+                first.rows.some((r, i) => r.id !== keys[i])
+              )
+                return null;
+              cached = { identity, summary };
+              return {
+                ...first,
+                keys,
+                total: summary.total,
+                reviewed: summary.reviewed,
+                controls: summary.controls,
+                currentIndex: keys.indexOf(currentHash),
+              };
+            }
             cached = { identity, summary };
           }
         }
@@ -95,24 +189,7 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
               currentSaved: result.currentSaved,
               currentIndex: keys.indexOf(currentHash),
               page,
-              rows: result.rows.map((r) => ({
-                id: r.identity,
-                title: r.title,
-                players: r.players,
-                white: r.display.white,
-                black: r.display.black,
-                status: r.status,
-                result: r.result,
-                dateLabel: r.display.dateLocal
-                  ? new Date(r.date).toLocaleString(undefined, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })
-                  : (r.display.dateText ?? undefined),
-                control: r.control,
-                analysed: r.analysisCount >= r.positionCount,
-                current: r.identity === currentHash,
-              })),
+              rows: displayRows(result.rows, currentHash),
             };
           }
           if (result.reason !== "incomplete-or-stale") return null;
@@ -127,7 +204,8 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
       return null;
     },
     async open(view, id, signal) {
-      if (!view.keys.includes(id)) return null;
+      if (!(view.keys?.includes(id) ?? view.rows.some((r) => r.id === id)))
+        return null;
       const r = await readJoinedIndexPrototypeGame(
         db,
         view.snapshot,
@@ -138,6 +216,7 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
       return r.available && !r.play ? (r.saved ?? null) : null;
     },
     async export(view, selected, signal) {
+      if (!view.keys) return null;
       const request =
         selected === null
           ? {

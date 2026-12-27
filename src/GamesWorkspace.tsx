@@ -352,34 +352,35 @@ export function GamesWorkspace({
     const expectedKey = stageKey;
     const timer = window.setTimeout(
       () => {
+        const publish = (view: StagedSavedPage | null) => {
+          if (controller.signal.aborted) return;
+          if (!view) {
+            fallBackStage();
+            return;
+          }
+          const last = lastStageSnapshot.current;
+          if (
+            last &&
+            (last.generation !== view.snapshot.generation ||
+              last.token !== view.snapshot.token ||
+              last.playDigest !== view.snapshot.playDigest)
+          ) {
+            // Compact IDs belong to the previously certified source snapshot.
+            // Never retain a count/selection that may refer to removed games.
+            setSelection([]);
+            setSelecting(false);
+          }
+          lastStageSnapshot.current = view.snapshot;
+          setStageResult({
+            key: expectedKey,
+            reader: stagedReader,
+            view,
+            signal: controller.signal,
+          });
+        };
         void stagedReader
-          .read(stageQuery, page, currentId, controller.signal)
-          .then((view) => {
-            if (controller.signal.aborted) return;
-            if (!view) {
-              fallBackStage();
-              return;
-            }
-            const last = lastStageSnapshot.current;
-            if (
-              last &&
-              (last.generation !== view.snapshot.generation ||
-                last.token !== view.snapshot.token ||
-                last.playDigest !== view.snapshot.playDigest)
-            ) {
-              // Compact IDs belong to the previously certified source snapshot.
-              // Never retain a count/selection that may refer to removed games.
-              setSelection([]);
-              setSelecting(false);
-            }
-            lastStageSnapshot.current = view.snapshot;
-            setStageResult({
-              key: expectedKey,
-              reader: stagedReader,
-              view,
-              signal: controller.signal,
-            });
-          })
+          .read(stageQuery, page, currentId, controller.signal, publish)
+          .then(publish)
           .catch(() => {
             if (!controller.signal.aborted) fallBackStage();
           });
@@ -415,6 +416,7 @@ export function GamesWorkspace({
       ? stageResult.view
       : null;
   const savedLoading = stageWanted ? !stageView : library.loading;
+  const countsPending = stageWanted && !stageView?.keys;
   const scrollLoading = stageWanted ? !stageResult : library.loading;
   async function stagedOpen(id: string) {
     if (!stageView || !stagedReader || !stageResult)
@@ -430,7 +432,7 @@ export function GamesWorkspace({
     return result;
   }
   async function stagedExport() {
-    if (!stageView || !stagedReader || !stageResult)
+    if (!stageView?.keys || !stagedReader || !stageResult)
       throw Error("Saved games are refreshing. Try again.");
     const blob = await stagedReader
       .export(stageView, selecting ? selection : null, stageResult.signal)
@@ -672,7 +674,7 @@ export function GamesWorkspace({
       ).length;
   const sourceTotal = stageWanted ? (stageView?.total ?? 0) : allRows.length;
   const matchingTotal = stageWanted
-    ? (stageView?.keys.length ?? 0)
+    ? (stageView?.keys?.length ?? 0)
     : rows.length;
   const selectedCount = stageWanted ? selection.length : selectedGames.length;
   const onlineIds = useMemo(
@@ -733,33 +735,43 @@ export function GamesWorkspace({
     Math.max(0, Math.ceil(total / pageSize) - 1),
   );
   const pageStart = activePage * pageSize;
-  const cards = stageWanted
-    ? (stageView?.rows ?? []).map((r) => ({
-        ...r,
-        saved: true,
-        legacy: undefined as LibraryRow | undefined,
-      }))
-    : rows.slice(pageStart, pageStart + pageSize).map((r) => ({
-        id: r.id,
-        title: r.title,
-        players: r.players,
-        white: r.h.White || "White",
-        black: r.h.Black || "Black",
-        status: r.status,
-        result: r.result,
-        dateLabel: r.dateLabel,
-        control: r.control,
-        analysed: r.review === "Analysed",
-        current: r.saved?.id === currentId,
-        saved: !!r.saved,
-        legacy: r as LibraryRow | undefined,
-      }));
+  const stageLocating = !!(
+    stageWanted &&
+    stageView &&
+    !countsPending &&
+    !locatedCurrent.current &&
+    stageView.currentIndex >= 0 &&
+    Math.floor(stageView.currentIndex / pageSize) !== activePage
+  );
+  const cards = stageLocating
+    ? []
+    : stageWanted
+      ? (stageView?.rows ?? []).map((r) => ({
+          ...r,
+          saved: true,
+          legacy: undefined as LibraryRow | undefined,
+        }))
+      : rows.slice(pageStart, pageStart + pageSize).map((r) => ({
+          id: r.id,
+          title: r.title,
+          players: r.players,
+          white: r.h.White || "White",
+          black: r.h.Black || "Black",
+          status: r.status,
+          result: r.result,
+          dateLabel: r.dateLabel,
+          control: r.control,
+          analysed: r.review === "Analysed",
+          current: r.saved?.id === currentId,
+          saved: !!r.saved,
+          legacy: r as LibraryRow | undefined,
+        }));
   function changePage(next: number) {
     locatedCurrent.current = true;
     setPage(next);
     listRef.current?.scrollIntoView({ block: "start" });
   }
-  const pagination = total > pageSize && (
+  const pagination = !stageLocating && total > pageSize && (
     <nav className="games-pagination" aria-label="Games pagination">
       <button
         type="button"
@@ -862,7 +874,8 @@ export function GamesWorkspace({
     locatedCurrent.current = false;
   }, [section, recentView, currentId]);
   useEffect(() => {
-    if (savedLoading || browseBusy || locatedCurrent.current) return;
+    if (savedLoading || countsPending || browseBusy || locatedCurrent.current)
+      return;
     const anchor =
       calendarReturnScope &&
       calendarReviewReturn?.scope === calendarReturnScope &&
@@ -913,6 +926,7 @@ export function GamesWorkspace({
   }, [
     section,
     savedLoading,
+    countsPending,
     browseBusy,
     rows,
     stageView,
@@ -1088,7 +1102,11 @@ export function GamesWorkspace({
       )}
     </>
   );
-  const savedCommands = (
+  const savedCommands = countsPending ? (
+    portrait ? (
+      <p role="status">Loading game counts…</p>
+    ) : null
+  ) : (
     <>
       {(matchingTotal > 0 || selecting) && (
         <button
@@ -1282,7 +1300,7 @@ export function GamesWorkspace({
               </button>
             )}
             <span>
-              {(!portrait || sourceTotal > 0) && (
+              {!countsPending && (!portrait || sourceTotal > 0) && (
                 <>
                   {reviewed} of {sourceTotal} fully analysed
                   {portrait &&
@@ -1373,8 +1391,14 @@ export function GamesWorkspace({
                 </div>
                 <div className="library-filter-footer">
                   <p role="status">
-                    {rows.length} matching{" "}
-                    {rows.length === 1 ? "game" : "games"}
+                    {countsPending ? (
+                      "Loading game counts…"
+                    ) : (
+                      <>
+                        {matchingTotal} matching{" "}
+                        {matchingTotal === 1 ? "game" : "games"}
+                      </>
+                    )}
                   </p>
                   <button
                     className="primary"
@@ -1436,18 +1460,24 @@ export function GamesWorkspace({
               className="muted"
               role="status"
               hidden={
-                portrait && !savedLoading && matchingTotal === sourceTotal
+                portrait &&
+                !savedLoading &&
+                !stageLocating &&
+                !countsPending &&
+                matchingTotal === sourceTotal
               }
             >
-              {savedLoading
+              {savedLoading || stageLocating
                 ? "Loading games…"
-                : `${matchingTotal} of ${sourceTotal} games`}
+                : countsPending
+                  ? "Loading game counts…"
+                  : `${matchingTotal} of ${sourceTotal} games`}
             </p>{" "}
           </div>
-          {!savedLoading && !matchingTotal && (
+          {!savedLoading && !countsPending && !matchingTotal && (
             <p>{sourceTotal ? "No matches." : "No saved games yet."}</p>
           )}
-          {selecting && (
+          {selecting && !countsPending && (
             <div className="library-selection" aria-label="Game selection">
               <span>{selectedCount} selected</span>
               <button
@@ -1491,9 +1521,12 @@ export function GamesWorkspace({
                   aria-label={r.title}
                   data-game-id={r.id}
                 >
-                  <ListNumber position={pageStart + i + 1} total={total} />
+                  <ListNumber
+                    position={pageStart + i + 1}
+                    total={countsPending ? undefined : total}
+                  />
                   <div className="game-row-info">
-                    {selecting && (
+                    {selecting && !countsPending && (
                       <label className="game-select">
                         <input
                           type="checkbox"

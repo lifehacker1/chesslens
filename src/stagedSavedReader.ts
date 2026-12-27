@@ -22,10 +22,11 @@ export type StagedSavedPage = {
   snapshot: JoinedSnapshot;
   query: IndexPrototypeQuery;
   rows: StagedSavedCard[];
-  keys: readonly string[];
-  total: number;
-  reviewed: number;
-  controls: readonly string[];
+  // Undefined until the same-snapshot authoritative summary is ready.
+  keys?: readonly string[];
+  total?: number;
+  reviewed?: number;
+  controls?: readonly string[];
   currentSaved: boolean;
   currentIndex: number;
   page: number;
@@ -36,6 +37,7 @@ export type StagedSavedReader = {
     page: number,
     currentId: string,
     signal: AbortSignal,
+    publishFirst?: (view: StagedSavedPage) => void | Promise<void>,
   ): Promise<StagedSavedPage | null>;
   open(
     view: StagedSavedPage,

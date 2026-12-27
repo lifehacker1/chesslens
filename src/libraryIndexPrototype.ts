@@ -1659,6 +1659,7 @@ export async function readJoinedIndexPrototypePage(
   now: number,
   cursor: JoinedCursor | null,
   signal: AbortSignal,
+  currentHash?: string,
 ) {
   validateQuery(query);
   if (!Number.isFinite(now)) throw new Error("Invalid join clock instant.");
@@ -1680,6 +1681,18 @@ export async function readJoinedIndexPrototypePage(
   const ctx = await prepareJoin(db, now, cursor, signal);
   if (!ctx.available) return ctx;
   const { f, before, pointReads } = ctx;
+  // An optional current-review probe is only for the staged PGN reader.
+  // Active clocks remain ineligible even though their Saved rows are suppressed.
+  if (
+    currentHash !== undefined &&
+    (q.source !== "PGN import" ||
+      !/^[0-9a-f]{64}$/.test(currentHash) ||
+      before.played.some(
+        (p) =>
+          p.status === "in-progress" && p.clock && p.clock.startedAt !== null,
+      ))
+  )
+    return stale();
   const playRows = ctx.playRows
     .filter((r) => r.source === q.source && matchesQuery(r, q, r.engine))
     .sort((a, b) => joinedCompare(a, b, q));
@@ -1737,6 +1750,38 @@ export async function readJoinedIndexPrototypePage(
       if (!savedDone && rows.length < PAGE) await yieldIndexOperation(signal);
     }
   }
+  let currentSaved = false,
+    currentMatches = false;
+  if (currentHash !== undefined) {
+    if (rows.some((r) => r.identity === currentHash)) {
+      currentSaved = currentMatches = true;
+    } else {
+      const result = await transaction(
+        db,
+        [STATE, SESSIONS, ROWS],
+        "readonly",
+        async (tx) => {
+          const state = await fence(tx);
+          if (!state || state.phase !== "complete" || !sameFence(state, f))
+            return null;
+          return {
+            row: (await request(tx.objectStore(ROWS).get(currentHash))) as
+              IndexRow | undefined,
+          };
+        },
+      );
+      if (!result) return stale();
+      const row = result.row;
+      if (row && (row.keyHash !== currentHash || !joinRowShape(row)))
+        return stale();
+      currentSaved = !!row;
+      currentMatches =
+        !!row &&
+        row.source === q.source &&
+        !suppressed(ctx, row) &&
+        matchesQuery(row, q);
+    }
+  }
   // Compare normalized Play (including valid clock checkpoint) again after
   // all Saved operations. A third-party writer can change one database
   // independently; reject observed mismatch, not a promise of atomicity.
@@ -1746,6 +1791,8 @@ export async function readJoinedIndexPrototypePage(
     rows,
     fence: f,
     snapshot: ctx.snapshot,
+    currentSaved,
+    currentMatches,
     cursor:
       savedDone && playOffset === playRows.length
         ? null
@@ -1771,10 +1818,11 @@ export async function summarizeJoinedIndexPrototypeQuery(
   now: number,
   signal: AbortSignal,
   collectSelection = false,
+  expected: JoinedSnapshot | null = null,
 ) {
   const q = { ...query };
   validateQuery(q);
-  const ctx = await prepareJoin(db, now, null, signal);
+  const ctx = await prepareJoin(db, now, expected, signal);
   if (!ctx.available) return ctx;
   const controls = new Set<string>();
   const compact: JoinedOrder[] = [];
