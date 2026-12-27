@@ -31,6 +31,13 @@ export type StagedSavedPage = {
   total?: number;
   reviewed?: number;
   controls?: readonly string[];
+  /** Original saved-record membership, not the filtered/displayed cards. */
+  collectionTotals?: readonly {
+    id: string;
+    games: number;
+    analysed: number;
+    pgnBytes: number;
+  }[];
   currentSaved: boolean;
   currentIndex: number;
   page: number;
