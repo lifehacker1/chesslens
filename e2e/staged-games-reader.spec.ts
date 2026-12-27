@@ -67,7 +67,7 @@ test.beforeAll(async () => {
   const bundle = await build({
     stdin: {
       contents:
-        'export * from "./src/libraryIndexPrototype.ts";export * from "./src/reviewStorage.ts";export * from "./src/fixtureSavedReader.ts";export async function boot(){await import("./src/main.tsx")}',
+        'export * from "./src/libraryIndexPrototype.ts";export * from "./src/reviewStorage.ts";export * from "./src/fixtureSavedReader.ts";export * from "./src/playStorage.ts";export * from "./src/gameLibrary.ts";export async function boot(){await import("./src/main.tsx")}',
       resolveDir: process.cwd(),
     },
     bundle: true,
@@ -143,11 +143,79 @@ async function seedAndBoot(
   rows: SavedGame[],
   mode: "ready" | "building" | "v1" | "legacy" = "ready",
   activeSavedIndex?: number,
+  joinedMode?: "joined" | "advancing",
 ) {
   await page.goto("/__staged-games.html");
   await page.evaluate(
-    async ({ rows, mode, activeSavedIndex }) => {
+    async ({ rows, mode, activeSavedIndex, joinedMode }) => {
       const api = await import(/* @vite-ignore */ "/__staged-entry.js");
+      if (joinedMode) {
+        const now = 1700000000000;
+        const plays = Array.from({ length: 34 }, (_, i) => ({
+          ...api.newPlaySession(),
+          id: "joined-" + i,
+          title: "Joined game " + i,
+          moves: ["e2e4", "e7e5"],
+          createdAt: now + i * 1000,
+          updatedAt: now + i * 1000,
+        }));
+        plays[0] = { ...plays[0], taggedPgn: false, title: "Old shared A" };
+        plays[1] = { ...plays[1], taggedPgn: false, title: "Old shared B" };
+        plays[33] = {
+          ...plays[33],
+          title: "Finished linked",
+          status: "completed",
+          result: "0-1",
+          endedBy: "resign",
+        };
+        plays[32] = {
+          ...plays[32],
+          title: "Paused clock",
+          clock: {
+            initialMs: 180000,
+            incrementMs: 2000,
+            remaining: { w: 150000, b: 160000 },
+            startedAt: joinedMode === "advancing" ? Date.now() : null,
+          },
+        };
+        for (let i = 0; i < plays.length; i++)
+          plays[i] = await api.savePlaySession(plays[i]);
+        const linked = (p, name, ply) => {
+          const pgn = api.playPgn(p);
+          return {
+            ...rows[0],
+            id: pgn,
+            name,
+            playedAt: p.updatedAt,
+            session: { ...rows[0].session, pgn, ply, sessionType: "new-game" },
+          };
+        };
+        const shared = linked(plays[0], "Shared review", 1);
+        const ended = linked(plays[33], "Completed review", 1);
+        const orphan = {
+          ...rows[2],
+          name: "Orphan ChessLens review",
+          session: { ...rows[2].session, sessionType: "new-game" },
+        };
+        rows[2] = orphan;
+        activeSavedIndex = rows.length;
+        rows.push(shared, ended);
+        const oracle = api
+          .libraryRows(rows, plays, Date.now())
+          .filter((r) => r.source === "ChessLens")
+          .sort(
+            (a, b) =>
+              b.date - a.date ||
+              (b.saved?.session.updatedAt || b.date) -
+                (a.saved?.session.updatedAt || a.date),
+          );
+        (globalThis as any).__joinedExpected = oracle.map((r) => ({
+          id: r.id,
+          pgn: r.pgn,
+          title: r.title,
+          current: r.saved?.id === shared.id,
+        }));
+      }
       const raw = await new Promise<IDBDatabase>((resolve, reject) => {
         const r = indexedDB.open("chesslens-reviews", 1);
         r.onupgradeneeded = () => {
@@ -195,7 +263,7 @@ async function seedAndBoot(
       }
       localStorage.setItem(
         "chesslens-games-section",
-        JSON.stringify("imports"),
+        JSON.stringify(joinedMode ? "library" : "imports"),
       );
       localStorage.setItem("chesslens-auto-sync-v1", "false");
       localStorage.setItem("chesslens-library-query", JSON.stringify(""));
@@ -210,6 +278,8 @@ async function seedAndBoot(
         maxCursor: 0,
       };
       const originalIds = new Set(rows.map((g) => g.id));
+      const pointTrace: { key: string; stack?: string }[] = [];
+      (globalThis as any).__joinedPointTrace = pointTrace;
       const txGets = new Map(),
         txCursor = new Map();
       const get = IDBObjectStore.prototype.get,
@@ -219,7 +289,11 @@ async function seedAndBoot(
       IDBObjectStore.prototype.get = function (key) {
         if (this.name === "games") {
           stat.originals++;
-          if (originalIds.has(String(key))) stat.savedPoints++;
+          if (originalIds.has(String(key))) {
+            stat.savedPoints++;
+            if (joinedMode)
+              pointTrace.push({ key: String(key), stack: new Error().stack });
+          }
         }
         if (this.name === "library-index-metadata") {
           stat.metadataGets++;
@@ -254,7 +328,7 @@ async function seedAndBoot(
       (globalThis as any).__stageStats = stat;
       await api.boot();
     },
-    { rows, mode, activeSavedIndex },
+    { rows, mode, activeSavedIndex, joinedMode },
   );
   await expect(page.locator(".app")).toBeVisible();
   await expect(
@@ -822,4 +896,203 @@ test("a token-only writer between first page and counts invalidates the provisio
     page.getByRole("navigation", { name: "Games pagination" }),
   ).toContainText("1–30 of 97");
   expect((await stats(page)).full).toBeGreaterThan(0);
+});
+
+test("actual staged ChessLens history retains joined Play IDs, deep current review, exact export and resume", async ({
+  page,
+}) => {
+  test.setTimeout(240000);
+  const ready = { timeout: 30000 };
+  await seedAndBoot(page, fixtures(97), "ready", undefined, "joined");
+  const oracle = await page.evaluate(
+    () => (globalThis as any).__joinedExpected,
+  );
+  const compact = oracle.map((r) =>
+    r.id.startsWith("play:") ? r.id : hash(r.id),
+  );
+  await page.evaluate(() => {
+    const reader = (globalThis as any).__stageFixtureReader;
+    const original = reader.read.bind(reader);
+    reader.read = async (q, requested, ...args) => {
+      const start = performance.now();
+      try {
+        const result = await original(q, requested, ...args);
+        console.info(
+          "[joined-page]",
+          requested,
+          q.search,
+          Math.round(performance.now() - start),
+          result?.rows.length,
+          result?.total,
+        );
+        return result;
+      } catch (e) {
+        console.info("[joined-page-error]", requested, String(e));
+        throw e;
+      }
+    };
+  });
+  page.on("console", (m) => {
+    if (m.text().startsWith("[joined-page")) console.info(m.text());
+  });
+  const before = await stats(page);
+  const traceBefore = await page.evaluate(
+    () => (globalThis as any).__joinedPointTrace.length,
+  );
+  await openGames(page);
+  const cards = page.locator(".saved-game-card");
+  const pagination = page.getByRole("navigation", { name: "Games pagination" });
+  await expect(pagination).toContainText("31–35 of 35", ready);
+  expect(await ids(page)).toEqual(compact.slice(30));
+  await expect(cards.locator("span.current-game-label")).toHaveCount(2);
+  expect((await stats(page)).full - before.full).toBe(0);
+  const reads = await page.evaluate(
+    (start) => (globalThis as any).__joinedPointTrace.slice(start),
+    traceBefore,
+  );
+  // Leaving Review persists its own record; compatible repair reads that same
+  // changed key. Neither is a card payload read. Prove both key and call site.
+  expect(
+    reads.every(
+      (r) =>
+        r.key === oracle.find((x) => x.current).pgn &&
+        /mutateSavedGame|repairIndexPrototype/.test(r.stack ?? ""),
+    ),
+  ).toBe(true);
+  const listStats = await stats(page);
+  expect(listStats.valueCursors - before.valueCursors).toBe(0);
+  expect(listStats.maxGets).toBeLessThanOrEqual(30);
+  expect(listStats.maxCursor).toBeLessThanOrEqual(30);
+  console.info("[joined-list-reads]", reads.length);
+  await pagination.getByRole("button", { name: "Previous page" }).click();
+  await expect(pagination).toContainText("1–30 of 35", ready);
+  expect(await ids(page)).toEqual(compact.slice(0, 30));
+  await showListActions(page);
+  await page.getByRole("button", { name: "Select games", exact: true }).click();
+  await cards
+    .filter({ hasText: "Finished linked" })
+    .getByRole("checkbox")
+    .check();
+  await pagination.getByRole("button", { name: "Next page" }).click();
+  await expect(pagination).toContainText("31–35 of 35", ready);
+  await cards
+    .filter({ hasText: "Orphan ChessLens review" })
+    .getByRole("checkbox")
+    .check();
+  await expect(page.getByLabel("Game selection")).toContainText("2 selected");
+  await showListActions(page);
+  const selectedDownload = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Export selected PGN", exact: true })
+    .click();
+  expect(await readFile(await (await selectedDownload).path(), "utf8")).toBe(
+    [
+      oracle.find((r) => r.title === "Finished linked").pgn,
+      oracle.find((r) => r.title === "Orphan ChessLens review").pgn,
+    ].join("\n\n"),
+  );
+  await showListActions(page);
+  await page
+    .getByRole("button", { name: "Done selecting", exact: true })
+    .click();
+  await showSearch(page);
+  const search = page.getByRole("textbox", { name: "Search saved games" });
+  await search.fill("Finished linked");
+  await expect(cards).toHaveCount(1, ready);
+  expect(await ids(page)).toEqual(["play:joined-33"]);
+  await expect(cards).toContainText("Finished linked");
+  await showListActions(page);
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Export filtered PGN", exact: true })
+    .click();
+  expect(await readFile(await (await download).path(), "utf8")).toBe(
+    oracle.find((r) => r.id === "play:joined-33").pgn,
+  );
+  const modal = page.getByRole("dialog", { name: "List actions" });
+  if (await modal.isVisible()) await page.keyboard.press("Escape");
+  await cards.getByRole("button", { name: "Details", exact: true }).click();
+  const details = page.getByRole("dialog", { name: "Game details" });
+  await expect(details).toContainText("Resignation");
+  await page.keyboard.press("Escape");
+  await cards.getByRole("button", { name: "Open review", exact: true }).click();
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-mobile-view",
+    "review",
+  );
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "1");
+  await openGames(page);
+  await expect(cards).toHaveClass(/is-current/, ready);
+  await showSearch(page);
+  await search.fill("Paused clock");
+  await expect(cards).toHaveCount(1, ready);
+  expect(await ids(page)).toEqual(["play:joined-32"]);
+  await cards.getByRole("button", { name: "Open review", exact: true }).click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+  await openGames(page);
+  await expect(cards).toHaveCount(1, ready);
+  expect((await stats(page)).full - before.full).toBe(0);
+  await cards.getByRole("button", { name: "Resume game" }).click();
+  const play = page.getByRole("region", { name: "Play chess" });
+  await expect(play.getByLabel("Played moves")).toHaveText("e4 e5");
+  await expect(
+    play.getByRole("timer", { name: "White clock" }),
+  ).toHaveAttribute("data-running", "true");
+});
+
+test("staged ChessLens preserves legacy clock normalization and rejects a silent Play writer", async ({
+  page,
+}) => {
+  await seedAndBoot(page, fixtures(97), "ready", undefined, "advancing");
+  await openGames(page);
+  await showSearch(page);
+  await page.getByRole("textbox", { name: "Search saved games" }).fill("clock");
+  const cards = page.locator(".saved-game-card");
+  await expect(cards).toHaveCount(1);
+  expect(await ids(page)).toEqual(["play:joined-32"]);
+  expect((await stats(page)).full).toBe(0);
+  const clock = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__staged-entry.js");
+    return (await api.getPlaySession("joined-32")).clock;
+  });
+  expect(clock).toMatchObject({
+    startedAt: null,
+    remaining: { w: 150000, b: 160000 },
+  });
+  // Simulate a separate writer with no event, leaving the displayed snapshot stale.
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const r = indexedDB.open("chesslens-play", 1);
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("sessions", "readwrite");
+      const store = tx.objectStore("sessions");
+      const read = store.get("joined-32");
+      read.onsuccess = () =>
+        store.put({
+          ...read.result,
+          title: "Renamed clock",
+          revision: read.result.revision + 1,
+        });
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await expect(cards).toContainText("Paused clock");
+  await cards.getByRole("button", { name: "Details" }).click();
+  await expect(page.getByRole("alert")).toContainText("Saved games changed");
+  await expect(cards).toContainText("Renamed clock");
+  expect((await stats(page)).full).toBeGreaterThan(0);
+  await expect(page.getByRole("dialog", { name: "Game details" })).toHaveCount(
+    0,
+  );
+  await expect(
+    cards.getByRole("button", { name: "Resume game" }),
+  ).toBeVisible();
+  await expect(
+    cards.getByRole("button", { name: "Open review" }),
+  ).toBeEnabled();
 });

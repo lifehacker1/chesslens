@@ -138,7 +138,10 @@ export function GamesWorkspace({
     setError,
   );
   const [stageFallback, setStageFallback] = useState(false);
-  const stageWanted = !!stagedReader && !stageFallback && section === "imports";
+  const stageWanted =
+    !!stagedReader &&
+    !stageFallback &&
+    (section === "imports" || section === "library");
   const library = useLibrary(!stageWanted);
   const isChessCom = section === "chesscom";
   const portrait = usePortraitPhone();
@@ -316,7 +319,7 @@ export function GamesWorkspace({
           : 30;
     midnight.setDate(midnight.getDate() - days + 1);
     return {
-      source: "PGN import",
+      source: section === "library" ? "ChessLens" : "PGN import",
       order:
         sort === "played" ? "played" : sort === "oldest" ? "oldest" : "recent",
       search: query,
@@ -333,7 +336,7 @@ export function GamesWorkspace({
             : "all",
       collection: "all",
     };
-  }, [query, facets, sort, filter, stageEpoch]);
+  }, [section, query, facets, sort, filter, stageEpoch]);
   const stageKey = JSON.stringify([stageQuery, page, currentId, stageEpoch]);
   function fallBackStage() {
     stageController.current?.abort();
@@ -748,7 +751,6 @@ export function GamesWorkspace({
     : stageWanted
       ? (stageView?.rows ?? []).map((r) => ({
           ...r,
-          saved: true,
           legacy: undefined as LibraryRow | undefined,
         }))
       : rows.slice(pageStart, pageStart + pageSize).map((r) => ({
@@ -764,6 +766,8 @@ export function GamesWorkspace({
           analysed: r.review === "Analysed",
           current: r.saved?.id === currentId,
           saved: !!r.saved,
+          playId: r.play?.id,
+          hasMoves: !!r.play?.moves.length,
           legacy: r as LibraryRow | undefined,
         }));
   function changePage(next: number) {
@@ -1590,14 +1594,19 @@ export function GamesWorkspace({
                           try {
                             sessionStorage.setItem(scrollKey, String(scrollY));
                           } catch {}
-                          if (stageWanted) {
-                            const original = await stagedOpen(r.id);
-                            onOpen(original.session);
+                          const original = stageWanted
+                            ? await stagedOpen(r.id)
+                            : undefined;
+                          if (original && !original.play) {
+                            if (!original.saved)
+                              throw Error("This game is no longer saved.");
+                            onOpen(original.saved.session);
                             return;
                           }
-                          if (r.legacy?.play) {
+                          const selectedPlay = original?.play ?? r.legacy?.play;
+                          if (selectedPlay) {
                             const latest = await getPlaySession(
-                              r.legacy.play.id,
+                              selectedPlay.id,
                             );
                             if (!latest)
                               throw Error("This game is no longer saved.");
@@ -1634,19 +1643,22 @@ export function GamesWorkspace({
                       <GameIcon name="play" />{" "}
                       {r.status === "In progress" ? "Resume" : "Review"}
                     </button>
-                    {r.legacy?.play && r.status === "In progress" && (
+                    {r.playId && r.status === "In progress" && (
                       <button
                         aria-label="Open review"
                         title={
-                          r.legacy.play.moves.length
+                          r.hasMoves
                             ? "Review played moves"
                             : "Play a move to open Review"
                         }
-                        disabled={busy || !r.legacy.play.moves.length}
+                        disabled={busy || !r.hasMoves}
                         onClick={() =>
                           void action(async () => {
+                            const original = stageWanted
+                              ? await stagedOpen(r.id)
+                              : undefined;
                             const played = await getPlaySession(
-                              r.legacy!.play!.id,
+                              original?.play?.id ?? r.playId!,
                             );
                             if (!played?.moves.length)
                               throw Error(
@@ -1678,7 +1690,13 @@ export function GamesWorkspace({
                         stageWanted
                           ? void action(async () => {
                               const original = await stagedOpen(r.id);
-                              const row = libraryRows([original], [])[0];
+                              const row = libraryRows(
+                                original.saved ? [original.saved] : [],
+                                original.play ? [original.play] : [],
+                                stageView!.snapshot.now,
+                              )[0];
+                              if (!row)
+                                throw Error("This game is no longer saved.");
                               setDetails(row);
                             }, "")
                           : setDetails(r.legacy!)

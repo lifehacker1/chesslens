@@ -3,6 +3,7 @@ import type {
   JoinedSnapshot,
 } from "./libraryIndexPrototype";
 import type { SavedGame } from "./reviewStorage";
+import type { PlaySession } from "./playStorage";
 
 /** Dependency-injected only. The production entry point supplies no reader. */
 export type StagedSavedCard = {
@@ -17,6 +18,9 @@ export type StagedSavedCard = {
   control: string;
   analysed: boolean;
   current: boolean;
+  saved: boolean;
+  playId?: string;
+  hasMoves?: boolean;
 };
 export type StagedSavedPage = {
   snapshot: JoinedSnapshot;
@@ -43,7 +47,7 @@ export type StagedSavedReader = {
     view: StagedSavedPage,
     id: string,
     signal: AbortSignal,
-  ): Promise<SavedGame | null>;
+  ): Promise<{ saved?: SavedGame; play?: PlaySession } | null>;
   export(
     view: StagedSavedPage,
     selected: readonly string[] | null,
