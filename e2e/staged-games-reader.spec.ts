@@ -142,10 +142,11 @@ async function seedAndBoot(
   page: Page,
   rows: SavedGame[],
   mode: "ready" | "building" | "v1" | "legacy" = "ready",
+  activeSavedIndex?: number,
 ) {
   await page.goto("/__staged-games.html");
   await page.evaluate(
-    async ({ rows, mode }) => {
+    async ({ rows, mode, activeSavedIndex }) => {
       const api = await import(/* @vite-ignore */ "/__staged-entry.js");
       const raw = await new Promise<IDBDatabase>((resolve, reject) => {
         const r = indexedDB.open("chesslens-reviews", 1);
@@ -161,11 +162,14 @@ async function seedAndBoot(
         for (const g of rows) tx.objectStore("games").put(g);
         // Leave active review distinct; do not fabricate a saved current row.
         const active = {
-          ...rows[0].session,
-          pgn: rows[0].session.pgn.replace(
-            "Synthetic 00000",
-            "Unsaved current",
-          ),
+          ...rows[activeSavedIndex ?? 0].session,
+          pgn:
+            activeSavedIndex === undefined
+              ? rows[0].session.pgn.replace(
+                  "Synthetic 00000",
+                  "Unsaved current",
+                )
+              : rows[activeSavedIndex].session.pgn,
           view: "review",
           running: false,
         };
@@ -250,7 +254,7 @@ async function seedAndBoot(
       (globalThis as any).__stageStats = stat;
       await api.boot();
     },
-    { rows, mode },
+    { rows, mode, activeSavedIndex },
   );
   await expect(page.locator(".app")).toBeVisible();
   await expect(
@@ -282,8 +286,12 @@ test("actual Games screen uses bounded metadata pages, exact export and Review h
   await expect(cards).toHaveCount(30, { timeout: readyBudget });
   const expected = [...rows].reverse().map((g) => hash(g.id));
   expect(await ids(page)).toEqual(expected.slice(0, 30));
+  const firstVisibleMs = Date.now() - start;
+  const visible = await stats(page);
   const pagination = page.getByRole("navigation", { name: "Games pagination" });
-  await expect(pagination).toContainText(`1–30 of ${n}`);
+  await expect(pagination).toContainText(`1–30 of ${n}`, {
+    timeout: readyBudget,
+  });
   const first = await stats(page);
   expect(first.full - before.full).toBe(0);
   expect(first.savedPoints - before.savedPoints).toBe(0);
@@ -368,7 +376,9 @@ test("actual Games screen uses bounded metadata pages, exact export and Review h
   ).toHaveValue("Synthetic 00031");
   console.info("[staged-games]", {
     n,
-    elapsedMs,
+    firstVisibleMs,
+    countsReadyMs: elapsedMs,
+    visible,
     first,
     second,
     filtered,
@@ -635,4 +645,181 @@ test("cancelled search cannot publish late rows; mutations switch to verified le
   await page.getByRole("button", { name: "Undo delete" }).click();
   await expect(cards).toHaveCount(1);
   expect(await ids(page)).toEqual([rows[2].id]);
+});
+
+async function holdFirstSummary(page: Page) {
+  await page.evaluate(() => {
+    const globals = globalThis as any;
+    const reader = globals.__stageFixtureReader;
+    const original = reader.read.bind(reader);
+    reader.read = async (q, requested, currentId, signal, publish) => {
+      let held = false;
+      try {
+        return await original(q, requested, currentId, signal, async (view) => {
+          await publish(view);
+          if (globals.__heldFirst) return;
+          globals.__heldFirst = held = true;
+          await new Promise<void>((resolve) => {
+            globals.__releaseFirst = resolve;
+          });
+        });
+      } finally {
+        if (held) globals.__heldFirstFinished = true;
+      }
+    };
+  });
+}
+
+test("verified first cards publish before held counts, no invented totals, exact Review is available", async ({
+  page,
+}) => {
+  const rows = fixtures(97);
+  await seedAndBoot(page, rows);
+  await holdFirstSummary(page);
+  const before = await stats(page);
+  await openGames(page);
+  const cards = page.locator(".saved-game-card");
+  await expect(cards).toHaveCount(30);
+  expect(await ids(page)).toEqual(
+    [...rows]
+      .reverse()
+      .slice(0, 30)
+      .map((g) => hash(g.id)),
+  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Loading game counts…" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Games pagination" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("group", { name: "Saved game analysis progress" }),
+  ).not.toContainText("fully analysed");
+  await expect(
+    page.getByText("No saved games yet.", { exact: true }),
+  ).toHaveCount(0);
+  await showListActions(page);
+  await expect(
+    page.getByRole("button", { name: "Select games", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Export filtered PGN", exact: true }),
+  ).toHaveCount(0);
+  const modal = page.getByRole("dialog", { name: "List actions" });
+  if (await modal.isVisible()) await page.keyboard.press("Escape");
+  const interim = await stats(page);
+  expect(interim.full - before.full).toBe(0);
+  expect(interim.savedPoints - before.savedPoints).toBe(0);
+  expect(interim.metadataCursors - before.metadataCursors).toBeLessThanOrEqual(
+    30,
+  );
+  await cards
+    .first()
+    .getByRole("button", { name: "Open review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-mobile-view",
+    "review",
+  );
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-current-ply",
+    String(rows[96].session.ply),
+  );
+  await page.evaluate(() => (globalThis as any).__releaseFirst());
+  await openGames(page);
+  await expect(
+    page.getByRole("navigation", { name: "Games pagination" }),
+  ).toContainText("1–30 of 97");
+  await expect(cards.first()).toHaveClass(/is-current/);
+  expect((await stats(page)).full - before.full).toBe(0);
+});
+
+test("obsolete held summary cannot overwrite a newer query", async ({
+  page,
+}) => {
+  const rows = fixtures(97);
+  await seedAndBoot(page, rows);
+  await holdFirstSummary(page);
+  await openGames(page);
+  const cards = page.locator(".saved-game-card");
+  await expect(cards).toHaveCount(30);
+  await showSearch(page);
+  await page
+    .getByRole("textbox", { name: "Search saved games" })
+    .fill("Synthetic 00002");
+  await expect(cards).toHaveCount(1);
+  expect(await ids(page)).toEqual([hash(rows[2].id)]);
+  await expect(
+    page.getByRole("status").filter({ hasText: "1 of 97 games" }),
+  ).toBeVisible();
+  await page.evaluate(() => (globalThis as any).__releaseFirst());
+  await expect
+    .poll(() => page.evaluate(() => (globalThis as any).__heldFirstFinished))
+    .toBe(true);
+  await expect(cards).toHaveCount(1);
+  expect(await ids(page)).toEqual([hash(rows[2].id)]);
+  expect((await stats(page)).full).toBe(0);
+});
+
+test("deep current Review location is not presented as an unrelated provisional page", async ({
+  page,
+}) => {
+  const rows = fixtures(97);
+  await seedAndBoot(page, rows, "ready", 5);
+  await page.evaluate(() => {
+    const globals = globalThis as any;
+    const reader = globals.__stageFixtureReader,
+      original = reader.read.bind(reader);
+    globals.__published = 0;
+    reader.read = (q, requested, currentId, signal, publish) =>
+      original(q, requested, currentId, signal, (view) => {
+        globals.__published++;
+        return publish(view);
+      });
+  });
+  await openGames(page);
+  await expect(
+    page.getByRole("navigation", { name: "Games pagination" }),
+  ).toContainText("91–97 of 97");
+  const card = page.locator(".saved-game-card.is-current");
+  await expect(card).toHaveAttribute("data-game-id", hash(rows[5].id));
+  expect(await page.evaluate(() => (globalThis as any).__published)).toBe(0);
+  expect((await stats(page)).full).toBe(0);
+});
+
+test("a token-only writer between first page and counts invalidates the provisional page", async ({
+  page,
+}) => {
+  const rows = fixtures(97);
+  await seedAndBoot(page, rows);
+  await holdFirstSummary(page);
+  await openGames(page);
+  const cards = page.locator(".saved-game-card");
+  await expect(cards).toHaveCount(30);
+  expect((await ids(page))[0]).toBe(hash(rows[96].id));
+  await page.evaluate(async (g) => {
+    // Deliberately no libraryChanged notification: the same-snapshot fence
+    // must catch the old writer independently of application events.
+    const db = (globalThis as any).__stageFixtureDb as IDBDatabase;
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(["games", "sessions"], "readwrite");
+      tx.objectStore("games").put({
+        ...g,
+        name: "Changed while counts pending",
+      });
+      tx.objectStore("sessions").put(
+        { kind: "library-revision-v1", token: "2".repeat(32) },
+        "library-revision-v1",
+      );
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    (globalThis as any).__releaseFirst();
+  }, rows[96]);
+  await expect(cards.first()).toContainText("Changed while counts pending");
+  expect((await ids(page))[0]).toBe(rows[96].id);
+  await expect(
+    page.getByRole("navigation", { name: "Games pagination" }),
+  ).toContainText("1–30 of 97");
+  expect((await stats(page)).full).toBeGreaterThan(0);
 });
