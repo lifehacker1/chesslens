@@ -44,6 +44,8 @@ type IndexRow = ShadowRow & {
   oldestKey: RecentKey;
   chessLensId: string;
   savedName: string;
+  // Optional for earlier experimental projections; collection totals require it.
+  pgnBytes?: number;
 };
 type Fence = { generation: string; token: string };
 export type IndexCheckpoint = Fence & {
@@ -304,6 +306,7 @@ async function project(
       },
       chessLensId: row.h.ChessLensId || "",
       savedName: game.name,
+      pgnBytes: new TextEncoder().encode(game.session.pgn).byteLength,
     },
     // The full legacy key is separate from the list projection. It may be
     // a canonical PGN string; only selected-game lookup reads this record.
@@ -1828,6 +1831,39 @@ export async function summarizeJoinedIndexPrototypeQuery(
   if (!ctx.available) return ctx;
   const controls = new Set<string>();
   const compact: JoinedOrder[] = [];
+  // The legacy download manager counts original Saved records, including
+  // cross-source membership and rows suppressed by the Play overlay.
+  // Do not derive collection totals from the filtered/displayed card list.
+  const collectionTotals = new Map<
+    string,
+    { id: string; games: number; analysed: number; pgnBytes: number }
+  >();
+  const visitCollection = (raw: IndexRow): OperationFailure | null => {
+    if (q.source !== "Chess.com" || !raw.collections.length) return null;
+    const bytes = raw.pgnBytes;
+    if (bytes === undefined || !Number.isSafeInteger(bytes) || bytes < 0)
+      return operationFailure("incomplete-or-stale");
+    for (const id of new Set(raw.collections)) {
+      if (
+        !collectionTotals.has(id) &&
+        collectionTotals.size >= INDEX_SELECTION_LIMIT
+      )
+        return operationFailure("selection-limit");
+      const entry = collectionTotals.get(id) ?? {
+        id,
+        games: 0,
+        analysed: 0,
+        pgnBytes: 0,
+      };
+      entry.games++;
+      if (raw.analysisCount >= raw.positionCount) entry.analysed++;
+      entry.pgnBytes += bytes;
+      if (!Number.isSafeInteger(entry.pgnBytes))
+        return operationFailure("selection-limit");
+      collectionTotals.set(id, entry);
+    }
+    return null;
+  };
   let total = 0,
     reviewed = 0,
     matched = 0;
@@ -1859,6 +1895,8 @@ export async function summarizeJoinedIndexPrototypeQuery(
     (rows) => {
       for (const raw of rows as IndexRow[]) {
         if (!joinRowShape(raw)) return operationFailure("incomplete-or-stale");
+        const collectionFailure = visitCollection(raw);
+        if (collectionFailure) return collectionFailure;
         if (suppressed(ctx, raw)) continue;
         const failure = visit(joinedSaved(raw));
         if (failure) return failure;
@@ -1867,11 +1905,40 @@ export async function summarizeJoinedIndexPrototypeQuery(
     },
   );
   if (!scan.available) return scan;
+  let readRows = scan.readRows,
+    steps = scan.steps;
+  if (q.source === "Chess.com") {
+    for (const source of ["PGN import", "ChessLens"] as const) {
+      const extra = await walkQuery(
+        db,
+        { source, order: "played" },
+        ctx.f,
+        signal,
+        (rows) => {
+          for (const raw of rows as IndexRow[]) {
+            if (!joinRowShape(raw))
+              return operationFailure("incomplete-or-stale");
+            const failure = visitCollection(raw);
+            if (failure) return failure;
+          }
+          return null;
+        },
+      );
+      if (!extra.available) return extra;
+      readRows += extra.readRows;
+      steps += extra.steps;
+    }
+  }
   if (!(await joinStillCurrent(db, ctx, signal)))
     return operationFailure("incomplete-or-stale");
   compact.sort((a, b) => joinedCompare(a, b, q));
   return {
     ...scan,
+    readRows,
+    steps,
+    ...(q.source === "Chess.com"
+      ? { collectionTotals: [...collectionTotals.values()] }
+      : {}),
     snapshot: ctx.snapshot,
     total,
     reviewed,
@@ -2156,7 +2223,7 @@ export async function readJoinedIndexPrototypeGame(
   };
 }
 
-/** Fixture-only PGN/ChessLens page from a previously verified compact ordered
+/** Fixture-only saved-source page from a previously verified compact ordered
  * selection. The real Games view needs no original value/locator for display.
  * Do not accept arbitrary IDs from outside the same joined snapshot. */
 export async function readStagedJoinedDisplayPage(
@@ -2172,7 +2239,7 @@ export async function readStagedJoinedDisplayPage(
     keys = [...identities];
   validateQuery(q);
   if (
-    !["PGN import", "ChessLens"].includes(q.source) ||
+    !validSource(q.source) ||
     keys.length > PAGE ||
     new Set(keys).size !== keys.length ||
     !validJoinedSelection(q.source, keys) ||

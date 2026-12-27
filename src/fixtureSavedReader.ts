@@ -70,7 +70,8 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
       signal.throwIfAborted();
       const q = { ...query },
         identity = JSON.stringify(q);
-      if (q.source !== "PGN import" && q.source !== "ChessLens") return null;
+      if (!["PGN import", "ChessLens", "Chess.com"].includes(q.source))
+        return null;
       const currentHash = await compactHash(currentId);
       // Reuse the same compact key list for paging; one retry may repair a
       // proven compatible point mutation or discard stale Play context.
@@ -161,6 +162,7 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
                 total: summary.total,
                 reviewed: summary.reviewed,
                 controls: summary.controls,
+                collectionTotals: summary.collectionTotals,
                 currentIndex: keys.indexOf(currentHash),
               };
             }
@@ -190,6 +192,7 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
               total: summary.total,
               reviewed: summary.reviewed,
               controls: summary.controls,
+              collectionTotals: summary.collectionTotals,
               currentSaved: result.currentSaved,
               currentIndex: keys.findIndex((key) =>
                 result.currentIdentities.includes(key),

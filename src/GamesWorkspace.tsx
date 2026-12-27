@@ -40,6 +40,7 @@ import {
   canonicalPgn,
   reviewPositionCount,
   getSavedGame,
+  listSavedGames,
   deleteSavedGame,
   saveGame,
   replaceSavedGame,
@@ -138,11 +139,6 @@ export function GamesWorkspace({
     setError,
   );
   const [stageFallback, setStageFallback] = useState(false);
-  const stageWanted =
-    !!stagedReader &&
-    !stageFallback &&
-    (section === "imports" || section === "library");
-  const library = useLibrary(!stageWanted);
   const isChessCom = section === "chesscom";
   const portrait = usePortraitPhone();
   const [savedPreference, savePreference] = usePreference(
@@ -160,6 +156,13 @@ export function GamesWorkspace({
     if (!portrait) savePreference(value);
   }
   const recentView = isChessCom && !savedOnly;
+  const stageWanted =
+    !!stagedReader &&
+    !stageFallback &&
+    (section === "imports" ||
+      section === "library" ||
+      (isChessCom && savedOnly));
+  const library = useLibrary(!stageWanted);
   const scrollKeyPrefix =
     "chesslens-games-scroll-" +
     (isChessCom && savedOnly ? "chesscom-saved" : section);
@@ -270,7 +273,14 @@ export function GamesWorkspace({
       ? username.trim().toLowerCase()
       : ""
     : profile;
-  const browseBusy = onlineBusy || archive.busy;
+  // Returning from an injected Saved list needs the complete original reader
+  // before online review filters, saved badges, or calendar counts are shown.
+  const onlineSavedReady =
+    !stagedReader || (!library.loading && !library.error);
+  const browseBusy =
+    onlineBusy ||
+    archive.busy ||
+    (!!stagedReader && recentView && library.loading);
   const [groupMonths, setGroupMonths] = usePreference(
     "chesslens-chesscom-group-months",
     false,
@@ -320,7 +330,7 @@ export function GamesWorkspace({
           : 30;
     midnight.setDate(midnight.getDate() - days + 1);
     return {
-      source: section === "library" ? "ChessLens" : "PGN import",
+      source: savedSource,
       order:
         sort === "played" ? "played" : sort === "oldest" ? "oldest" : "recent",
       search: query,
@@ -335,10 +345,16 @@ export function GamesWorkspace({
           : filter === "pending"
             ? "pending"
             : "all",
-      collection: "all",
+      collection: activeCollection,
     };
-  }, [section, query, facets, sort, filter, stageEpoch]);
-  const stageScopeKey = JSON.stringify([section, stageQuery, page, currentId]);
+  }, [savedSource, activeCollection, query, facets, sort, filter, stageEpoch]);
+  const stageScopeKey = JSON.stringify([
+    section,
+    recentView,
+    stageQuery,
+    page,
+    currentId,
+  ]);
   const stageKey = JSON.stringify([stageQuery, page, currentId, stageEpoch]);
   // An explicit card action is scoped to the user's query/page/current Review,
   // not the incidental library revision refresh that repaints the same list.
@@ -728,7 +744,7 @@ export function GamesWorkspace({
     () => new Map(displayOnline.map((g) => [g, headers(g.pgn)])),
     [displayOnline],
   );
-  const baseVisibleOnline = displayOnline
+  const baseVisibleOnline = (onlineSavedReady ? displayOnline : [])
     .filter(
       (g) =>
         (onlineReview === "all" ||
@@ -1085,7 +1101,11 @@ export function GamesWorkspace({
     }
   }
   async function exportCollection(c: Collection, backup = false) {
-    const games = library.games.filter((g) => g.collections?.includes(c.id));
+    // A collection export is an explicit legacy full-payload operation,
+    // independent of the list's filtered source and compact keys.
+    const games = (stageWanted ? await listSavedGames() : library.games).filter(
+      (g) => g.collections?.includes(c.id),
+    );
     downloadFile(
       c.username + (backup ? "-backup.json" : "-games.pgn"),
       backup
@@ -1964,7 +1984,7 @@ export function GamesWorkspace({
                 summary={archive.summaries[archive.selected]}
               />
             )}
-          {monthMode && archive.coverage && (
+          {onlineSavedReady && monthMode && archive.coverage && (
             <ChesscomActivityCalendar
               coverage={archive.coverage}
               games={baseVisibleOnline}
@@ -2047,8 +2067,14 @@ export function GamesWorkspace({
                 </div>
                 <div className="library-filter-footer">
                   <p role="status">
-                    {visibleOnline.length} matching{" "}
-                    {visibleOnline.length === 1 ? "game" : "games"}
+                    {onlineSavedReady ? (
+                      <>
+                        {visibleOnline.length} matching{" "}
+                        {visibleOnline.length === 1 ? "game" : "games"}
+                      </>
+                    ) : (
+                      "Saved status unavailable"
+                    )}
                   </p>
                   <button
                     className="primary"
@@ -2097,7 +2123,7 @@ export function GamesWorkspace({
             className="games-actions filtered-actions"
             aria-label="Filtered game actions"
           >
-            {!portrait && (
+            {!portrait && onlineSavedReady && (
               <>
                 <span>{visibleOnline.length} matching games</span>
                 {onlineCommands}
@@ -2309,6 +2335,7 @@ export function GamesWorkspace({
           </div>
           {pagination}
           {!browseBusy &&
+            onlineSavedReady &&
             displayProfile &&
             !visibleOnline.length &&
             (!monthMode ||
@@ -2331,13 +2358,23 @@ export function GamesWorkspace({
             are reused.
           </p>
           {downloads.map((c, i) => {
-            const games = library.games.filter((g) =>
-                g.collections?.includes(c.id),
-              ),
-              done = games.filter(
-                (g) => gameStatus(g.session) === "Analysed",
-              ).length,
-              bytes = new Blob(games.map((g) => g.session.pgn)).size;
+            const ready = stageWanted
+              ? !!stageView?.collectionTotals
+              : !library.loading && !library.error;
+            const sum = stageView?.collectionTotals?.find(
+              (entry) => entry.id === c.id,
+            );
+            const games = stageWanted
+              ? []
+              : library.games.filter((g) => g.collections?.includes(c.id));
+            const count = stageWanted ? (sum?.games ?? 0) : games.length,
+              done = stageWanted
+                ? (sum?.analysed ?? 0)
+                : games.filter((g) => gameStatus(g.session) === "Analysed")
+                    .length,
+              bytes = stageWanted
+                ? (sum?.pgnBytes ?? 0)
+                : new Blob(games.map((g) => g.session.pgn)).size;
             return (
               <article className="download-card" key={c.id}>
                 <h3>
@@ -2345,9 +2382,15 @@ export function GamesWorkspace({
                   {c.username}
                 </h3>
                 <p>
-                  {games.length} games · {c.finished.length}/{c.archives.length}{" "}
-                  months · {done} analysed · {(bytes / 1048576).toFixed(1)} MB
-                  PGN
+                  {ready ? (
+                    <>
+                      {count} games · {c.finished.length}/{c.archives.length}{" "}
+                      months · {done} analysed · {(bytes / 1048576).toFixed(1)}{" "}
+                      MB PGN
+                    </>
+                  ) : (
+                    "Loading collection totals…"
+                  )}
                 </p>
                 <small>
                   Download:{" "}
@@ -2371,7 +2414,7 @@ export function GamesWorkspace({
                       : "Resume download"}
                   </button>
                   <button
-                    disabled={!!job || running || !games.length}
+                    disabled={!!job || running || !ready || !count}
                     onClick={() => void runJob("analyse", c)}
                   >
                     Analyse downloaded games
@@ -2386,10 +2429,26 @@ export function GamesWorkspace({
                   </button>
                   <details>
                     <summary>Export / manage</summary>
-                    <button onClick={() => void exportCollection(c)}>
+                    <button
+                      disabled={!ready || busy}
+                      onClick={() =>
+                        void action(
+                          () => exportCollection(c),
+                          "Collection PGN exported.",
+                        )
+                      }
+                    >
                       Export all PGN
                     </button>
-                    <button onClick={() => void exportCollection(c, true)}>
+                    <button
+                      disabled={!ready || busy}
+                      onClick={() =>
+                        void action(
+                          () => exportCollection(c, true),
+                          "Collection backup exported.",
+                        )
+                      }
+                    >
                       Export backup JSON
                     </button>
                     <button disabled={!!job} onClick={() => setRemove(c)}>
