@@ -306,6 +306,7 @@ export function GamesWorkspace({
     signal: AbortSignal;
   } | null>(null);
   const stageController = useRef<AbortController | null>(null);
+  const stageOpenController = useRef<AbortController | null>(null);
   const lastStageSnapshot = useRef<StagedSavedPage["snapshot"] | null>(null);
   const stageChangedAt = useRef(0);
   const stageQuery = useMemo<IndexPrototypeQuery>(() => {
@@ -337,7 +338,21 @@ export function GamesWorkspace({
       collection: "all",
     };
   }, [section, query, facets, sort, filter, stageEpoch]);
+  const stageScopeKey = JSON.stringify([section, stageQuery, page, currentId]);
   const stageKey = JSON.stringify([stageQuery, page, currentId, stageEpoch]);
+  // An explicit card action is scoped to the user's query/page/current Review,
+  // not the incidental library revision refresh that repaints the same list.
+  // Navigation and unmount still cancel the action.
+  useLayoutEffect(() => {
+    if (!stagedReader) return;
+    const controller = new AbortController();
+    stageOpenController.current = controller;
+    return () => {
+      controller.abort();
+      if (stageOpenController.current === controller)
+        stageOpenController.current = null;
+    };
+  }, [stagedReader, stageScopeKey]);
   function fallBackStage() {
     stageController.current?.abort();
     setStageFallback(true);
@@ -421,13 +436,30 @@ export function GamesWorkspace({
   const savedLoading = stageWanted ? !stageView : library.loading;
   const countsPending = stageWanted && !stageView?.keys;
   const scrollLoading = stageWanted ? !stageResult : library.loading;
-  async function stagedOpen(id: string) {
+  async function stagedOpen(id: string, playActionId?: string) {
     if (!stageView || !stagedReader || !stageResult)
       throw Error("Saved games are refreshing. Try again.");
-    const result = await stagedReader
-      .open(stageView, id, stageResult.signal)
+    const signal = stageOpenController.current?.signal;
+    if (!signal || signal.aborted) throw stageCancelled;
+    let result = await stagedReader
+      .open(stageView, id, signal)
       .catch(() => null);
-    if (stageResult.signal.aborted) throw stageCancelled;
+    if (signal.aborted) throw stageCancelled;
+    if (
+      !result &&
+      stageResult.signal.aborted &&
+      playActionId &&
+      id === `play:${playActionId}`
+    ) {
+      // A same-scope Saved refresh can invalidate the joined snapshot without
+      // changing the clicked Play identity. Resume / played-move Review
+      // already use the latest validated Play primary record on the legacy
+      // path. Reverify that exact ID in place; do not rescan the library or
+      // apply this exception to Saved, Details, export or mutation actions.
+      const play = await getPlaySession(playActionId).catch(() => null);
+      if (play?.id === playActionId) result = { play };
+    }
+    if (signal.aborted) throw stageCancelled;
     if (!result) {
       fallBackStage();
       throw Error("Saved games changed. Please try again.");
@@ -1595,7 +1627,7 @@ export function GamesWorkspace({
                             sessionStorage.setItem(scrollKey, String(scrollY));
                           } catch {}
                           const original = stageWanted
-                            ? await stagedOpen(r.id)
+                            ? await stagedOpen(r.id, r.playId)
                             : undefined;
                           if (original && !original.play) {
                             if (!original.saved)
@@ -1655,7 +1687,7 @@ export function GamesWorkspace({
                         onClick={() =>
                           void action(async () => {
                             const original = stageWanted
-                              ? await stagedOpen(r.id)
+                              ? await stagedOpen(r.id, r.playId)
                               : undefined;
                             const played = await getPlaySession(
                               original?.play?.id ?? r.playId!,

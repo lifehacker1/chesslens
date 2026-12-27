@@ -1032,12 +1032,42 @@ test("actual staged ChessLens history retains joined Play IDs, deep current revi
   await openGames(page);
   await expect(cards).toHaveCount(1, ready);
   expect((await stats(page)).full - before.full).toBe(0);
+  // Deterministically reproduce the hosted failure: the user's Resume is
+  // already underway when an active-compatible Saved writer refreshes the
+  // same visible query. The old snapshot must fail and the exact Play primary
+  // record must be reverified, not silently lose the click or rescan Saved.
+  await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__staged-entry.js");
+    const reader = (globalThis as any).__stageFixtureReader;
+    const original = reader.open.bind(reader);
+    const pgn = (globalThis as any).__joinedExpected.find(
+      (r) => r.title === "Finished linked",
+    ).pgn;
+    const linked = await api.getSavedGame(pgn);
+    if (!linked) throw Error("Expected linked original");
+    const attempts: { id: string; available: boolean }[] = [];
+    (globalThis as any).__resumeAttempts = attempts;
+    let first = true;
+    reader.open = async (view, id, signal) => {
+      if (id === "play:joined-32" && first) {
+        first = false;
+        await api.updateSavedGame({ ...linked.session, updatedAt: Date.now() });
+      }
+      const result = await original(view, id, signal);
+      if (id === "play:joined-32") attempts.push({ id, available: !!result });
+      return result;
+    };
+  });
   await cards.getByRole("button", { name: "Resume game" }).click();
   const play = page.getByRole("region", { name: "Play chess" });
   await expect(play.getByLabel("Played moves")).toHaveText("e4 e5");
   await expect(
     play.getByRole("timer", { name: "White clock" }),
   ).toHaveAttribute("data-running", "true");
+  expect(
+    await page.evaluate(() => (globalThis as any).__resumeAttempts),
+  ).toEqual([{ id: "play:joined-32", available: false }]);
+  expect((await stats(page)).full - before.full).toBe(0);
 });
 
 test("staged ChessLens preserves legacy clock normalization and rejects a silent Play writer", async ({
@@ -1059,6 +1089,39 @@ test("staged ChessLens preserves legacy clock normalization and rejects a silent
     startedAt: null,
     remaining: { w: 150000, b: 160000 },
   });
+  // Contrast a real navigation: a held Details request must be cancelled
+  // when the user changes the query, even if the underlying read was valid.
+  await page.evaluate(() => {
+    const globals = globalThis as any;
+    const reader = globals.__stageFixtureReader;
+    const original = reader.open.bind(reader);
+    reader.open = async (view, id, signal) => {
+      reader.open = original;
+      await new Promise<void>((resolve) => {
+        globals.__releaseDetailsAction = resolve;
+      });
+      globals.__detailsActionAborted = signal.aborted;
+      return original(view, id, signal);
+    };
+  });
+  await cards.getByRole("button", { name: "Details" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => !!(globalThis as any).__releaseDetailsAction),
+    )
+    .toBe(true);
+  const search = page.getByRole("textbox", { name: "Search saved games" });
+  await search.fill("Finished linked");
+  await expect(cards).toContainText("Finished linked");
+  await page.evaluate(() => (globalThis as any).__releaseDetailsAction());
+  await expect
+    .poll(() => page.evaluate(() => (globalThis as any).__detailsActionAborted))
+    .toBe(true);
+  await expect(page.getByRole("dialog", { name: "Game details" })).toHaveCount(
+    0,
+  );
+  await search.fill("clock");
+  await expect(cards).toContainText("Paused clock");
   // Simulate a separate writer with no event, leaving the displayed snapshot stale.
   await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
