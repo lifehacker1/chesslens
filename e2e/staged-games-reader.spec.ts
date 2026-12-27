@@ -1394,8 +1394,14 @@ test("staged Chess.com Saved retains exact collections, page identities and lega
     { timeout: 60000 },
   );
   await openGames(page);
-  await expect(cards.first()).toHaveClass(/is-current/, { timeout: 60000 });
-  expect((await ids(page))[0]).toBe(hash(chosen.id));
+  // The current Review writer may start a same-query refresh after the
+  // first card appears. Check both identity and current marker atomically
+  // on the same first card, including across the pending refresh.
+  await expect(cards.first().and(page.locator(".is-current"))).toHaveAttribute(
+    "data-game-id",
+    hash(chosen.id),
+    { timeout: 60000 },
+  );
   expect((await stats(page)).full).toBe(first.full);
   await alpha.getByText("Export / manage", { exact: true }).click();
   const exported = page.waitForEvent("download");
