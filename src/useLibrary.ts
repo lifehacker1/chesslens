@@ -1,12 +1,21 @@
 import { useEffect, useState } from "react";
 import { listSavedGames, type SavedGame } from "./reviewStorage";
 import { listPlaySessions, type PlaySession } from "./playStorage";
-export function useLibrary() {
+const EMPTY_GAMES: SavedGame[] = [];
+const EMPTY_PLAYED: PlaySession[] = [];
+export function useLibrary(enabled = true) {
   const [played, setPlayed] = useState<PlaySession[]>([]);
   const [games, setGames] = useState<SavedGame[]>([]),
     [loading, setLoading] = useState(true),
     [error, setError] = useState("");
   useEffect(() => {
+    if (!enabled) {
+      setGames([]);
+      setPlayed([]);
+      setError("");
+      setLoading(true);
+      return;
+    }
     let alive = true,
       timer: ReturnType<typeof setTimeout>,
       generation = 0;
@@ -41,8 +50,10 @@ export function useLibrary() {
       clearTimeout(timer);
       window.removeEventListener("chesslens-library-changed", schedule);
     };
-  }, []);
-  return { games, played, loading, error };
+  }, [enabled]);
+  return enabled
+    ? { games, played, loading, error }
+    : { games: EMPTY_GAMES, played: EMPTY_PLAYED, loading: false, error: "" };
 }
 export function headers(pgn: string): Record<string, string> {
   return Object.fromEntries(

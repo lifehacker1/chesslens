@@ -3607,7 +3607,7 @@ test("new saved games get bounded stable ranks and exact joined ordering without
   expect(result.repaired).toMatchObject({
     applied: true,
     readRecords: 8,
-    checkpoint: { schema: 3, accepted: count + 5, scanned: count + 5 },
+    checkpoint: { schema: 4, accepted: count + 5, scanned: count + 5 },
   });
   expect(result.repaired.checkpoint.generation).not.toBe(
     result.before.generation,
@@ -3710,10 +3710,10 @@ test("insert gaps fail closed for exhausted ranks and corrupt neighbors; empty i
     before = await build();
     await api.replaceSavedGame(sorted[0]);
     const empty = await api.repairIndexPrototype(db);
-    // Synthetic old checkpoint format cannot be reused with smaller old ranks.
+    // Synthetic old rank-only checkpoint format cannot be reused with smaller old ranks.
     t = db.transaction("library-index-state", "readwrite");
     t.objectStore("library-index-state").put(
-      { ...empty.checkpoint, schema: 2 },
+      { ...empty.checkpoint, schema: 3 },
       "checkpoint",
     );
     await done(t);
@@ -3746,7 +3746,7 @@ test("insert gaps fail closed for exhausted ranks and corrupt neighbors; empty i
   expect(result.empty).toMatchObject({
     applied: true,
     readRecords: 1,
-    checkpoint: { schema: 3, scanned: 1, accepted: 1 },
+    checkpoint: { schema: 4, scanned: 1, accepted: 1 },
   });
   expect(result.oldSchema).toBeNull();
   expect(result.stalePage.available).toBe(false);

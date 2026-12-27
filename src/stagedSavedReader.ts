@@ -1,0 +1,50 @@
+import type {
+  IndexPrototypeQuery,
+  JoinedSnapshot,
+} from "./libraryIndexPrototype";
+import type { SavedGame } from "./reviewStorage";
+
+/** Dependency-injected only. The production entry point supplies no reader. */
+export type StagedSavedCard = {
+  id: string;
+  title: string;
+  players: string;
+  white: string;
+  black: string;
+  status: string;
+  result: string;
+  dateLabel: string | undefined;
+  control: string;
+  analysed: boolean;
+  current: boolean;
+};
+export type StagedSavedPage = {
+  snapshot: JoinedSnapshot;
+  query: IndexPrototypeQuery;
+  rows: StagedSavedCard[];
+  keys: readonly string[];
+  total: number;
+  reviewed: number;
+  controls: readonly string[];
+  currentSaved: boolean;
+  currentIndex: number;
+  page: number;
+};
+export type StagedSavedReader = {
+  read(
+    query: IndexPrototypeQuery,
+    page: number,
+    currentId: string,
+    signal: AbortSignal,
+  ): Promise<StagedSavedPage | null>;
+  open(
+    view: StagedSavedPage,
+    id: string,
+    signal: AbortSignal,
+  ): Promise<SavedGame | null>;
+  export(
+    view: StagedSavedPage,
+    selected: readonly string[] | null,
+    signal: AbortSignal,
+  ): Promise<Blob | null>;
+};

@@ -169,9 +169,11 @@ class DeferredViewBoundary extends React.Component<
 function App({
   restored,
   storageWarning,
+  stagedReader,
 }: {
   restored: ReviewSession | null;
   storageWarning: string;
+  stagedReader?: import("./stagedSavedReader").StagedSavedReader;
 }) {
   const [activePlay, setActivePlay] = useState<PlaySession | null>(null);
   const [playRequest, setPlayRequest] = useState<PlayRequest | null>(null);
@@ -2641,6 +2643,7 @@ function App({
         {mobileView === "games" && (
           <DeferredViewBoundary>
             <GamesWorkspace
+              stagedReader={stagedReader}
               onPlay={(s) => openPlay({ session: s })}
               onNewGame={() => openPlay({ fen: DEFAULT_POSITION })}
               onInvalidatePlay={(id) => {
