@@ -134,7 +134,7 @@ export async function captureSavedWireFrames(
   db: IDBDatabase,
   id: string,
   sink: (frame: Blob, descriptor: SavedWireDescriptor) => Promise<void>,
-  options: Limits = {},
+  options: Limits & { finishSink?: () => Promise<void> } = {},
 ) {
   const limit = frameLimit(options.frameBytes);
   prefix(id, 1);
@@ -187,6 +187,10 @@ export async function captureSavedWireFrames(
     { signal: options.signal },
   );
   await flush();
+  // A bounded volume sink may still have buffered frames. Its awaited final
+  // flush is also provisional and must happen before the final source fence.
+  options.signal?.throwIfAborted();
+  await options.finishSink?.();
   // The last flush can occur after captureSavedSource's EOF. Recheck after
   // the awaited sink so a late Saved write cannot yield completion proof.
   await verifySavedSourceEnd(db, source.revision, lastKey, options.signal);
