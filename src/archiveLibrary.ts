@@ -368,7 +368,7 @@ async function removeCollectionUnlocked(c: Collection) {
 }
 export function downloadFile(
   name: string,
-  text: string,
+  text: string | Blob,
   type = "application/json",
 ) {
   const url = URL.createObjectURL(new Blob([text], { type }));

@@ -32,7 +32,14 @@ type Source = ShadowRow["source"];
 type SortKey = ShadowRow["sortKey"];
 type RecentKey = [Source, number, number, number];
 type QueryKey = SortKey | RecentKey;
+type DisplayFields = {
+  white: string;
+  black: string;
+  dateLocal: boolean;
+  dateText: string | null;
+};
 type IndexRow = ShadowRow & {
+  display: DisplayFields;
   recentKey: RecentKey;
   oldestKey: RecentKey;
   chessLensId: string;
@@ -40,7 +47,7 @@ type IndexRow = ShadowRow & {
 };
 type Fence = { generation: string; token: string };
 export type IndexCheckpoint = Fence & {
-  schema: 3;
+  schema: 4;
   phase: "building" | "complete";
   after: string | null;
   scanned: number;
@@ -191,7 +198,7 @@ function tokenOf(value: unknown): string | null {
 }
 function checkpointOf(value: unknown): IndexCheckpoint | null {
   const s = value as IndexCheckpoint | undefined;
-  return s?.schema === 3 &&
+  return s?.schema === 4 &&
     typeof s.generation === "string" &&
     typeof s.token === "string" &&
     /^[0-9a-f]{32}$/.test(s.token) &&
@@ -289,6 +296,12 @@ async function project(
       sortKey: [source, -row.date, -recent, -updatedAt, ordinal],
       recentKey: [source, -recent, -updatedAt, ordinal],
       oldestKey: [source, recent, -updatedAt, ordinal],
+      display: {
+        white: row.h.White || "White",
+        black: row.h.Black || "Black",
+        dateLocal: !!game.playedAt,
+        dateText: game.playedAt ? null : (row.dateLabel ?? null),
+      },
       chessLensId: row.h.ChessLensId || "",
       savedName: game.name,
     },
@@ -320,7 +333,7 @@ export async function beginIndexPrototype(
       // Starting a fresh generation no longer needs earlier mutation keys.
       sessions.put({ kind: REVISION, token }, REVISION);
       const state: IndexCheckpoint = {
-        schema: 3,
+        schema: 4,
         generation: crypto.randomUUID(),
         token,
         phase: "building",
@@ -451,7 +464,8 @@ function validRankedRow(
     !/^[0-9a-f]{64}$/.test(row.recordHash) ||
     !Number.isFinite(row.updatedAt) ||
     !Number.isFinite(row.date) ||
-    !["ChessLens", "Chess.com", "PGN import"].includes(row.source)
+    !["ChessLens", "Chess.com", "PGN import"].includes(row.source) ||
+    !joinRowShape(row)
   )
     return false;
   const recent = row.updatedAt || row.date;
@@ -528,7 +542,7 @@ function ranksForGap(
 }
 
 /** Test-only incremental repair of existing keys and bounded journal inserts.
- * Rank spacing is fixture checkpoint format 3, not an IndexedDB upgrade.
+ * Rank spacing began in fixture format 3; format 4 adds compact display fields. No IndexedDB upgrade.
  * Source/metadata/locator counts and exact revision+checkpoint must still
  * match; ambiguous invalid records, gaps, corruption or unknown writer
  * history require rebuilding derived state. No original writes. */
@@ -1399,6 +1413,7 @@ export async function prepareIndexPrototypePgn(
  * No cross-database transaction/linearizability is claimed. No Play writes. */
 type JoinedRow = Omit<ShadowRow, "sortKey" | "keyHash" | "recordHash"> & {
   identity: string;
+  display: DisplayFields;
   playId?: string;
   savedKeyHash?: string;
   savedRecordHash?: string;
@@ -1417,6 +1432,7 @@ const JOIN_PLAY_LIMIT = 1000;
 function joinedSaved(row: IndexRow): JoinedRow {
   return {
     identity: row.keyHash,
+    display: row.display,
     savedKeyHash: row.keyHash,
     savedRecordHash: row.recordHash,
     source: row.source,
@@ -1458,7 +1474,26 @@ function joinedCompare(a: JoinedOrder, b: JoinedOrder, q: IndexPrototypeQuery) {
 }
 function joinRowShape(row: IndexRow) {
   return (
-    typeof row.chessLensId === "string" && typeof row.savedName === "string"
+    typeof row.chessLensId === "string" &&
+    typeof row.savedName === "string" &&
+    typeof row.title === "string" &&
+    typeof row.players === "string" &&
+    typeof row.control === "string" &&
+    typeof row.status === "string" &&
+    typeof row.result === "string" &&
+    Number.isFinite(row.date) &&
+    Number.isFinite(row.updatedAt) &&
+    Number.isSafeInteger(row.analysisCount) &&
+    row.analysisCount >= 0 &&
+    Number.isSafeInteger(row.positionCount) &&
+    row.positionCount >= 1 &&
+    Array.isArray(row.collections) &&
+    row.collections.every((c) => typeof c === "string") &&
+    !!row.display &&
+    typeof row.display.white === "string" &&
+    typeof row.display.black === "string" &&
+    typeof row.display.dateLocal === "boolean" &&
+    (row.display.dateText === null || typeof row.display.dateText === "string")
   );
 }
 function rowCursor(
@@ -1484,7 +1519,7 @@ async function playSnapshot() {
 }
 
 /** Shared immutable join overlay, prepared only once per operation. */
-type JoinedSnapshot = Fence & { now: number; playDigest: string };
+export type JoinedSnapshot = Fence & { now: number; playDigest: string };
 async function prepareJoin(
   db: IDBDatabase,
   now: number,
@@ -1549,6 +1584,12 @@ async function prepareJoin(
     const saved = matches.get(playKeys[ordinal]);
     return {
       identity: r.id,
+      display: {
+        white: r.h.White || "White",
+        black: r.h.Black || "Black",
+        dateLocal: true,
+        dateText: null,
+      },
       playId: r.play!.id,
       ...(saved
         ? {
@@ -2062,5 +2103,87 @@ export async function readJoinedIndexPrototypeGame(
     pgn: play?.pgn ?? saved!.session.pgn,
     play: play?.play,
     saved: saved ?? undefined,
+  };
+}
+
+/** Fixture-only PGN imports page from a previously verified compact ordered
+ * selection. The real Games view needs no original value/locator for display.
+ * Do not accept arbitrary IDs from outside the same joined snapshot. */
+export async function readStagedPgnDisplayPage(
+  db: IDBDatabase,
+  query: IndexPrototypeQuery,
+  snapshot: JoinedSnapshot,
+  identities: readonly string[],
+  currentHash: string,
+  signal: AbortSignal,
+) {
+  const q = { ...query },
+    expected = { ...snapshot },
+    keys = [...identities];
+  validateQuery(q);
+  if (
+    q.source !== "PGN import" ||
+    keys.length > PAGE ||
+    new Set(keys).size !== keys.length ||
+    keys.some((k) => !/^[0-9a-f]{64}$/.test(k)) ||
+    !/^[0-9a-f]{64}$/.test(currentHash)
+  )
+    return operationFailure("invalid-selection");
+  const ctx = await prepareJoin(db, expected.now, expected, signal);
+  if (!ctx.available) return ctx;
+  // The PGN-only staged scope must not freeze an advancing live Play clock.
+  if (
+    ctx.before.played.some(
+      (p) =>
+        p.status === "in-progress" && p.clock && p.clock.startedAt !== null,
+    )
+  )
+    return operationFailure("incomplete-or-stale");
+  const readPoints = (ids: string[]) =>
+    transaction(db, [STATE, SESSIONS, ROWS], "readonly", async (tx) => {
+      const state = await fence(tx);
+      if (!state || state.phase !== "complete" || !sameFence(state, ctx.f))
+        return null;
+      return Promise.all(
+        ids.map(
+          (id) =>
+            request(tx.objectStore(ROWS).get(id)) as Promise<
+              IndexRow | undefined
+            >,
+        ),
+      );
+    });
+  const batch = await readPoints(keys);
+  if (!batch) return operationFailure("incomplete-or-stale");
+  const rows: JoinedRow[] = [];
+  for (let i = 0; i < batch.length; i++) {
+    const row = batch[i];
+    if (
+      !row ||
+      row.keyHash !== keys[i] ||
+      row.source !== q.source ||
+      !joinRowShape(row) ||
+      suppressed(ctx, row) ||
+      !matchesQuery(row, q)
+    )
+      return operationFailure("incomplete-or-stale");
+    rows.push(joinedSaved(row));
+  }
+  const at = keys.indexOf(currentHash);
+  const point = at >= 0 ? [batch[at]] : await readPoints([currentHash]);
+  if (!point) return operationFailure("incomplete-or-stale");
+  const current = point[0];
+  // Read the current key independently even for an empty filtered result.
+  // Final fence rejects a failed revision transaction rather than declaring
+  // an unknown current review unsaved.
+  if (current && (current.keyHash !== currentHash || !joinRowShape(current)))
+    return operationFailure("incomplete-or-stale");
+  if (!(await joinStillCurrent(db, ctx, signal)))
+    return operationFailure("incomplete-or-stale");
+  return {
+    available: true as const,
+    rows,
+    currentSaved: !!current,
+    snapshot: ctx.snapshot,
   };
 }

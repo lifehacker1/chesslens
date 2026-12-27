@@ -227,6 +227,8 @@ certified as a smooth-device limit; the observed delays justify the redesign.
 
 | PERF-14 | P1: bounded point insertion repair | Under the explicit fixture v2 layout retain new identity journal keys, native count cross-check, group sorted inserts between surviving primary-key neighbors using key-only bounded cursors and integer gaps. Existing ranks stay unchanged; insert/update/delete/locator/checkpoint journal commit atomically or fall back to derived rebuild on exhaustion, invalid/corrupt neighbor, missing history or stale mutation. v1 first and subsequent writes retain the compact token without journal reads. Verify mixed and 30-key boundary, exact joined results and 10k synthetic fixture before guarded activation. |
 
+| PERF-15 | P1: guarded actual Games reader, PGN imports first | Inject an explicitly prepared synthetic reader only in the test App, no production flag or upgrade. Actual Games screen uses compact identity/order cache (25k cap), counts and at most 30 metadata points per page; exact selected/filtered Blob, current-review identity and on-demand open. Cancel old queries/actions; one verified point repair or legacy fallback, all mutations revalidate complete legacy source first. Verify actual Review/dock return, mobile geometry, missing/building/stale/closed fallback and 10k synthetic Saved UI. Extend to ChessLens and Chess.com Saved before independently reviewed activation. |
+
 **Original baseline scope:** requirements, documentation and the opt-in synthetic
 benchmark preceded implementation. Current completed slices and outstanding gates
 are tracked in the [master TODO](MASTER-TODO.md), [same-database prototype](architecture/library-index-prototype.md)

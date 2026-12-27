@@ -71,6 +71,8 @@ import {
   playPgn,
   type PlaySession,
 } from "./playStorage";
+import type { StagedSavedReader, StagedSavedPage } from "./stagedSavedReader";
+import type { IndexPrototypeQuery } from "./libraryIndexPrototype";
 import "./games.css";
 const Dialog = DialogShell;
 // Keep the portrait bookmark view through Review, then start fresh on reload.
@@ -80,6 +82,7 @@ let portraitSavedView = false;
 let calendarReviewReturn:
   { scope: string; id: string; url: string; top: number } | undefined;
 const pageSize = 30;
+const stageCancelled = Symbol("cancelled staged read");
 const positionCounts = new Map<string, number>();
 function gameStatus(session: ReviewSession) {
   const count = Object.keys(session.evaluations).length,
@@ -110,7 +113,10 @@ export function GamesWorkspace({
   onPlay,
   onNewGame,
   onInvalidatePlay,
+  stagedReader,
 }: {
+  /** No production caller supplies this dependency. */
+  stagedReader?: StagedSavedReader;
   onPlay: (s: PlaySession) => void;
   onNewGame: () => void;
   onInvalidatePlay: (id: string) => void;
@@ -121,8 +127,7 @@ export function GamesWorkspace({
   running: boolean;
   onActivity?: (busy: boolean) => void;
 }) {
-  const library = useLibrary(),
-    [error, setError] = useState(""),
+  const [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const [section, setSection] = usePreference(
     "chesslens-games-section",
@@ -132,6 +137,9 @@ export function GamesWorkspace({
       ["library", "chesscom", "imports", "downloads"].includes(v),
     setError,
   );
+  const [stageFallback, setStageFallback] = useState(false);
+  const stageWanted = !!stagedReader && !stageFallback && section === "imports";
+  const library = useLibrary(!stageWanted);
   const isChessCom = section === "chesscom";
   const portrait = usePortraitPhone();
   const [savedPreference, savePreference] = usePreference(
@@ -286,6 +294,154 @@ export function GamesWorkspace({
       Object.values(v).every((x) => typeof x === "string"),
     setError,
   );
+  const currentId = useMemo(() => canonicalPgn(current.pgn), [current.pgn]);
+  const [stageEpoch, setStageEpoch] = useState(0);
+  const [stageResult, setStageResult] = useState<{
+    key: string;
+    reader: StagedSavedReader;
+    view: StagedSavedPage;
+    signal: AbortSignal;
+  } | null>(null);
+  const stageController = useRef<AbortController | null>(null);
+  const lastStageSnapshot = useRef<StagedSavedPage["snapshot"] | null>(null);
+  const stageChangedAt = useRef(0);
+  const stageQuery = useMemo<IndexPrototypeQuery>(() => {
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    const days =
+      facets["Date played"] === "Today"
+        ? 1
+        : facets["Date played"] === "Last 7 days"
+          ? 7
+          : 30;
+    midnight.setDate(midnight.getDate() - days + 1);
+    return {
+      source: "PGN import",
+      order:
+        sort === "played" ? "played" : sort === "oldest" ? "oldest" : "recent",
+      search: query,
+      status: facets["Game status"],
+      type: facets["Game type"],
+      result: facets.Result,
+      control: facets["Time control"],
+      dateFrom: facets["Date played"] ? midnight.getTime() : undefined,
+      review:
+        filter === "analysed"
+          ? "analysed"
+          : filter === "pending"
+            ? "pending"
+            : "all",
+      collection: "all",
+    };
+  }, [query, facets, sort, filter, stageEpoch]);
+  const stageKey = JSON.stringify([stageQuery, page, currentId, stageEpoch]);
+  function fallBackStage() {
+    stageController.current?.abort();
+    setStageFallback(true);
+    setSelection([]);
+    setSelecting(false);
+  }
+  useLayoutEffect(() => {
+    if (!stageWanted || !stagedReader) {
+      setStageResult(null);
+      lastStageSnapshot.current = null;
+      return;
+    }
+    const controller = new AbortController();
+    stageController.current = controller;
+    const expectedKey = stageKey;
+    const timer = window.setTimeout(
+      () => {
+        void stagedReader
+          .read(stageQuery, page, currentId, controller.signal)
+          .then((view) => {
+            if (controller.signal.aborted) return;
+            if (!view) {
+              fallBackStage();
+              return;
+            }
+            const last = lastStageSnapshot.current;
+            if (
+              last &&
+              (last.generation !== view.snapshot.generation ||
+                last.token !== view.snapshot.token ||
+                last.playDigest !== view.snapshot.playDigest)
+            ) {
+              // Compact IDs belong to the previously certified source snapshot.
+              // Never retain a count/selection that may refer to removed games.
+              setSelection([]);
+              setSelecting(false);
+            }
+            lastStageSnapshot.current = view.snapshot;
+            setStageResult({
+              key: expectedKey,
+              reader: stagedReader,
+              view,
+              signal: controller.signal,
+            });
+          })
+          .catch(() => {
+            if (!controller.signal.aborted) fallBackStage();
+          });
+      },
+      Math.max(0, 300 - (Date.now() - stageChangedAt.current)),
+    );
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [stageWanted, stagedReader, stageKey]);
+  useEffect(() => {
+    if (!stageWanted) return;
+    const refresh = () => {
+      stageChangedAt.current = Date.now();
+      stageController.current?.abort();
+      setStageEpoch((n) => n + 1);
+    };
+    window.addEventListener("chesslens-library-changed", refresh);
+    window.addEventListener("chesslens-play-updated", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("chesslens-library-changed", refresh);
+      window.removeEventListener("chesslens-play-updated", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [stageWanted]);
+  const stageView =
+    stageWanted &&
+    stageResult?.key === stageKey &&
+    stageResult.reader === stagedReader &&
+    !stageResult.signal.aborted
+      ? stageResult.view
+      : null;
+  const savedLoading = stageWanted ? !stageView : library.loading;
+  const scrollLoading = stageWanted ? !stageResult : library.loading;
+  async function stagedOpen(id: string) {
+    if (!stageView || !stagedReader || !stageResult)
+      throw Error("Saved games are refreshing. Try again.");
+    const result = await stagedReader
+      .open(stageView, id, stageResult.signal)
+      .catch(() => null);
+    if (stageResult.signal.aborted) throw stageCancelled;
+    if (!result) {
+      fallBackStage();
+      throw Error("Saved games changed. Please try again.");
+    }
+    return result;
+  }
+  async function stagedExport() {
+    if (!stageView || !stagedReader || !stageResult)
+      throw Error("Saved games are refreshing. Try again.");
+    const blob = await stagedReader
+      .export(stageView, selecting ? selection : null, stageResult.signal)
+      .catch(() => null);
+    if (stageResult.signal.aborted) throw stageCancelled;
+    if (!blob) {
+      fallBackStage();
+      throw Error("Saved games changed. Please try again.");
+    }
+    downloadFile("chesslens-library.pgn", blob, "application/x-chess-pgn");
+  }
   const [details, setDetails] = useState<LibraryRow | null>(null);
   const [deleting, setDeleting] = useState<LibraryRow | null>(null);
   const [clockTick, setClockTick] = useState(0);
@@ -315,7 +471,16 @@ export function GamesWorkspace({
     [library.games, library.played, clockTick, savedSource, recentView],
   );
   const selectedGames = allRows.filter((g) => selection.includes(g.id));
-  const controls = [...new Set(allRows.map((r) => r.control))].sort();
+  const mutationTarget = (row: LibraryRow) =>
+    stageFallback
+      ? library.loading || library.error
+        ? undefined
+        : allRows.find((r) => r.id === row.id)
+      : row;
+
+  const controls = stageWanted
+    ? [...(stageView?.controls ?? [])]
+    : [...new Set(allRows.map((r) => r.control))].sort();
   const choices: Record<string, string[]> = {
     "Game status": ["In progress", "Completed", "Unknown"],
     "Game type": ["Standard", "Position practice"],
@@ -371,7 +536,7 @@ export function GamesWorkspace({
     return () => onActivity?.(false);
   }, [job, browseBusy, onActivity]);
   useLayoutEffect(() => {
-    if (library.loading) return;
+    if (scrollLoading) return;
     const key = scrollKey;
     let timer: ReturnType<typeof setTimeout>;
     const frame = requestAnimationFrame(() =>
@@ -400,7 +565,7 @@ export function GamesWorkspace({
       clearTimeout(timer);
       window.removeEventListener("scroll", save);
     };
-  }, [scrollKey, library.loading]);
+  }, [scrollKey, scrollLoading]);
   const lastCriteria = useRef("");
   useEffect(() => {
     const criteria = JSON.stringify([
@@ -448,13 +613,17 @@ export function GamesWorkspace({
       await work();
       setNotice(message);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save this change.");
+      if (e !== stageCancelled)
+        setError(
+          e instanceof Error ? e.message : "Could not save this change.",
+        );
     } finally {
       if (alive.current) setBusy(false);
     }
   }
-  const currentId = useMemo(() => canonicalPgn(current.pgn), [current.pgn]);
-  const currentSaved = library.games.find((g) => g.id === currentId),
+  const currentSaved = stageWanted
+      ? !!stageView?.currentSaved
+      : library.games.find((g) => g.id === currentId),
     currentHeaders = headers(current.pgn);
   const rows = useMemo(() => {
     const midnight = new Date();
@@ -496,9 +665,16 @@ export function GamesWorkspace({
             : recent(b) - recent(a);
       });
   }, [allRows, query, facets, filter, activeCollection, sort]);
-  const reviewed = allRows.filter(
-    (r) => r.saved && gameStatus(r.saved.session) === "Analysed",
-  ).length;
+  const reviewed = stageWanted
+    ? (stageView?.reviewed ?? 0)
+    : allRows.filter(
+        (r) => r.saved && gameStatus(r.saved.session) === "Analysed",
+      ).length;
+  const sourceTotal = stageWanted ? (stageView?.total ?? 0) : allRows.length;
+  const matchingTotal = stageWanted
+    ? (stageView?.keys.length ?? 0)
+    : rows.length;
+  const selectedCount = stageWanted ? selection.length : selectedGames.length;
   const onlineIds = useMemo(
     () => recentGameIdentities(displayOnline),
     [displayOnline],
@@ -551,12 +727,33 @@ export function GamesWorkspace({
 
   const searching =
     !portrait || searchOpen || !!(recentView ? onlineQuery : query);
-  const total = recentView ? visibleOnline.length : rows.length;
+  const total = recentView ? visibleOnline.length : matchingTotal;
   const activePage = Math.min(
     page,
     Math.max(0, Math.ceil(total / pageSize) - 1),
   );
   const pageStart = activePage * pageSize;
+  const cards = stageWanted
+    ? (stageView?.rows ?? []).map((r) => ({
+        ...r,
+        saved: true,
+        legacy: undefined as LibraryRow | undefined,
+      }))
+    : rows.slice(pageStart, pageStart + pageSize).map((r) => ({
+        id: r.id,
+        title: r.title,
+        players: r.players,
+        white: r.h.White || "White",
+        black: r.h.Black || "Black",
+        status: r.status,
+        result: r.result,
+        dateLabel: r.dateLabel,
+        control: r.control,
+        analysed: r.review === "Analysed",
+        current: r.saved?.id === currentId,
+        saved: !!r.saved,
+        legacy: r as LibraryRow | undefined,
+      }));
   function changePage(next: number) {
     locatedCurrent.current = true;
     setPage(next);
@@ -665,7 +862,7 @@ export function GamesWorkspace({
     locatedCurrent.current = false;
   }, [section, recentView, currentId]);
   useEffect(() => {
-    if (library.loading || browseBusy || locatedCurrent.current) return;
+    if (savedLoading || browseBusy || locatedCurrent.current) return;
     const anchor =
       calendarReturnScope &&
       calendarReviewReturn?.scope === calendarReturnScope &&
@@ -682,7 +879,9 @@ export function GamesWorkspace({
         ? anchoredIndex
         : recentView
           ? visibleOnline.findIndex((g) => onlineIds.get(g.url) === currentId)
-          : rows.findIndex((r) => r.saved?.id === currentId);
+          : stageWanted
+            ? (stageView?.currentIndex ?? -1)
+            : rows.findIndex((r) => r.saved?.id === currentId);
     // If the game no longer matches the filters or the view changed, retain
     // the normal current-game locating behavior rather than restoring a stale anchor.
     if (anchoredIndex < 0) calendarReviewReturn = undefined;
@@ -713,9 +912,11 @@ export function GamesWorkspace({
     return () => cancelAnimationFrame(frame);
   }, [
     section,
-    library.loading,
+    savedLoading,
     browseBusy,
     rows,
+    stageView,
+    stageWanted,
     visibleOnline,
     currentId,
     recentView,
@@ -889,7 +1090,7 @@ export function GamesWorkspace({
   );
   const savedCommands = (
     <>
-      {(rows.length > 0 || selecting) && (
+      {(matchingTotal > 0 || selecting) && (
         <button
           aria-pressed={selecting}
           onClick={() => {
@@ -900,7 +1101,7 @@ export function GamesWorkspace({
           {selecting ? "Done selecting" : "Select games"}
         </button>
       )}
-      {(selecting ? selectedGames.length > 0 : rows.length > 0) && (
+      {(selecting ? selectedCount > 0 : matchingTotal > 0) && (
         <button
           aria-label={selecting ? "Export selected PGN" : "Export filtered PGN"}
           title={
@@ -908,12 +1109,17 @@ export function GamesWorkspace({
               ? "Export selected games as PGN"
               : "Export matching games as PGN"
           }
+          disabled={stageWanted && savedLoading}
           onClick={() =>
-            downloadFile(
-              "chesslens-library.pgn",
-              (selecting ? selectedGames : rows).map((g) => g.pgn).join("\n\n"),
-              "application/x-chess-pgn",
-            )
+            stageWanted
+              ? void action(stagedExport, "")
+              : downloadFile(
+                  "chesslens-library.pgn",
+                  (selecting ? selectedGames : rows)
+                    .map((g) => g.pgn)
+                    .join("\n\n"),
+                  "application/x-chess-pgn",
+                )
           }
         >
           <GameIcon name="export" /> Export
@@ -1076,11 +1282,11 @@ export function GamesWorkspace({
               </button>
             )}
             <span>
-              {(!portrait || allRows.length > 0) && (
+              {(!portrait || sourceTotal > 0) && (
                 <>
-                  {reviewed} of {allRows.length} fully analysed
+                  {reviewed} of {sourceTotal} fully analysed
                   {portrait &&
-                    " · " + Math.round((100 * reviewed) / allRows.length) + "%"}
+                    " · " + Math.round((100 * reviewed) / sourceTotal) + "%"}
                 </>
               )}
             </span>
@@ -1230,32 +1436,37 @@ export function GamesWorkspace({
               className="muted"
               role="status"
               hidden={
-                portrait && !library.loading && rows.length === allRows.length
+                portrait && !savedLoading && matchingTotal === sourceTotal
               }
             >
-              {library.loading
+              {savedLoading
                 ? "Loading games…"
-                : `${rows.length} of ${allRows.length} games`}
+                : `${matchingTotal} of ${sourceTotal} games`}
             </p>{" "}
           </div>
-          {!library.loading && !rows.length && (
-            <p>{allRows.length ? "No matches." : "No saved games yet."}</p>
+          {!savedLoading && !matchingTotal && (
+            <p>{sourceTotal ? "No matches." : "No saved games yet."}</p>
           )}
           {selecting && (
             <div className="library-selection" aria-label="Game selection">
-              <span>{selectedGames.length} selected</span>
+              <span>{selectedCount} selected</span>
               <button
-                disabled={!rows.length}
+                disabled={!matchingTotal || savedLoading}
                 onClick={() =>
                   setSelection((prev) => [
-                    ...new Set([...prev, ...rows.map((g) => g.id)]),
+                    ...new Set([
+                      ...prev,
+                      ...(stageWanted
+                        ? (stageView?.keys ?? [])
+                        : rows.map((g) => g.id)),
+                    ]),
                   ])
                 }
               >
-                Select all matching ({rows.length})
+                Select all matching ({matchingTotal})
               </button>
 
-              {selectedGames.length > 0 && (
+              {selectedCount > 0 && (
                 <button onClick={() => setSelection([])}>
                   Clear selection
                 </button>
@@ -1263,20 +1474,19 @@ export function GamesWorkspace({
             </div>
           )}
           <div className="games-list" ref={listRef}>
-            {rows.slice(pageStart, pageStart + pageSize).map((r, i) => (
+            {cards.map((r, i) => (
               <Fragment key={r.id}>
                 {portrait &&
                   sort === "played" &&
-                  (i === 0 ||
-                    rows[pageStart + i - 1]?.dateLabel !== r.dateLabel) && (
+                  (i === 0 || cards[i - 1]?.dateLabel !== r.dateLabel) && (
                     <h3 className="games-day">{r.dateLabel}</h3>
                   )}
                 <article
                   className={
                     "game-row saved-game-card" +
-                    (r.saved?.id === currentId ? " is-current" : "")
+                    (r.current ? " is-current" : "")
                   }
-                  aria-current={r.saved?.id === currentId ? "true" : undefined}
+                  aria-current={r.current ? "true" : undefined}
                   key={r.id}
                   aria-label={r.title}
                   data-game-id={r.id}
@@ -1302,8 +1512,8 @@ export function GamesWorkspace({
                     )}
                     <strong className="library-row-title">
                       <GamePlayers
-                        white={r.h.White || "White"}
-                        black={r.h.Black || "Black"}
+                        white={r.white}
+                        black={r.black}
                         result={r.status === "Completed" ? r.result : undefined}
                       />{" "}
                       <span className="library-outcome">
@@ -1314,7 +1524,7 @@ export function GamesWorkspace({
                             : r.result}
                       </span>
                       {r.saved && <SavedMarker />}
-                      {r.review === "Analysed" && (
+                      {r.analysed && (
                         <span className="review-badge">
                           <GameIcon name="analyse" /> Analysed
                         </span>
@@ -1324,7 +1534,7 @@ export function GamesWorkspace({
                     <small>
                       {(!portrait || sort !== "played") && r.dateLabel + " · "}
                       {r.control}
-                      {r.saved?.id === currentId && (
+                      {r.current && (
                         <span className="current-game-label">
                           Current review
                         </span>
@@ -1347,8 +1557,15 @@ export function GamesWorkspace({
                           try {
                             sessionStorage.setItem(scrollKey, String(scrollY));
                           } catch {}
-                          if (r.play) {
-                            const latest = await getPlaySession(r.play.id);
+                          if (stageWanted) {
+                            const original = await stagedOpen(r.id);
+                            onOpen(original.session);
+                            return;
+                          }
+                          if (r.legacy?.play) {
+                            const latest = await getPlaySession(
+                              r.legacy.play.id,
+                            );
                             if (!latest)
                               throw Error("This game is no longer saved.");
                             const settled = settlePlayTimeout(latest);
@@ -1384,18 +1601,20 @@ export function GamesWorkspace({
                       <GameIcon name="play" />{" "}
                       {r.status === "In progress" ? "Resume" : "Review"}
                     </button>
-                    {r.play && r.status === "In progress" && (
+                    {r.legacy?.play && r.status === "In progress" && (
                       <button
                         aria-label="Open review"
                         title={
-                          r.play.moves.length
+                          r.legacy.play.moves.length
                             ? "Review played moves"
                             : "Play a move to open Review"
                         }
-                        disabled={busy || !r.play.moves.length}
+                        disabled={busy || !r.legacy.play.moves.length}
                         onClick={() =>
                           void action(async () => {
-                            const played = await getPlaySession(r.play!.id);
+                            const played = await getPlaySession(
+                              r.legacy!.play!.id,
+                            );
                             if (!played?.moves.length)
                               throw Error(
                                 "No saved moves are available to review.",
@@ -1422,7 +1641,15 @@ export function GamesWorkspace({
                     <button
                       aria-label="Details"
                       title="Details"
-                      onClick={() => setDetails(r)}
+                      onClick={() =>
+                        stageWanted
+                          ? void action(async () => {
+                              const original = await stagedOpen(r.id);
+                              const row = libraryRows([original], [])[0];
+                              setDetails(row);
+                            }, "")
+                          : setDetails(r.legacy!)
+                      }
                     >
                       {portrait ? <GameIcon name="more" /> : "Details"}
                     </button>
@@ -1433,6 +1660,7 @@ export function GamesWorkspace({
           </div>
           {pagination}
           {section === "imports" &&
+            (!stageWanted || !!stageView) &&
             !currentSaved &&
             current.source === "pgn" && (
               <div className="continue-card saved-game-current">
@@ -2192,6 +2420,7 @@ export function GamesWorkspace({
             </button>
             <button
               onClick={() => {
+                if (stageWanted) fallBackStage();
                 setRename(details);
                 setName(details.title);
                 setDetails(null);
@@ -2202,6 +2431,7 @@ export function GamesWorkspace({
             </button>
             <button
               onClick={() => {
+                if (stageWanted) fallBackStage();
                 setDeleting(details);
                 setDetails(null);
               }}
@@ -2215,32 +2445,41 @@ export function GamesWorkspace({
       {deleting && (
         <Dialog title="Delete game?" onClose={() => setDeleting(null)}>
           <p>Remove {deleting.title} from this device?</p>
+          {stageFallback && !mutationTarget(deleting) && (
+            <p role="status">
+              {library.loading
+                ? "Loading original game…"
+                : "Game changed or unavailable. Reopen details."}
+            </p>
+          )}
           <button onClick={() => setDeleting(null)}>Keep game</button>
           <button
-            disabled={busy}
+            disabled={busy || !mutationTarget(deleting)}
             onClick={() =>
               void action(async () => {
+                const target = mutationTarget(deleting);
+                if (!target) throw Error("Game changed. Reopen details.");
                 if (
-                  deleting.saved &&
+                  target.saved &&
                   !allRows.some(
                     (other) =>
-                      other.id !== deleting.id &&
-                      other.saved?.id === deleting.saved?.id,
+                      other.id !== target.id &&
+                      other.saved?.id === target.saved?.id,
                   )
                 ) {
-                  await deleteSavedGame(deleting.saved.id);
-                  if (!deleting.play) setUndo(deleting.saved);
+                  await deleteSavedGame(target.saved.id);
+                  if (!target.play) setUndo(target.saved);
                 }
-                if (deleting.play) {
+                if (target.play) {
                   for (const old of library.games) {
                     if (
-                      old.id !== deleting.saved?.id &&
-                      headers(old.session.pgn).ChessLensId === deleting.play.id
+                      old.id !== target.saved?.id &&
+                      headers(old.session.pgn).ChessLensId === target.play.id
                     )
                       await deleteSavedGame(old.id);
                   }
-                  await deletePlaySession(deleting.play.id);
-                  onInvalidatePlay(deleting.play.id);
+                  await deletePlaySession(target.play.id);
+                  onInvalidatePlay(target.play.id);
                 }
                 setDeleting(null);
               }, "Game removed.")
@@ -2252,6 +2491,13 @@ export function GamesWorkspace({
       )}
       {rename && (
         <Dialog title="Rename game" onClose={() => setRename(null)}>
+          {stageFallback && !mutationTarget(rename) && (
+            <p role="status">
+              {library.loading
+                ? "Loading original game…"
+                : "Game changed or unavailable. Reopen details."}
+            </p>
+          )}
           <label>
             Game name
             <input
@@ -2262,14 +2508,16 @@ export function GamesWorkspace({
             />
           </label>
           <button
-            disabled={busy || !name.trim()}
+            disabled={busy || !name.trim() || !mutationTarget(rename)}
             onClick={() =>
               void action(async () => {
-                if (rename.play)
-                  await renamePlaySession(rename.play.id, name.trim());
-                else if (rename.saved)
-                  await saveGame(rename.saved.session, name.trim(), {
-                    downloadOnly: rename.saved.downloadOnly,
+                const target = mutationTarget(rename);
+                if (!target) throw Error("Game changed. Reopen details.");
+                if (target.play)
+                  await renamePlaySession(target.play.id, name.trim());
+                else if (target.saved)
+                  await saveGame(target.saved.session, name.trim(), {
+                    downloadOnly: target.saved.downloadOnly,
                   });
                 setRename(null);
               }, "Game renamed.")
