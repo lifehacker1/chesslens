@@ -877,7 +877,8 @@ type OperationFailure = {
     | "incomplete-or-stale"
     | "selection-limit"
     | "export-limit"
-    | "invalid-selection";
+    | "invalid-selection"
+    | "play-limit";
 };
 const operationFailure = (
   reason: OperationFailure["reason"],
@@ -1195,7 +1196,11 @@ function joinedSaved(row: IndexRow): JoinedRow {
     positionCount: row.positionCount,
   };
 }
-function joinedCompare(a: JoinedRow, b: JoinedRow, q: IndexPrototypeQuery) {
+type JoinedOrder = Pick<
+  JoinedRow,
+  "identity" | "playId" | "date" | "updatedAt" | "ordinal"
+>;
+function joinedCompare(a: JoinedOrder, b: JoinedOrder, q: IndexPrototypeQuery) {
   const ar = a.updatedAt || a.date,
     br = b.updatedAt || b.date;
   return (
@@ -1238,25 +1243,16 @@ async function playSnapshot() {
   return { played, digest: await hash(JSON.stringify(played)) };
 }
 
-/** Merge two ordered streams. Each saved read is at most 30 metadata rows or
- * point lookups; do not load original PGNs or analysis for the Saved list.
- * Cursor binds exact query, fixed clock instant, Saved generation and
- * validated Play snapshot. A sparse query may need multiple short batches. */
-export async function readJoinedIndexPrototypePage(
+/** Shared immutable join overlay, prepared only once per operation. */
+type JoinedSnapshot = Fence & { now: number; playDigest: string };
+async function prepareJoin(
   db: IDBDatabase,
-  query: IndexPrototypeQuery,
   now: number,
-  cursor: JoinedCursor | null,
+  expected: JoinedSnapshot | null,
   signal: AbortSignal,
 ) {
-  validateQuery(query);
   if (!Number.isFinite(now)) throw new Error("Invalid join clock instant.");
-  const q = { ...query },
-    identity = queryIdentity(q);
-  const stale = () => ({
-    available: false as const,
-    reason: "incomplete-or-stale" as const,
-  });
+  const stale = () => operationFailure("incomplete-or-stale");
   signal.throwIfAborted();
   const state = await currentIndexCheckpoint(db);
   if (!state || state.phase !== "complete") return stale();
@@ -1265,14 +1261,10 @@ export async function readJoinedIndexPrototypePage(
   if (!before)
     return { available: false as const, reason: "play-limit" as const };
   if (
-    cursor &&
-    (!sameFence(f, cursor) ||
-      cursor.query !== identity ||
-      cursor.now !== now ||
-      cursor.playDigest !== before.digest ||
-      !Number.isSafeInteger(cursor.playOffset) ||
-      cursor.playOffset < 0 ||
-      typeof cursor.savedDone !== "boolean")
+    expected &&
+    (!sameFence(f, expected) ||
+      expected.now !== now ||
+      expected.playDigest !== before.digest)
   )
     return stale();
   const allPlayRows = libraryRows([], before.played, now);
@@ -1280,8 +1272,7 @@ export async function readJoinedIndexPrototypePage(
   const playKeys = await Promise.all(allPlayRows.map((r) => hash(r.pgn)));
   const uniqueKeys = [...new Set(playKeys)];
   const matches = new Map<string, IndexRow>();
-  let pointReads = 0,
-    scanRows = 0;
+  let pointReads = 0;
   for (let i = 0; i < uniqueKeys.length; i += PAGE) {
     signal.throwIfAborted();
     const batch = await transaction(
@@ -1314,41 +1305,104 @@ export async function readJoinedIndexPrototypePage(
     }
     if (i + PAGE < uniqueKeys.length) await yieldIndexOperation(signal);
   }
-  const playRows: JoinedRow[] =
-    q.source === "ChessLens"
-      ? allPlayRows
-          .map((r, ordinal): JoinedRow => {
-            const saved = matches.get(playKeys[ordinal]);
-            return {
-              identity: r.id,
-              playId: r.play!.id,
-              ...(saved
-                ? {
-                    savedKeyHash: saved.keyHash,
-                    savedRecordHash: saved.recordHash,
-                  }
-                : {}),
-              engine: r.play!.options.engine.name,
-              source: "ChessLens",
-              ordinal,
-              title: r.play!.title || saved?.savedName || r.title,
-              players: r.players,
-              opening: r.h.ECO || "",
-              event: r.h.Event || "",
-              result: r.result,
-              type: r.type,
-              status: r.status,
-              control: r.control,
-              date: r.date,
-              updatedAt: saved?.updatedAt || 0,
-              collections: saved?.collections ?? [],
-              analysisCount: saved?.analysisCount ?? 0,
-              positionCount: saved?.positionCount ?? 1,
-            };
-          })
-          .filter((r) => matchesQuery(r, q, r.engine))
-          .sort((a, b) => joinedCompare(a, b, q))
-      : [];
+  const playRows: JoinedRow[] = allPlayRows.map((r, ordinal): JoinedRow => {
+    const saved = matches.get(playKeys[ordinal]);
+    return {
+      identity: r.id,
+      playId: r.play!.id,
+      ...(saved
+        ? {
+            savedKeyHash: saved.keyHash,
+            savedRecordHash: saved.recordHash,
+          }
+        : {}),
+      engine: r.play!.options.engine.name,
+      source: "ChessLens",
+      ordinal,
+      title: r.play!.title || saved?.savedName || r.title,
+      players: r.players,
+      opening: r.h.ECO || "",
+      event: r.h.Event || "",
+      result: r.result,
+      type: r.type,
+      status: r.status,
+      control: r.control,
+      date: r.date,
+      updatedAt: saved?.updatedAt || 0,
+      collections: saved?.collections ?? [],
+      analysisCount: saved?.analysisCount ?? 0,
+      positionCount: saved?.positionCount ?? 1,
+    };
+  });
+  return {
+    available: true as const,
+    f,
+    before,
+    playIds,
+    matches,
+    playRows,
+    allPlayRows,
+    pointReads,
+    snapshot: { ...f, now, playDigest: before.digest },
+  };
+}
+type JoinContext = Extract<
+  Awaited<ReturnType<typeof prepareJoin>>,
+  { available: true }
+>;
+function suppressed(ctx: JoinContext, row: IndexRow) {
+  return ctx.matches.has(row.keyHash) || ctx.playIds.has(row.chessLensId);
+}
+async function joinStillCurrent(
+  db: IDBDatabase,
+  ctx: JoinContext,
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted();
+  const after = await playSnapshot();
+  const current =
+    !!after &&
+    after.digest === ctx.before.digest &&
+    (await currentFence(db, ctx.f));
+  signal.throwIfAborted();
+  return current;
+}
+
+/** Merge two ordered streams. Each saved read is at most 30 metadata rows or
+ * point lookups; do not load original PGNs or analysis for the Saved list.
+ * Cursor binds exact query, fixed clock instant, Saved generation and
+ * validated Play snapshot. A sparse query may need multiple short batches. */
+export async function readJoinedIndexPrototypePage(
+  db: IDBDatabase,
+  query: IndexPrototypeQuery,
+  now: number,
+  cursor: JoinedCursor | null,
+  signal: AbortSignal,
+) {
+  validateQuery(query);
+  if (!Number.isFinite(now)) throw new Error("Invalid join clock instant.");
+  const q = { ...query },
+    identity = queryIdentity(q);
+  const stale = () => ({
+    available: false as const,
+    reason: "incomplete-or-stale" as const,
+  });
+  signal.throwIfAborted();
+  if (
+    cursor &&
+    (cursor.query !== identity ||
+      !Number.isSafeInteger(cursor.playOffset) ||
+      cursor.playOffset < 0 ||
+      typeof cursor.savedDone !== "boolean")
+  )
+    return stale();
+  const ctx = await prepareJoin(db, now, cursor, signal);
+  if (!ctx.available) return ctx;
+  const { f, before, pointReads } = ctx;
+  const playRows = ctx.playRows
+    .filter((r) => r.source === q.source && matchesQuery(r, q, r.engine))
+    .sort((a, b) => joinedCompare(a, b, q));
+  let scanRows = 0;
   let playOffset = cursor?.playOffset ?? 0;
   if (playOffset > playRows.length) return stale();
   let savedAfter = cursor?.savedAfter ?? null,
@@ -1381,10 +1435,7 @@ export async function readJoinedIndexPrototypePage(
     const candidate = buffer[0];
     // Even a saved review under another source disappears if either its
     // original identity matches a play PGN or its header references Play.
-    if (
-      candidate &&
-      (matches.has(candidate.keyHash) || playIds.has(candidate.chessLensId))
-    ) {
+    if (candidate && suppressed(ctx, candidate)) {
       buffer.shift();
       savedAfter = rowCursor(candidate, f, q);
     } else {
@@ -1408,14 +1459,12 @@ export async function readJoinedIndexPrototypePage(
   // Compare normalized Play (including valid clock checkpoint) again after
   // all Saved operations. A third-party writer can change one database
   // independently; reject observed mismatch, not a promise of atomicity.
-  const after = await playSnapshot();
-  if (!after || after.digest !== before.digest || !(await currentFence(db, f)))
-    return stale();
-  signal.throwIfAborted();
+  if (!(await joinStillCurrent(db, ctx, signal))) return stale();
   return {
     available: true as const,
     rows,
     fence: f,
+    snapshot: ctx.snapshot,
     cursor:
       savedDone && playOffset === playRows.length
         ? null
@@ -1430,5 +1479,348 @@ export async function readJoinedIndexPrototypePage(
           },
     pointReads,
     scanRows,
+  };
+}
+
+/** One bounded metadata traversal computes the unfiltered source totals and
+ * filtered matches together. Only explicit Select All retains compact keys. */
+export async function summarizeJoinedIndexPrototypeQuery(
+  db: IDBDatabase,
+  query: IndexPrototypeQuery,
+  now: number,
+  signal: AbortSignal,
+  collectSelection = false,
+) {
+  const q = { ...query };
+  validateQuery(q);
+  const ctx = await prepareJoin(db, now, null, signal);
+  if (!ctx.available) return ctx;
+  const controls = new Set<string>();
+  const compact: JoinedOrder[] = [];
+  let total = 0,
+    reviewed = 0,
+    matched = 0;
+  const visit = (row: JoinedRow): OperationFailure | null => {
+    total++;
+    controls.add(row.control);
+    if (row.analysisCount >= row.positionCount) reviewed++;
+    if (matchesQuery(row, q, row.engine)) {
+      matched++;
+      if (collectSelection) {
+        if (compact.length >= INDEX_SELECTION_LIMIT)
+          return operationFailure("selection-limit");
+        const { identity, playId, date, updatedAt, ordinal } = row;
+        compact.push({ identity, playId, date, updatedAt, ordinal });
+      }
+    }
+    return null;
+  };
+  for (const row of ctx.playRows) {
+    if (row.source !== q.source) continue;
+    const failure = visit(row);
+    if (failure) return failure;
+  }
+  const scan = await walkQuery(
+    db,
+    { source: q.source, order: "played" },
+    ctx.f,
+    signal,
+    (rows) => {
+      for (const raw of rows as IndexRow[]) {
+        if (!joinRowShape(raw)) return operationFailure("incomplete-or-stale");
+        if (suppressed(ctx, raw)) continue;
+        const failure = visit(joinedSaved(raw));
+        if (failure) return failure;
+      }
+      return null;
+    },
+  );
+  if (!scan.available) return scan;
+  if (!(await joinStillCurrent(db, ctx, signal)))
+    return operationFailure("incomplete-or-stale");
+  compact.sort((a, b) => joinedCompare(a, b, q));
+  return {
+    ...scan,
+    snapshot: ctx.snapshot,
+    total,
+    reviewed,
+    matched,
+    controls: [...controls].sort(),
+    pointReads: ctx.pointReads,
+    ...(collectSelection ? { keys: compact.map((r) => r.identity) } : {}),
+  };
+}
+
+function validSource(source: Source) {
+  return ["PGN import", "Chess.com", "ChessLens"].includes(source);
+}
+function validJoinedSelection(source: Source, keys: readonly string[]) {
+  return (
+    validSource(source) &&
+    keys.every(
+      (k) =>
+        typeof k === "string" &&
+        (/^[0-9a-f]{64}$/.test(k) || (k.startsWith("play:") && k.length > 5)),
+    )
+  );
+}
+
+/** Explicit selection is independent of current query/order. Read only the
+ * requested compact Saved keys; Play IDs use the same prepared overlay. */
+async function joinedSelection(
+  db: IDBDatabase,
+  ctx: JoinContext,
+  source: Source,
+  selected: readonly string[],
+  signal: AbortSignal,
+) {
+  if (selected.length > INDEX_SELECTION_LIMIT)
+    return operationFailure("selection-limit");
+  if (!validJoinedSelection(source, selected))
+    return operationFailure("invalid-selection");
+  const unique = [...new Set(selected)],
+    playKeys = new Set(unique.filter((k) => k.startsWith("play:")));
+  const savedKeys = unique.filter((k) => !k.startsWith("play:"));
+  const compact: JoinedOrder[] = [];
+  for (const row of ctx.playRows)
+    if (playKeys.has(row.identity) && row.source === source) {
+      const { identity, playId, date, updatedAt, ordinal } = row;
+      compact.push({ identity, playId, date, updatedAt, ordinal });
+      playKeys.delete(row.identity);
+    }
+  if (playKeys.size) return operationFailure("invalid-selection");
+  for (let i = 0; i < savedKeys.length; i += PAGE) {
+    signal.throwIfAborted();
+    const keys = savedKeys.slice(i, i + PAGE);
+    const rows = await transaction(
+      db,
+      [STATE, SESSIONS, ROWS],
+      "readonly",
+      async (tx) => {
+        const state = await fence(tx);
+        if (!state || state.phase !== "complete" || !sameFence(state, ctx.f))
+          return null;
+        return Promise.all(
+          keys.map(
+            (key) =>
+              request(tx.objectStore(ROWS).get(key)) as Promise<
+                IndexRow | undefined
+              >,
+          ),
+        );
+      },
+    );
+    if (!rows) return operationFailure("incomplete-or-stale");
+    for (let j = 0; j < rows.length; j++) {
+      const r = rows[j];
+      if (
+        !r ||
+        r.keyHash !== keys[j] ||
+        r.source !== source ||
+        !joinRowShape(r) ||
+        suppressed(ctx, r) ||
+        !Number.isFinite(r.updatedAt) ||
+        !Number.isSafeInteger(r.ordinal) ||
+        r.ordinal < 0
+      )
+        return operationFailure("invalid-selection");
+      compact.push({
+        identity: r.keyHash,
+        date: r.date,
+        updatedAt: r.updatedAt,
+        ordinal: r.ordinal,
+      });
+    }
+    if (i + PAGE < savedKeys.length) await yieldIndexOperation(signal);
+  }
+  compact.sort(
+    (a, b) =>
+      Number(!!b.playId) - Number(!!a.playId) ||
+      (!a.playId && !b.playId ? b.updatedAt - a.updatedAt : 0) ||
+      a.ordinal - b.ordinal,
+  );
+  return {
+    available: true as const,
+    keys: compact.map((r) => r.identity),
+    count: compact.length,
+  };
+}
+export async function orderJoinedIndexPrototypeSelection(
+  db: IDBDatabase,
+  snapshot: JoinedSnapshot,
+  source: Source,
+  selected: readonly string[],
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted();
+  if (selected.length > INDEX_SELECTION_LIMIT)
+    return operationFailure("selection-limit");
+  const keys = [...selected],
+    expected = { ...snapshot };
+  if (!validJoinedSelection(source, keys))
+    return operationFailure("invalid-selection");
+  const ctx = await prepareJoin(db, expected.now, expected, signal);
+  if (!ctx.available) return ctx;
+  const ordered = await joinedSelection(db, ctx, source, keys, signal);
+  if (!ordered.available) return ordered;
+  if (!(await joinStillCurrent(db, ctx, signal)))
+    return operationFailure("incomplete-or-stale");
+  return { ...ordered, snapshot: ctx.snapshot };
+}
+
+type JoinedExport =
+  | { mode: "filtered"; query: IndexPrototypeQuery; snapshot: JoinedSnapshot }
+  | {
+      mode: "selected";
+      source: Source;
+      keys: readonly string[];
+      snapshot: JoinedSnapshot;
+    };
+
+/** Preserve settled Play PGN rather than substituting its linked Saved
+ * review. For Saved-only entries read one verified original at a time.
+ * Never publish partial output on cancellation, staleness or byte cap. */
+export async function prepareJoinedIndexPrototypePgn(
+  db: IDBDatabase,
+  selection: JoinedExport,
+  signal: AbortSignal,
+  maxBytes = INDEX_EXPORT_BYTES,
+) {
+  if (
+    !Number.isSafeInteger(maxBytes) ||
+    maxBytes < 0 ||
+    maxBytes > INDEX_EXPORT_BYTES
+  )
+    throw new Error("Invalid export byte budget.");
+  signal.throwIfAborted();
+  if (
+    selection.mode === "selected" &&
+    selection.keys.length > INDEX_SELECTION_LIMIT
+  )
+    return operationFailure("selection-limit");
+  const expected = { ...selection.snapshot },
+    requestSelection =
+      selection.mode === "filtered"
+        ? { mode: "filtered" as const, query: { ...selection.query } }
+        : {
+            mode: "selected" as const,
+            source: selection.source,
+            keys: [...selection.keys],
+          };
+  if (requestSelection.mode === "filtered")
+    validateQuery(requestSelection.query);
+  else if (
+    !validJoinedSelection(requestSelection.source, requestSelection.keys)
+  )
+    return operationFailure("invalid-selection");
+  const ctx = await prepareJoin(db, expected.now, expected, signal);
+  if (!ctx.available) return ctx;
+  const playPgns = new Map(ctx.allPlayRows.map((r) => [r.id, r.pgn]));
+  const parts: Blob[] = [];
+  let size = 0,
+    count = 0;
+  const append = async (key: string): Promise<OperationFailure | null> => {
+    signal.throwIfAborted();
+    const pgn = key.startsWith("play:")
+      ? playPgns.get(key)
+      : (await readIndexPrototypeGame(db, ctx.f, key))?.session.pgn;
+    signal.throwIfAborted();
+    if (pgn === undefined) return operationFailure("incomplete-or-stale");
+    const part = new Blob([count ? "\n\n" : "", pgn]);
+    if (size + part.size > maxBytes) return operationFailure("export-limit");
+    parts.push(part);
+    size += part.size;
+    count++;
+    return null;
+  };
+  if (requestSelection.mode === "selected") {
+    const ordered = await joinedSelection(
+      db,
+      ctx,
+      requestSelection.source,
+      requestSelection.keys,
+      signal,
+    );
+    if (!ordered.available) return ordered;
+    for (let i = 0; i < ordered.keys.length; i++) {
+      const failure = await append(ordered.keys[i]);
+      if (failure) return failure;
+      if (i % PAGE === PAGE - 1 && i + 1 < ordered.keys.length)
+        await yieldIndexOperation(signal);
+    }
+  } else {
+    const q = requestSelection.query;
+    const play = ctx.playRows
+      .filter((r) => r.source === q.source && matchesQuery(r, q, r.engine))
+      .sort((a, b) => joinedCompare(a, b, q));
+    let i = 0;
+    const scan = await walkQuery(db, q, ctx.f, signal, async (rows) => {
+      for (const raw of rows as IndexRow[]) {
+        if (!joinRowShape(raw)) return operationFailure("incomplete-or-stale");
+        if (suppressed(ctx, raw)) continue;
+        const saved = joinedSaved(raw);
+        while (i < play.length && joinedCompare(play[i], saved, q) <= 0) {
+          const failure = await append(play[i++].identity);
+          if (failure) return failure;
+        }
+        const failure = await append(saved.identity);
+        if (failure) return failure;
+      }
+      return null;
+    });
+    if (!scan.available) return scan;
+    while (i < play.length) {
+      const failure = await append(play[i++].identity);
+      if (failure) return failure;
+      if (i % PAGE === 0 && i < play.length) await yieldIndexOperation(signal);
+    }
+  }
+  if (!(await joinStillCurrent(db, ctx, signal)))
+    return operationFailure("incomplete-or-stale");
+  return {
+    available: true as const,
+    snapshot: ctx.snapshot,
+    count,
+    blob: new Blob(parts, { type: "application/x-chess-pgn" }),
+  };
+}
+
+/** Open exactly one selected identity, with its validated linked review if
+ * present. Unlike exporting a Play PGN, opening may need the linked original.
+ * This remains a fixture operation, not a live Review handoff. */
+export async function readJoinedIndexPrototypeGame(
+  db: IDBDatabase,
+  snapshot: JoinedSnapshot,
+  source: Source,
+  identity: string,
+  signal: AbortSignal,
+) {
+  const expected = { ...snapshot };
+  if (!validJoinedSelection(source, [identity]))
+    return operationFailure("invalid-selection");
+  const ctx = await prepareJoin(db, expected.now, expected, signal);
+  if (!ctx.available) return ctx;
+  const permitted = await joinedSelection(db, ctx, source, [identity], signal);
+  if (!permitted.available) return permitted;
+  const play = ctx.allPlayRows.find((r) => r.id === identity);
+  const linked = ctx.playRows.find((r) => r.identity === identity);
+  const key = play ? linked?.savedKeyHash : identity;
+  const saved = key ? await readIndexPrototypeGame(db, ctx.f, key) : undefined;
+  if (
+    key &&
+    (!saved ||
+      (linked &&
+        (await hash(JSON.stringify(saved))) !== linked.savedRecordHash))
+  )
+    return operationFailure("incomplete-or-stale");
+  if (!(await joinStillCurrent(db, ctx, signal)))
+    return operationFailure("incomplete-or-stale");
+  return {
+    available: true as const,
+    snapshot: ctx.snapshot,
+    identity,
+    pgn: play?.pgn ?? saved!.session.pgn,
+    play: play?.play,
+    saved: saved ?? undefined,
   };
 }
