@@ -1,3 +1,4 @@
+import { backupBlob } from "./backupSize";
 import { ArchiveCalendar } from "./ArchiveCalendar";
 import { ListNumber } from "./ListNumber";
 import {
@@ -1101,6 +1102,7 @@ export function GamesWorkspace({
     }
   }
   async function exportCollection(c: Collection, backup = false) {
+    if (backup) setNotice("");
     // A collection export is an explicit legacy full-payload operation,
     // independent of the list's filtered source and compact keys.
     const games = (stageWanted ? await listSavedGames() : library.games).filter(
@@ -1109,7 +1111,9 @@ export function GamesWorkspace({
     downloadFile(
       c.username + (backup ? "-backup.json" : "-games.pgn"),
       backup
-        ? JSON.stringify({ version: 1, collection: c, games }, null, 2)
+        ? backupBlob(
+            JSON.stringify({ version: 1, collection: c, games }, null, 2),
+          )
         : games.map((g) => g.session.pgn).join("\n\n"),
       backup ? "application/json" : "application/x-chess-pgn",
     );

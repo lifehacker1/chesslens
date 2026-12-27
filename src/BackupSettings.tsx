@@ -6,12 +6,12 @@ import {
 } from "./driveBackup";
 import { useEffect, useState } from "react";
 import {
-  BACKUP_LIMIT,
   createBackup,
   parseBackup,
   restoreBackup,
   type Backup,
 } from "./backup";
+import { assertBackupBytes, backupBlob } from "./backupSize";
 import { downloadFile } from "./archiveLibrary";
 import type { ReviewSession } from "./reviewStorage";
 export function BackupSettings({
@@ -81,11 +81,13 @@ export function BackupSettings({
     }
   }
   async function exportRecovery() {
+    setRecovery(false);
+    setStatus("");
     await run(async () => {
       const backup = await createBackup(current);
       downloadFile(
         "chesslens-backup-" + new Date().toISOString().slice(0, 10) + ".json",
-        JSON.stringify(backup),
+        backupBlob(JSON.stringify(backup)),
       );
       setRecovery(true);
       setStatus("Backup download prepared. Keep this file safe.");
@@ -125,8 +127,7 @@ export function BackupSettings({
               setStatus("");
               if (!file) return;
               await run(async () => {
-                if (file.size > BACKUP_LIMIT)
-                  throw Error("Backup exceeds the 50 MB limit.");
+                assertBackupBytes(file.size);
                 setPreview(parseBackup(await file.text()));
               });
             }}
