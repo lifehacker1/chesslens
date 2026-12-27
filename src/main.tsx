@@ -25,7 +25,10 @@ import { JobManager } from "./JobManager";
 import { StorageSettings } from "./StorageSettings";
 import { BackupSettings } from "./BackupSettings";
 import { LatestGameSync } from "./LatestGameSync";
-import { GamesWorkspace } from "./GamesWorkspace";
+// Keep the existing Games styles eager, in the original import order.
+import "./archive-calendar.css";
+import "./list-number.css";
+import "./games.css";
 import { reviewAlternatives, restoredAlternative } from "./alternatives";
 import type { LearnRestoreRequest, LearnTab } from "./LearningHub";
 import { isReplaySpeed, type ReplaySpeed } from "./replaySpeed";
@@ -123,6 +126,11 @@ import "./workspace-layout.css";
 // existing hidden opening session mounted once it has actually been visited.
 const LearningHub = React.lazy(() =>
   import("./LearningHub").then((module) => ({ default: module.LearningHub })),
+);
+const GamesWorkspace = React.lazy(() =>
+  import("./GamesWorkspace").then((module) => ({
+    default: module.GamesWorkspace,
+  })),
 );
 const WeaknessDashboard = React.lazy(() =>
   import("./LearningHub").then((module) => ({
@@ -2631,22 +2639,24 @@ function App({
           onOpen={openSavedReview}
         />
         {mobileView === "games" && (
-          <GamesWorkspace
-            onPlay={(s) => openPlay({ session: s })}
-            onNewGame={() => openPlay({ fen: DEFAULT_POSITION })}
-            onInvalidatePlay={(id) => {
-              if (id === activePlay?.id) setPlayRequest(null);
-            }}
-            current={session}
-            options={analysisOptions}
-            running={running || latestBusy}
-            onActivity={setGamesBusy}
-            onOpen={openSavedReview}
-            onImport={(value, source) => {
-              setGameSource(source);
-              importPgn(value);
-            }}
-          />
+          <DeferredViewBoundary>
+            <GamesWorkspace
+              onPlay={(s) => openPlay({ session: s })}
+              onNewGame={() => openPlay({ fen: DEFAULT_POSITION })}
+              onInvalidatePlay={(id) => {
+                if (id === activePlay?.id) setPlayRequest(null);
+              }}
+              current={session}
+              options={analysisOptions}
+              running={running || latestBusy}
+              onActivity={setGamesBusy}
+              onOpen={openSavedReview}
+              onImport={(value, source) => {
+                setGameSource(source);
+                importPgn(value);
+              }}
+            />
+          </DeferredViewBoundary>
         )}
         <BoardAppearance
           value={boardPreferences}
