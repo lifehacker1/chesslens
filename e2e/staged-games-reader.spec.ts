@@ -5,7 +5,7 @@ import { Chess } from "chess.js";
 import { build } from "esbuild";
 import { expect, test, type Page, type BrowserContext } from "@playwright/test";
 import type { SavedGame } from "../src/reviewStorage";
-import { openMobileTab } from "./mobile-helpers";
+import { openMobileTab, openSavedOnline } from "./mobile-helpers";
 
 const base = 1700000000000;
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -67,7 +67,7 @@ test.beforeAll(async () => {
   const bundle = await build({
     stdin: {
       contents:
-        'export * from "./src/libraryIndexPrototype.ts";export * from "./src/reviewStorage.ts";export * from "./src/fixtureSavedReader.ts";export * from "./src/playStorage.ts";export * from "./src/gameLibrary.ts";export async function boot(){await import("./src/main.tsx")}',
+        'export * from "./src/libraryIndexPrototype.ts";export * from "./src/reviewStorage.ts";export * from "./src/fixtureSavedReader.ts";export * from "./src/playStorage.ts";export * from "./src/gameLibrary.ts";export {storeCollection} from "./src/archiveLibrary.ts";export async function boot(){await import("./src/main.tsx")}',
       resolveDir: process.cwd(),
     },
     bundle: true,
@@ -84,6 +84,21 @@ test.beforeAll(async () => {
       {
         name: "synthetic-app-injection",
         setup(b) {
+          // Optional large benchmark starts in the bookmark state
+          // retained across Review returns, not a fresh portrait Recent tab.
+          b.onLoad({ filter: /GamesWorkspace\.tsx$/ }, async (args) => {
+            const source = await readFile(args.path, "utf8");
+            const marker = "let portraitSavedView = false;";
+            if (source.split(marker).length !== 2)
+              throw Error("Expected one portrait bookmark state");
+            return {
+              contents: source.replace(
+                marker,
+                "let portraitSavedView = !!(globalThis as any).__stageColdSavedBookmark;",
+              ),
+              loader: "tsx",
+            };
+          });
           b.onLoad({ filter: /main\.tsx$/ }, async (args) => {
             if (args.path !== main) return;
             const s = await readFile(main, "utf8");
@@ -144,10 +159,11 @@ async function seedAndBoot(
   mode: "ready" | "building" | "v1" | "legacy" = "ready",
   activeSavedIndex?: number,
   joinedMode?: "joined" | "advancing",
+  chesscomMode = false,
 ) {
   await page.goto("/__staged-games.html");
   await page.evaluate(
-    async ({ rows, mode, activeSavedIndex, joinedMode }) => {
+    async ({ rows, mode, activeSavedIndex, joinedMode, chesscomMode }) => {
       const api = await import(/* @vite-ignore */ "/__staged-entry.js");
       if (joinedMode) {
         const now = 1700000000000;
@@ -240,6 +256,11 @@ async function seedAndBoot(
               : rows[activeSavedIndex].session.pgn,
           view: "review",
           running: false,
+          // Keep the synthetic unsaved current review unrelated to the
+          // Chess.com source, avoiding a real automatic completed-review save.
+          ...(chesscomMode && activeSavedIndex === undefined
+            ? { source: "pgn", evaluations: {} }
+            : {}),
         };
         tx.objectStore("sessions").put(active, "active");
         tx.oncomplete = () => resolve();
@@ -261,9 +282,31 @@ async function seedAndBoot(
           (globalThis as any).__stageFixtureDb = db;
         }
       }
+      if (chesscomMode) {
+        for (const id of ["alpha", "beta", "empty"]) {
+          await api.storeCollection({
+            version: 1,
+            id,
+            username: "fixture-" + id,
+            archives: ["archive1", "archive2"],
+            finished: ["archive1"],
+            state: "paused",
+            analysis: "paused",
+            updatedAt: 1700000000000,
+            error: "",
+            skipped: 0,
+          });
+        }
+        if (rows.length === 10000)
+          (globalThis as any).__stageColdSavedBookmark = true;
+        localStorage.setItem("chesslens-chesscom-saved-view", "true");
+        localStorage.setItem("chesslens-games-username", JSON.stringify(""));
+      }
       localStorage.setItem(
         "chesslens-games-section",
-        JSON.stringify(joinedMode ? "library" : "imports"),
+        JSON.stringify(
+          chesscomMode ? "chesscom" : joinedMode ? "library" : "imports",
+        ),
       );
       localStorage.setItem("chesslens-auto-sync-v1", "false");
       localStorage.setItem("chesslens-library-query", JSON.stringify(""));
@@ -328,7 +371,7 @@ async function seedAndBoot(
       (globalThis as any).__stageStats = stat;
       await api.boot();
     },
-    { rows, mode, activeSavedIndex, joinedMode },
+    { rows, mode, activeSavedIndex, joinedMode, chesscomMode },
   );
   await expect(page.locator(".app")).toBeVisible();
   await expect(
@@ -1158,4 +1201,309 @@ test("staged ChessLens preserves legacy clock normalization and rejects a silent
   await expect(
     cards.getByRole("button", { name: "Open review" }),
   ).toBeEnabled();
+});
+
+test("staged Chess.com Saved retains exact collections, page identities and legacy online badges", async ({
+  page,
+}) => {
+  test.setTimeout(240000);
+  const n = Number(process.env.CHESSLENS_STAGED_CHESSCOM_RECORDS || "97");
+  expect([97, 10000]).toContain(n);
+  if (n === 10000) test.setTimeout(360000);
+  const rows = fixtures(n).map((g, i): SavedGame => ({
+    ...g,
+    collections:
+      i % 3 === 0
+        ? ["alpha", "beta", "alpha"]
+        : i % 3 === 1
+          ? ["alpha"]
+          : ["beta"],
+    session: {
+      ...g.session,
+      source: i < n - 4 ? "chesscom" : "pgn",
+      ...(i === n - 2 ? { sessionType: "new-game" as const } : {}),
+      evaluations:
+        i % 5 === 0
+          ? Object.fromEntries(
+              Array.from({ length: 5 }, (_, j) => [
+                j,
+                { cp: j * 5, depth: 12, best: "e2e4" },
+              ]),
+            )
+          : {},
+    },
+    ...(i < n - 4
+      ? { sourceUrl: "https://www.chess.com/game/live/" + (i + 1) }
+      : {}),
+  }));
+  await seedAndBoot(page, rows, "ready", undefined, undefined, true);
+  const start = Date.now(),
+    initial = await stats(page);
+  await openGames(page);
+  const toggle = page.getByRole("button", {
+    name: "Saved games and downloads",
+    exact: true,
+  });
+  if ((await toggle.getAttribute("aria-pressed")) !== "true") {
+    await expect(page.getByText("Loading games…", { exact: true })).toHaveCount(
+      0,
+      { timeout: 60000 },
+    );
+  }
+  const before = await stats(page),
+    savedStart = Date.now();
+  await openSavedOnline(page);
+  const cards = page.locator(".saved-game-card");
+  const pagination = page.getByRole("navigation", { name: "Games pagination" });
+  const expected = rows.slice(0, n - 4).reverse();
+  await expect(pagination).toContainText(`1–30 of ${expected.length}`, {
+    timeout: 60000,
+  });
+  expect(await ids(page)).toEqual(expected.slice(0, 30).map((g) => hash(g.id)));
+  const manager = page.getByRole("region", { name: "Download manager" });
+  const alpha = manager
+    .locator(".download-card")
+    .filter({ hasText: "@fixture-alpha" });
+  const beta = manager
+    .locator(".download-card")
+    .filter({ hasText: "@fixture-beta" });
+  const empty = manager
+    .locator(".download-card")
+    .filter({ hasText: "@fixture-empty" });
+  const summaries = ["alpha", "beta"].map((id) => {
+    const games = rows.filter((g) => g.collections?.includes(id));
+    return {
+      id,
+      games: games.length,
+      analysed: games.filter(
+        (g) => Object.keys(g.session.evaluations).length === 5,
+      ).length,
+      pgnBytes: games.reduce(
+        (sum, g) => sum + Buffer.byteLength(g.session.pgn),
+        0,
+      ),
+    };
+  });
+  for (const [i, card] of [alpha, beta].entries()) {
+    const sum = summaries[i];
+    await expect(card).toContainText(
+      `${sum.games} games · 1/2 months · ${sum.analysed} analysed · ${(sum.pgnBytes / 1048576).toFixed(1)} MB PGN`,
+    );
+  }
+  await expect(empty).toContainText(
+    "0 games · 1/2 months · 0 analysed · 0.0 MB PGN",
+  );
+  await expect(
+    empty.getByRole("button", { name: "Analyse downloaded games" }),
+  ).toBeDisabled();
+  const countsReadyMs = Date.now() - (n === 10000 ? start : savedStart);
+  if (n !== 10000) {
+    const collectionTotals = await page.evaluate(async () => {
+      const a = await import(/* @vite-ignore */ "/__staged-entry.js");
+      const db = (globalThis as any).__stageFixtureDb;
+      const actual = await a.summarizeJoinedIndexPrototypeQuery(
+        db,
+        { source: "Chess.com", order: "played" },
+        Date.now(),
+        new AbortController().signal,
+        true,
+      );
+      if (!actual.available) throw Error(actual.reason);
+      return actual.collectionTotals.sort((x, y) => x.id.localeCompare(y.id));
+    });
+    expect(collectionTotals).toEqual(summaries);
+  }
+  const first = await stats(page);
+  if (n === 10000) expect(first.full).toBe(initial.full);
+  expect(first.full - before.full).toBe(0);
+  expect(first.savedPoints - before.savedPoints).toBe(0);
+  expect(first.valueCursors - before.valueCursors).toBe(0);
+  expect(first.maxGets).toBeLessThanOrEqual(30);
+  expect(first.maxCursor).toBeLessThanOrEqual(30);
+  await page.context().setOffline(true);
+  await pagination.getByRole("button", { name: "Next page" }).click();
+  await expect(pagination).toContainText(`31–60 of ${expected.length}`, {
+    timeout: 60000,
+  });
+  expect(await ids(page)).toEqual(
+    expected.slice(30, 60).map((g) => hash(g.id)),
+  );
+  const paged = await stats(page);
+  expect(paged.full).toBe(first.full);
+  expect(paged.savedPoints).toBe(first.savedPoints);
+  expect(paged.metadataCursors).toBe(first.metadataCursors);
+  await alpha.getByRole("button", { name: "View games", exact: true }).click();
+  const filtered = expected.filter((g) => g.collections?.includes("alpha"));
+  await expect(pagination).toContainText(`1–30 of ${filtered.length}`, {
+    timeout: 60000,
+  });
+  expect(await ids(page)).toEqual(filtered.slice(0, 30).map((g) => hash(g.id)));
+  if (n === 10000) {
+    const end = await stats(page);
+    expect(end.full).toBe(first.full);
+    expect(end.savedPoints).toBe(first.savedPoints);
+    console.info("[staged-chesscom-10k]", {
+      n,
+      countsReadyMs,
+      initial,
+      summaries,
+      before,
+      first,
+      paged,
+      end,
+    });
+    return;
+  }
+  const originalViewport = page.viewportSize()!;
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 407, height: 904 },
+    { width: 740, height: 360 },
+    originalViewport,
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(pagination).toContainText(`1–30 of ${filtered.length}`);
+    expect(await ids(page)).toEqual(
+      filtered.slice(0, 30).map((g) => hash(g.id)),
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await showListActions(page);
+  const result = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Export filtered PGN", exact: true })
+    .click();
+  expect(await readFile(await (await result).path(), "utf8")).toBe(
+    filtered.map((g) => g.session.pgn).join("\n\n"),
+  );
+  const modal = page.getByRole("dialog", { name: "List actions" });
+  if (await modal.isVisible()) await page.keyboard.press("Escape");
+  expect((await stats(page)).full).toBe(first.full);
+  const chosen = filtered[0];
+  await cards
+    .first()
+    .getByRole("button", { name: "Open review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-current-ply",
+    String(chosen.session.ply),
+    { timeout: 60000 },
+  );
+  await openGames(page);
+  await expect(cards.first()).toHaveClass(/is-current/, { timeout: 60000 });
+  expect((await ids(page))[0]).toBe(hash(chosen.id));
+  expect((await stats(page)).full).toBe(first.full);
+  await alpha.getByText("Export / manage", { exact: true }).click();
+  const exported = page.waitForEvent("download");
+  await alpha
+    .getByRole("button", { name: "Export all PGN", exact: true })
+    .click();
+  const collectionPgn = await readFile(await (await exported).path(), "utf8");
+  expect((await stats(page)).full).toBeGreaterThan(first.full);
+  const legacyCollection = await page.evaluate(async () => {
+    const api = await import(/* @vite-ignore */ "/__staged-entry.js");
+    return (await api.listSavedGames())
+      .filter((g) => g.collections?.includes("alpha"))
+      .map((g) => g.session.pgn)
+      .join("\n\n");
+  });
+  expect(collectionPgn).toBe(legacyCollection);
+  await page.context().setOffline(false);
+  await page.route(
+    "https://api.chess.com/pub/player/fixture-alpha/games/archives",
+    (r) =>
+      r.fulfill({
+        json: {
+          archives: [
+            "https://api.chess.com/pub/player/fixture-alpha/games/2023/11",
+          ],
+        },
+      }),
+  );
+  await page.route(
+    "https://api.chess.com/pub/player/fixture-alpha/games/2023/11",
+    (r) =>
+      r.fulfill({
+        json: {
+          games: [
+            {
+              url: chosen.sourceUrl,
+              pgn: chosen.session.pgn,
+              white: { username: "fixture-alpha", result: "win" },
+              black: { username: "Opponent", result: "resigned" },
+              rules: "chess",
+              time_class: "rapid",
+              time_control: "900+10",
+              end_time: Math.floor(chosen.playedAt! / 1000),
+            },
+          ],
+        },
+      }),
+  );
+  await toggle.click();
+  await expect(page.getByText("Loading games…", { exact: true })).toHaveCount(
+    0,
+    { timeout: 60000 },
+  );
+  await page.getByLabel("Chess.com username").fill("fixture-alpha");
+  await page.getByRole("button", { name: "Load games", exact: true }).click();
+  const online = page.locator(".cc-game-card");
+  await expect(
+    online.getByRole("img", { name: "Saved", exact: true }),
+  ).toBeVisible({ timeout: 60000 });
+  console.info("[staged-chesscom]", {
+    n,
+    countsReadyMs,
+    summaries,
+    before,
+    first,
+    paged,
+    final: await stats(page),
+  });
+});
+test("Chess.com Saved with an older collection projection falls back to exact original totals", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const rows = fixtures(37).map((g, i): SavedGame => ({
+    ...g,
+    collections: i % 2 === 0 ? ["alpha"] : ["beta"],
+    session: { ...g.session, source: "chesscom" },
+  }));
+  await seedAndBoot(page, rows, "ready", undefined, undefined, true);
+  await page.evaluate(async (id) => {
+    const db = (globalThis as any).__stageFixtureDb as IDBDatabase;
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("library-index-metadata", "readwrite"),
+        store = tx.objectStore("library-index-metadata");
+      const request = store.get(id);
+      request.onsuccess = () => {
+        const row = request.result;
+        delete row.pgnBytes;
+        store.put(row);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+  }, hash(rows[0].id));
+  await openGames(page);
+  await openSavedOnline(page);
+  const cards = page.locator(".saved-game-card");
+  await expect(cards).toHaveCount(30, { timeout: 60000 });
+  expect(await ids(page)).toEqual(
+    [...rows]
+      .reverse()
+      .slice(0, 30)
+      .map((g) => g.id),
+  );
+  const alpha = page
+    .getByRole("region", { name: "Download manager" })
+    .locator(".download-card")
+    .filter({ hasText: "@fixture-alpha" });
+  await expect(alpha).toContainText("19 games · 1/2 months · 0 analysed");
+  expect((await stats(page)).full).toBeGreaterThan(0);
 });
