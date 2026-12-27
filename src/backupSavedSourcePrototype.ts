@@ -249,3 +249,17 @@ export async function captureSavedSource(
     after = step.row.key;
   }
 }
+
+// Recheck the same participating writer generation after a final provisional
+// consumer flush. This is still a point-in-time fence, not a database lock.
+export async function verifySavedSourceEnd(
+  db: IDBDatabase,
+  revision: string,
+  lastKey: string | null,
+  signal?: AbortSignal,
+) {
+  signal?.throwIfAborted();
+  const step = await readStep(db, lastKey, revision);
+  signal?.throwIfAborted();
+  check(!step.row, "source changed at end");
+}
