@@ -1,4 +1,5 @@
-import { BACKUP_LIMIT, parseBackup, type Backup } from "./backup";
+import { parseBackup, type Backup } from "./backup";
+import { assertBackupBytes, backupBlob } from "./backupSize";
 const scope = "https://www.googleapis.com/auth/drive.appdata";
 const filename = "chesslens-backup-v1.json";
 const files = "https://www.googleapis.com/drive/v3/files";
@@ -81,8 +82,7 @@ async function newest(token: string) {
   return result.files?.[0] as { id: string; size?: string } | undefined;
 }
 export async function uploadDriveBackup(token: string, backup: Backup) {
-  const body = new Blob([JSON.stringify(backup)], { type: "application/json" });
-  if (body.size > BACKUP_LIMIT) throw Error("Backup exceeds the 50 MB limit.");
+  const body = backupBlob(JSON.stringify(backup));
   const existing = await newest(token);
   const upload = "https://www.googleapis.com/upload/drive/v3/files";
   if (existing) {
@@ -116,12 +116,11 @@ export async function downloadDriveBackup(token: string) {
   const file = await newest(token);
   if (!file)
     throw Error("No ChessLens backup was found in this Google account.");
-  if (Number(file.size) > BACKUP_LIMIT)
-    throw Error("Backup exceeds the 50 MB limit.");
+  assertBackupBytes(Number(file.size));
   const body = await (
     await drive(token, files + "/" + encodeURIComponent(file.id) + "?alt=media")
   ).blob();
-  if (body.size > BACKUP_LIMIT) throw Error("Backup exceeds the 50 MB limit.");
+  assertBackupBytes(body.size);
   const text = await body.text();
   const raw = JSON.parse(text);
   if (raw?.format !== "chesslens-backup" || raw.version !== 1)

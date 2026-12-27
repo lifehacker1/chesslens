@@ -59,7 +59,8 @@ import {
   type SavedGame,
 } from "./reviewStorage";
 
-export const BACKUP_LIMIT = 50 * 1024 * 1024;
+import { backupTextFits } from "./backupSize";
+export { BACKUP_LIMIT } from "./backupSize";
 export const preferenceKeys = [
   configKey,
   "chesslens-game-facets",
@@ -335,7 +336,7 @@ function settings(value: unknown): Record<string, string> {
   return result;
 }
 export function parseBackup(text: string): Backup {
-  if (text.length > BACKUP_LIMIT) return fail("file exceeds 50 MB.");
+  if (!backupTextFits(text)) return fail("file exceeds 50 MB.");
   let raw: any;
   try {
     raw = JSON.parse(text);
