@@ -1415,6 +1415,7 @@ type JoinedRow = Omit<ShadowRow, "sortKey" | "keyHash" | "recordHash"> & {
   identity: string;
   display: DisplayFields;
   playId?: string;
+  hasMoves?: boolean;
   savedKeyHash?: string;
   savedRecordHash?: string;
   engine?: string;
@@ -1591,6 +1592,7 @@ async function prepareJoin(
         dateText: null,
       },
       playId: r.play!.id,
+      hasMoves: r.play!.moves.length > 0,
       ...(saved
         ? {
             savedKeyHash: saved.keyHash,
@@ -2154,10 +2156,10 @@ export async function readJoinedIndexPrototypeGame(
   };
 }
 
-/** Fixture-only PGN imports page from a previously verified compact ordered
+/** Fixture-only PGN/ChessLens page from a previously verified compact ordered
  * selection. The real Games view needs no original value/locator for display.
  * Do not accept arbitrary IDs from outside the same joined snapshot. */
-export async function readStagedPgnDisplayPage(
+export async function readStagedJoinedDisplayPage(
   db: IDBDatabase,
   query: IndexPrototypeQuery,
   snapshot: JoinedSnapshot,
@@ -2170,16 +2172,17 @@ export async function readStagedPgnDisplayPage(
     keys = [...identities];
   validateQuery(q);
   if (
-    q.source !== "PGN import" ||
+    !["PGN import", "ChessLens"].includes(q.source) ||
     keys.length > PAGE ||
     new Set(keys).size !== keys.length ||
-    keys.some((k) => !/^[0-9a-f]{64}$/.test(k)) ||
+    !validJoinedSelection(q.source, keys) ||
+    (q.source !== "ChessLens" && keys.some((k) => k.startsWith("play:"))) ||
     !/^[0-9a-f]{64}$/.test(currentHash)
   )
     return operationFailure("invalid-selection");
   const ctx = await prepareJoin(db, expected.now, expected, signal);
   if (!ctx.available) return ctx;
-  // The PGN-only staged scope must not freeze an advancing live Play clock.
+  // Staged reads must not freeze an advancing live Play clock.
   if (
     ctx.before.played.some(
       (p) =>
@@ -2201,14 +2204,24 @@ export async function readStagedPgnDisplayPage(
         ),
       );
     });
-  const batch = await readPoints(keys);
+  const savedKeys = keys.filter((key) => !key.startsWith("play:"));
+  const batch = await readPoints(savedKeys);
   if (!batch) return operationFailure("incomplete-or-stale");
+  const byKey = new Map(savedKeys.map((key, i) => [key, batch[i]]));
+  const playByKey = new Map(ctx.playRows.map((row) => [row.identity, row]));
   const rows: JoinedRow[] = [];
-  for (let i = 0; i < batch.length; i++) {
-    const row = batch[i];
+  for (const key of keys) {
+    if (key.startsWith("play:")) {
+      const row = playByKey.get(key);
+      if (!row || row.source !== q.source || !matchesQuery(row, q, row.engine))
+        return operationFailure("incomplete-or-stale");
+      rows.push(row);
+      continue;
+    }
+    const row = byKey.get(key);
     if (
       !row ||
-      row.keyHash !== keys[i] ||
+      row.keyHash !== key ||
       row.source !== q.source ||
       !joinRowShape(row) ||
       suppressed(ctx, row) ||
@@ -2217,8 +2230,9 @@ export async function readStagedPgnDisplayPage(
       return operationFailure("incomplete-or-stale");
     rows.push(joinedSaved(row));
   }
-  const at = keys.indexOf(currentHash);
-  const point = at >= 0 ? [batch[at]] : await readPoints([currentHash]);
+  const point = byKey.has(currentHash)
+    ? [byKey.get(currentHash)]
+    : await readPoints([currentHash]);
   if (!point) return operationFailure("incomplete-or-stale");
   const current = point[0];
   // Read the current key independently even for an empty filtered result.
@@ -2232,6 +2246,18 @@ export async function readStagedPgnDisplayPage(
     available: true as const,
     rows,
     currentSaved: !!current,
+    currentIdentities: current
+      ? [
+          ...ctx.playRows
+            .filter(
+              (r) => r.source === q.source && r.savedKeyHash === currentHash,
+            )
+            .map((r) => r.identity),
+          ...(current.source === q.source && !suppressed(ctx, current)
+            ? [currentHash]
+            : []),
+        ]
+      : [],
     snapshot: ctx.snapshot,
   };
 }

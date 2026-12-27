@@ -1,7 +1,7 @@
 /** No production entry imports this file. The explicit, prepared synthetic
  * fixture supplies an already-open DB. No opening/upgrade/rebuild here. */
 import {
-  readStagedPgnDisplayPage,
+  readStagedJoinedDisplayPage,
   readJoinedIndexPrototypePage,
   summarizeJoinedIndexPrototypeQuery,
   readJoinedIndexPrototypeGame,
@@ -30,7 +30,10 @@ function displayRows(rows: JoinedDisplayRow[], currentHash: string) {
       : (r.display.dateText ?? undefined),
     control: r.control,
     analysed: r.analysisCount >= r.positionCount,
-    current: r.identity === currentHash,
+    current: r.savedKeyHash === currentHash,
+    saved: !!r.savedKeyHash,
+    playId: r.playId,
+    hasMoves: r.hasMoves,
   }));
 }
 async function compactHash(pgn: string) {
@@ -67,7 +70,7 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
       signal.throwIfAborted();
       const q = { ...query },
         identity = JSON.stringify(q);
-      if (q.source !== "PGN import") return null;
+      if (q.source !== "PGN import" && q.source !== "ChessLens") return null;
       const currentHash = await compactHash(currentId);
       // Reuse the same compact key list for paging; one retry may repair a
       // proven compatible point mutation or discard stale Play context.
@@ -80,6 +83,7 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
         // Only the dense unfiltered cold first page gets this fast path.
         // Sparse queries may need to traverse the entire source anyway.
         if (
+          q.source === "PGN import" &&
           !summary &&
           attempt === 0 &&
           requested === 0 &&
@@ -169,7 +173,7 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
             Math.max(0, requested),
             Math.max(0, Math.ceil(keys.length / 30) - 1),
           );
-          const result = await readStagedPgnDisplayPage(
+          const result = await readStagedJoinedDisplayPage(
             db,
             q,
             summary.snapshot,
@@ -187,7 +191,9 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
               reviewed: summary.reviewed,
               controls: summary.controls,
               currentSaved: result.currentSaved,
-              currentIndex: keys.indexOf(currentHash),
+              currentIndex: keys.findIndex((key) =>
+                result.currentIdentities.includes(key),
+              ),
               page,
               rows: displayRows(result.rows, currentHash),
             };
@@ -209,11 +215,13 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
       const r = await readJoinedIndexPrototypeGame(
         db,
         view.snapshot,
-        "PGN import",
+        view.query.source,
         id,
         signal,
       );
-      return r.available && !r.play ? (r.saved ?? null) : null;
+      return r.available && (r.saved || r.play)
+        ? { saved: r.saved, play: r.play }
+        : null;
     },
     async export(view, selected, signal) {
       if (!view.keys) return null;
@@ -226,7 +234,7 @@ export function createFixtureSavedReader(db: IDBDatabase): StagedSavedReader {
             }
           : {
               mode: "selected" as const,
-              source: "PGN import" as const,
+              source: view.query.source,
               keys: [...selected],
               snapshot: view.snapshot,
             };

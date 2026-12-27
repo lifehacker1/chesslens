@@ -138,7 +138,10 @@ export function GamesWorkspace({
     setError,
   );
   const [stageFallback, setStageFallback] = useState(false);
-  const stageWanted = !!stagedReader && !stageFallback && section === "imports";
+  const stageWanted =
+    !!stagedReader &&
+    !stageFallback &&
+    (section === "imports" || section === "library");
   const library = useLibrary(!stageWanted);
   const isChessCom = section === "chesscom";
   const portrait = usePortraitPhone();
@@ -303,6 +306,7 @@ export function GamesWorkspace({
     signal: AbortSignal;
   } | null>(null);
   const stageController = useRef<AbortController | null>(null);
+  const stageOpenController = useRef<AbortController | null>(null);
   const lastStageSnapshot = useRef<StagedSavedPage["snapshot"] | null>(null);
   const stageChangedAt = useRef(0);
   const stageQuery = useMemo<IndexPrototypeQuery>(() => {
@@ -316,7 +320,7 @@ export function GamesWorkspace({
           : 30;
     midnight.setDate(midnight.getDate() - days + 1);
     return {
-      source: "PGN import",
+      source: section === "library" ? "ChessLens" : "PGN import",
       order:
         sort === "played" ? "played" : sort === "oldest" ? "oldest" : "recent",
       search: query,
@@ -333,8 +337,22 @@ export function GamesWorkspace({
             : "all",
       collection: "all",
     };
-  }, [query, facets, sort, filter, stageEpoch]);
+  }, [section, query, facets, sort, filter, stageEpoch]);
+  const stageScopeKey = JSON.stringify([section, stageQuery, page, currentId]);
   const stageKey = JSON.stringify([stageQuery, page, currentId, stageEpoch]);
+  // An explicit card action is scoped to the user's query/page/current Review,
+  // not the incidental library revision refresh that repaints the same list.
+  // Navigation and unmount still cancel the action.
+  useLayoutEffect(() => {
+    if (!stagedReader) return;
+    const controller = new AbortController();
+    stageOpenController.current = controller;
+    return () => {
+      controller.abort();
+      if (stageOpenController.current === controller)
+        stageOpenController.current = null;
+    };
+  }, [stagedReader, stageScopeKey]);
   function fallBackStage() {
     stageController.current?.abort();
     setStageFallback(true);
@@ -418,13 +436,30 @@ export function GamesWorkspace({
   const savedLoading = stageWanted ? !stageView : library.loading;
   const countsPending = stageWanted && !stageView?.keys;
   const scrollLoading = stageWanted ? !stageResult : library.loading;
-  async function stagedOpen(id: string) {
+  async function stagedOpen(id: string, playActionId?: string) {
     if (!stageView || !stagedReader || !stageResult)
       throw Error("Saved games are refreshing. Try again.");
-    const result = await stagedReader
-      .open(stageView, id, stageResult.signal)
+    const signal = stageOpenController.current?.signal;
+    if (!signal || signal.aborted) throw stageCancelled;
+    let result = await stagedReader
+      .open(stageView, id, signal)
       .catch(() => null);
-    if (stageResult.signal.aborted) throw stageCancelled;
+    if (signal.aborted) throw stageCancelled;
+    if (
+      !result &&
+      stageResult.signal.aborted &&
+      playActionId &&
+      id === `play:${playActionId}`
+    ) {
+      // A same-scope Saved refresh can invalidate the joined snapshot without
+      // changing the clicked Play identity. Resume / played-move Review
+      // already use the latest validated Play primary record on the legacy
+      // path. Reverify that exact ID in place; do not rescan the library or
+      // apply this exception to Saved, Details, export or mutation actions.
+      const play = await getPlaySession(playActionId).catch(() => null);
+      if (play?.id === playActionId) result = { play };
+    }
+    if (signal.aborted) throw stageCancelled;
     if (!result) {
       fallBackStage();
       throw Error("Saved games changed. Please try again.");
@@ -748,7 +783,6 @@ export function GamesWorkspace({
     : stageWanted
       ? (stageView?.rows ?? []).map((r) => ({
           ...r,
-          saved: true,
           legacy: undefined as LibraryRow | undefined,
         }))
       : rows.slice(pageStart, pageStart + pageSize).map((r) => ({
@@ -764,6 +798,8 @@ export function GamesWorkspace({
           analysed: r.review === "Analysed",
           current: r.saved?.id === currentId,
           saved: !!r.saved,
+          playId: r.play?.id,
+          hasMoves: !!r.play?.moves.length,
           legacy: r as LibraryRow | undefined,
         }));
   function changePage(next: number) {
@@ -1590,14 +1626,19 @@ export function GamesWorkspace({
                           try {
                             sessionStorage.setItem(scrollKey, String(scrollY));
                           } catch {}
-                          if (stageWanted) {
-                            const original = await stagedOpen(r.id);
-                            onOpen(original.session);
+                          const original = stageWanted
+                            ? await stagedOpen(r.id, r.playId)
+                            : undefined;
+                          if (original && !original.play) {
+                            if (!original.saved)
+                              throw Error("This game is no longer saved.");
+                            onOpen(original.saved.session);
                             return;
                           }
-                          if (r.legacy?.play) {
+                          const selectedPlay = original?.play ?? r.legacy?.play;
+                          if (selectedPlay) {
                             const latest = await getPlaySession(
-                              r.legacy.play.id,
+                              selectedPlay.id,
                             );
                             if (!latest)
                               throw Error("This game is no longer saved.");
@@ -1634,19 +1675,22 @@ export function GamesWorkspace({
                       <GameIcon name="play" />{" "}
                       {r.status === "In progress" ? "Resume" : "Review"}
                     </button>
-                    {r.legacy?.play && r.status === "In progress" && (
+                    {r.playId && r.status === "In progress" && (
                       <button
                         aria-label="Open review"
                         title={
-                          r.legacy.play.moves.length
+                          r.hasMoves
                             ? "Review played moves"
                             : "Play a move to open Review"
                         }
-                        disabled={busy || !r.legacy.play.moves.length}
+                        disabled={busy || !r.hasMoves}
                         onClick={() =>
                           void action(async () => {
+                            const original = stageWanted
+                              ? await stagedOpen(r.id, r.playId)
+                              : undefined;
                             const played = await getPlaySession(
-                              r.legacy!.play!.id,
+                              original?.play?.id ?? r.playId!,
                             );
                             if (!played?.moves.length)
                               throw Error(
@@ -1678,7 +1722,13 @@ export function GamesWorkspace({
                         stageWanted
                           ? void action(async () => {
                               const original = await stagedOpen(r.id);
-                              const row = libraryRows([original], [])[0];
+                              const row = libraryRows(
+                                original.saved ? [original.saved] : [],
+                                original.play ? [original.play] : [],
+                                stageView!.snapshot.now,
+                              )[0];
+                              if (!row)
+                                throw Error("This game is no longer saved.");
                               setDetails(row);
                             }, "")
                           : setDetails(r.legacy!)
