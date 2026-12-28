@@ -754,7 +754,8 @@
   grid-row: 1;
   position: relative;
   min-width: 0;
-  --learn-move-size: 82px;
+  /* Keep the normal-size strip, but grow with user text size. */
+  --learn-move-size: max(82px, 5.125rem);
 }
 .learn-move-track {
   display: flex;
@@ -768,8 +769,10 @@
 .app.review-layout .learn-move-track > .learn-move-chip {
   flex: 0 0 var(--learn-move-size);
   min-width: 0;
+  max-width: 100%;
   min-height: 44px;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   padding-inline: 2px;
   scroll-snap-align: center;
   font-size: 0.78rem;

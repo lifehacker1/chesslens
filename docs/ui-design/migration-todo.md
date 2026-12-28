@@ -173,3 +173,7 @@ Captured the same Fischer–Spassky replay at 390 × 844 and 1280 × 900 before 
 Baseline `c4a5fcd`: eight pairs in the bundled catalogue share player names, event, date and result but have different scoresheets. Add the broadcast's numbered game, round and speed when present in its source link, in both the picker and replay. Keep IDs, scores, results, on-demand loading and exact-ply Review handoff unchanged. Verify a cross-format pair and a same-format pair; do not infer labels from unrecognized source slugs.
 
 Confirmed the identical Hong–Assaubayeva labels on live mobile Chromium before the change. The updated replay distinguishes Game 3 · Blitz and Game 5 · Rapid, and the Vaishali–Lagno picker distinguishes Quarterfinals Games 1 and 3. The 10 desktop/mobile Master Games browser checks and 143 unit tests passed locally. These are browser results, not physical Android acceptance.
+
+### Learn move-strip enlarged text (UI-01)
+
+[Matched mobile evidence and regression](audits/learn-move-strip-text/README.md) covers overlapping move labels at 200% text without changing the dock, the shared board, or the centered move navigation. LE12 and IF04 remain partial until broader parity and physical-device acceptance.
