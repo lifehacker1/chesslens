@@ -5,7 +5,7 @@ import { jobCheckpoint, jobProgress } from "./jobs";
 import { newSession } from "./archiveLibrary";
 import {
   saveGame,
-  listSavedGames,
+  getSavedGame,
   canonicalPgn,
   sameOptions,
   loadGameAnalysis,
@@ -23,11 +23,13 @@ export function saveFilteredGames(
   return withBackgroundJob(
     signal,
     async (managed) => {
-      const saved = new Map((await listSavedGames()).map((g) => [g.id, g]));
       let done = 0;
       for (const game of games) {
         await jobCheckpoint(managed);
-        const existing = saved.get(canonicalPgn(game.pgn));
+        // Only materialize the selected record. Re-read duplicates and
+        // intervening manual saves instead of keeping a stale library snapshot.
+        const existing = await getSavedGame(canonicalPgn(game.pgn));
+        await jobCheckpoint(managed);
         const session = existing?.session || {
           ...newSession(game.pgn, options),
           source: "chesscom" as const,
