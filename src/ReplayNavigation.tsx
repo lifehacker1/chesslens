@@ -237,8 +237,16 @@ export function BoardTools({
   }, []);
   const run = (action: () => void) => {
     touchTick(haptics);
+    const details = menu.current;
+    if (details) {
+      const hadFocus = details.contains(document.activeElement);
+      details.open = false;
+      // Do this before the action: a navigation, dialog or Max board view
+      // must remain free to move focus to its own destination.
+      if (hadFocus)
+        details.querySelector("summary")?.focus({ preventScroll: true });
+    }
     action();
-    if (menu.current) menu.current.open = false;
   };
   return (
     <details
