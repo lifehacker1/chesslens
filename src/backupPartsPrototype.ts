@@ -59,7 +59,8 @@ export const fixtureCaps = Object.freeze({
   total: 2048 * MiB,
   section: 25000,
 });
-type Caps = { [K in keyof typeof fixtureCaps]: number };
+export type PrototypeCaps = { [K in keyof typeof fixtureCaps]: number };
+type Caps = PrototypeCaps;
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const hash = /^[0-9a-f]{64}$/;
@@ -269,6 +270,17 @@ function validateManifest(value: unknown, cap: Caps): Manifest {
       "count mismatch",
     );
   return value as Manifest;
+}
+
+// Descriptor admission only. This does not validate any real record codec.
+export function admitFixtureManifest(
+  value: unknown,
+  overrides: Partial<Caps> = {},
+) {
+  return validateManifest(value, limits(overrides));
+}
+export function prototypeLimits(overrides: Partial<Caps> = {}) {
+  return limits(overrides);
 }
 
 function records(
