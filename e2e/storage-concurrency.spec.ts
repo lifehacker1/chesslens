@@ -6,7 +6,7 @@ test.beforeAll(async () => {
   const result = await build({
     stdin: {
       contents:
-        'export * from "./src/reviewStorage.ts"; export * from "./src/backgroundJobs.ts"; export * from "./src/archiveLibrary.ts";',
+        'export * from "./src/reviewStorage.ts"; export * from "./src/backgroundJobs.ts"; export * from "./src/archiveLibrary.ts"; export * from "./src/filteredGames.ts"; export * from "./src/jobs.ts"; export * from "./src/engine.ts";',
       resolveDir: process.cwd(),
     },
     bundle: true,
@@ -388,4 +388,375 @@ test("queued analysis uses the current collection manifest", async ({
   });
   expect(current.finished).toEqual(["new-month"]);
   expect(current.analysis).toBe("complete");
+});
+
+test("filtered Chess.com jobs point-read only selected records in a 10,000-game library", async ({
+  page,
+}) => {
+  await page.goto("/__storage-harness.html");
+  const result = await page.evaluate(async () => {
+    const api = await import("/__storage-harness.js");
+    const short = '[Event "Selected fixture TOKEN"]\n\n1. e4 e5 2. Nf3 Nc6 *';
+    const long =
+      '[Event "Selected fixture TOKEN"]\n\n' +
+      Array.from(
+        { length: 20 },
+        (_, i) => `${2 * i + 1}. Nf3 Nf6 ${2 * i + 2}. Ng1 Ng8`,
+      ).join(" ") +
+      " *";
+    const ids = [api.canonicalPgn(short), api.canonicalPgn(long)];
+    const options = { ...api.defaultOptions, cpuMode: "single" };
+    const evaluations = Object.fromEntries(
+      Array.from({ length: 81 }, (_, i) => [
+        i,
+        {
+          cp: i - 40,
+          depth: 20,
+          best: ["g1f3", "g8f6", "f3g1", "f6g8"][i % 4],
+        },
+      ]),
+    );
+    function record(i: number) {
+      const analysed = i >= 9000 && i < 10000;
+      return {
+        id: ids[+analysed].replace("TOKEN", String(i)),
+        name: `Saved name ${i}`,
+        sourceUrl: `https://www.chess.com/game/live/${i}`,
+        playedAt: 1700000000000 + i,
+        timeClass: "blitz",
+        collections: ["keep-collection"],
+        downloadOnly: true,
+        session: {
+          version: 1,
+          pgn: (analysed ? long : short).replace("TOKEN", String(i)),
+          ply: 2,
+          flipped: false,
+          view: "review",
+          source: "chesscom",
+          options,
+          evaluations: analysed ? evaluations : {},
+          running: false,
+          updatedAt: 100 + i,
+          branch: null,
+          branchMove: null,
+          branchCaptures: null,
+          betterMovesOpen: false,
+        },
+      };
+    }
+    function incoming(i: number) {
+      return {
+        pgn: record(i).session.pgn,
+        url: `https://www.chess.com/game/live/${20000 + i}`,
+        end_time: 1700000000 + i,
+        time_class: "rapid",
+        time_control: "600",
+        rated: true,
+        rules: "chess",
+        white: { username: "fixture", rating: 1234, result: "win" },
+        black: { username: "synthetic", rating: 1234, result: "resigned" },
+      };
+    }
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const r = indexedDB.open("chesslens-reviews");
+      r.onupgradeneeded = () => {
+        r.result.createObjectStore("sessions");
+        r.result.createObjectStore("games", { keyPath: "id" });
+      };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      for (let i = 0; i < 10000; i++) tx.objectStore("games").put(record(i));
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error);
+    });
+    const proto = IDBObjectStore.prototype,
+      get = proto.get,
+      put = proto.put;
+    const scans = [
+      "getAll",
+      "getAllKeys",
+      "openCursor",
+      "openKeyCursor",
+    ] as const;
+    const originalScans = Object.fromEntries(scans.map((n) => [n, proto[n]]));
+    const isGames = (store: IDBObjectStore) =>
+      store.name === "games" &&
+      store.transaction.db.name === "chesslens-reviews";
+    const selected = new Set(
+      [0, 1, 2, 3, 9000, 10000].map((i) => record(i).id),
+    );
+    let full = 0,
+      unexpected = 0,
+      readOnly = 0,
+      writes = 0;
+    let cancelOnRead: AbortController | undefined,
+      failOnWrite: string | undefined;
+    for (const n of scans)
+      (proto as any)[n] = function (...args: any[]) {
+        if (isGames(this)) {
+          full++;
+          throw Error("Whole Saved library read forbidden for selected jobs");
+        }
+        return (originalScans[n] as any).apply(this, args);
+      };
+    proto.get = function (...args) {
+      const request = get.apply(this, args);
+      if (isGames(this)) {
+        if (!selected.has(String(args[0]))) {
+          unexpected++;
+          throw Error("Unselected Saved game read");
+        }
+        if (this.transaction.mode === "readonly") {
+          readOnly++;
+          if (cancelOnRead && args[0] === record(1).id)
+            request.addEventListener("success", () => cancelOnRead?.abort(), {
+              once: true,
+            });
+        }
+      }
+      return request;
+    };
+    proto.put = function (...args) {
+      if (isGames(this)) {
+        if (args[0].id === failOnWrite)
+          throw new DOMException(
+            "Injected selected write quota",
+            "QuotaExceededError",
+          );
+        writes++;
+      }
+      return put.apply(this, args);
+    };
+    const saveProgress: string[] = [],
+      analysisProgress: string[] = [],
+      quotaProgress: string[] = [];
+    let manualError = "",
+      manualDone = false;
+    const fail = async (promise: Promise<unknown>) =>
+      promise.then(
+        () => "unexpected success",
+        (e: unknown) => String(e),
+      );
+    let cancelled = "",
+      quota = "";
+    const start = Date.now();
+    try {
+      await api.saveFilteredGames(
+        [incoming(0), incoming(10000), incoming(0)],
+        options,
+        false,
+        new AbortController().signal,
+        (s: string) => saveProgress.push(s),
+      );
+      await api.saveFilteredGames(
+        [incoming(9000), incoming(9000)],
+        options,
+        true,
+        new AbortController().signal,
+        (s: string) => {
+          analysisProgress.push(s);
+          if (analysisProgress.length !== 1) return;
+          // A manual writer updates this game between duplicate selections.
+          // Park the batch at its ordinary checkpoint until the separate
+          // transaction commits; the next point reader must see the new ply.
+          const job = api
+            .jobSnapshot()
+            .find(
+              (j: any) =>
+                j.label === "Analyse filtered games" && j.state === "running",
+            );
+          api.controlJob(job.id, "pause");
+          const current = record(9000);
+          void api
+            .saveGame(
+              {
+                ...current.session,
+                ply: 7,
+                flipped: true,
+                updatedAt: Date.now(),
+                evaluations: {
+                  ...evaluations,
+                  0: { cp: 321, depth: 25, best: "g1f3" },
+                },
+              },
+              "Manual rename",
+              { collections: ["manual-collection"], downloadOnly: false },
+            )
+            .then(
+              () => {
+                manualDone = true;
+              },
+              (e: unknown) => {
+                manualError = String(e);
+              },
+            )
+            .finally(() => api.controlJob(job.id, "resume"));
+        },
+      );
+      cancelOnRead = new AbortController();
+      cancelled = await fail(
+        api.saveFilteredGames(
+          [incoming(1)],
+          options,
+          false,
+          cancelOnRead.signal,
+          () => {},
+        ),
+      );
+      cancelOnRead = undefined;
+      failOnWrite = record(2).id;
+      quota = await fail(
+        api.saveFilteredGames(
+          [incoming(3), incoming(2), incoming(4)],
+          options,
+          false,
+          new AbortController().signal,
+          (s: string) => quotaProgress.push(s),
+        ),
+      );
+    } finally {
+      proto.get = get;
+      proto.put = put;
+      for (const n of scans) (proto as any)[n] = originalScans[n];
+    }
+    const jobMs = Date.now() - start;
+    const actual = new Map<string, any>();
+    let untouched = 0,
+      total = 0;
+    // Independent exact streamed oracle. Instrumentation excluded only here,
+    // not during the actual game jobs.
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("games", "readonly");
+      const changed = new Set([0, 3, 9000, 10000].map((i) => record(i).id));
+      const r = tx.objectStore("games").openCursor();
+      r.onsuccess = () => {
+        try {
+          const c = r.result;
+          if (!c) return;
+          total++;
+          if (changed.has(String(c.key))) actual.set(String(c.key), c.value);
+          else {
+            const i = Number(/^Saved name (\d+)$/.exec(c.value.name)?.[1]);
+            if (
+              !Number.isInteger(i) ||
+              i < 0 ||
+              i >= 10000 ||
+              JSON.stringify(c.value) !== JSON.stringify(record(i))
+            )
+              throw Error("Unselected or failed record changed: " + c.key);
+            untouched++;
+          }
+          c.continue();
+        } catch (e) {
+          reject(e);
+          tx.abort();
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    const raw = actual.get(record(0).id),
+      partial = actual.get(record(3).id),
+      added = actual.get(record(10000).id),
+      analysed = actual.get(record(9000).id);
+    const rawMatches = (i: number, g: any) =>
+      JSON.stringify(g) ===
+      JSON.stringify({
+        ...record(i),
+        ...{
+          sourceUrl: incoming(i).url,
+          playedAt: incoming(i).end_time * 1000,
+          timeClass: "rapid",
+          downloadOnly: false,
+        },
+        session: api.validateSession(record(i).session),
+      });
+    return {
+      full,
+      unexpected,
+      readOnly,
+      writes,
+      total,
+      untouched,
+      jobMs,
+      saveProgress,
+      analysisProgress,
+      quotaProgress,
+      cancelled,
+      quota,
+      manualDone,
+      manualError,
+      rawMatches: rawMatches(0, raw) && rawMatches(3, partial),
+      added: {
+        sourceUrl: added.sourceUrl,
+        downloadOnly: added.downloadOnly,
+        pgn: added.session.pgn,
+        options: added.session.options,
+      },
+      expectedAdded: {
+        sourceUrl: incoming(10000).url,
+        downloadOnly: false,
+        pgn: incoming(10000).pgn,
+        options,
+      },
+      analysed: {
+        name: analysed.name,
+        collections: analysed.collections,
+        ply: analysed.session.ply,
+        flipped: analysed.session.flipped,
+        sourceUrl: analysed.sourceUrl,
+        downloadOnly: analysed.downloadOnly,
+        options: analysed.session.options,
+        evaluations: analysed.session.evaluations,
+      },
+      expectedAnalysed: {
+        name: "Manual rename",
+        collections: ["keep-collection", "manual-collection"],
+        ply: 7,
+        flipped: true,
+        sourceUrl: incoming(9000).url,
+        downloadOnly: false,
+        options,
+        evaluations: {
+          ...evaluations,
+          0: { cp: 321, depth: 25, best: "g1f3" },
+        },
+      },
+    };
+  });
+  expect(result).toMatchObject({
+    full: 0,
+    unexpected: 0,
+    readOnly: 8,
+    writes: 9,
+    total: 10001,
+    untouched: 9997,
+    saveProgress: ["Saved 1/3 games", "Saved 2/3 games", "Saved 3/3 games"],
+    analysisProgress: [
+      "Analysed and saved 1/2 games",
+      "Analysed and saved 2/2 games",
+    ],
+    quotaProgress: ["Saved 1/3 games"],
+    manualDone: true,
+    manualError: "",
+    rawMatches: true,
+  });
+  expect(result.cancelled).toMatch(/AbortError|aborted|Cancelled/i);
+  expect(result.quota).toContain("Injected selected write quota");
+  expect(result.added).toEqual(result.expectedAdded);
+  expect(result.analysed).toEqual(result.expectedAnalysed);
+  console.log("Selected job fixture", {
+    records: result.total,
+    untouched: result.untouched,
+    pointReads: result.readOnly,
+    writes: result.writes,
+    wholeReads: result.full,
+    jobMs: result.jobMs,
+  });
 });
