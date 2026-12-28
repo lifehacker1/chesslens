@@ -451,3 +451,79 @@ test("blocks terminal practice positions and falls back gracefully when a saved 
     page.getByRole("heading", { level: 1, name: "Practice" }),
   ).toBeVisible();
 });
+
+test("Learn move strip fits enlarged text and keeps the selected move centered", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Openings", exact: true }).click();
+  await page.getByRole("button", { name: /Italian Game/ }).click();
+  const track = page.locator(".learn-move-track");
+  const selected = track.locator("[aria-current]");
+  const next = page.getByRole("button", { name: "Next move", exact: true });
+  for (let i = 0; i < 4; i++) await next.click();
+  await expect(selected).toHaveText("2… Nc6");
+  const assertStrip = async () => {
+    await expect
+      .poll(() =>
+        track.evaluate((el) => {
+          const current = el.querySelector("[aria-current]")!;
+          const bounds = el.getBoundingClientRect();
+          const chip = current.getBoundingClientRect();
+          const marker = el
+            .parentElement!.querySelector(".learn-move-marker")!
+            .getBoundingClientRect();
+          const labelsFit = Array.from(el.children).every((button) => {
+            const r = button.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            return (
+              r.height >= 44 &&
+              Array.from(range.getClientRects()).every(
+                (text) =>
+                  text.left >= r.left - 0.5 &&
+                  text.right <= r.right + 0.5 &&
+                  text.top >= r.top - 0.5 &&
+                  text.bottom <= r.bottom + 0.5,
+              )
+            );
+          });
+          return (
+            labelsFit &&
+            chip.left >= bounds.left - 1 &&
+            chip.right <= bounds.right + 1 &&
+            Math.abs(
+              chip.left + chip.width / 2 - (marker.left + marker.width / 2),
+            ) <= 1 &&
+            document.documentElement.scrollWidth <= innerWidth
+          );
+        }),
+      )
+      .toBe(true);
+  };
+  await assertStrip();
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  for (const [width, height] of [
+    [360, 640],
+    [390, 844],
+    [407, 904],
+    [844, 390],
+    [360, 640],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(selected).toHaveText("2… Nc6");
+    await assertStrip();
+  }
+  // Both ends of the strip must still center, even when the track is narrow.
+  await selected.press("Home");
+  await expect(selected).toHaveText("Start");
+  await assertStrip();
+  await selected.press("End");
+  await expect(selected).toHaveAttribute("data-learn-ply", "9");
+  await assertStrip();
+  await selected.press("ArrowLeft");
+  await expect(selected).toHaveAttribute("data-learn-ply", "8");
+  await assertStrip();
+});
