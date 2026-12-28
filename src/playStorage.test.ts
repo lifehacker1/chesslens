@@ -4,6 +4,8 @@ import { fiveMinutes } from "./playClock";
 import {
   advancePlay,
   checkpointPlayClocks,
+  clockCheckpointKey,
+  resolveSavedPlayCheckpoint,
   readSavedPlay,
   freezeSavedPlayClocks,
   pausePlayClocks,
@@ -117,6 +119,63 @@ describe("played games", () => {
       expect(
         readSavedPlay({ ...restored, revision: 1 }).clock?.remaining.w,
       ).toBe(174_000);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  it("rotates checkpoint tokens in the same value; old and failed writes preserve clocks", () => {
+    const start = newPlaySession(undefined, "w", undefined, 180000, 2000);
+    const key = clockCheckpointKey(start.id);
+    const t = start.clock!.startedAt!;
+    const values = new Map<string, string>();
+    let fail = false,
+      writes = 0;
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => values.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        writes++;
+        if (fail) throw new DOMException("quota", "QuotaExceededError");
+        values.set(k, v);
+      },
+    });
+    try {
+      checkpointPlayClocks(start, t + 1000);
+      const first = JSON.parse(values.get(key)!);
+      expect(first.token).toMatch(/^[0-9a-f]{32}$/);
+      checkpointPlayClocks(start, t + 1000);
+      const second = JSON.parse(values.get(key)!);
+      expect(second.token).not.toBe(first.token);
+      expect(second.clock).toEqual(first.clock);
+      expect(values.size).toBe(1);
+      expect(writes).toBe(2);
+      const newer = { ...start, revision: 2 };
+      checkpointPlayClocks(newer, t + 4000);
+      const before = values.get(key);
+      checkpointPlayClocks(start, t + 5000);
+      expect(values.get(key)).toBe(before);
+      expect(writes).toBe(3);
+      fail = true;
+      checkpointPlayClocks(newer, t + 6000);
+      expect(values.get(key)).toBe(before);
+      expect(readSavedPlay(newer).clock?.remaining.w).toBe(176000);
+      fail = false;
+      // A legacy tokenless checkpoint remains readable, as does a
+      // clock-only fallback if secure random is temporarily unavailable.
+      const old = JSON.parse(before!);
+      delete old.token;
+      values.set(key, JSON.stringify(old));
+      expect(resolveSavedPlayCheckpoint(newer, values.get(key)!).applied).toBe(
+        true,
+      );
+      expect(readSavedPlay(newer).clock?.remaining.w).toBe(176000);
+      vi.stubGlobal("crypto", {
+        getRandomValues: () => {
+          throw Error("random unavailable");
+        },
+      });
+      checkpointPlayClocks(newer, t + 5000);
+      expect(JSON.parse(values.get(key)!).token).toBeUndefined();
+      expect(readSavedPlay(newer).clock?.remaining.w).toBe(175000);
     } finally {
       vi.unstubAllGlobals();
     }
