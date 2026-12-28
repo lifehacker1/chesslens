@@ -459,6 +459,72 @@ export async function getSavedGame(id: string): Promise<SavedGame | null> {
     ? { ...game, session }
     : null;
 }
+/** Latest-sync lookup with the legacy list ordering, without retaining the
+ * library or replaying unrelated PGNs. One readonly cursor still visits all
+ * raw values (there is no URL index in v1); ties keep the first primary key. */
+export async function findLatestSavedGame(
+  id: string,
+  sourceUrl: string,
+  signal: AbortSignal,
+): Promise<SavedGame | null> {
+  signal.throwIfAborted();
+  const database = await db();
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const tx = database.transaction("games", "readonly");
+    let best: SavedGame | null = null;
+    const cancel = () => {
+      try {
+        tx.abort();
+      } catch {
+        // A transaction already completing cannot be aborted.
+      }
+    };
+    const cleanup = () => signal.removeEventListener("abort", cancel);
+    tx.oncomplete = () => {
+      cleanup();
+      if (signal.aborted) reject(signal.reason);
+      else resolve(best);
+    };
+    tx.onabort = () => {
+      cleanup();
+      reject(signal.aborted ? signal.reason : tx.error);
+    };
+    signal.addEventListener("abort", cancel, { once: true });
+    try {
+      const request = tx.objectStore("games").openCursor();
+      request.onsuccess = () => {
+        try {
+          signal.throwIfAborted();
+          const cursor = request.result;
+          if (!cursor) return;
+          const game = cursor.value as SavedGame;
+          if (
+            (game.sourceUrl === sourceUrl || game.id === id) &&
+            typeof game.name === "string"
+          ) {
+            const session = validateSession(game.session);
+            if (
+              session &&
+              (!best || session.updatedAt > best.session.updatedAt)
+            )
+              best = { ...game, session };
+          }
+          signal.throwIfAborted();
+          cursor.continue();
+        } catch (error) {
+          cleanup();
+          cancel();
+          reject(error);
+        }
+      };
+    } catch (error) {
+      cleanup();
+      cancel();
+      reject(error);
+    }
+  });
+}
 /** Storage accounting only: counts raw records, including any unreadable
  * records, without materializing PGNs, evaluations or keys. The Games library
  * still validates sessions using its own reader. */

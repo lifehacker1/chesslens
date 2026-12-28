@@ -7,7 +7,7 @@ import { parseGame } from "./game";
 import {
   cacheGameAnalysis,
   canonicalPgn,
-  listSavedGames,
+  findLatestSavedGame,
   loadGameAnalysis,
   sameOptions,
   saveGame,
@@ -65,9 +65,7 @@ async function syncLatestGameUnlocked(
     return null;
   }
   const id = canonicalPgn(latest.pgn);
-  const existing = (await listSavedGames()).find(
-    (g) => g.sourceUrl === latest!.url || g.id === id,
-  );
+  const existing = await findLatestSavedGame(id, latest.url, signal);
   check(signal);
   const base = existing?.session || newSession(latest.pgn, options);
   if (existing && !sameOptions(base.options, options))

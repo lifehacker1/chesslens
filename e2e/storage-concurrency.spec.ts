@@ -760,3 +760,266 @@ test("filtered Chess.com jobs point-read only selected records in a 10,000-game 
     jobMs: result.jobMs,
   });
 });
+
+test("latest-game lookup preserves legacy newest and tie order with bounded validation", async ({
+  page,
+}) => {
+  await page.goto("/__storage-harness.html");
+  const result = await page.evaluate(async () => {
+    const api = await import("/__storage-harness.js");
+    const short = '[Event "Latest fixture TOKEN"]\n\n1. e4 e5 2. Nf3 Nc6 *';
+    const long =
+      '[Event "Latest fixture TOKEN"]\n\n' +
+      Array.from(
+        { length: 20 },
+        (_, i) => `${2 * i + 1}. Nf3 Nf6 ${2 * i + 2}. Ng1 Ng8`,
+      ).join(" ") +
+      " *";
+    const templates = [api.canonicalPgn(short), api.canonicalPgn(long)];
+    const options = { ...api.defaultOptions, cpuMode: "single" };
+    const url = "https://www.chess.com/game/live/latest-fixture";
+    function record(i: number) {
+      const analysed = i >= 9000;
+      const pgn = (analysed ? long : short).replace("TOKEN", String(i));
+      const g = {
+        id: templates[+analysed].replace("TOKEN", String(i)),
+        name: `Fixture ${i}`,
+        sourceUrl: i <= 4 ? url : `https://www.chess.com/game/live/${i}`,
+        collections: ["kept"],
+        downloadOnly: false,
+        session: {
+          version: 1,
+          pgn,
+          ply: 2,
+          flipped: false,
+          view: "review",
+          source: "chesscom",
+          options,
+          evaluations: analysed
+            ? Object.fromEntries(
+                Array.from({ length: 81 }, (_, n) => [
+                  n,
+                  { cp: n - 40, depth: 20, best: "g1f3" },
+                ]),
+              )
+            : {},
+          updatedAt: i <= 4 ? [100, 300, 300, 500, 600][i] : 1000 + i,
+          running: false,
+          branch: null,
+          branchMove: null,
+          branchCaptures: null,
+          betterMovesOpen: false,
+        },
+      };
+      if (i === 3) g.session.version = 99;
+      if (i === 4) (g as any).name = null;
+      if (i === 2) {
+        g.session.ply = 3;
+        g.session.flipped = true;
+      }
+      return g;
+    }
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const r = indexedDB.open("chesslens-reviews");
+      r.onupgradeneeded = () => {
+        r.result.createObjectStore("sessions");
+        r.result.createObjectStore("games", { keyPath: "id" });
+      };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      for (let i = 0; i < 10000; i++) tx.objectStore("games").put(record(i));
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error);
+    });
+    // Independent reference: the legacy reader validates and stably sorts
+    // matching objects in IDB key order; nonmatches cannot affect the winner.
+    const matching = [0, 1, 2, 3, 4]
+      .map(record)
+      .sort((a, b) => indexedDB.cmp(a.id, b.id));
+    const expected = matching
+      .flatMap((g) => {
+        const session = api.validateSession(g.session);
+        return session && typeof g.name === "string" ? [{ ...g, session }] : [];
+      })
+      .sort((a, b) => b.session.updatedAt - a.session.updatedAt)[0];
+    const proto = IDBObjectStore.prototype;
+    const originalGetAll = proto.getAll,
+      originalGet = proto.get,
+      originalPut = proto.put,
+      originalOpen = proto.openCursor;
+    const valueProto = IDBCursorWithValue.prototype;
+    const valueDescriptor = Object.getOwnPropertyDescriptor(
+      valueProto,
+      "value",
+    )!;
+    let scanned = 0,
+      validated = 0,
+      full = 0,
+      writes = 0,
+      opens = 0;
+    let active: AbortController | undefined,
+      fail = false;
+    const isGames = (s: IDBObjectStore) =>
+      s.name === "games" && s.transaction.db.name === "chesslens-reviews";
+    proto.getAll = function (...args) {
+      if (isGames(this)) {
+        full++;
+        throw Error("Whole library read");
+      }
+      return originalGetAll.apply(this, args);
+    };
+    proto.get = function (...args) {
+      if (isGames(this)) throw Error("Unexpected point read");
+      return originalGet.apply(this, args);
+    };
+    proto.put = function (...args) {
+      if (isGames(this)) {
+        writes++;
+        throw Error("Unexpected write");
+      }
+      return originalPut.apply(this, args);
+    };
+    proto.openCursor = function (...args) {
+      if (isGames(this)) opens++;
+      return originalOpen.apply(this, args);
+    };
+    Object.defineProperty(valueProto, "value", {
+      ...valueDescriptor,
+      get() {
+        const g = valueDescriptor.get!.call(this);
+        if (!isGames(this.source)) return g;
+        scanned++;
+        if (active && scanned === 10) active.abort();
+        if (fail && scanned === 10) throw Error("Injected cursor read failure");
+        const session = g.session;
+        Object.defineProperty(g, "session", {
+          enumerable: true,
+          configurable: true,
+          get() {
+            validated++;
+            if (g.sourceUrl !== url && g.id !== record(9000).id)
+              throw Error("Unrelated session was materialized for validation");
+            return session;
+          },
+        });
+        return g;
+      },
+    });
+    const reject = (p: Promise<unknown>) =>
+      p.then(
+        () => "unexpected success",
+        (e) => String(e),
+      );
+    const start = Date.now();
+    let selected, tie, noMatch, cancelled, failed, normalScans, sessionReads;
+    try {
+      selected = await api.findLatestSavedGame(
+        record(0).id,
+        url,
+        new AbortController().signal,
+      );
+      tie = await api.findLatestSavedGame(
+        record(9000).id,
+        url,
+        new AbortController().signal,
+      );
+      noMatch = await api.findLatestSavedGame(
+        "missing",
+        "other",
+        new AbortController().signal,
+      );
+      normalScans = scanned;
+      sessionReads = validated;
+      scanned = 0;
+      active = new AbortController();
+      cancelled = await reject(
+        api.findLatestSavedGame("missing", "other", active.signal),
+      );
+      active = undefined;
+      scanned = 0;
+      fail = true;
+      failed = await reject(
+        api.findLatestSavedGame(
+          "missing",
+          "other",
+          new AbortController().signal,
+        ),
+      );
+    } finally {
+      proto.getAll = originalGetAll;
+      proto.get = originalGet;
+      proto.put = originalPut;
+      proto.openCursor = originalOpen;
+      Object.defineProperty(valueProto, "value", valueDescriptor);
+    }
+    const ms = Date.now() - start;
+    const exact = await new Promise<number>((resolve, reject) => {
+      let n = 0;
+      const tx = db.transaction("games", "readonly");
+      const cursor = tx.objectStore("games").openCursor();
+      cursor.onsuccess = () => {
+        const c = cursor.result;
+        if (!c) return;
+        const idx = Number(/Latest fixture (\d+)/.exec(String(c.key))?.[1]);
+        if (
+          !Number.isInteger(idx) ||
+          JSON.stringify(c.value) !== JSON.stringify(record(idx))
+        ) {
+          reject(Error("Changed fixture record"));
+          tx.abort();
+          return;
+        }
+        n++;
+        c.continue();
+      };
+      tx.oncomplete = () => resolve(n);
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+    return {
+      selected,
+      expected,
+      expectedTieWinnerId: record(1).id,
+      tie,
+      expectedCanonical: {
+        ...record(9000),
+        session: api.validateSession(record(9000).session),
+      },
+      noMatch,
+      cancelled,
+      failed,
+      normalScans,
+      sessionReads,
+      exact,
+      full,
+      writes,
+      opens,
+      ms,
+    };
+  });
+  expect(result.selected).toEqual(result.expected);
+  expect(result.selected.id).toBe(result.expectedTieWinnerId);
+  expect(result.tie).toEqual(result.expectedCanonical);
+  expect(result.selected.id).not.toBe(result.tie.id);
+  expect(result.noMatch).toBeNull();
+  expect(result.cancelled).toMatch(/AbortError|aborted/i);
+  expect(result.failed).toContain("Injected cursor read failure");
+  expect(result).toMatchObject({
+    normalScans: 30000,
+    exact: 10000,
+    full: 0,
+    writes: 0,
+    opens: 5,
+  });
+  expect(result.sessionReads).toBeLessThanOrEqual(18);
+  console.log("Latest lookup fixture", {
+    scans: result.normalScans,
+    sessionReads: result.sessionReads,
+    untouched: result.exact,
+    ms: result.ms,
+  });
+});
