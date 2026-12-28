@@ -459,6 +459,12 @@ export async function getSavedGame(id: string): Promise<SavedGame | null> {
     ? { ...game, session }
     : null;
 }
+/** Storage accounting only: counts raw records, including any unreadable
+ * records, without materializing PGNs, evaluations or keys. The Games library
+ * still validates sessions using its own reader. */
+export async function countSavedGameRecords(): Promise<number> {
+  return transact("games", "readonly", (store) => store.count());
+}
 export async function listSavedGames(): Promise<SavedGame[]> {
   const games = (await transact("games", "readonly", (s) =>
     s.getAll(),

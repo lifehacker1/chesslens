@@ -65,7 +65,7 @@ test("storage retention keeps saved games, active review and preferences", async
   await page.goto("/");
   await openMobileTab(page, "Settings");
   const storage = page.getByRole("region", { name: "Storage management" });
-  await expect(storage).toContainText("1 saved games");
+  await expect(storage).toContainText("1 saved game record");
   await page.getByLabel("Analysis cache retention").selectOption("0");
   await storage
     .getByRole("button", { name: "Trim recent analysis cache" })
@@ -89,7 +89,7 @@ test("storage retention keeps saved games, active review and preferences", async
     "settings",
   );
   await expect(page.getByLabel("Analysis cache retention")).toHaveValue("0");
-  await expect(storage).toContainText("1 saved games");
+  await expect(storage).toContainText("1 saved game record");
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   const nav = page.getByRole("navigation", { name: "App navigation" });
@@ -320,4 +320,256 @@ test("Learn mobile stacks long labels and keeps Practice queue metadata readable
   await expect(
     page.getByRole("region", { name: "Practice progress" }),
   ).toBeVisible();
+});
+
+test("Storage Settings counts 10,000 saved game records without scanning the library", async ({
+  page,
+  context,
+}) => {
+  // Independent synthetic oracle, separate page and uninstrumented database
+  // access. Store 9,000 short raw games, 1,000 distinct 80-ply analysed games,
+  // and one intentionally unreadable record. No real account or game data.
+  const fixture = await context.newPage();
+  await fixture.goto("/__roadmap.html");
+  const fixtureOperation = async (mode: "seed" | "add" | "verify") =>
+    fixture.evaluate(async (mode) => {
+      const api = await import("/__roadmap.js");
+      const short = '[Event "Synthetic TOKEN"]\n\n1. e4 e5 2. Nf3 Nc6 *';
+      const long =
+        '[Event "Synthetic TOKEN"]\n\n' +
+        Array.from(
+          { length: 20 },
+          (_, i) => `${2 * i + 1}. Nf3 Nf6 ${2 * i + 2}. Ng1 Ng8`,
+        ).join(" ") +
+        " *";
+      const ids = [api.canonicalPgn(short), api.canonicalPgn(long)];
+      const evaluations = Object.fromEntries(
+        Array.from({ length: 81 }, (_, i) => [
+          i,
+          {
+            cp: i - 40,
+            depth: 12,
+            best: ["g1f3", "g8f6", "f3g1", "f6g8"][i % 4],
+          },
+        ]),
+      );
+      const records = (i: number) => {
+        const analysed = i >= 9000;
+        return {
+          id: ids[+analysed].replace("TOKEN", String(i)),
+          name: `Fixture ${i}`,
+          collections: ["fixture"],
+          downloadOnly: !analysed,
+          session: {
+            version: 1,
+            pgn: (analysed ? long : short).replace("TOKEN", String(i)),
+            ply: 2,
+            flipped: !!(i % 2),
+            view: "review",
+            source: "pgn",
+            options: api.defaultOptions,
+            evaluations: analysed ? evaluations : {},
+            running: false,
+            updatedAt: i + 1,
+            branch: null,
+            branchMove: null,
+            branchCaptures: null,
+            betterMovesOpen: false,
+          },
+        };
+      };
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const r = indexedDB.open("chesslens-reviews");
+        r.onupgradeneeded = () => {
+          r.result.createObjectStore("sessions");
+          r.result.createObjectStore("games", { keyPath: "id" });
+        };
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      try {
+        return await new Promise<number>((resolve, reject) => {
+          const tx = db.transaction(
+            "games",
+            mode === "verify" ? "readonly" : "readwrite",
+          );
+          const store = tx.objectStore("games");
+          let count = 0;
+          if (mode === "seed") {
+            for (let i = 0; i < 10000; i++) store.put(records(i));
+            store.put({ id: "unreadable", name: "Unreadable record" });
+          } else if (mode === "add") {
+            store.put({ id: "unreadable-2", name: "Unreadable record" });
+          } else {
+            const cursor = store.openCursor();
+            cursor.onsuccess = () => {
+              try {
+                const c = cursor.result;
+                if (!c) return;
+                const v = c.value;
+                const expected = /^Fixture (\d+)$/.exec(v.name);
+                const i = expected ? Number(expected[1]) : -1;
+                if (
+                  JSON.stringify(v) !==
+                    JSON.stringify(
+                      i >= 0 && i < 10000
+                        ? records(i)
+                        : { id: c.key, name: "Unreadable record" },
+                    ) ||
+                  (i < 0 &&
+                    !["unreadable", "unreadable-2"].includes(c.key as string))
+                )
+                  throw Error("Stored record changed: " + c.key);
+                count++;
+                c.continue();
+              } catch (e) {
+                reject(e);
+                tx.abort();
+              }
+            };
+          }
+          tx.oncomplete = () => resolve(count);
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        });
+      } finally {
+        db.close();
+      }
+    }, mode);
+  await fixtureOperation("seed");
+
+  await page.addInitScript(() => {
+    const proto = IDBObjectStore.prototype;
+    const count = proto.count;
+    const probe = {
+      counts: 0,
+      scans: 0,
+      pointReads: 0,
+      fixtureReads: 0,
+      writes: 0,
+      fail: false,
+    };
+    Object.assign(window, { storageCountProbe: probe });
+    proto.count = function (...args) {
+      if (
+        this.name === "games" &&
+        this.transaction.db.name === "chesslens-reviews"
+      ) {
+        probe.counts++;
+        if (probe.fail) {
+          probe.fail = false;
+          throw new DOMException("Synthetic count failure", "UnknownError");
+        }
+      }
+      return count.apply(this, args);
+    };
+    for (const name of [
+      "get",
+      "getAll",
+      "getKey",
+      "getAllKeys",
+      "openCursor",
+      "openKeyCursor",
+    ] as const) {
+      const original = proto[name] as (...args: any[]) => IDBRequest;
+      (proto as any)[name] = function (...args: any[]) {
+        if (
+          this.name === "games" &&
+          this.transaction.db.name === "chesslens-reviews"
+        ) {
+          if (name === "get" || name === "getKey") {
+            // Active Review performs its existing point reads of the demo.
+            // Never let the count path retrieve a synthetic library record.
+            probe.pointReads++;
+            if (
+              String(args[0]).includes("Synthetic") ||
+              String(args[0]).startsWith("unreadable")
+            ) {
+              probe.fixtureReads++;
+              throw Error("Fixture record read during Storage Settings");
+            }
+          } else {
+            probe.scans++;
+            throw Error("Whole-library scan during Storage Settings");
+          }
+        }
+        return original.apply(this, args);
+      };
+    }
+    for (const name of ["add", "put", "delete", "clear"] as const) {
+      const original = proto[name] as (...args: any[]) => IDBRequest;
+      (proto as any)[name] = function (...args: any[]) {
+        if (
+          this.name === "games" &&
+          this.transaction.db.name === "chesslens-reviews"
+        ) {
+          probe.writes++;
+          throw Error("Saved game write during Storage Settings");
+        }
+        return original.apply(this, args);
+      };
+    }
+  });
+  await page.goto("/");
+  const start = Date.now();
+  await openMobileTab(page, "Settings");
+  const storage = page.getByRole("region", { name: "Storage management" });
+  const label = async (n: number) =>
+    page.evaluate((n) => n.toLocaleString() + " saved game records", n);
+  await expect(storage).toContainText(await label(10001));
+  await expect(storage).toContainText("may include unreadable records");
+  const openedMs = Date.now() - start;
+  const probe = () => page.evaluate(() => (window as any).storageCountProbe);
+  expect(await probe()).toMatchObject({
+    counts: 1,
+    scans: 0,
+    fixtureReads: 0,
+    writes: 0,
+  });
+
+  await fixtureOperation("add");
+  const refresh = storage.getByRole("button", {
+    name: "Refresh storage usage",
+  });
+  await context.setOffline(true);
+  try {
+    await refresh.click();
+    await expect(storage).toContainText(await label(10002));
+    await page.evaluate(() => ((window as any).storageCountProbe.fail = true));
+    await refresh.click();
+    await expect(storage).toContainText("Saved game record count unavailable");
+    await expect(storage.getByRole("status")).toHaveText(
+      "Storage information is unavailable in this browser.",
+    );
+    await refresh.click();
+    await expect(storage).toContainText(await label(10002));
+    await expect(storage.getByRole("status")).toHaveCount(0);
+    expect(await probe()).toMatchObject({
+      counts: 4,
+      scans: 0,
+      fixtureReads: 0,
+      writes: 0,
+    });
+  } finally {
+    await context.setOffline(false);
+  }
+  await page.reload();
+  await expect(page.locator(".app")).toHaveAttribute(
+    "data-mobile-view",
+    "settings",
+  );
+  await expect(storage).toContainText(await label(10002));
+  expect(await probe()).toMatchObject({
+    counts: 1,
+    scans: 0,
+    fixtureReads: 0,
+    writes: 0,
+  });
+  expect(await fixtureOperation("verify")).toBe(10002);
+  console.log("Storage count fixture", {
+    records: 10002,
+    openedMs,
+    ...(await probe()),
+  });
+  await fixture.close();
 });

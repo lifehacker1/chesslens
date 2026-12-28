@@ -93,15 +93,31 @@ Base `1910f03e1666bd1ef66416ee16a1142d53aa7fde` (PR #28: deployed 751 checks, pr
 
 **Measured production assets:** compared the exact previous Pages archive with a single build of the candidate. Browser network trace at 390×844, service worker blocked, auto-sync off; cold Review had one application JS request in both cases.
 
-| Local asset measure | Previous | Candidate |
-| --- | ---: | ---: |
-| Initial Review JS (raw) | 568,175 B | 509,055 B |
-| Initial Review JS (Node gzip default) | 187,232 B | 169,063 B |
-| Additional JS on first Games entry | 0 B | 58,620 + 919 B |
-| Total release route JS, excluding workers (raw) | 1,894,624 B | 1,895,084 B |
+| Local asset measure                             |    Previous |      Candidate |
+| ----------------------------------------------- | ----------: | -------------: |
+| Initial Review JS (raw)                         |   568,175 B |      509,055 B |
+| Initial Review JS (Node gzip default)           |   187,232 B |      169,063 B |
+| Additional JS on first Games entry              |         0 B | 58,620 + 919 B |
+| Total release route JS, excluding workers (raw) | 1,894,624 B |    1,895,084 B |
 
 Initial Review transfers 59,120 fewer raw JS bytes (10.4%), or 18,169 fewer gzip bytes (9.7%). These are bundle/network measurements, **not** a measured startup time improvement. Installed-shell precache still downloads all route modules; total route JS is 460 B larger. Stylesheet SHA-256 remains exactly `e75286f7f1a843e6d8421d540fd532965d269317e27c80968d1deda77a4f2355`; 8,736 common files are identical, including all 8,700 public master-pack files, engine/worker assets and CSS. Only common index.html and generated sw.js change; two prior JS chunks replaced by four. Sample 390×844 Review screenshots were pixel-identical; empty Games screenshots differed in 78/329,160 pixels, at most five RGB levels, no horizontal overflow. This is one emulated comparison, not physical Android acceptance.
 
 **Acceptance:** production test covers cold Review no Games module, pending module request with immediate Review navigation and preserved ply, first entry and revisit one request, persisted PGN imports source, 360/390/407 portrait and short landscape overflow, failed route recovery via Review, installed shell first Games offline and no master data or Patterns worker precache. Existing Games source/calendar/Review return, persistence, unified Play identity and clock and UI layout regression suites remain required. The app still reads the legacy Saved + Play library on Games mount; this change does not promise 10k-game library latency or enable the synthetic v2 index. Next complete joined count/selection/export and real reader migration/fallback, while keeping data safety and device benchmarks explicit.
 
 Final local candidate: 300 unit tests (71 files); 40 mobile checks (7.1 min), then 40 desktop checks (6.3 min), including three new lazy Games cases per project, lazy Learn, saved/recent source, archive/calendar and account/timezone recovery, exact Review return and game clock/identity, persistence, portrait and UI theme/landscape layout. TypeScript/build, register (91 task IDs, 427 links), skill/format/diff checks passed. All 8,742 tested artifact files match their pre-test hashes. Self-review only; protected full-suite CI and public release verification remain required.
+
+## PERF-33 / GA11 / IF12 — native Storage Settings count
+
+Owner: dot-settings-count (implementation and release verification, runtime model label unknown), [issue #72](https://github.com/lifehacker1/chesslens/issues/72). Base `7c5402e65083f45ad35e7b2dcf89496010f42405`.
+
+PR #71 deployed with all 917 distinct checks (370 unit, 275 mobile, 272 desktop; three existing desktop skips). First Pages attempt had a 120-second Playwright navigation visibility stall after the dock reveal assertion, before cache work; the unchanged retry passed the same scenario in 9.7s mobile / 10.1s desktop. Actual Pages ZIP 18050646689, SHA-256 `c7a24e6caf7c393a1d86e7342f69221284a55b198d8fdfe983e5faa3ad9307a4`, matched all 8,742 candidate files, all 8,700 previous corpus files and CSS; 21 public URLs matched byte-for-byte.
+
+**Question:** why does Storage management read every stored game just to show the count? The old `listSavedGames()` copies all PGNs and evaluations into JS, validates each record and sorts the result. The new [storage helper](../../src/reviewStorage.ts) uses the existing games store's readonly native `count()` request with no value or key materialization by JS. The Settings label is now explicitly **saved game records**, including unreadable entries, rather than claiming the validated or joined Games total; no count is presented on failure, a subsequent refresh clears the error. It is not a count of separately stored Play sessions. This choice avoids a schema upgrade and preserves the full validated Games listing and its existing error behavior. No actual library data, settings, cleanup semantics, dock or CSS change.
+
+**Regression:** actual production Settings screen, separate synthetic fixture with 9k short raw games, 1k 80-ply games with 81 synthetic evaluations each and an unreadable record. Count 10,001, add another unreadable record in a separate tab, refresh offline to 10,002, inject a native count failure and recover, reload Settings and compare every stored record against the original deterministic oracle. Forbidden full/value/key scan and write instrumentation scoped to reviews.games; the active Review's existing demo point reads are allowed and counted separately, not confused with the Settings count. No fixture values/keys read by the app, no writes to games, no schema change. The initial overly broad probe caught legitimate demo point reads; the narrower probe distinguishes these from any library scan without preventing existing Review recovery.
+
+The app still performs the legacy reads for other features. Native count avoids materializing the library for this one view; no startup/total heap/device capacity claim. Keep indexed Games authority and portable recovery gated until parity, independent review and physical Android acceptance. The next work should similarly target unnecessary live reads where safe, or finish the recovery adapters before index activation.
+
+Actual focused browser gate passed four mobile checks (1.9 min), then four desktop checks (3.7 min), including exact 10,002-record integrity, refresh/error recovery, retention, preference recovery and reset. Instrumentation after reload: one native count, zero scans, zero fixture reads, zero game writes, two existing Review point reads. Fixture navigation-to-count timings varied (4.4s mobile, 16.4s desktop on the slow cloud host); these are not native count timings or physical Android guarantees. Final TypeScript/Vite candidate fingerprint `560884856d74eab1c7b5c9d20d3dc3883b0d60977c14858c4dfac83d004d3a9a` for all 8,742 files. All 8,700 corpus files and CSS match the previous actual Pages ZIP. Only four JS chunk filename pairs plus index/service worker references differ. Register 91/428, eight skill entries, three worktree/register tests, scoped formatting/diff checks passed; self-review only and protected full CI required.
+
+Full local unit suite: 370/370 across 77 files; 240.59s on the shared cloud host. All checks on candidate; no test timeouts or assertions weakened.
