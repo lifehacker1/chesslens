@@ -962,7 +962,12 @@ function openDb(): Promise<IDBDatabase> {
         db.close();
         return;
       }
-      db.onversionchange = () => db.close();
+      let obsolete = false;
+      db.onversionchange = () => {
+        obsolete = true;
+        db.close();
+      };
+      let probe: IDBTransaction | undefined;
       try {
         const names = [...db.objectStoreNames];
         const legacy = db.version === 1 && names.length === 1;
@@ -972,19 +977,34 @@ function openDb(): Promise<IDBDatabase> {
           names.includes(PLAY_HISTORY_META);
         if ((!legacy && !fenced) || !names.includes("sessions"))
           throw Error("Unsupported Play storage layout.");
-        const tx = db.transaction(names, "readonly");
-        const sessions = tx.objectStore("sessions");
+        probe = db.transaction(names, "readonly");
+        const sessions = probe.objectStore("sessions");
         if (sessions.keyPath !== "id" || sessions.autoIncrement)
           throw Error("Incompatible Play sessions store.");
         if (fenced) {
-          const meta = tx.objectStore(PLAY_HISTORY_META);
+          const meta = probe.objectStore(PLAY_HISTORY_META);
           if (meta.keyPath !== null || meta.autoIncrement)
             throw Error("Incompatible Play history revision store.");
         }
-        resolve(db);
+        // Even a metadata-only transaction remains active until completion.
+        // Returning a close-pending connection can block an immediate upgrade.
+        probe.oncomplete = () => {
+          if (obsolete) reject(Error("Play storage version changed. Retry."));
+          else resolve(db);
+        };
+        const currentProbe = probe;
+        probe.onabort = () => {
+          db.close();
+          reject(
+            currentProbe.error ?? Error("Play storage probe interrupted."),
+          );
+        };
       } catch (error) {
         db.close();
-        reject(error);
+        // A rejected layout may still have an active schema probe. Wait for
+        // that transaction to settle before exposing the rejection.
+        if (probe) probe.oncomplete = probe.onabort = () => reject(error);
+        else reject(error);
       }
     };
   });

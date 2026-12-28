@@ -260,26 +260,48 @@ test("Play refuses incompatible or future schemas without changing their records
         tx.onabort = () => reject(tx.error);
       });
       db.close();
-      const readRejected = await a.listPlaySessions().then(
-        () => false,
-        () => true,
-      );
-      const writeRejected = await a.savePlaySession(a.newPlaySession()).then(
-        () => false,
-        () => true,
-      );
+      // A rejected schema probe must have completed its transaction before
+      // returning. A close-pending IndexedDB connection can still block an
+      // immediate upgrade/delete until its transactions finish.
+      const transaction = IDBDatabase.prototype.transaction;
+      let pending = 0;
+      IDBDatabase.prototype.transaction = function (...args) {
+        const tx = transaction.apply(this, args);
+        if (this.name === "chesslens-play" && tx.mode === "readonly") {
+          pending++;
+          tx.addEventListener("complete", () => pending--, { once: true });
+          tx.addEventListener("abort", () => pending--, { once: true });
+        }
+        return tx;
+      };
+      let readRejected: boolean;
+      let writeRejected: boolean;
+      let pendingAfterRead: number;
+      let pendingAfterWrite: number;
+      try {
+        readRejected = await a.listPlaySessions().then(
+          () => false,
+          () => true,
+        );
+        pendingAfterRead = pending;
+        writeRejected = await a.savePlaySession(a.newPlaySession()).then(
+          () => false,
+          () => true,
+        );
+        pendingAfterWrite = pending;
+      } finally {
+        IDBDatabase.prototype.transaction = transaction;
+      }
       const inspect = await new Promise<IDBDatabase>((resolve, reject) => {
         const r = indexedDB.open("chesslens-play");
         r.onsuccess = () => resolve(r.result);
         r.onerror = () => reject(r.error);
       });
       const records = await new Promise((resolve, reject) => {
-        const r = inspect
-          .transaction("sessions")
-          .objectStore("sessions")
-          .getAll();
-        r.onsuccess = () => resolve(r.result);
-        r.onerror = () => reject(r.error);
+        const tx = inspect.transaction("sessions");
+        const r = tx.objectStore("sessions").getAll();
+        tx.oncomplete = () => resolve(r.result);
+        tx.onabort = () => reject(tx.error);
       });
       const keptVersion = inspect.version;
       inspect.close();
@@ -290,7 +312,14 @@ test("Play refuses incompatible or future schemas without changing their records
         r.onblocked = () =>
           reject(Error("Rejected opener leaked a connection"));
       });
-      return { readRejected, writeRejected, records, keptVersion };
+      return {
+        readRejected,
+        writeRejected,
+        pendingAfterRead,
+        pendingAfterWrite,
+        records,
+        keptVersion,
+      };
     };
     return [await make(2, true), await make(3, false)];
   });
@@ -298,6 +327,8 @@ test("Play refuses incompatible or future schemas without changing their records
     [2, 3].map((keptVersion) => ({
       readRejected: true,
       writeRejected: true,
+      pendingAfterRead: 0,
+      pendingAfterWrite: 0,
       records: [{ id: "original", fixture: true }],
       keptVersion,
     })),
