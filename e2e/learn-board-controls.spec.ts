@@ -276,13 +276,38 @@ test("opening replay centers moves without a duplicate counter and keeps positio
         ],
       });
     }
+    // The browser can select an intermediate chip during touch momentum.
+    // Record native scroll completion before lifting the finger, then wait
+    // for the app's debounced selection to match the final snapped center.
+    await strip.evaluate((el) => {
+      el.addEventListener(
+        "scrollend",
+        () => el.setAttribute("data-test-swipe-settled", "true"),
+        { once: true },
+      );
+    });
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
     });
+    await expect(strip).toHaveAttribute("data-test-swipe-settled", "true");
     await expect
       .poll(async () => Number(await selected.getAttribute("data-learn-ply")))
       .toBeGreaterThan(2);
+    await expect
+      .poll(() =>
+        strip.evaluate((el) => {
+          const chip = el.querySelector('[aria-current="step"]');
+          if (!chip) return Infinity;
+          const rect = chip.getBoundingClientRect();
+          return Math.abs(
+            rect.left +
+              rect.width / 2 -
+              (el.getBoundingClientRect().left + el.clientWidth / 2),
+          );
+        }),
+      )
+      .toBeLessThanOrEqual(1);
   }
   const ply = (await selected.getAttribute("data-learn-ply"))!;
   const firstSquare = (await board
