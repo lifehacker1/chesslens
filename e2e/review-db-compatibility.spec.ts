@@ -609,3 +609,236 @@ test("ordinary v1 point writes retain the compact marker without journal reads",
     stores: ["games", "sessions"],
   });
 });
+
+test("live analysis cache retains deeper same-key results and trims only bounded valid cache keys atomically", async ({
+  page,
+}) => {
+  await openFixture(page);
+  const result = await page.evaluate(async (s) => {
+    const api = await import("/__compat.js");
+    const key = (session: any) => api.analysisKey(session.pgn, session.options);
+    const high = {
+      ...s,
+      updatedAt: 100,
+      evaluations: {
+        0: { ...s.evaluations[0], depth: 25, cp: 91 },
+        1: { ...s.evaluations[1], depth: 12, cp: 11 },
+      },
+    };
+    const older = {
+      ...s,
+      updatedAt: 90,
+      evaluations: {
+        0: { ...s.evaluations[0], depth: 5, cp: -77 },
+        1: { ...s.evaluations[1], depth: 12, cp: -33 },
+        2: { cp: 44, depth: 9, best: "g1f3" },
+      },
+    };
+    const newer = {
+      ...s,
+      updatedAt: 110,
+      evaluations: { 1: { ...s.evaluations[1], depth: 12, cp: 55 } },
+    };
+    await api.saveGame(high, "Kept Saved", {
+      collections: ["fixture"],
+      downloadOnly: false,
+    });
+    await api.persistReview(high);
+    await api.persistReview({
+      ...high,
+      pgn: "1. d4 d5 *",
+      ply: 1,
+      updatedAt: 101,
+    });
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const r = indexedDB.open("chesslens-reviews");
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    const req = (r: IDBRequest) =>
+      new Promise<any>((resolve, reject) => {
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+    const getAll = IDBObjectStore.prototype.getAll,
+      getAllKeys = IDBObjectStore.prototype.getAllKeys;
+    const read = (store: string, k: string) =>
+      req(db.transaction(store).objectStore(store).get(k));
+    const snapshot = async () => {
+      const store = db.transaction("sessions").objectStore("sessions");
+      const [ks, vs] = await Promise.all([
+        req(getAllKeys.call(store)),
+        req(getAll.call(store)),
+      ]);
+      return JSON.stringify(ks.map((k: any, i: number) => [k, vs[i]]));
+    };
+    const saved = JSON.stringify(await read("games", api.canonicalPgn(s.pgn))),
+      active = JSON.stringify(await read("sessions", "active")),
+      previous = JSON.stringify(await read("sessions", "previous"));
+    let whole = 0,
+      scans = 0,
+      rows = 0;
+    const open = IDBObjectStore.prototype.openCursor,
+      del = IDBObjectStore.prototype.delete,
+      cursorDel = IDBCursor.prototype.delete;
+    IDBObjectStore.prototype.getAll = function (...args) {
+      whole++;
+      throw Error("whole store read forbidden");
+    };
+    IDBObjectStore.prototype.getAllKeys = function (...args) {
+      whole++;
+      throw Error("whole store key read forbidden");
+    };
+    IDBObjectStore.prototype.openCursor = function (...args) {
+      const request = open.apply(this, args);
+      if (this.name === "sessions") {
+        scans++;
+        request.addEventListener("success", () => {
+          if (request.result) rows++;
+        });
+      }
+      return request;
+    };
+    try {
+      await api.cacheGameAnalysis(high);
+      await api.cacheGameAnalysis(older);
+      const afterOlder = await read("sessions", key(s));
+      await api.cacheGameAnalysis(newer);
+      const afterNewer = await read("sessions", key(s));
+      // Same positions, different engine options: no cross-key merge.
+      const distinct = { ...older, options: { ...s.options, hash: 32 } };
+      await api.cacheGameAnalysis(distinct);
+      const other = await read("sessions", key(distinct));
+      // Simulate an older installation with 25 extra cache entries and equal
+      // timestamps. Independent oracle uses IndexedDB's actual key comparator.
+      const fixtures = Array.from({ length: 25 }, (_, i) => ({
+        ...s,
+        options: { ...s.options, depth: i + 20 },
+        updatedAt: 200 + (i % 4),
+        analysisCache: true,
+      }));
+      const all = [...fixtures, afterNewer, other];
+      const expected = all
+        .map((v) => ({ key: key(v), updatedAt: v.updatedAt }))
+        .sort(
+          (a, b) => b.updatedAt - a.updatedAt || indexedDB.cmp(a.key, b.key),
+        )
+        .slice(0, 5)
+        .map((v) => v.key)
+        .sort((a, b) => indexedDB.cmp(a, b));
+      const badKey = "analysis-v1:invalid-key",
+        bad = { ...s, analysisCache: true, updatedAt: 999 };
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction("sessions", "readwrite"),
+          st = tx.objectStore("sessions");
+        for (const v of fixtures) st.put(v, key(v));
+        st.put(bad, badKey);
+        st.put("unknown", "fixture-other");
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
+      const before = await snapshot();
+      let deletes = 0;
+      const failDelete = () => {
+        if (++deletes === 2)
+          throw new DOMException("Injected trim quota", "QuotaExceededError");
+      };
+      IDBObjectStore.prototype.delete = function (...args) {
+        if (this.name === "sessions") failDelete();
+        return del.apply(this, args);
+      };
+      IDBCursor.prototype.delete = function () {
+        if ((this.source as IDBObjectStore).name === "sessions") failDelete();
+        return cursorDel.call(this);
+      };
+      localStorage.setItem("chesslens-cache-retention-v1", "5");
+      const fresh = {
+        ...s,
+        options: { ...s.options, depth: 50 },
+        updatedAt: 9999,
+      };
+      const quota = await api.cacheGameAnalysis(fresh).then(
+        () => "accepted",
+        (e: any) => String(e),
+      );
+      IDBObjectStore.prototype.delete = del;
+      IDBCursor.prototype.delete = cursorDel;
+      const rollback =
+        (await snapshot()) === before && !(await read("sessions", key(fresh)));
+      await api.retainAnalysisCaches(5);
+      const actual = (
+        await Promise.all(
+          all.map(async (v) =>
+            (await read("sessions", key(v))) ? key(v) : null,
+          ),
+        )
+      )
+        .filter(Boolean)
+        .sort((a: any, b: any) => indexedDB.cmp(a, b));
+      const exactRetention =
+        JSON.stringify(actual) === JSON.stringify(expected);
+      await api.retainAnalysisCaches(0);
+      const zero = (
+        await Promise.all(all.map((v) => read("sessions", key(v))))
+      ).every((v) => v === undefined);
+      const protectedRows =
+        JSON.stringify(await read("games", api.canonicalPgn(s.pgn))) ===
+          saved &&
+        JSON.stringify(await read("sessions", "active")) === active &&
+        JSON.stringify(await read("sessions", "previous")) === previous &&
+        JSON.stringify(await read("sessions", badKey)) ===
+          JSON.stringify(bad) &&
+        (await read("sessions", "fixture-other")) === "unknown";
+      return {
+        afterOlder,
+        afterNewer,
+        other,
+        quota,
+        rollback,
+        exactRetention,
+        zero,
+        protectedRows,
+        whole,
+        scans,
+        rows,
+        deletes,
+      };
+    } finally {
+      IDBObjectStore.prototype.getAll = getAll;
+      IDBObjectStore.prototype.getAllKeys = getAllKeys;
+      IDBObjectStore.prototype.openCursor = open;
+      IDBObjectStore.prototype.delete = del;
+      IDBCursor.prototype.delete = cursorDel;
+      db.close();
+    }
+  }, session);
+  expect(result.afterOlder.updatedAt).toBe(100);
+  expect(result.afterOlder.evaluations).toMatchObject({
+    0: { depth: 25, cp: 91 },
+    1: { depth: 12, cp: 11 },
+    2: { depth: 9, cp: 44 },
+  });
+  expect(result.afterNewer.updatedAt).toBe(110);
+  expect(result.afterNewer.evaluations).toMatchObject({
+    0: { depth: 25, cp: 91 },
+    1: { depth: 12, cp: 55 },
+    2: { depth: 9, cp: 44 },
+  });
+  expect(result.other.evaluations[0]).toMatchObject({ depth: 5, cp: -77 });
+  expect(result.quota).toContain("Injected trim quota");
+  expect(result).toMatchObject({
+    rollback: true,
+    exactRetention: true,
+    zero: true,
+    protectedRows: true,
+    whole: 0,
+    deletes: 2,
+  });
+  expect(result.scans).toBeGreaterThanOrEqual(7);
+  expect(result.rows).toBeGreaterThan(25);
+  console.log("Live cache bounded retention", {
+    scans: result.scans,
+    rows: result.rows,
+    whole: result.whole,
+  });
+});

@@ -4,6 +4,7 @@ import {
   analysisKey,
   canonicalPgn,
   mergeSavedAnalysis,
+  mergeCachedAnalysis,
   sameOptions,
   type ReviewSession,
   type SavedGame,
@@ -131,4 +132,33 @@ export function planLegacyCacheMerge(
   };
   validateFixtureCache(key, cache);
   return { cache, replaced, shallower };
+}
+
+/** Safer production policy, contrasted with historical v1 cache behavior. */
+export function planDepthPreservingCacheMerge(
+  key: string,
+  previous: FixtureCache | undefined,
+  incoming: ReviewSession,
+) {
+  if (previous) validateFixtureCache(key, previous);
+  check(
+    key === analysisKey(incoming.pgn, incoming.options),
+    "incoming cache key mismatch",
+  );
+  const cache = mergeCachedAnalysis(previous, incoming);
+  let replaced = 0,
+    shallower = 0,
+    retainedDeeper = 0;
+  for (const [ply, e] of Object.entries(incoming.evaluations)) {
+    const old = previous?.evaluations[Number(ply)],
+      next = cache.evaluations[Number(ply)];
+    if (old && !equalRestoreValue(old, next)) {
+      replaced++;
+      if (next.depth < old.depth) shallower++;
+    }
+    if (old && old.depth > e.depth && equalRestoreValue(old, next))
+      retainedDeeper++;
+  }
+  validateFixtureCache(key, cache);
+  return { cache, replaced, shallower, retainedDeeper };
 }

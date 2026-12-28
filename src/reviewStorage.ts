@@ -737,36 +737,115 @@ export async function loadGameAnalysis(
     ? session.evaluations
     : {};
 }
+/** Cache is keyed by positions and engine settings, not game metadata. Keep
+ * stronger per-ply evaluations, using the same equal-depth timestamp rule as
+ * Saved reviews. Importing an older review must not make the entry older. */
+export function mergeCachedAnalysis(
+  previous: ReviewSession | null | undefined,
+  incoming: ReviewSession,
+) {
+  const compatible =
+    previous &&
+    sameOptions(previous.options, incoming.options) &&
+    analysisKey(previous.pgn, previous.options) ===
+      analysisKey(incoming.pgn, incoming.options)
+      ? previous
+      : undefined;
+  return {
+    ...incoming,
+    analysisCache: true as const,
+    updatedAt: compatible
+      ? Math.max(compatible.updatedAt, incoming.updatedAt)
+      : incoming.updatedAt,
+    evaluations: compatible
+      ? mergeSavedAnalysis(compatible, incoming).evaluations
+      : incoming.evaluations,
+  };
+}
+
+// Existing cache retention order: most recent first, equal timestamps in
+// ascending IndexedDB key order. Keep only top limit key/time metadata and
+// release each cursor value before the next; never collect entire sessions.
+// A malformed or mismatched cache key is left alone (fail safe).
+function trimAnalysisCacheStore(
+  store: IDBObjectStore,
+  limit: number,
+  fail: (error: unknown) => void,
+) {
+  const keep: { key: string; updatedAt: number }[] = [];
+  const prefix = "analysis-v1:";
+  const scan = store.openCursor(IDBKeyRange.bound(prefix, prefix + "\uffff"));
+  scan.onerror = () => fail(scan.error);
+  scan.onsuccess = () => {
+    try {
+      const cursor = scan.result;
+      if (!cursor) return;
+      const key = cursor.primaryKey,
+        value = cursor.value;
+      if (typeof key === "string" && value?.analysisCache === true) {
+        let valid = false;
+        try {
+          valid =
+            Number.isFinite(value.updatedAt) &&
+            analysisKey(value.pgn, value.options) === key;
+        } catch {
+          /* Unknown cache row: preserve it. */
+        }
+        if (valid) {
+          const index = keep.findIndex(
+            (row) => row.updatedAt < value.updatedAt,
+          );
+          // Cursor order already resolves timestamp ties by ascending key.
+          if (index === -1 && keep.length >= limit) cursor.delete();
+          else {
+            keep.splice(index === -1 ? keep.length : index, 0, {
+              key,
+              updatedAt: value.updatedAt,
+            });
+            if (keep.length > limit) {
+              const expired = keep.pop()!;
+              store.delete(expired.key);
+            }
+          }
+        }
+      }
+      cursor.continue();
+    } catch (error) {
+      fail(error);
+    }
+  };
+}
 export async function cacheGameAnalysis(session: ReviewSession) {
   if (!Object.keys(session.evaluations).length) return;
   const key = analysisKey(session.pgn, session.options);
   const database = await db();
+  const limit = analysisRetention();
   return new Promise<void>((resolve, reject) => {
     const tx = database.transaction("sessions", "readwrite");
     const store = tx.objectStore("sessions");
+    let failure: unknown;
+    const fail = (error: unknown) => {
+      failure = error;
+      try {
+        tx.abort();
+      } catch {
+        reject(error);
+      }
+    };
     const get = store.get(key);
     get.onsuccess = () => {
-      const previous = validateSession(get.result);
-      store.put(
-        {
-          ...session,
-          analysisCache: true,
-          evaluations: { ...previous?.evaluations, ...session.evaluations },
-        },
-        key,
-      );
-      const all = store.getAll();
-      all.onsuccess = () => {
-        const entries = all.result
-          .filter((s) => s?.analysisCache === true)
-          .sort((a, b) => b.updatedAt - a.updatedAt);
-        for (const expired of entries.slice(analysisRetention()))
-          store.delete(analysisKey(expired.pgn, expired.options));
-      };
+      try {
+        const previous = validateSession(get.result);
+        store.put(mergeCachedAnalysis(previous, session), key);
+        trimAnalysisCacheStore(store, limit, fail);
+      } catch (error) {
+        fail(error);
+      }
     };
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
+    tx.onerror = () => reject(failure ?? tx.error);
+    tx.onabort = () =>
+      reject(failure ?? tx.error ?? Error("Analysis cache write interrupted"));
   });
 }
 
@@ -796,18 +875,24 @@ export async function retainAnalysisCaches(limit: number) {
     throw new Error("Invalid cache retention");
   const database = await db();
   await new Promise<void>((resolve, reject) => {
-    const tx = database.transaction("sessions", "readwrite"),
-      store = tx.objectStore("sessions"),
-      request = store.getAll();
-    request.onsuccess = () => {
-      const entries = request.result
-        .filter((s) => s?.analysisCache === true)
-        .sort((a, b) => b.updatedAt - a.updatedAt);
-      for (const s of entries.slice(limit))
-        store.delete(analysisKey(s.pgn, s.options));
+    const tx = database.transaction("sessions", "readwrite");
+    let failure: unknown;
+    const fail = (error: unknown) => {
+      failure = error;
+      try {
+        tx.abort();
+      } catch {
+        reject(error);
+      }
     };
+    try {
+      trimAnalysisCacheStore(tx.objectStore("sessions"), limit, fail);
+    } catch (error) {
+      fail(error);
+    }
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
+    tx.onerror = () => reject(failure ?? tx.error);
+    tx.onabort = () =>
+      reject(failure ?? tx.error ?? Error("Analysis cache trim interrupted"));
   });
 }

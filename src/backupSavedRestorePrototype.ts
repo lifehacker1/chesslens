@@ -8,6 +8,7 @@ import {
   equalRestoreValue,
   planLegacySavedMerge,
   planLegacyCacheMerge,
+  planDepthPreservingCacheMerge,
   validateFixtureCache,
   type FixtureCache,
 } from "./backupSavedMergePrototype";
@@ -453,15 +454,18 @@ type LegacyCounts = Counts & {
   cacheUpdates: number;
   cacheEvaluationReplacements: number;
   cacheDepthRegressions: number;
+  cacheDeeperRetained: number;
 };
 export type LegacyRestorePreview = LegacyCounts & {
   token: string;
   targetRevision: string;
   archiveId: string;
   retention: number;
+  mergePolicy: LegacyMergePolicy;
 };
+type LegacyMergePolicy = "legacy-merge" | "depth-preserving";
 type LegacyReceipt = LegacyRestorePreview & {
-  policy: "legacy-merge";
+  policy: LegacyMergePolicy;
   resultRevision: string;
 };
 const cacheCapacity = 20;
@@ -492,6 +496,7 @@ async function legacyPlan(
   tx: IDBTransaction,
   stage: Stage,
   retention: number,
+  mergePolicy: LegacyMergePolicy,
   apply: boolean,
   signal?: AbortSignal,
 ) {
@@ -516,6 +521,7 @@ async function legacyPlan(
     cacheUpdates: 0,
     cacheEvaluationReplacements: 0,
     cacheDepthRegressions: 0,
+    cacheDeeperRetained: 0,
   };
   let cacheCount = await request(cache.count());
   check(cacheCount <= retention, "cache eviction unsupported");
@@ -558,7 +564,13 @@ async function legacyPlan(
       const previous =
         touched.get(key)?.value ??
         ((await request(cache.get(key))) as FixtureCache | undefined);
-      const merged = planLegacyCacheMerge(key, previous, incoming.session);
+      const merged =
+        mergePolicy === "depth-preserving"
+          ? planDepthPreservingCacheMerge(key, previous, incoming.session)
+          : {
+              ...planLegacyCacheMerge(key, previous, incoming.session),
+              retainedDeeper: 0,
+            };
       if (previous) c.cacheUpdates++;
       else {
         c.cacheAdds++;
@@ -566,6 +578,7 @@ async function legacyPlan(
       }
       c.cacheEvaluationReplacements += merged.replaced;
       c.cacheDepthRegressions += merged.shallower;
+      c.cacheDeeperRetained += merged.retainedDeeper;
       const weight =
         new TextEncoder().encode(key).byteLength +
         new Blob([JSON.stringify(merged.cache)]).size;
@@ -583,9 +596,14 @@ async function legacyPlan(
 export async function previewLegacySavedRestore(
   db: IDBDatabase,
   retention = 20,
+  mergePolicy: LegacyMergePolicy = "legacy-merge",
   signal?: AbortSignal,
 ): Promise<LegacyRestorePreview> {
   legacyFixture(db);
+  check(
+    mergePolicy === "legacy-merge" || mergePolicy === "depth-preserving",
+    "invalid merge policy",
+  );
   return transaction(
     db,
     "readonly",
@@ -596,11 +614,12 @@ export async function previewLegacySavedRestore(
       const targetRevision = await request(meta.get("targetRevision"));
       check(typeof targetRevision === "string", "missing target revision");
       return {
-        ...(await legacyPlan(tx, stage, retention, false, signal)),
+        ...(await legacyPlan(tx, stage, retention, mergePolicy, false, signal)),
         token: stage.token,
         archiveId: stage.archiveId,
         targetRevision,
         retention,
+        mergePolicy,
       };
     },
     signal,
@@ -612,11 +631,15 @@ export async function previewLegacySavedRestore(
 export async function commitLegacySavedRestore(
   db: IDBDatabase,
   preview: LegacyRestorePreview,
-  policy: "legacy-merge",
+  policy: LegacyMergePolicy,
   signal?: AbortSignal,
 ): Promise<LegacyReceipt> {
   legacyFixture(db);
-  check(policy === "legacy-merge", "explicit legacy merge decision required");
+  check(
+    (policy === "legacy-merge" || policy === "depth-preserving") &&
+      policy === preview.mergePolicy,
+    "explicit matching merge decision required",
+  );
   const approved = structuredClone(preview);
   return transaction(
     db,
@@ -649,7 +672,14 @@ export async function commitLegacySavedRestore(
         (await request(meta.get("targetRevision"))) === approved.targetRevision,
         "stale target preview",
       );
-      const c = await legacyPlan(tx, stage, approved.retention, true, signal);
+      const c = await legacyPlan(
+        tx,
+        stage,
+        approved.retention,
+        policy,
+        true,
+        signal,
+      );
       check(
         equal(
           {
@@ -658,6 +688,7 @@ export async function commitLegacySavedRestore(
             archiveId: stage.archiveId,
             targetRevision: approved.targetRevision,
             retention: approved.retention,
+            mergePolicy: policy,
           },
           approved,
         ),
