@@ -376,7 +376,7 @@ export function freezeSavedPlayClocks(s: PlaySession): PlaySession {
   return pausePlayClocks(s, startedAt ?? s.updatedAt);
 }
 
-function clockCheckpointKey(id: string) {
+export function clockCheckpointKey(id: string) {
   return "chesslens-play-clock-v1:" + id;
 }
 
@@ -390,10 +390,20 @@ export function checkpointPlayClocks(s: PlaySession, now = Date.now()) {
     const key = clockCheckpointKey(s.id);
     const previous = JSON.parse(localStorage.getItem(key) ?? "null");
     if (previous?.revision > s.revision) return;
+    // One atomic localStorage value, not a second independently written key.
+    // A failed random source must not cost the user their clock checkpoint;
+    // the tokenless fallback is readable by legacy clients but uncertifiable.
+    let token: string | undefined;
+    try {
+      token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+        byte.toString(16).padStart(2, "0"),
+      ).join("");
+    } catch {}
     localStorage.setItem(
       key,
       JSON.stringify({
         revision: s.revision,
+        token,
         clock: frozen.clock,
         elapsedClock: frozen.elapsedClock,
       }),
@@ -401,13 +411,10 @@ export function checkpointPlayClocks(s: PlaySession, now = Date.now()) {
   } catch {}
 }
 
-export function readSavedPlay(value: unknown): PlaySession {
-  const s = freezeSavedPlayClocks(validatePlay(value));
-  if (s.status !== "in-progress") return s;
+function applyClockCheckpoint(s: PlaySession, raw: string | null) {
+  if (s.status !== "in-progress") return { session: s, applied: false };
   try {
-    const checkpoint = JSON.parse(
-      localStorage.getItem(clockCheckpointKey(s.id)) ?? "null",
-    );
+    const checkpoint = JSON.parse(raw ?? "null");
     if (checkpoint?.revision === s.revision) {
       const candidate = validatePlay({
         ...s,
@@ -424,7 +431,7 @@ export function readSavedPlay(value: unknown): PlaySession {
         candidate.clock.remaining.w <= s.clock.remaining.w &&
         candidate.clock.remaining.b <= s.clock.remaining.b
       )
-        return candidate;
+        return { session: candidate, applied: true };
       if (
         !s.clock &&
         !candidate.clock &&
@@ -432,8 +439,26 @@ export function readSavedPlay(value: unknown): PlaySession {
         candidate.elapsedClock.spent.w >= playElapsedClock(s).spent.w &&
         candidate.elapsedClock.spent.b >= playElapsedClock(s).spent.b
       )
-        return candidate;
+        return { session: candidate, applied: true };
     }
+  } catch {}
+  return { session: s, applied: false };
+}
+
+/** Apply the exact observed checkpoint once, without another storage read.
+ * The existing reader intentionally accepts tokenless legacy checkpoints. */
+export function resolveSavedPlayCheckpoint(value: unknown, raw: string | null) {
+  return applyClockCheckpoint(freezeSavedPlayClocks(validatePlay(value)), raw);
+}
+
+export function readSavedPlay(value: unknown): PlaySession {
+  const s = freezeSavedPlayClocks(validatePlay(value));
+  if (s.status !== "in-progress") return s;
+  try {
+    return applyClockCheckpoint(
+      s,
+      localStorage.getItem(clockCheckpointKey(s.id)),
+    ).session;
   } catch {}
   return s;
 }
