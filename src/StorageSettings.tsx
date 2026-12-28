@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { listSavedGames, retainAnalysisCaches } from "./reviewStorage";
+import { countSavedGameRecords, retainAnalysisCaches } from "./reviewStorage";
 import { usePreference } from "./preferences";
 import { withBackgroundJob } from "./backgroundJobs";
 
@@ -7,7 +7,7 @@ export function StorageSettings() {
   const [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false);
   const [usage, setUsage] = useState<StorageEstimate | null>(null),
-    [count, setCount] = useState(0);
+    [count, setCount] = useState<number | null>(null);
   const [persisted, setPersisted] = useState(false);
   const [limit, setLimit] = usePreference(
     "chesslens-cache-retention-v1",
@@ -16,17 +16,21 @@ export function StorageSettings() {
       Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 20,
     setStatus,
   );
+  const unavailable = "Storage information is unavailable in this browser.";
   async function refresh() {
     try {
-      const [estimate, games] = await Promise.all([
+      const [estimate, records, persistent] = await Promise.all([
         navigator.storage?.estimate?.(),
-        listSavedGames(),
+        countSavedGameRecords(),
+        navigator.storage?.persisted?.(),
       ]);
       setUsage(estimate || null);
-      setCount(games.length);
-      setPersisted((await navigator.storage?.persisted?.()) || false);
+      setCount(records);
+      setPersisted(persistent || false);
+      setStatus((previous) => (previous === unavailable ? "" : previous));
     } catch {
-      setStatus("Storage information is unavailable in this browser.");
+      setCount(null);
+      setStatus(unavailable);
     }
   }
   useEffect(() => {
@@ -59,7 +63,10 @@ export function StorageSettings() {
         {usage?.usage !== undefined
           ? `${mb(usage.usage)} used${usage.quota ? ` of approximately ${mb(usage.quota)}` : ""}`
           : "Browser storage estimate unavailable."}{" "}
-        - {count} saved games
+        -{" "}
+        {count === null
+          ? "Saved game record count unavailable"
+          : `${count.toLocaleString()} saved game record${count === 1 ? "" : "s"}`}
       </p>
       {usage?.quota && usage.usage !== undefined ? (
         <progress
@@ -69,8 +76,9 @@ export function StorageSettings() {
         />
       ) : null}
       <p>
-        Estimates cover this site, including downloaded engines. Browser
-        eviction can remove local data; keep a backup.
+        Estimates cover this site, including downloaded engines. The saved game
+        record count may include unreadable records. Browser eviction can remove
+        local data; keep a backup.
       </p>
       <p>
         {persisted
