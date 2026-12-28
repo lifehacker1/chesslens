@@ -177,3 +177,7 @@ Confirmed the identical Hong–Assaubayeva labels on live mobile Chromium before
 ### Learn move-strip enlarged text (UI-01)
 
 [Matched mobile evidence and regression](audits/learn-move-strip-text/README.md) covers overlapping move labels at 200% text without changing the dock, the shared board, or the centered move navigation. LE12 and IF04 remain partial until broader parity and physical-device acceptance.
+
+### Shared board-tools keyboard focus (UI-02)
+
+[Matched mobile focus evidence and regression](audits/board-tools-focus/README.md) restores the menu trigger after same-board actions, preserves destination focus during Max board and exact-ply Review handoff, and leaves pointer dismissal and dock behavior unchanged. LE12/IF04 remain partial.

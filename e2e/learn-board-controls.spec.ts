@@ -311,3 +311,87 @@ test("opening replay centers moves without a duplicate counter and keeps positio
     .click();
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", ply);
 });
+
+test("keyboard board tools restore focus without stealing destination focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Openings", exact: true }).click();
+  await page.getByRole("button", { name: /Italian Game/ }).click();
+  const board = page.getByRole("group", { name: "Opening study board" });
+  const controls = page.getByRole("group", { name: "Board controls" });
+  const tools = controls.locator("summary");
+  const selected = controls.locator(".learn-move-chip[aria-current]");
+  const next = controls.getByRole("button", { name: "Next move", exact: true });
+  await next.click();
+  const activate = async (summary: Locator, item: Locator) => {
+    await summary.press("Enter");
+    await expect(item).toBeVisible();
+    await item.press("Enter");
+    await expect(item).toBeHidden();
+  };
+  for (const [width, height] of [
+    [360, 640],
+    [390, 844],
+    [407, 904],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const oldFirst = await board
+      .locator("[data-square]")
+      .first()
+      .getAttribute("data-square");
+    const oldLast = await board
+      .locator("[data-square]")
+      .last()
+      .getAttribute("data-square");
+    await activate(tools, controls.getByRole("button", { name: "Flip board" }));
+    await expect(tools).toBeFocused();
+    await expect(selected).toHaveText("1. e4");
+    await expect(board.locator("[data-square]").first()).toHaveAttribute(
+      "data-square",
+      oldLast!,
+    );
+    await expect(board.locator("[data-square]").last()).toHaveAttribute(
+      "data-square",
+      oldFirst!,
+    );
+  }
+  // A pointer dismissal must not pull focus back from the tapped control.
+  await tools.press("Enter");
+  await next.click();
+  await expect(
+    controls.getByRole("button", { name: "Flip board" }),
+  ).toBeHidden();
+  await expect(next).toBeFocused();
+  await expect(selected).toHaveText("1… e5");
+  await activate(
+    tools,
+    controls.getByRole("button", { name: "Last position" }),
+  );
+  await expect(tools).toBeFocused();
+  await expect(selected).toHaveAttribute("data-learn-ply", "9");
+  await activate(
+    tools,
+    controls.getByRole("button", { name: "Max board view" }),
+  );
+  const exit = page.getByRole("button", { name: "Exit Max board" });
+  await expect(exit).toBeFocused();
+  await exit.press("Enter");
+  await expect(tools).toBeFocused();
+  await activate(
+    tools,
+    controls.getByRole("button", { name: "Open in Game Review" }),
+  );
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "9");
+  await expect(tools).toHaveCount(0);
+  const review = page.getByRole("group", { name: "Move navigation" });
+  const reviewTools = review.locator("summary");
+  await activate(
+    reviewTools,
+    review.getByRole("button", { name: "Flip board", exact: true }),
+  );
+  await expect(reviewTools).toBeFocused();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "9");
+});
