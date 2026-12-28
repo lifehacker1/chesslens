@@ -935,16 +935,111 @@ export function validatePlay(value: unknown): PlaySession {
   };
 }
 
+// An explicit future layout, created only in isolated fixtures until rollback
+// and backup recovery are proven. Ordinary opens never upgrade v1.
+export const PLAY_HISTORY_META = "play-history-meta";
+export const PLAY_HISTORY_REVISION = "play-history-revision-v1";
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("chesslens-play", 1);
-    request.onupgradeneeded = () =>
+    const request = indexedDB.open("chesslens-play");
+    let abandoned = false;
+    request.onupgradeneeded = (event) => {
+      if (event.oldVersion !== 0) {
+        request.transaction?.abort();
+        return;
+      }
       request.result.createObjectStore("sessions", { keyPath: "id" });
+    };
     request.onerror = () => reject(request.error);
-    request.onblocked = () =>
+    request.onblocked = () => {
+      abandoned = true;
       reject(Error("Close other ChessLens tabs and retry."));
-    request.onsuccess = () => resolve(request.result);
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      if (abandoned) {
+        db.close();
+        return;
+      }
+      db.onversionchange = () => db.close();
+      try {
+        const names = [...db.objectStoreNames];
+        const legacy = db.version === 1 && names.length === 1;
+        const fenced =
+          db.version === 2 &&
+          names.length === 2 &&
+          names.includes(PLAY_HISTORY_META);
+        if ((!legacy && !fenced) || !names.includes("sessions"))
+          throw Error("Unsupported Play storage layout.");
+        const tx = db.transaction(names, "readonly");
+        const sessions = tx.objectStore("sessions");
+        if (sessions.keyPath !== "id" || sessions.autoIncrement)
+          throw Error("Incompatible Play sessions store.");
+        if (fenced) {
+          const meta = tx.objectStore(PLAY_HISTORY_META);
+          if (meta.keyPath !== null || meta.autoIncrement)
+            throw Error("Incompatible Play history revision store.");
+        }
+        resolve(db);
+      } catch (error) {
+        db.close();
+        reject(error);
+      }
+    };
   });
+}
+
+function playWriteTransaction(db: IDBDatabase): IDBTransaction {
+  return db.transaction(
+    db.version === 2 ? ["sessions", PLAY_HISTORY_META] : "sessions",
+    "readwrite",
+  );
+}
+
+/** Atomically fence original IndexedDB history mutations in the experimental
+ * layout. This deliberately does not certify separate pagehide checkpoints. */
+function markPlayHistoryRevision(tx: IDBTransaction) {
+  if (tx.db.version !== 2) return;
+  try {
+    const token = Array.from(
+      crypto.getRandomValues(new Uint8Array(16)),
+      (byte) => byte.toString(16).padStart(2, "0"),
+    ).join("");
+    tx.objectStore(PLAY_HISTORY_META).put(
+      { kind: PLAY_HISTORY_REVISION, token },
+      PLAY_HISTORY_REVISION,
+    );
+  } catch {
+    tx.abort();
+  }
+}
+
+export async function readPlayHistoryRevision(): Promise<string | null> {
+  const db = await openDb();
+  try {
+    if (db.version !== 2) return null;
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(PLAY_HISTORY_META, "readonly");
+      const request = tx
+        .objectStore(PLAY_HISTORY_META)
+        .get(PLAY_HISTORY_REVISION);
+      tx.oncomplete = () => {
+        const value = request.result;
+        resolve(
+          value?.kind === PLAY_HISTORY_REVISION &&
+            typeof value.token === "string" &&
+            /^[0-9a-f]{32}$/.test(value.token)
+            ? value.token
+            : null,
+        );
+      };
+      tx.onabort = tx.onerror = () =>
+        reject(tx.error ?? Error("Play history revision read interrupted."));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function getPlaySession(id: string): Promise<PlaySession | null> {
@@ -1026,7 +1121,7 @@ export async function renamePlaySession(id: string, title: string) {
   const db = await openDb();
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction("sessions", "readwrite");
+      const tx = playWriteTransaction(db);
       const store = tx.objectStore("sessions");
       const read = store.get(id);
       read.onsuccess = () => {
@@ -1035,6 +1130,7 @@ export async function renamePlaySession(id: string, title: string) {
           return;
         }
         store.put({ ...read.result, title: title.trim().slice(0, 120) });
+        markPlayHistoryRevision(tx);
       };
       tx.oncomplete = () => {
         playChanged();
@@ -1071,8 +1167,9 @@ export async function deletePlaySession(id: string): Promise<void> {
   const db = await openDb();
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction("sessions", "readwrite");
+      const tx = playWriteTransaction(db);
       tx.objectStore("sessions").delete(id);
+      markPlayHistoryRevision(tx);
       tx.oncomplete = () => {
         try {
           localStorage.removeItem(clockCheckpointKey(id));
@@ -1096,7 +1193,7 @@ export async function savePlaySession(
     db = await openDb();
   try {
     return await new Promise((resolve, reject) => {
-      const tx = db.transaction("sessions", "readwrite"),
+      const tx = playWriteTransaction(db),
         store = tx.objectStore("sessions"),
         get = store.get(clean.id);
       let saved = clean,
@@ -1118,6 +1215,7 @@ export async function savePlaySession(
           revision: clean.revision + 1,
         };
         store.put(saved);
+        markPlayHistoryRevision(tx);
       };
       tx.oncomplete = () => {
         playChanged();
