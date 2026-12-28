@@ -597,7 +597,7 @@ test("1,000 analysed games restore into a disposable target with only bounded fi
   console.log("Saved restore 1000 analysed games", result);
 });
 
-test("legacy Saved merge preview and atomic game/cache commit match a real v1 restore", async ({
+test("Saved merge preview contrasts historical cache loss and matches the safer live restore", async ({
   page,
   context,
   browser,
@@ -789,16 +789,26 @@ test("legacy Saved merge preview and atomic game/cache commit match a real v1 re
           ...setup.local[0],
           session: { ...setup.local[0].session, ply: 999 },
         });
-        const malformed = await fail(() => a.previewLegacySavedRestore(target));
+        const malformed = await fail(() =>
+          a.previewLegacySavedRestore(target, 20, "depth-preserving"),
+        );
         const malformedKept =
           (await read("target", setup.local[0].id)).session.ply === 999;
         await a.putRestoreFixtureTarget(target, setup.local[0]);
-        const preview = await a.previewLegacySavedRestore(target);
+        const historical = await a.previewLegacySavedRestore(target);
+        const preview = await a.previewLegacySavedRestore(
+          target,
+          20,
+          "depth-preserving",
+        );
+        const wrongPolicy = await fail(() =>
+          a.commitLegacySavedRestore(target, preview, "legacy-merge"),
+        );
         const noConsent = await fail(() =>
           a.commitLegacySavedRestore(target, preview, undefined),
         );
         const retention = await fail(() =>
-          a.previewLegacySavedRestore(target, 2),
+          a.previewLegacySavedRestore(target, 2, "depth-preserving"),
         );
         // A cooperating cache-only write invalidates the combined preview.
         await a.putRestoreFixtureCache(
@@ -807,9 +817,13 @@ test("legacy Saved merge preview and atomic game/cache commit match a real v1 re
           setup.cache[0][1],
         );
         const stale = await fail(() =>
-          a.commitLegacySavedRestore(target, preview, "legacy-merge"),
+          a.commitLegacySavedRestore(target, preview, "depth-preserving"),
         );
-        const fresh = await a.previewLegacySavedRestore(target);
+        const fresh = await a.previewLegacySavedRestore(
+          target,
+          20,
+          "depth-preserving",
+        );
         const before = await Promise.all(
           setup.incoming.map((g: any) => read("target", g.id)),
         );
@@ -825,7 +839,7 @@ test("legacy Saved merge preview and atomic game/cache commit match a real v1 re
           return put.apply(this, args);
         };
         const quota = await fail(() =>
-          a.commitLegacySavedRestore(target, fresh, "legacy-merge"),
+          a.commitLegacySavedRestore(target, fresh, "depth-preserving"),
         );
         IDBObjectStore.prototype.put = put;
         const rollback =
@@ -843,14 +857,14 @@ test("legacy Saved merge preview and atomic game/cache commit match a real v1 re
           ) &&
           a.equalRestoreValue(
             fresh,
-            await a.previewLegacySavedRestore(target),
+            await a.previewLegacySavedRestore(target, 20, "depth-preserving"),
           ) &&
           !(await read("meta", "legacyReceipt"));
         const changedPreview = await fail(() =>
           a.commitLegacySavedRestore(
             target,
             { ...fresh, cacheUpdates: fresh.cacheUpdates + 1 },
-            "legacy-merge",
+            "depth-preserving",
           ),
         );
         const mismatchRollback =
@@ -882,7 +896,7 @@ test("legacy Saved merge preview and atomic game/cache commit match a real v1 re
           a.commitLegacySavedRestore(
             target,
             fresh,
-            "legacy-merge",
+            "depth-preserving",
             cancel.signal,
           ),
         );
@@ -901,16 +915,19 @@ test("legacy Saved merge preview and atomic game/cache commit match a real v1 re
             ),
           ) &&
           !(await read("meta", "legacyReceipt")) &&
-          a.equalRestoreValue(fresh, await a.previewLegacySavedRestore(target));
+          a.equalRestoreValue(
+            fresh,
+            await a.previewLegacySavedRestore(target, 20, "depth-preserving"),
+          );
         const receipt = await a.commitLegacySavedRestore(
           target,
           fresh,
-          "legacy-merge",
+          "depth-preserving",
         );
         const replay = await a.commitLegacySavedRestore(
           target,
           fresh,
-          "legacy-merge",
+          "depth-preserving",
         );
         const games = await Promise.all(
           setup.incoming.map((g: any) => read("target", g.id)),
@@ -920,6 +937,11 @@ test("legacy Saved merge preview and atomic game/cache commit match a real v1 re
         );
         return {
           preview,
+          historical,
+          wrongPolicy,
+          cacheDepthKept:
+            caches[0].evaluations[0].depth === 25 &&
+            caches[0].updatedAt === 900,
           malformed,
           malformedKept,
           noConsent,
@@ -983,11 +1005,20 @@ test("legacy Saved merge preview and atomic game/cache commit match a real v1 re
     localOptionsPreserved: 1,
     cacheAdds: 1,
     cacheUpdates: 4,
-    cacheDepthRegressions: 1,
+    cacheDepthRegressions: 0,
+    cacheDeeperRetained: 4,
+    cacheEvaluationReplacements: 0,
   });
   expect(result.malformed).toContain("unsupported or lossy");
   expect(result.malformedKept).toBe(true);
-  expect(result.noConsent).toContain("explicit legacy merge");
+  expect(result.historical).toMatchObject({
+    cacheDepthRegressions: 1,
+    cacheDeeperRetained: 0,
+    cacheEvaluationReplacements: 1,
+  });
+  expect(result.cacheDepthKept).toBe(true);
+  expect(result.wrongPolicy).toContain("explicit matching merge");
+  expect(result.noConsent).toContain("explicit matching merge");
   expect(result.retention).toContain("cache eviction unsupported");
   expect(result.stale).toContain("stale target preview");
   expect(result.quota).toContain("Injected cache quota");

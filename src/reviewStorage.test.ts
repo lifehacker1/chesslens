@@ -143,3 +143,64 @@ it("restores new navigation destinations and preserves legacy secondary destinat
     expect(validateSession({ ...session, view })?.view).toBe(view);
   expect(validateSession({ ...session, view: "unknown" })?.view).toBe("review");
 });
+
+it("cache merge retains deeper and disjoint evaluations, and newer equal-depth values", async () => {
+  const { mergeCachedAnalysis } = await import("./reviewStorage");
+  const previous = {
+    ...session,
+    updatedAt: 20,
+    evaluations: {
+      0: { cp: 42, depth: 22, best: "e2e4" },
+      1: { cp: 7, depth: 12, best: "e7e5" },
+    },
+  };
+  const older = {
+    ...session,
+    updatedAt: 10,
+    evaluations: {
+      0: { cp: 3, depth: 10, best: "e2e4" },
+      1: { cp: 99, depth: 12, best: "e7e5" },
+    },
+  };
+  const merged = mergeCachedAnalysis(previous, older);
+  expect(merged.updatedAt).toBe(20);
+  expect(merged.evaluations).toEqual(previous.evaluations);
+  const later = mergeCachedAnalysis(merged, {
+    ...older,
+    updatedAt: 21,
+    evaluations: {
+      1: older.evaluations[1],
+      2: { cp: 5, depth: 8, best: "g1f3" },
+    },
+  });
+  expect(later.evaluations).toEqual({
+    0: previous.evaluations[0],
+    1: older.evaluations[1],
+    2: { cp: 5, depth: 8, best: "g1f3" },
+  });
+  expect(later.analysisCache).toBe(true);
+});
+
+it("cache merges same positions across player labels but never across different engine settings or positions", async () => {
+  const { mergeCachedAnalysis } = await import("./reviewStorage");
+  const previous = {
+    ...session,
+    pgn: '[White "A"]\n\n1. e4 e5 *',
+    evaluations: { 0: { cp: 80, depth: 24, best: "e2e4" } },
+  };
+  const relabeled = { ...session, pgn: '[White "B"]\n\n1. e4 e5 *' };
+  expect(mergeCachedAnalysis(previous, relabeled).evaluations[0].depth).toBe(
+    24,
+  );
+  const otherOptions = {
+    ...relabeled,
+    options: { ...relabeled.options, depth: 18 },
+  };
+  expect(mergeCachedAnalysis(previous, otherOptions).evaluations).toEqual(
+    otherOptions.evaluations,
+  );
+  const otherPosition = { ...session, pgn: "1. d4 d5 *" };
+  expect(mergeCachedAnalysis(previous, otherPosition).evaluations).toEqual(
+    otherPosition.evaluations,
+  );
+});
