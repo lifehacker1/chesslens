@@ -10,7 +10,7 @@ test.beforeAll(async () => {
     await build({
       stdin: {
         contents:
-          'export * from "./src/backupSavedRestorePrototype.ts"; export * from "./src/backupSavedFilesPrototype.ts"; export * from "./src/backupSavedPartsPrototype.ts"; export * from "./src/backupSavedSourcePrototype.ts"; export * from "./src/reviewStorage.ts"; export { parseBackup } from "./src/backup.ts"; export { defaultOptions } from "./src/engine.ts";',
+          'export * from "./src/backupSavedRestorePrototype.ts"; export * from "./src/backupSavedMergePrototype.ts"; export * from "./src/backupSavedFilesPrototype.ts"; export * from "./src/backupSavedPartsPrototype.ts"; export * from "./src/backupSavedSourcePrototype.ts"; export * from "./src/reviewStorage.ts"; export { parseBackup, restoreBackup } from "./src/backup.ts"; export { defaultOptions } from "./src/engine.ts";',
         resolveDir: process.cwd(),
       },
       bundle: true,
@@ -30,7 +30,12 @@ async function routes(context: BrowserContext) {
     }),
   );
 }
-async function seed(page: Page, count: number, analysed = false) {
+async function seed(
+  page: Page,
+  count: number,
+  analysed = false,
+  variedOptions = false,
+) {
   const chess = new Chess();
   chess.setHeader("White", "Synthetic_UNIQUE");
   chess.setHeader("Black", "Opponent");
@@ -47,7 +52,7 @@ async function seed(page: Page, count: number, analysed = false) {
       ]),
   );
   await page.evaluate(
-    async ({ count, pgn, evaluations, analysed, id, small }) => {
+    async ({ count, pgn, evaluations, analysed, id, small, variedOptions }) => {
       const a = await import("/__saved-restore.js");
       for (let i = 0; i < count; i++)
         await a.saveGame(
@@ -61,7 +66,11 @@ async function seed(page: Page, count: number, analysed = false) {
             flipped: !!(i % 2),
             view: "review",
             source: "pgn",
-            options: { ...a.defaultOptions, cpuMode: "single" },
+            options: {
+              ...a.defaultOptions,
+              cpuMode: "single",
+              ...(variedOptions && i === count - 1 ? { depth: 16 } : {}),
+            },
             evaluations,
             running: false,
             updatedAt: i,
@@ -116,7 +125,15 @@ async function seed(page: Page, count: number, analysed = false) {
         archive,
       });
     },
-    { count, pgn: chess.pgn(), evaluations, analysed, id, small },
+    {
+      count,
+      pgn: chess.pgn(),
+      evaluations,
+      analysed,
+      id,
+      small,
+      variedOptions,
+    },
   );
 }
 
@@ -578,4 +595,416 @@ test("1,000 analysed games restore into a disposable target with only bounded fi
   });
   expect(result.stage.maxReadBytes).toBeLessThanOrEqual(4 * 1024 * 1024);
   console.log("Saved restore 1000 analysed games", result);
+});
+
+test("legacy Saved merge preview and atomic game/cache commit match a real v1 restore", async ({
+  page,
+  context,
+  browser,
+}) => {
+  await routes(context);
+  await page.goto("/__saved-restore.html");
+  await seed(page, 5, false, true);
+  const setup = await page.evaluate(async () => {
+    const a = await import("/__saved-restore.js"),
+      w = window as any;
+    // Restore order matches the actual staged cursor, not locale sort.
+    const incoming = (await a.listSavedGames())
+      .map((g: any) => a.validateSavedSourceRecord(g.id, g).game)
+      .sort((x: any, y: any) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+    const local = [
+      {
+        ...incoming[0],
+        name: "Kept name",
+        collections: ["local"],
+        sourceUrl: "https://example.invalid/local",
+        playedAt: 123,
+        timeClass: "rapid",
+        downloadOnly: false,
+        session: {
+          ...incoming[0].session,
+          updatedAt: 900,
+          ply: 3,
+          sessionType: "position-practice",
+          practiceSourceLabel: "Local practice",
+          evaluations: {
+            ...incoming[0].session.evaluations,
+            0: { ...incoming[0].session.evaluations[0], depth: 25, cp: 80 },
+          },
+        },
+      },
+      {
+        ...incoming[1],
+        name: "Other options",
+        collections: ["local"],
+        session: {
+          ...incoming[1].session,
+          options: { ...incoming[1].session.options, depth: 20 },
+          updatedAt: 800,
+          ply: 2,
+        },
+      },
+      {
+        ...incoming[2],
+        collections: ["local"],
+        downloadOnly: true,
+        session: {
+          ...incoming[2].session,
+          updatedAt: -1,
+          ply: 1,
+          evaluations: {
+            ...incoming[2].session.evaluations,
+            1: { ...incoming[2].session.evaluations[1], depth: 1, cp: 5 },
+          },
+        },
+      },
+      incoming[3],
+    ];
+    const cached = { ...local[0].session, analysisCache: true };
+    const distinctCache = { ...local[1].session, analysisCache: true };
+    const key = a.analysisKey(cached.pgn, cached.options),
+      other = a.analysisKey(distinctCache.pgn, distinctCache.options);
+    return {
+      incoming,
+      local,
+      cache: [
+        [key, cached],
+        [other, distinctCache],
+      ],
+      cacheKeys: [
+        key,
+        other,
+        a.analysisKey(incoming[4].session.pgn, incoming[4].session.options),
+      ],
+      retention: 20,
+    };
+  });
+  const oracleContext = await browser.newContext({
+    viewport: page.viewportSize()!,
+  });
+  let expected: any;
+  try {
+    await routes(oracleContext);
+    const oracle = await oracleContext.newPage();
+    await oracle.goto(page.url());
+    expected = await oracle.evaluate(
+      async ({ incoming, local, cache, cacheKeys }) => {
+        const a = await import("/__saved-restore.js");
+        for (const g of local)
+          await a.saveGame(g.session, g.name, {
+            collections: g.collections,
+            sourceUrl: g.sourceUrl,
+            playedAt: g.playedAt,
+            timeClass: g.timeClass,
+            downloadOnly: g.downloadOnly,
+          });
+        for (const [, c] of cache) {
+          const { analysisCache: _, ...session } = c;
+          await a.cacheGameAnalysis(session);
+        }
+        await a.persistReview(local[1].session);
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const r = indexedDB.open("chesslens-reviews");
+          r.onsuccess = () => resolve(r.result);
+          r.onerror = () => reject(r.error);
+        });
+        const req = (r: IDBRequest) =>
+          new Promise<any>((resolve, reject) => {
+            r.onsuccess = () => resolve(r.result);
+            r.onerror = () => reject(r.error);
+          });
+        const before = await req(
+          db.transaction("sessions").objectStore("sessions").get("active"),
+        );
+        const parsed = a.parseBackup(
+          JSON.stringify({
+            format: "chesslens-backup",
+            version: 1,
+            games: incoming,
+            analyses: [],
+            collections: [],
+            learning: { version: 1, puzzles: [], completed: [] },
+            preferences: {},
+          }),
+        );
+        await a.restoreBackup(parsed, false, () => {});
+        const games = await Promise.all(
+          incoming.map((g: any) =>
+            req(db.transaction("games").objectStore("games").get(g.id)),
+          ),
+        );
+        const caches = await Promise.all(
+          cacheKeys.map((key: any) =>
+            req(db.transaction("sessions").objectStore("sessions").get(key)),
+          ),
+        );
+        const after = await req(
+          db.transaction("sessions").objectStore("sessions").get("active"),
+        );
+        db.close();
+        return {
+          games,
+          caches,
+          currentUnchanged: a.equalRestoreValue(before, after) && !!before,
+        };
+      },
+      setup,
+    );
+  } finally {
+    await oracleContext.close();
+  }
+  expect(expected.currentUnchanged).toBe(true);
+  const result = await page.evaluate(
+    async ({ setup, expected }) => {
+      const a = await import("/__saved-restore.js"),
+        w = window as any;
+      const target = await a.openSavedRestoreFixture(true);
+      const req = (r: IDBRequest) =>
+        new Promise<any>((resolve, reject) => {
+          r.onsuccess = () => resolve(r.result);
+          r.onerror = () => reject(r.error);
+        });
+      const read = (store: string, key: string) =>
+        req(target.transaction(store).objectStore(store).get(key));
+      const fail = async (f: () => Promise<any>) =>
+        f().then(
+          () => "accepted",
+          (e) => String(e),
+        );
+      const getAll = IDBObjectStore.prototype.getAll,
+        put = IDBObjectStore.prototype.put;
+      let whole = 0,
+        cacheWrites = 0;
+      for (const g of setup.local) await a.putRestoreFixtureTarget(target, g);
+      for (const [key, c] of setup.cache)
+        await a.putRestoreFixtureCache(target, key, c);
+      await a.stageSavedRestore(target, w.files, { limits: w.limits });
+      IDBObjectStore.prototype.getAll = function (...args) {
+        whole++;
+        return getAll.apply(this, args);
+      };
+      try {
+        // Unsupported target rows cannot be silently normalized on import.
+        await a.putRestoreFixtureTarget(target, {
+          ...setup.local[0],
+          session: { ...setup.local[0].session, ply: 999 },
+        });
+        const malformed = await fail(() => a.previewLegacySavedRestore(target));
+        const malformedKept =
+          (await read("target", setup.local[0].id)).session.ply === 999;
+        await a.putRestoreFixtureTarget(target, setup.local[0]);
+        const preview = await a.previewLegacySavedRestore(target);
+        const noConsent = await fail(() =>
+          a.commitLegacySavedRestore(target, preview, undefined),
+        );
+        const retention = await fail(() =>
+          a.previewLegacySavedRestore(target, 2),
+        );
+        // A cooperating cache-only write invalidates the combined preview.
+        await a.putRestoreFixtureCache(
+          target,
+          setup.cache[0][0],
+          setup.cache[0][1],
+        );
+        const stale = await fail(() =>
+          a.commitLegacySavedRestore(target, preview, "legacy-merge"),
+        );
+        const fresh = await a.previewLegacySavedRestore(target);
+        const before = await Promise.all(
+          setup.incoming.map((g: any) => read("target", g.id)),
+        );
+        const oldCaches = await Promise.all(
+          setup.cacheKeys.map((k: any) => read("cache", k)),
+        );
+        IDBObjectStore.prototype.put = function (...args) {
+          if (this.name === "cache" && ++cacheWrites === 2)
+            throw new DOMException(
+              "Injected cache quota",
+              "QuotaExceededError",
+            );
+          return put.apply(this, args);
+        };
+        const quota = await fail(() =>
+          a.commitLegacySavedRestore(target, fresh, "legacy-merge"),
+        );
+        IDBObjectStore.prototype.put = put;
+        const rollback =
+          a.equalRestoreValue(
+            before,
+            await Promise.all(
+              setup.incoming.map((g: any) => read("target", g.id)),
+            ),
+          ) &&
+          a.equalRestoreValue(
+            oldCaches,
+            await Promise.all(
+              setup.cacheKeys.map((k: any) => read("cache", k)),
+            ),
+          ) &&
+          a.equalRestoreValue(
+            fresh,
+            await a.previewLegacySavedRestore(target),
+          ) &&
+          !(await read("meta", "legacyReceipt"));
+        const changedPreview = await fail(() =>
+          a.commitLegacySavedRestore(
+            target,
+            { ...fresh, cacheUpdates: fresh.cacheUpdates + 1 },
+            "legacy-merge",
+          ),
+        );
+        const mismatchRollback =
+          a.equalRestoreValue(
+            before,
+            await Promise.all(
+              setup.incoming.map((g: any) => read("target", g.id)),
+            ),
+          ) &&
+          a.equalRestoreValue(
+            oldCaches,
+            await Promise.all(
+              setup.cacheKeys.map((k: any) => read("cache", k)),
+            ),
+          ) &&
+          !(await read("meta", "legacyReceipt"));
+        const cancel = new AbortController();
+        IDBObjectStore.prototype.put = function (...args) {
+          const request = put.apply(this, args);
+          if (this.name === "cache")
+            request.addEventListener(
+              "success",
+              () => cancel.abort(new Error("Cancelled after cache write")),
+              { once: true },
+            );
+          return request;
+        };
+        const cancelled = await fail(() =>
+          a.commitLegacySavedRestore(
+            target,
+            fresh,
+            "legacy-merge",
+            cancel.signal,
+          ),
+        );
+        IDBObjectStore.prototype.put = put;
+        const cancelRollback =
+          a.equalRestoreValue(
+            before,
+            await Promise.all(
+              setup.incoming.map((g: any) => read("target", g.id)),
+            ),
+          ) &&
+          a.equalRestoreValue(
+            oldCaches,
+            await Promise.all(
+              setup.cacheKeys.map((k: any) => read("cache", k)),
+            ),
+          ) &&
+          !(await read("meta", "legacyReceipt")) &&
+          a.equalRestoreValue(fresh, await a.previewLegacySavedRestore(target));
+        const receipt = await a.commitLegacySavedRestore(
+          target,
+          fresh,
+          "legacy-merge",
+        );
+        const replay = await a.commitLegacySavedRestore(
+          target,
+          fresh,
+          "legacy-merge",
+        );
+        const games = await Promise.all(
+          setup.incoming.map((g: any) => read("target", g.id)),
+        );
+        const caches = await Promise.all(
+          setup.cacheKeys.map((key: any) => read("cache", key)),
+        );
+        return {
+          preview,
+          malformed,
+          malformedKept,
+          noConsent,
+          retention,
+          stale,
+          quota,
+          rollback,
+          changedPreview,
+          mismatchRollback,
+          cancelled,
+          cancelRollback,
+          whole,
+          receipt,
+          replay,
+          exactGames: games.every((g: any, i: number) =>
+            a.equalRestoreValue(g, expected.games[i]),
+          ),
+          exactCaches: caches.every((c: any, i: number) =>
+            a.equalRestoreValue(c, expected.caches[i]),
+          ),
+          localKept:
+            games[0].name === "Kept name" &&
+            games[0].session.ply === 3 &&
+            games[0].session.evaluations[0].depth === 25 &&
+            games[0].session.practiceSourceLabel === "Local practice" &&
+            games[0].collections.includes("local") &&
+            games[0].collections.includes("fixture") &&
+            games[0].sourceUrl === "https://example.invalid/local" &&
+            games[0].playedAt === 123 &&
+            games[0].timeClass === "rapid" &&
+            games[0].downloadOnly === false,
+          distinctOptions:
+            games[1].session.options.depth === 20 && games[1].session.ply === 2,
+          improved:
+            games[2].session.evaluations[1].depth === 12 &&
+            games[2].session.ply === setup.incoming[2].session.ply,
+          stagedCount: await req(
+            target.transaction("incoming").objectStore("incoming").count(),
+          ),
+        };
+      } finally {
+        IDBObjectStore.prototype.getAll = getAll;
+        IDBObjectStore.prototype.put = put;
+        target.close();
+        w.source.close();
+      }
+    },
+    { setup, expected },
+  );
+  expect(result.preview).toMatchObject({
+    added: 1,
+    identical: 1,
+    conflicts: 3,
+    metadataChanges: 3,
+    nameChanges: 0,
+    membershipChanges: 3,
+    sourceChanges: 0,
+    downloadOnlyChanges: 1,
+    selectedPlyChanges: 1,
+    evaluationChanges: 1,
+    localOptionsPreserved: 1,
+    cacheAdds: 1,
+    cacheUpdates: 4,
+    cacheDepthRegressions: 1,
+  });
+  expect(result.malformed).toContain("unsupported or lossy");
+  expect(result.malformedKept).toBe(true);
+  expect(result.noConsent).toContain("explicit legacy merge");
+  expect(result.retention).toContain("cache eviction unsupported");
+  expect(result.stale).toContain("stale target preview");
+  expect(result.quota).toContain("Injected cache quota");
+  expect(result.changedPreview).toContain("preview changed");
+  expect(result.cancelled).toContain("Cancelled after cache write");
+  expect(result.mismatchRollback).toBe(true);
+  expect(result.cancelRollback).toBe(true);
+  expect(result.receipt).toEqual(result.replay);
+  expect(result).toMatchObject({
+    rollback: true,
+    whole: 0,
+    exactGames: true,
+    exactCaches: true,
+    localKept: true,
+    distinctOptions: true,
+    improved: true,
+    stagedCount: 5,
+  });
+  console.log("Legacy Saved/cache parity", result.preview);
 });
