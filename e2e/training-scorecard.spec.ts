@@ -354,8 +354,10 @@ test("timed conversion uses fixed saved play and preserves an unfinished attempt
         height: el.getBoundingClientRect().height,
       })),
     );
-    expect(boxes).toHaveLength(3);
-    expect(new Set(boxes.map((b) => b.top)).size).toBe(1);
+    expect(boxes).toHaveLength(4);
+    expect(new Set(boxes.map((b) => b.top)).size).toBe(2);
+    expect(boxes[0].top).toBe(boxes[1].top);
+    expect(boxes[2].top).toBe(boxes[3].top);
     expect(boxes.every((b) => b.height >= 44)).toBeTruthy();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -414,15 +416,146 @@ test("timed conversion uses fixed saved play and preserves an unfinished attempt
   );
 });
 
-test("conversion backup preserves a legal board win and distinguishes opponent flag", async ({
+test("timed rook defence starts as Black, resumes and returns to Philidor practice", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await openScorecard(page);
+  const select = () =>
+    page.getByRole("button", { name: "Rook defence", exact: true }).click();
+  await select();
+  await expect(
+    page.getByRole("heading", { name: "Timed rook defence" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Start second check" }),
+  ).toHaveCount(0);
+  const tabs = page
+    .getByRole("group", { name: "Assessment track" })
+    .getByRole("button");
+  for (const [width, height, rows] of [
+    [360, 640, 2],
+    [390, 844, 2],
+    [407, 904, 2],
+    [844, 390, 1],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const boxes = await tabs.evaluateAll((nodes) =>
+      nodes.map((el) => ({
+        top: el.getBoundingClientRect().top,
+        height: el.getBoundingClientRect().height,
+        width: el.getBoundingClientRect().width,
+      })),
+    );
+    expect(boxes).toHaveLength(4);
+    expect(new Set(boxes.map((b) => b.top)).size).toBe(rows);
+    expect(boxes.every((b) => b.height >= 44 && b.width >= 44)).toBeTruthy();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    if (width === 360) {
+      const start = await page
+        .getByRole("button", { name: "Start first check", exact: true })
+        .boundingBox();
+      const dock = await page
+        .getByRole("navigation", { name: "App navigation" })
+        .boundingBox();
+      expect(start).not.toBeNull();
+      expect(dock).not.toBeNull();
+      expect(start!.y + start!.height).toBeLessThanOrEqual(dock!.y);
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .getByRole("button", { name: "Start first check", exact: true })
+    .click();
+  const board = page.getByRole("group", { name: "Play board" });
+  const blackClock = page.getByRole("timer", { name: "Black clock" });
+  await expect(blackClock).toContainText(/4:5\d|5:00/);
+  await expect(board.locator('[data-square="b6"]')).toHaveAccessibleName(
+    /Black r$/,
+  );
+  await page.getByLabel("Game actions").click();
+  for (const name of [
+    "Restart from starting position",
+    "Review this game",
+    "Hint",
+    "Offer draw",
+  ]) {
+    await expect(page.getByRole("button", { name, exact: true })).toHaveCount(
+      0,
+    );
+  }
+  await page.keyboard.press("Escape");
+  await board.locator('[data-square="b6"]').click();
+  await board.locator('[data-square="a6"]').click();
+  await expect(board.locator('[data-square="a6"]')).toHaveAccessibleName(
+    /Black r$/,
+  );
+  await expect(
+    page.getByRole("button", { name: "Back to training scorecard" }),
+  ).toBeEnabled({ timeout: 20000 });
+  await page
+    .getByRole("button", { name: "Back to training scorecard" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Timed rook defence" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Resume first check" }),
+  ).toBeVisible();
+  await page.reload();
+  await openScorecard(page);
+  await select();
+  await page.getByRole("button", { name: "Resume first check" }).click();
+  await expect(board.locator('[data-square="a6"]')).toHaveAccessibleName(
+    /Black r$/,
+  );
+  // Resume may still be working on the opponent reply. Verify the committed reply
+  // before testing the user-turn resignation, not an in-flight engine race.
+  await expect(
+    page.getByText(/Your turn(?: · Check)? · Saved on this device/),
+  ).toBeVisible({ timeout: 20000 });
+  await page.getByLabel("Game actions").click();
+  await page.getByRole("button", { name: "Resign", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm resign" }).click();
+  await expect(page.getByText(/Game over · Resigned/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Back to training scorecard" })
+    .click();
+  await expect(page.getByText("Resigned", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Practise Philidor" }).click();
+  await expect(
+    page.getByText("Philidor switch · Rear checks from rank one", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Return to training scorecard", exact: true })
+    .last()
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Timed rook defence" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Start second check" }).click();
+  await expect(blackClock).toContainText(/4:5\d|5:00/);
+  await expect(board.locator('[data-square="c6"]')).toHaveAccessibleName(
+    /Black r$/,
+  );
+});
+
+test("timed assessment backup preserves board outcomes and distinguishes flags and agreed draws", async ({
   page,
   browser,
 }, info) => {
-  const { conversionForms, newConversion } =
+  const { conversionForms, newConversion, defenceForms, newDefence } =
     await import("../src/conversionAssessment");
   const { validatePlay } = await import("../src/playStorage");
   const before = newConversion(conversionForms[0]),
     after = newConversion(conversionForms[1]);
+  const defenceBefore = newDefence(defenceForms[0]),
+    defenceAfter = newDefence(defenceForms[1]);
   const rows = [
     validatePlay({
       ...before,
@@ -456,6 +589,23 @@ test("conversion backup preserves a legal board win and distinguishes opponent f
         remaining: { w: 299000, b: 0 },
         startedAt: null,
       },
+    }),
+    validatePlay({
+      ...defenceBefore,
+      revision: 1,
+      status: "completed",
+      result: "1/2-1/2",
+      updatedAt: defenceBefore.createdAt + 1000,
+      moves: ["b6a6", "h1h2", "a6b6", "h2h1", "b6a6", "h1h2", "a6b6", "h2h1"],
+    }),
+    validatePlay({
+      ...defenceAfter,
+      revision: 1,
+      status: "completed",
+      result: "1/2-1/2",
+      endedBy: "draw",
+      createdAt: defenceBefore.createdAt + 2000,
+      updatedAt: defenceBefore.createdAt + 3000,
     }),
   ];
   await page.setViewportSize({ width: 390, height: 844 });
@@ -518,13 +668,11 @@ test("conversion backup preserves a legal board win and distinguishes opponent f
     await target.goto("/");
     await openMobileTab(target, "Settings");
     const restore = target.getByRole("region", { name: "Backup and restore" });
-    await restore
-      .getByLabel("Choose backup JSON")
-      .setInputFiles({
-        name: "conversion.json",
-        mimeType: "application/json",
-        buffer: bytes,
-      });
+    await restore.getByLabel("Choose backup JSON").setInputFiles({
+      name: "conversion.json",
+      mimeType: "application/json",
+      buffer: bytes,
+    });
     const safety = target.waitForEvent("download");
     await restore.getByRole("button", { name: "Download full backup" }).click();
     await safety;
@@ -540,6 +688,19 @@ test("conversion backup preserves a legal board win and distinguishes opponent f
     await expect(
       target.getByText("Opponent flagged · not converted", { exact: true }),
     ).toBeVisible();
+    await target
+      .getByRole("button", { name: "Rook defence", exact: true })
+      .click();
+    await expect(
+      target.getByText("Held · board draw", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      target.getByText("Draw agreed · not held", { exact: true }),
+    ).toBeVisible();
+    await target.locator(".assessment-overview summary").click();
+    await expect(target.locator(".assessment-overview")).toContainText(
+      "Before: Held · board draw · After: Draw agreed · not held",
+    );
   } finally {
     await context.close();
   }
@@ -879,7 +1040,13 @@ test("assessment overview reads on demand, hides partial scores, and opens the n
       const original = IDBObjectStore.prototype.get;
       let fail = true;
       (window as any).overviewReads = 0;
+      (window as any).overviewPlayKeys = [];
       IDBObjectStore.prototype.get = function (key: IDBValidKey | IDBKeyRange) {
+        if (
+          typeof key === "string" &&
+          /^scorecard-(lucena|philidor)-v1-/.test(key)
+        )
+          (window as any).overviewPlayKeys.push(key);
         if (key === "scorecard-attempts-v1") {
           (window as any).overviewReads++;
           if (fail) {
@@ -898,6 +1065,9 @@ test("assessment overview reads on demand, hides partial scores, and opens the n
     },
   );
   expect(await page.evaluate(() => (window as any).overviewReads)).toBe(0);
+  expect(await page.evaluate(() => (window as any).overviewPlayKeys)).toEqual(
+    [],
+  );
   await overview.locator("summary").click();
   await expect(overview).toContainText("Could not read saved assessments");
   await overview.getByRole("button", { name: "Retry overview" }).click();
@@ -908,6 +1078,20 @@ test("assessment overview reads on demand, hides partial scores, and opens the n
   await expect(overview).not.toContainText("Before 0/3");
   await expect(overview.getByRole("link")).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).overviewReads)).toBe(2);
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as any).overviewPlayKeys.slice().sort()),
+    )
+    .toEqual([
+      "scorecard-lucena-v1-after",
+      "scorecard-lucena-v1-after",
+      "scorecard-lucena-v1-before",
+      "scorecard-lucena-v1-before",
+      "scorecard-philidor-v1-after",
+      "scorecard-philidor-v1-after",
+      "scorecard-philidor-v1-before",
+      "scorecard-philidor-v1-before",
+    ]);
   const original = await page.evaluate(async () => {
     return new Promise<any>((resolve, reject) => {
       const open = indexedDB.open("chesslens-learning", 1);

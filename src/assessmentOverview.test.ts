@@ -33,6 +33,7 @@ describe("assessment overview", () => {
       "Not started",
       "Not started",
       "Not started",
+      "Not started",
     ]);
     expect(summary.next).toBe("rook-v1");
   });

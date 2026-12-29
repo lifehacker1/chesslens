@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { assessmentOverview } from "./assessmentOverviewModel";
 import { readScorecardAttempts } from "./learningStorage";
 import { getPlaySession } from "./playStorage";
-import { conversionForms } from "./conversionAssessment";
+import { conversionForms, defenceForms } from "./conversionAssessment";
 import {
   allAssessmentTracks,
   type DisplayScorecardTrack,
@@ -36,13 +36,21 @@ export function AssessmentOverview({
     setData(null);
     setError(false);
     try {
-      const [attempts, before, after] = await Promise.all([
-        readScorecardAttempts(),
-        getPlaySession(conversionForms[0].id),
-        getPlaySession(conversionForms[1].id),
-      ]);
+      const [attempts, before, after, defenceBefore, defenceAfter] =
+        await Promise.all([
+          readScorecardAttempts(),
+          getPlaySession(conversionForms[0].id),
+          getPlaySession(conversionForms[1].id),
+          getPlaySession(defenceForms[0].id),
+          getPlaySession(defenceForms[1].id),
+        ]);
       if (id === request.current)
-        setData(assessmentOverview(attempts, [before, after], Date.now()));
+        setData(
+          assessmentOverview(attempts, [before, after], Date.now(), [
+            defenceBefore,
+            defenceAfter,
+          ]),
+        );
     } catch {
       if (id === request.current) setError(true);
     }
@@ -104,9 +112,9 @@ export function AssessmentOverview({
           )}
           <p className="muted">
             These are small, separate checks. Counts show first moves meeting
-            the objective, only after both forms. Timed conversion is a separate
-            outcome. No overall level or rating is inferred. Reopen for the
-            latest results.
+            the objective, only after both forms. Timed conversion and defence
+            are separate outcomes. No overall level or rating is inferred.
+            Reopen for the latest results.
           </p>
         </>
       )}

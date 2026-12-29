@@ -1,4 +1,4 @@
-import { isConversionSource } from "./conversionAssessment";
+import { timedAssessmentTrack } from "./conversionAssessment";
 import { GameWinner } from "./GameWinner";
 import { chooseOpponentMove, opponentSearchOptions } from "./playDifficulty";
 import {
@@ -496,7 +496,8 @@ export function PlayGame({
     : "practiceSource" in request
       ? request.practiceSource
       : undefined;
-  const conversion = isConversionSource(activePracticeSource);
+  const assessmentTrack = timedAssessmentTrack(activePracticeSource);
+  const conversion = !!assessmentTrack;
   const activeLegacySource = shown
     ? shown.source
     : "source" in request
@@ -1268,14 +1269,16 @@ export function PlayGame({
                       >
                         <GameIcon name="end" /> Resign
                       </button>
-                      <button
-                        type="button"
-                        className="play-secondary"
-                        disabled={saving || !!pending || thinking || hinting}
-                        onClick={() => offerDraw(shown)}
-                      >
-                        Offer draw
-                      </button>
+                      {assessmentTrack !== "defence" && (
+                        <button
+                          type="button"
+                          className="play-secondary"
+                          disabled={saving || !!pending || thinking || hinting}
+                          onClick={() => offerDraw(shown)}
+                        >
+                          Offer draw
+                        </button>
+                      )}
                     </>
                   )}
                   {(!conversion || shown.status !== "in-progress") && (

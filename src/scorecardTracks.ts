@@ -21,10 +21,12 @@ export const assessmentTracks = [
   { id: "rook-v1", label: "Rook endings" },
   { id: "check-evasion-v1", label: "Check evasion" },
 ] as const;
-export type DisplayScorecardTrack = ScorecardTrack | "conversion";
+export type TimedAssessmentTrack = "conversion" | "defence";
+export type DisplayScorecardTrack = ScorecardTrack | TimedAssessmentTrack;
 export const allAssessmentTracks = [
   ...assessmentTracks,
   { id: "conversion", label: "Conversion" },
+  { id: "defence", label: "Rook defence" },
 ] as const;
 export const defenseCoachPoints = [
   {

@@ -1,4 +1,4 @@
-import { isConversionSource } from "./conversionAssessment";
+import { timedAssessmentTrack } from "./conversionAssessment";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { GameWinner } from "./GameWinner";
 import { LearnHeading } from "./LearnHeading";
@@ -1501,7 +1501,7 @@ function App({
     } else if (source.kind === "middlegame") {
       setLearnTab("middlegames");
     } else if (source.kind === "endgame") {
-      setLearnTab(isConversionSource(source) ? "scorecard" : "endgames");
+      setLearnTab(timedAssessmentTrack(source) ? "scorecard" : "endgames");
     } else if (source.kind === "coach") {
       if (source.pgn !== activePgn && source.pgn !== coachPosition?.pgn) {
         try {
