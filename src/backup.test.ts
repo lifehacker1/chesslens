@@ -400,3 +400,32 @@ it("reads legacy backups without coordinates and validates new coordinate record
     ),
   ).toThrow(/coordinate/);
 });
+
+it("retains optional guided Anand lesson return through existing backup format", async () => {
+  const { newPlaySession } = await import("./playStorage");
+  const practice = newPlaySession(
+    undefined,
+    "b",
+    undefined,
+    undefined,
+    undefined,
+    "casual",
+    {
+      sessionType: "position-practice",
+      practiceSource: {
+        kind: "master-game",
+        label: "Anand recorded decision",
+        gameId: "aronian-anand-wijk-2013",
+        pointIdx: 1,
+        origin: "home",
+        coachPath: "anand-v1",
+      },
+    },
+  );
+  const parsed = parseBackup(
+    JSON.stringify({ ...data(), playSessions: [practice] }),
+  );
+  expect(parsed.playSessions[0].practiceSource).toEqual(
+    practice.practiceSource,
+  );
+});

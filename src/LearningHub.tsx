@@ -64,6 +64,7 @@ import {
   loadLearning,
   editLearning,
   recordCoachCompletion,
+  listCoachCompletions,
   type LearningData,
   type Puzzle,
 } from "./learningStorage";
@@ -79,6 +80,7 @@ import {
   type CoachCompletion,
   type CoachOutcome,
 } from "./coachProgress";
+import { anandModules, anandProgress } from "./anandCurriculum";
 import { championships, grandmasters } from "./masterArchive";
 import { MasterGameReplay, moveLabel } from "./MasterGameReplay";
 import {
@@ -117,6 +119,7 @@ function MasterGamesSection({
   onBack,
   visible = true,
   onReturnToScorecard,
+  onDefenseScorecard,
 }: {
   onPlay?: (handoff: PlayHandoff) => void;
   origin: "home" | "practice";
@@ -129,6 +132,7 @@ function MasterGamesSection({
   onBack: () => void;
   visible?: boolean;
   onReturnToScorecard?: () => void;
+  onDefenseScorecard?: () => void;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [archiveView, setArchiveView] = useState<
@@ -144,6 +148,7 @@ function MasterGamesSection({
   const [scoreCount, setScoreCount] = useState(0);
   const completionSent = useRef(false);
   const pendingCoachSave = useRef<Promise<boolean> | null>(null);
+  const coachNavigation = useRef(0);
   const coachMounted = useRef(true);
   useEffect(() => {
     coachMounted.current = true;
@@ -155,6 +160,30 @@ function MasterGamesSection({
     CoachCompletion[]
   >([]);
   const [coachSaving, setCoachSaving] = useState(false);
+  const [coachPath, setCoachPath] = useState(false);
+  const [coachHistory, setCoachHistory] = useState<CoachCompletion[] | null>(
+    null,
+  );
+  const [coachReadError, setCoachReadError] = useState(false);
+  const [coachReload, setCoachReload] = useState(0);
+  useEffect(() => {
+    if (!visible || archiveEntry !== "anand" || selectedId) return;
+    let current = true;
+    setCoachHistory(null);
+    setCoachReadError(false);
+    void listCoachCompletions().then(
+      (events) => {
+        if (current) setCoachHistory(events);
+      },
+      () => {
+        if (current) setCoachReadError(true);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [visible, archiveEntry, selectedId, coachReload]);
+  const progress = coachHistory ? anandProgress(coachHistory) : null;
   async function persistCoachEvent(event: CoachCompletion) {
     try {
       await recordCoachCompletion(event);
@@ -174,12 +203,13 @@ function MasterGamesSection({
   function finishCoachPoint(outcome: CoachOutcome) {
     if (completionSent.current || !pack || !point) return false;
     completionSent.current = true;
+    setCoachSaving(true);
     pendingCoachSave.current = persistCoachEvent({
       id: crypto.randomUUID(),
       pointId: coachPointId(pack.id, point.ply),
       completedAt: Date.now(),
       outcome,
-    });
+    }).finally(() => setCoachSaving(false));
     return true;
   }
   const [replayPly, setReplayPly] = useState<number | null>(null);
@@ -191,6 +221,7 @@ function MasterGamesSection({
   );
   useEffect(() => {
     if (!restore) return;
+    coachNavigation.current++;
     const src = restore.source;
     const found = masterGames.find((g) => g.id === src.gameId);
     if (!found) {
@@ -201,6 +232,18 @@ function MasterGamesSection({
       0,
       Math.min(found.turningPoints.length - 1, src.pointIdx),
     );
+    const guided =
+      src.coachPath === "anand-v1" &&
+      anandModules.some((module) =>
+        module.decisions.some(
+          (d) => d.gameId === found.id && d.pointIdx === clampedIdx,
+        ),
+      );
+    setCoachPath(guided);
+    if (guided) {
+      setArchiveView("players");
+      setArchiveEntry("anand");
+    }
     setSelectedId(found.id);
     setPointIdx(clampedIdx);
     setReplayPly(src.replayPly ?? null);
@@ -226,16 +269,28 @@ function MasterGamesSection({
     4,
   );
   const closePack = () => {
-    if (onReturnToScorecard) {
+    const finish = () => {
+      if (!coachMounted.current) return;
+      coachNavigation.current++;
+      setCoachSaving(false);
+      if (onReturnToScorecard) onReturnToScorecard();
+      else {
+        setCoachHistory(null);
+        setCoachPath(false);
+        setSelectedId(null);
+      }
+    };
+    if (onReturnToScorecard || archiveEntry === "anand") {
       const pending = pendingCoachSave.current;
       if (pending) {
         void pending.then((saved) => {
-          if (pendingCoachSave.current === pending)
+          if (saved && pendingCoachSave.current === pending) {
             pendingCoachSave.current = null;
-          if (saved && coachMounted.current) onReturnToScorecard();
+            finish();
+          }
         });
-      } else onReturnToScorecard();
-    } else setSelectedId(null);
+      } else if (!unsavedCoachEvents.length) finish();
+    } else finish();
   };
   useHistoryBack(visible && !!pack, closePack, 4);
   useHistoryBack(
@@ -244,11 +299,17 @@ function MasterGamesSection({
     5,
   );
 
-  function openPack(id: string) {
+  function openPack(id: string, initialPoint = 0, guided = false) {
+    coachNavigation.current++;
+    setCoachSaving(false);
+    setCoachHistory(null);
+    setCoachPath(guided);
+    setCoachReadError(false);
+    pendingCoachSave.current = null;
     completionSent.current = false;
     setSelectedId(id);
     setReplayPly(null);
-    setPointIdx(0);
+    setPointIdx(initialPoint);
     setHintShown(false);
     setRevealed(false);
     setSolved(false);
@@ -268,6 +329,30 @@ function MasterGamesSection({
     setRevealed(false);
     setSolved(false);
     setFeedback("");
+  }
+
+  async function nextCoachDecision() {
+    if (coachSaving || unsavedCoachEvents.length) return;
+    setCoachSaving(true);
+    setCoachReadError(false);
+    const pending = pendingCoachSave.current;
+    const navigation = coachNavigation.current;
+    try {
+      if (pending && !(await pending)) return;
+      const events = await listCoachCompletions();
+      if (!coachMounted.current || coachNavigation.current !== navigation)
+        return;
+      const next = anandProgress(events).next;
+      if (next && (next.gameId !== pack?.id || next.pointIdx !== pointIdx))
+        openPack(next.gameId, next.pointIdx, true);
+      else closePack();
+    } catch {
+      if (coachMounted.current && coachNavigation.current === navigation)
+        setCoachReadError(true);
+    } finally {
+      if (coachMounted.current && coachNavigation.current === navigation)
+        setCoachSaving(false);
+    }
   }
 
   if (!pack || !point) {
@@ -294,6 +379,87 @@ function MasterGamesSection({
           back={entry ? "Back to catalogue" : back}
           onBack={entry ? () => setArchiveEntry(null) : onBack}
         />
+        {entry?.id === "anand" && (
+          <section
+            className="master-archive-profile"
+            aria-label="Anand coaching path"
+          >
+            <h2 id="anand-coach-heading" tabIndex={-1}>
+              Train with Anand’s games
+            </h2>
+            <p>
+              Work through Anand’s recorded decisions, then revisit hints and
+              reveals.
+            </p>
+            {coachReadError ? (
+              <StatusBanner tone="alert">
+                Could not load coaching progress.{" "}
+                <ActionButton onClick={() => setCoachReload((n) => n + 1)}>
+                  Retry loading progress
+                </ActionButton>
+              </StatusBanner>
+            ) : progress ? (
+              <>
+                <p aria-live="polite">
+                  {progress.solved}/{progress.total} without hints ·{" "}
+                  {progress.assisted} assisted · {progress.revealed} revealed
+                </p>
+                {progress.next ? (
+                  <>
+                    <p>
+                      Next: {progress.next.module} · {progress.next.label}
+                    </p>
+                    <ActionButton
+                      id="anand-coach-continue"
+                      variant="primary"
+                      onClick={() => {
+                        rememberGame("anand-coach-heading");
+                        openPack(
+                          progress.next!.gameId,
+                          progress.next!.pointIdx,
+                          true,
+                        );
+                      }}
+                    >
+                      {progress.next.status === "unseen"
+                        ? "Continue coaching"
+                        : "Revisit coaching"}
+                    </ActionButton>
+                  </>
+                ) : (
+                  <p>
+                    All {progress.total} decisions practised without hints.
+                    Replay the games below any time.
+                  </p>
+                )}
+                {onDefenseScorecard && (
+                  <ActionButton onClick={onDefenseScorecard}>
+                    Check-evasion assessment
+                  </ActionButton>
+                )}
+                {anandModules.map((module) => (
+                  <p key={module.title} className="muted">
+                    {module.title} ·{" "}
+                    {
+                      progress.decisions.filter(
+                        (d) =>
+                          d.module === module.title && d.status === "solved",
+                      ).length
+                    }
+                    /{module.decisions.length} without hints
+                  </p>
+                ))}
+                <p className="muted">
+                  Practice progress is not a rating or evidence of improvement.
+                  Take the assessment baseline before practice for a
+                  fresh-position comparison.
+                </p>
+              </>
+            ) : (
+              <p role="status">Loading coaching progress…</p>
+            )}
+          </section>
+        )}
         {entry ? (
           <div className="master-archive-profile">
             <p className="muted">{entry.subtitle}</p>
@@ -430,9 +596,12 @@ function MasterGamesSection({
       />
       {!showingReplay && (
         <p className="eyebrow">
-          {point.side === "w" ? "White" : "Black"} to move · {pointIdx + 1} OF{" "}
-          {pack.turningPoints.length} · SCORE {scoreCount}/
-          {pack.turningPoints.length}
+          {point.side === "w" ? "White" : "Black"} to move ·{" "}
+          {coachPath
+            ? anandModules.find((module) =>
+                module.decisions.some((d) => d.gameId === pack.id),
+              )?.title
+            : `${pointIdx + 1} OF ${pack.turningPoints.length} · SCORE ${scoreCount}/${pack.turningPoints.length}`}
         </p>
       )}
       {replayPly !== null && replay ? (
@@ -475,6 +644,14 @@ function MasterGamesSection({
                           pointIdx,
                           replayPly,
                           origin,
+                          ...(coachPath
+                            ? {
+                                coachPath: "anand-v1" as const,
+                                solved,
+                                revealed,
+                                hintShown,
+                              }
+                            : {}),
                         },
                       }),
                   }
@@ -552,7 +729,11 @@ function MasterGamesSection({
                 disabled={coachSaving}
                 onClick={async () => {
                   setCoachSaving(true);
-                  await Promise.all(unsavedCoachEvents.map(persistCoachEvent));
+                  const retry = Promise.all(
+                    unsavedCoachEvents.map(persistCoachEvent),
+                  ).then((results) => results.every(Boolean));
+                  pendingCoachSave.current = retry;
+                  await retry;
                   setCoachSaving(false);
                 }}
               >
@@ -582,7 +763,22 @@ function MasterGamesSection({
             >
               Reveal master move
             </button>
-            {(solved || revealed) &&
+            {coachPath && (solved || revealed) && (
+              <ActionButton
+                variant="primary"
+                disabled={coachSaving || unsavedCoachEvents.length > 0}
+                onClick={() => void nextCoachDecision()}
+              >
+                Next coaching decision
+              </ActionButton>
+            )}
+            {coachPath && coachReadError && (
+              <StatusBanner tone="alert">
+                Could not load the next decision. Try again.
+              </StatusBanner>
+            )}
+            {!coachPath &&
+              (solved || revealed) &&
               pointIdx + 1 === pack.turningPoints.length && (
                 <NextActivity
                   label={
@@ -591,10 +787,14 @@ function MasterGamesSection({
                   onClick={() => setReplayPly(0)}
                 />
               )}
-            {pointIdx + 1 < pack.turningPoints.length && (
+            {!coachPath && pointIdx + 1 < pack.turningPoints.length && (
               <button
                 type="button"
                 className={solved || revealed ? "primary" : ""}
+                disabled={
+                  archiveEntry === "anand" &&
+                  (coachSaving || unsavedCoachEvents.length > 0)
+                }
                 onClick={() => stepTo(pointIdx + 1)}
               >
                 Next turning point
@@ -603,7 +803,10 @@ function MasterGamesSection({
             {onPlay && (
               <button
                 type="button"
-                disabled={new Chess(displayFen).isGameOver()}
+                disabled={
+                  new Chess(displayFen).isGameOver() ||
+                  (coachPath && (coachSaving || unsavedCoachEvents.length > 0))
+                }
                 onClick={() =>
                   onPlay({
                     fen: displayFen,
@@ -631,6 +834,7 @@ function MasterGamesSection({
                       solved,
                       revealed,
                       hintShown,
+                      ...(coachPath ? { coachPath: "anand-v1" as const } : {}),
                     },
                   })
                 }
@@ -644,7 +848,12 @@ function MasterGamesSection({
       <div className="master-record-actions">
         {" "}
         {!showingReplay && (
-          <ActionButton onClick={() => setReplayPly(point.ply)}>
+          <ActionButton
+            disabled={
+              coachPath && (coachSaving || unsavedCoachEvents.length > 0)
+            }
+            onClick={() => setReplayPly(point.ply)}
+          >
             {pack.scoreExcerpt ? "Replay game excerpt" : "Replay full game"}
           </ActionButton>
         )}
@@ -2182,6 +2391,10 @@ export function LearningHub({
             onReviewGame={onReviewGame}
             origin={masterOrigin}
             restore={masterRestore}
+            onDefenseScorecard={() => {
+              setScorecardTrack("check-evasion-v1");
+              openActivity("scorecard");
+            }}
             onReturnToScorecard={
               scorecardCoaching ? () => openActivity("scorecard") : undefined
             }

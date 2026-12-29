@@ -90,6 +90,7 @@ export type PlayPracticeSource =
       solved?: boolean;
       revealed?: boolean;
       hintShown?: boolean;
+      coachPath?: "anand-v1";
     }
   | {
       kind: "championship";
@@ -726,7 +727,8 @@ function validatePracticeSource(value: unknown): PlayPracticeSource {
           !["home", "practice"].includes(src.origin)) ||
         (src.solved !== undefined && typeof src.solved !== "boolean") ||
         (src.revealed !== undefined && typeof src.revealed !== "boolean") ||
-        (src.hintShown !== undefined && typeof src.hintShown !== "boolean")
+        (src.hintShown !== undefined && typeof src.hintShown !== "boolean") ||
+        (src.coachPath !== undefined && src.coachPath !== "anand-v1")
       )
         throw Error("Invalid master-game practice source.");
       return {
@@ -739,6 +741,7 @@ function validatePracticeSource(value: unknown): PlayPracticeSource {
         ...(src.solved !== undefined ? { solved: src.solved } : {}),
         ...(src.revealed !== undefined ? { revealed: src.revealed } : {}),
         ...(src.hintShown !== undefined ? { hintShown: src.hintShown } : {}),
+        ...(src.coachPath ? { coachPath: src.coachPath } : {}),
       };
     }
     case "championship": {
