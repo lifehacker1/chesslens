@@ -31,6 +31,21 @@ export const playTimeControls = [
   },
   { id: "thirty", label: "30 min", initialMs: 1_800_000, incrementMs: 0 },
 ] as const;
+// Reader compatibility is deployed before the new preset becomes selectable.
+// Keep this exact tuple supported if the future UI exposure is rolled back.
+export const classicalTrainingTimeControl = {
+  id: "sixty-thirty",
+  label: "60 min + 30 sec",
+  initialMs: 3_600_000,
+  incrementMs: 30_000,
+} as const;
+
+export function isSupportedPlayClock(initialMs: unknown, incrementMs: unknown) {
+  return [...playTimeControls, classicalTrainingTimeControl].some(
+    (p) => p.initialMs === initialMs && p.incrementMs === incrementMs,
+  );
+}
+
 export type ClockSide = "w" | "b";
 export type PlayClock = {
   initialMs: number;

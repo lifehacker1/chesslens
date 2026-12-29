@@ -1197,3 +1197,166 @@ test("Start game receives the tap from direct setup and from Games with a select
     );
   }
 });
+
+test("classical reader restores and resumes exact clocks without exposing a new preset", async ({
+  page,
+}, info) => {
+  const { newPlaySession, pausePlayClocks } =
+    await import("../src/playStorage");
+  const { readFile } = await import("node:fs/promises");
+  const now = Date.parse("2026-12-29T12:00:00Z");
+  await page.clock.setFixedTime(now);
+  await page.goto("/");
+  await openMobileTab(page, "New game");
+  const play = page.getByRole("region", { name: "Play chess" });
+  await expect(
+    play.getByRole("button", { name: "Classical", exact: true }),
+  ).toHaveCount(0);
+  await play.getByRole("button", { name: "Blitz", exact: true }).click();
+  await play
+    .getByRole("button", { name: "5 min per side", exact: true })
+    .click();
+  await play.getByRole("button", { name: "Start game", exact: true }).click();
+  await expect(play.getByRole("status")).toContainText("Saved on this device");
+  await openMobileTab(page, "Settings");
+  const panel = page.getByRole("region", { name: "Backup and restore" });
+  const backup = async () => {
+    const download = page.waitForEvent("download");
+    await panel
+      .getByRole("button", { name: "Download full backup", exact: true })
+      .click();
+    return JSON.parse(await readFile((await (await download).path())!, "utf8"));
+  };
+  const before = await backup();
+  expect(before.playSessions).toHaveLength(1);
+  const legacy = before.playSessions[0];
+  expect(legacy.clock.initialMs).toBe(300_000);
+  const raw = newPlaySession(
+    undefined,
+    "w",
+    undefined,
+    3_600_000,
+    30_000,
+    "casual",
+  );
+  const classical = {
+    ...pausePlayClocks(raw, raw.clock!.startedAt!),
+    createdAt: now - 1,
+    updatedAt: now - 1,
+    title: "Classical compatibility fixture",
+  };
+  const upload = (fixture: unknown) =>
+    panel.getByLabel("Choose backup JSON").setInputFiles({
+      name: "synthetic-classical.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(fixture)),
+    });
+  await upload({
+    ...before,
+    playSessions: [
+      legacy,
+      { ...classical, clock: { ...classical.clock!, incrementMs: 29_999 } },
+    ],
+  });
+  await expect(panel.getByRole("alert")).toContainText("Invalid play clock");
+  await expect(
+    panel.getByRole("button", {
+      name: "Merge backup into this device",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await upload({ ...before, playSessions: [legacy, classical] });
+  await expect(panel.getByLabel("Restore preview")).toContainText(
+    "2 played sessions",
+  );
+  await backup(); // safety backup before merge
+  await panel
+    .getByRole("button", { name: "Merge backup into this device", exact: true })
+    .click();
+  await expect(panel).toContainText("Restore complete");
+  const merged = await backup();
+  expect(merged.playSessions).toHaveLength(2);
+  expect(
+    merged.playSessions.find((p: { id: string }) => p.id === legacy.id),
+  ).toEqual(legacy);
+  const restored = merged.playSessions.find(
+    (p: { id: string }) => p.id === classical.id,
+  );
+  expect(restored.clock).toEqual(classical.clock);
+  expect(restored.moves).toEqual([]);
+  const resume = async () => {
+    await openMobileTab(page, "Games");
+    await page.getByRole("button", { name: "ChessLens", exact: true }).click();
+    await page
+      .locator(`[data-game-id="play:${classical.id}"]`)
+      .getByRole("button", { name: "Resume game", exact: true })
+      .click();
+    await expect(play.getByRole("status")).toContainText("Your turn");
+  };
+  await resume();
+  const white = play.getByRole("timer", { name: "White clock" });
+  const black = play.getByRole("timer", { name: "Black clock" });
+  await expect(white).toHaveText("60:00");
+  await expect(black).toHaveText("60:00");
+  if (info.project.name === "mobile") {
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [407, 904],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      for (const clock of [white, black]) {
+        const b = await clock.boundingBox();
+        expect(b).not.toBeNull();
+        expect(b!.x).toBeGreaterThanOrEqual(0);
+        expect(b!.x + b!.width).toBeLessThanOrEqual(width + 1);
+        expect(
+          await clock.evaluate((e) => e.scrollWidth <= e.clientWidth),
+        ).toBe(true);
+      }
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+  await page.clock.setFixedTime(now + 5000);
+  await expect(white).toHaveText("59:55");
+  await play.getByRole("button", { name: "e2 White p", exact: true }).click();
+  await play.getByRole("button", { name: "e4 empty", exact: true }).click();
+  await expect(play.getByLabel("Played moves")).toHaveText(/^e4 \S+$/, {
+    timeout: 30000,
+  });
+  await expect(white).toHaveText("60:25");
+  await expect(black).toHaveText("60:30");
+  const line = await play.getByLabel("Played moves").innerText();
+  await openMobileTab(page, "Learn");
+  await page.clock.setFixedTime(now + 305_000);
+  await page.reload();
+  await resume();
+  await expect(white).toHaveText("60:25");
+  await expect(black).toHaveText("60:30");
+  await expect(play.getByLabel("Played moves")).toHaveText(line);
+  const pgnDownload = page.waitForEvent("download");
+  await openPlayMenu(play);
+  await play.getByRole("button", { name: "Export PGN", exact: true }).click();
+  expect(await readFile((await (await pgnDownload).path())!, "utf8")).toContain(
+    '[TimeControl "3600+30"]',
+  );
+  await openMobileTab(page, "Settings");
+  const after = await backup();
+  const saved = after.playSessions.find(
+    (p: { id: string }) => p.id === classical.id,
+  );
+  expect(saved.clock).toMatchObject({
+    initialMs: 3_600_000,
+    incrementMs: 30_000,
+    remaining: { w: 3_625_000, b: 3_630_000 },
+    startedAt: null,
+  });
+  expect(saved.moves).toHaveLength(2);
+  expect(
+    after.playSessions.find((p: { id: string }) => p.id === legacy.id),
+  ).toEqual(legacy);
+});

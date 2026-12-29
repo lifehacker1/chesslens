@@ -449,3 +449,121 @@ it("round-trips optional guided Anand return metadata without changing legacy ma
     }),
   ).toThrow("Invalid master-game practice source");
 });
+
+describe("classical 60+30 reader compatibility", () => {
+  it("preserves every existing tuple and accepts only the exact additional tuple", async () => {
+    const { playTimeControls } = await import("./playClock");
+    for (const { initialMs, incrementMs } of playTimeControls) {
+      const old = newPlaySession(
+        undefined,
+        "w",
+        undefined,
+        initialMs,
+        incrementMs,
+      );
+      expect(validatePlay(JSON.parse(JSON.stringify(old)))).toEqual(old);
+    }
+    const classical = newPlaySession(
+      undefined,
+      "w",
+      undefined,
+      3_600_000,
+      30_000,
+    );
+    expect(validatePlay(JSON.parse(JSON.stringify(classical)))).toEqual(
+      classical,
+    );
+    for (const [initialMs, incrementMs] of [
+      [3_600_000, 0],
+      [3_600_000, 29_999],
+      [3_600_001, 30_000],
+      [1_800_000, 30_000],
+    ]) {
+      const bad = newPlaySession(
+        undefined,
+        "w",
+        undefined,
+        initialMs,
+        incrementMs,
+      );
+      expect(() => validatePlay(bad)).toThrow("Invalid play clock");
+    }
+    expect(() =>
+      validatePlay({
+        ...classical,
+        clock: {
+          ...classical.clock!,
+          remaining: { w: 3_600_001, b: 3_600_000 },
+        },
+      }),
+    ).toThrow("Invalid play clock");
+    // The normal New Game menu is not yet allowed to select 60+30.
+    expect(
+      playTimeControls.some((c) => Number(c.initialMs) === 3_600_000),
+    ).toBe(false);
+  });
+
+  it("preserves clock display, increment, pause/resume, timeout and exact PGN", async () => {
+    const { formatPlayTime } = await import("./playClock");
+    const start = newPlaySession(undefined, "w", undefined, 3_600_000, 30_000);
+    const t = start.clock!.startedAt!;
+    expect(formatPlayTime(start.clock!.remaining.w)).toBe("60:00");
+    const first = advancePlay(start, "e2e4", t + 5_000);
+    expect(first.clock?.remaining).toEqual({ w: 3_625_000, b: 3_600_000 });
+    const stop = pausePlayClocks(first, t + 15_000);
+    expect(stop.clock).toMatchObject({
+      remaining: { w: 3_625_000, b: 3_590_000 },
+      startedAt: null,
+    });
+    expect(validatePlay(JSON.parse(JSON.stringify(stop)))).toEqual(stop);
+    const resumed = resumePlayClocks(stop, t + 100_000);
+    const second = advancePlay(resumed, "e7e5", t + 104_000);
+    expect(second.clock?.remaining).toEqual({ w: 3_625_000, b: 3_616_000 });
+    expect(playPgn(second)).toContain('[TimeControl "3600+30"]');
+    const expired = settlePlayTimeout(second, t + 104_000 + 3_625_000);
+    expect(expired).toMatchObject({
+      status: "completed",
+      result: "0-1",
+      endedBy: "timeout",
+    });
+    expect(validatePlay(JSON.parse(JSON.stringify(expired)))).toEqual(expired);
+  });
+
+  it("recovers a paused classical checkpoint without granting extra time or changing its tuple", () => {
+    const start = newPlaySession(undefined, "w", undefined, 3_600_000, 30_000);
+    const t = start.clock!.startedAt!;
+    const stopped = pausePlayClocks(start, t + 5_000);
+    const record = { revision: start.revision, clock: stopped.clock };
+    expect(
+      resolveSavedPlayCheckpoint(start, JSON.stringify(record)),
+    ).toMatchObject({
+      session: stopped,
+      applied: true,
+    });
+    const wrong = { ...record, clock: { ...record.clock!, incrementMs: 0 } };
+    expect(
+      resolveSavedPlayCheckpoint(start, JSON.stringify(wrong)).applied,
+    ).toBe(false);
+    expect(
+      resolveSavedPlayCheckpoint(
+        start,
+        JSON.stringify({
+          ...record,
+          clock: {
+            ...record.clock!,
+            remaining: { w: 3_600_001, b: 3_600_000 },
+          },
+        }),
+      ).applied,
+    ).toBe(false);
+    expect(
+      resolveSavedPlayCheckpoint(
+        start,
+        JSON.stringify({
+          ...record,
+          revision: start.revision + 1,
+        }),
+      ).applied,
+    ).toBe(false);
+  });
+});
