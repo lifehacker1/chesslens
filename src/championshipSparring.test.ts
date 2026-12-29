@@ -2,8 +2,10 @@ import { Chess } from "chess.js";
 import { expect, it } from "vitest";
 import { buildChampionshipPack, championshipPacks } from "./championshipPack";
 import {
+  canPlayFullChampionshipGame,
   championshipFormats,
   championshipSparringHandoff,
+  championshipFullGameHandoff,
   isChampionshipFormatId,
 } from "./championshipSparring";
 import { playTimeControls } from "./playClock";
@@ -96,3 +98,59 @@ it.each(championshipFormats)(
     expect(playPgn(session)).toContain(`[TimeControl "${tag}"]`);
   },
 );
+
+it.each(championshipPacks.map((p) => p.id))(
+  "full-game practice starts at move one and preserves every return checkpoint in %s",
+  (id) => {
+    const pack = buildChampionshipPack(id);
+    expect(pack.game.fens[0]).toBe(new Chess().fen());
+    for (const point of pack.checkpoints) {
+      for (const format of championshipFormats) {
+        const handoff = championshipFullGameHandoff(pack, point, format.id);
+        expect(handoff).toEqual({
+          fen: pack.game.fens[0],
+          sessionType: "position-practice",
+          preferredSide: point.recorded.color,
+          initialTimeControl: format.id,
+          practiceSource: {
+            kind: "championship",
+            label: `Full-game practice · ${pack.title}`,
+            packId: pack.id,
+            checkpointId: point.id,
+          },
+        });
+        const preset = playTimeControls.find((p) => p.id === format.id)!;
+        const session = newPlaySession(
+          handoff.fen,
+          handoff.preferredSide!,
+          undefined,
+          preset.initialMs,
+          preset.incrementMs,
+          "master",
+          {
+            sessionType: handoff.sessionType,
+            practiceSource: handoff.practiceSource,
+          },
+        );
+        const saved = validatePlay(JSON.parse(JSON.stringify(session)));
+        expect(saved.startingFen).toBe(pack.game.fens[0]);
+        expect(saved.moves).toEqual([]);
+        expect(saved.priorMoves ?? []).toEqual([]);
+        expect(saved.practiceSource).toEqual(handoff.practiceSource);
+        expect(saved.clock).toMatchObject({ initialMs: preset.initialMs });
+      }
+    }
+  },
+);
+
+it("does not label a midgame excerpt as full-game practice", () => {
+  const pack = buildChampionshipPack();
+  const excerpt = {
+    ...pack,
+    game: { ...pack.game, fens: pack.game.fens.slice(1) },
+  };
+  expect(canPlayFullChampionshipGame(excerpt)).toBe(false);
+  expect(() =>
+    championshipFullGameHandoff(excerpt, pack.checkpoints[0], "fifteen-ten"),
+  ).toThrow("does not start at move one");
+});
