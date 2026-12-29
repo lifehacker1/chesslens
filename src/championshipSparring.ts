@@ -1,3 +1,4 @@
+import { DEFAULT_POSITION } from "chess.js";
 import type { PlayHandoff } from "./PlayGame";
 import type { buildChampionshipPack } from "./championshipPack";
 
@@ -62,6 +63,34 @@ export function championshipSparringHandoff(
       label: point.title,
       packId: pack.id,
       checkpointId: point.id,
+    },
+  };
+}
+
+// A scored excerpt can begin after move one; never describe it as a full game.
+export function canPlayFullChampionshipGame(pack: Pack) {
+  return pack.game.fens[0] === DEFAULT_POSITION;
+}
+
+export function championshipFullGameHandoff(
+  pack: Pack,
+  returnPoint: Checkpoint,
+  format: ChampionshipFormatId,
+): PlayHandoff {
+  if (!canPlayFullChampionshipGame(pack))
+    throw Error("This championship score does not start at move one.");
+  // The checkpoint is the return anchor, not the starting chess position.
+  // Start a fresh independent practice game with no historical moves.
+  return {
+    fen: pack.game.fens[0],
+    sessionType: "position-practice",
+    initialTimeControl: format,
+    preferredSide: returnPoint.recorded.color,
+    practiceSource: {
+      kind: "championship",
+      label: `Full-game practice · ${pack.title}`,
+      packId: pack.id,
+      checkpointId: returnPoint.id,
     },
   };
 }

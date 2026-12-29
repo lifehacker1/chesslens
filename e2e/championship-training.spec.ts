@@ -732,3 +732,174 @@ for (const format of [
     await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
   });
 }
+
+test("full-game practice starts at move one, saves its own line and returns to the exact lesson", async ({
+  page,
+}, { project }) => {
+  const start = Date.UTC(2026, 11, 29, 18);
+  await page.clock.setFixedTime(start);
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("button", { name: "Championship training", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: /Capablanca’s rook activity/ })
+    .click();
+  const pack = page.getByRole("region", { name: "Capablanca’s rook activity" });
+  await pack.getByRole("button", { name: "Endgame", exact: true }).click();
+  await expect(
+    pack.getByRole("heading", { name: "Invade the second rank", exact: true }),
+  ).toBeVisible();
+  await pack
+    .getByRole("button", { name: "Show game move", exact: true })
+    .click();
+  await expect(pack).toContainText("0/6 solved");
+  await pack.getByRole("button", { name: "Blitz 3+2", exact: true }).click();
+  const group = pack.getByRole("group", { name: "Full game actions" });
+  const launch = group.getByRole("button", {
+    name: "Play full game 3+2",
+    exact: true,
+  });
+  await expect(
+    group.getByRole("button", { name: "Replay full game", exact: true }),
+  ).toBeVisible();
+  if (project.use.hasTouch) {
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [407, 904],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await launch.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      expect((await launch.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect
+        .poll(() =>
+          launch.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(
+              r.x + r.width / 2,
+              r.y + r.height / 2,
+            );
+            return (
+              el.scrollWidth <= el.clientWidth &&
+              (hit === el || el.contains(hit))
+            );
+          }),
+        )
+        .toBe(true);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+  await launch.click();
+  const play = page.getByRole("region", { name: "Play chess" });
+  const button = (name: string) =>
+    play.getByRole("button", { name, exact: true });
+  await expect(
+    play.getByText("Full-game practice · Capablanca’s rook activity", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(button("Black")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("3 min + 2 sec")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("e2 White p")).toBeVisible();
+  await expect(button("d1 White q")).toBeVisible();
+  await expect(button("e7 Black p")).toBeVisible();
+  await expect(button("c2 White p")).toBeVisible();
+  await button("Back to lesson").click();
+  await expect(
+    pack.getByRole("heading", { name: "Invade the second rank", exact: true }),
+  ).toBeVisible();
+  await expect(pack).toContainText("0/6 solved");
+  await launch.click();
+  await button("White").click();
+  await button("Start game").click();
+  const status = play.getByRole("status");
+  const moves = play.getByLabel("Played moves");
+  const white = play.getByRole("timer", { name: "White clock" });
+  const black = play.getByRole("timer", { name: "Black clock" });
+  await expect(status).toContainText("Saved on this device");
+  await expect(moves).toHaveText("No moves played");
+  await expect(white).toHaveText("3:00");
+  await expect(black).toHaveText("3:00");
+  await page.clock.setFixedTime(start + 5000);
+  for (const square of ["e2 White p", "e4 empty"]) {
+    if (project.use.hasTouch) await button(square).tap();
+    else await button(square).click();
+  }
+  await expect(moves.getByRole("button")).toHaveCount(2, { timeout: 30000 });
+  const line = await moves.getByRole("button").allTextContents();
+  expect(line[0]).toBe("e4");
+  await expect(status).toContainText("Your turn");
+  await expect(white).toHaveText("2:57");
+  await expect(black).toHaveText("3:02");
+  const board = play.locator("[data-square]");
+  const position = await board.evaluateAll((squares) =>
+    squares.map((s) => s.getAttribute("aria-label")),
+  );
+  await button("Back to lesson").click();
+  await expect(
+    pack.getByRole("heading", { name: "Invade the second rank", exact: true }),
+  ).toBeVisible();
+  await expect(pack).toContainText("0/6 solved");
+  await page.clock.setFixedTime(start + 60_000);
+  await page.reload();
+  await openMobileTab(page, "Games");
+  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
+  const row = page
+    .locator("[data-game-id]")
+    .filter({
+      has: page.getByRole("button", { name: "Resume game", exact: true }),
+    });
+  await expect(row).toHaveCount(1);
+  const id = await row.getAttribute("data-game-id");
+  expect(id).toMatch(/^play:/);
+  await row.getByRole("button", { name: "Resume game", exact: true }).click();
+  await expect(status).toContainText("Your turn");
+  await expect(moves.getByRole("button")).toHaveText(line);
+  expect(
+    await board.evaluateAll((squares) =>
+      squares.map((s) => s.getAttribute("aria-label")),
+    ),
+  ).toEqual(position);
+  await expect(white).toHaveText("2:57");
+  await expect(black).toHaveText("3:02");
+  await expect(
+    play.getByText("Full-game practice · Capablanca’s rook activity", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  const pgn = page.waitForEvent("download");
+  await openPlayMenu(play);
+  await button("Export PGN").click();
+  const { readFile } = await import("node:fs/promises");
+  const exported = await readFile((await (await pgn).path())!, "utf8");
+  expect(exported).toContain('[TimeControl "180+2"]');
+  const { Chess } = await import("chess.js");
+  const actual = new Chess();
+  actual.loadPgn(exported);
+  expect(actual.history()).toEqual(line);
+  expect(exported).not.toContain("[FEN ");
+  await openPlayMenu(play);
+  await button("Resign").click();
+  await button("Confirm resign").click();
+  await openMobileTab(page, "Games");
+  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
+  await page
+    .locator(`[data-game-id="${id}"]`)
+    .getByRole("button", { name: "Open review", exact: true })
+    .click();
+  const app = page.locator(".app");
+  await expect(app).toHaveAttribute("data-mobile-view", "review");
+  await expect(app).toHaveAttribute("data-current-ply", "0");
+  await page.getByRole("button", { name: "Next move", exact: true }).click();
+  await expect(app).toHaveAttribute("data-current-ply", "1");
+  await expect(app.locator('[data-square="e4"]:visible')).toHaveAttribute(
+    "aria-label",
+    "e4 White p",
+  );
+});
