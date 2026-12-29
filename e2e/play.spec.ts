@@ -1198,7 +1198,7 @@ test("Start game receives the tap from direct setup and from Games with a select
   }
 });
 
-test("classical reader restores and resumes exact clocks without exposing a new preset", async ({
+test("classical reader restores and resumes exact clocks while exposing the compatible preset", async ({
   page,
 }, info) => {
   const { newPlaySession, pausePlayClocks } =
@@ -1209,9 +1209,15 @@ test("classical reader restores and resumes exact clocks without exposing a new 
   await page.goto("/");
   await openMobileTab(page, "New game");
   const play = page.getByRole("region", { name: "Play chess" });
+  const classicalCategory = play.getByRole("button", {
+    name: "Classical",
+    exact: true,
+  });
+  await classicalCategory.click();
+  await expect(classicalCategory).toHaveAttribute("aria-pressed", "true");
   await expect(
-    play.getByRole("button", { name: "Classical", exact: true }),
-  ).toHaveCount(0);
+    play.getByRole("button", { name: "60 min + 30 sec", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await play.getByRole("button", { name: "Blitz", exact: true }).click();
   await play
     .getByRole("button", { name: "5 min per side", exact: true })
@@ -1359,4 +1365,46 @@ test("classical reader restores and resumes exact clocks without exposing a new 
   expect(
     after.playSessions.find((p: { id: string }) => p.id === legacy.id),
   ).toEqual(legacy);
+});
+
+test("New Game directly starts and persists the classical preset", async ({
+  page,
+}) => {
+  const now = Date.UTC(2026, 11, 29, 12);
+  await page.clock.setFixedTime(now);
+  await page.goto("/");
+  await openMobileTab(page, "New game");
+  const play = page.getByRole("region", { name: "Play chess" });
+  const button = (name: string) =>
+    play.getByRole("button", { name, exact: true });
+  await button("Classical").click();
+  await expect(button("60 min + 30 sec")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await button("White").click();
+  await button("Start game").click();
+  await expect(play.getByRole("status")).toContainText("Saved on this device");
+  const white = play.getByRole("timer", { name: "White clock" });
+  const black = play.getByRole("timer", { name: "Black clock" });
+  await expect(white).toHaveText("60:00");
+  await expect(black).toHaveText("60:00");
+  await page.clock.setFixedTime(now + 5000);
+  await expect(white).toHaveText("59:55");
+  await openMobileTab(page, "Learn");
+  await page.clock.setFixedTime(now + 305000);
+  await page.reload();
+  await openMobileTab(page, "Games");
+  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
+  await page.getByRole("button", { name: "Resume game", exact: true }).click();
+  await expect(play.getByRole("status")).toContainText("Your turn");
+  await expect(white).toHaveText("59:55");
+  await expect(black).toHaveText("60:00");
+  const pgn = page.waitForEvent("download");
+  await openPlayMenu(play);
+  await button("Export PGN").click();
+  const { readFile } = await import("node:fs/promises");
+  expect(await readFile((await (await pgn).path())!, "utf8")).toContain(
+    '[TimeControl "3600+30"]',
+  );
 });

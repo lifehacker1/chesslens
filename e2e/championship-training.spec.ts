@@ -485,6 +485,16 @@ for (const format of [
     own: "29:54",
     opponent: "30:00",
   },
+  {
+    label: "Classical 60+30",
+    play: "Play 60+30",
+    category: "Classical",
+    preset: "60 min + 30 sec",
+    initial: "60:00",
+    spent: "59:54",
+    own: "60:24",
+    opponent: "60:30",
+  },
 ]) {
   test(`${format.label} uses the selected championship checkpoint and preserves the actual practice game`, async ({
     page,
@@ -569,6 +579,41 @@ for (const format of [
     const b = (name: string) => play.getByRole("button", { name, exact: true });
     await expect(b(format.category)).toHaveAttribute("aria-pressed", "true");
     await expect(b(format.preset)).toHaveAttribute("aria-pressed", "true");
+    if (project.use.hasTouch && format.category === "Classical") {
+      for (const [width, height] of [
+        [360, 640],
+        [390, 844],
+        [407, 904],
+        [844, 390],
+      ]) {
+        await page.setViewportSize({ width, height });
+        for (const target of [b(format.category), b(format.preset)]) {
+          await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
+          expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(
+            44,
+          );
+          await expect
+            .poll(() =>
+              target.evaluate((el) => {
+                const r = el.getBoundingClientRect();
+                const hit = document.elementFromPoint(
+                  r.x + r.width / 2,
+                  r.y + r.height / 2,
+                );
+                return (
+                  el.scrollWidth <= el.clientWidth &&
+                  (hit === el || el.contains(hit))
+                );
+              }),
+            )
+            .toBe(true);
+        }
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
     await expect(b("Black")).toHaveAttribute("aria-pressed", "true");
     await expect(play.locator('[data-square="c7"]')).toHaveAttribute(
       "aria-label",
@@ -655,6 +700,15 @@ for (const format of [
     ).toEqual(position);
     await expect(black).toHaveText(format.own);
     await expect(white).toHaveText(format.opponent);
+    if (format.category === "Classical") {
+      const download = page.waitForEvent("download");
+      await openPlayMenu(play);
+      await b("Export PGN").click();
+      const { readFile } = await import("node:fs/promises");
+      expect(
+        await readFile((await (await download).path())!, "utf8"),
+      ).toContain('[TimeControl "3600+30"]');
+    }
     await openPlayMenu(play);
     await b("Resign").click();
     await b("Confirm resign").click();

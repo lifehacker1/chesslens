@@ -20,6 +20,13 @@ export const championshipFormats = [
     clock: "30+0",
     guidance: "Calculate deeper variations and manage the remaining time.",
   },
+  {
+    id: "sixty-thirty",
+    label: "Classical 60+30",
+    clock: "60+30",
+    guidance:
+      "Build a plan, calculate critical lines and budget time for the endgame.",
+  },
 ] as const satisfies readonly {
   id: NonNullable<PlayHandoff["initialTimeControl"]>;
   label: string;

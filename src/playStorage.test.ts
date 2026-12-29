@@ -497,10 +497,17 @@ describe("classical 60+30 reader compatibility", () => {
         },
       }),
     ).toThrow("Invalid play clock");
-    // The normal New Game menu is not yet allowed to select 60+30.
+    // The exact compatible clock is now exposed as one selectable preset.
     expect(
-      playTimeControls.some((c) => Number(c.initialMs) === 3_600_000),
-    ).toBe(false);
+      playTimeControls.filter((c) => Number(c.initialMs) === 3_600_000),
+    ).toEqual([
+      {
+        id: "sixty-thirty",
+        label: "60 min + 30 sec",
+        initialMs: 3_600_000,
+        incrementMs: 30_000,
+      },
+    ]);
   });
 
   it("preserves clock display, increment, pause/resume, timeout and exact PGN", async () => {
