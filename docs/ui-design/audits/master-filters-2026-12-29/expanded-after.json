@@ -1,0 +1,122 @@
+[
+  {
+    "width": 360,
+    "height": 640,
+    "viewport": {
+      "client": 360,
+      "scroll": 360
+    },
+    "date": {
+      "width": 119,
+      "height": 44,
+      "text": "All dates",
+      "color": "rgb(232, 245, 238)",
+      "background": "rgb(22, 48, 38)",
+      "border": "rgb(92, 145, 120)",
+      "font": "16px",
+      "centerHit": true
+    },
+    "results": [
+      {
+        "width": 74,
+        "height": 44,
+        "text": "All",
+        "color": "rgb(6, 33, 21)",
+        "background": "rgb(89, 212, 157)",
+        "border": "rgb(89, 212, 157)",
+        "font": "16px",
+        "centerHit": true
+      },
+      {
+        "width": 74,
+        "height": 44,
+        "text": "1-0",
+        "color": "rgb(232, 245, 238)",
+        "background": "rgb(22, 48, 38)",
+        "border": "rgb(92, 145, 120)",
+        "font": "16px",
+        "centerHit": true
+      },
+      {
+        "width": 74,
+        "height": 44,
+        "text": "0-1",
+        "color": "rgb(232, 245, 238)",
+        "background": "rgb(22, 48, 38)",
+        "border": "rgb(92, 145, 120)",
+        "font": "16px",
+        "centerHit": true
+      },
+      {
+        "width": 74,
+        "height": 44,
+        "text": "Draw",
+        "color": "rgb(232, 245, 238)",
+        "background": "rgb(22, 48, 38)",
+        "border": "rgb(92, 145, 120)",
+        "font": "16px",
+        "centerHit": true
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "viewport": {
+      "client": 390,
+      "scroll": 390
+    },
+    "date": {
+      "width": 119,
+      "height": 44,
+      "text": "All dates",
+      "color": "rgb(232, 245, 238)",
+      "background": "rgb(22, 48, 38)",
+      "border": "rgb(92, 145, 120)",
+      "font": "16px",
+      "centerHit": true
+    },
+    "results": [
+      {
+        "width": 81.5,
+        "height": 44,
+        "text": "All",
+        "color": "rgb(6, 33, 21)",
+        "background": "rgb(89, 212, 157)",
+        "border": "rgb(89, 212, 157)",
+        "font": "16px",
+        "centerHit": true
+      },
+      {
+        "width": 81.5,
+        "height": 44,
+        "text": "1-0",
+        "color": "rgb(232, 245, 238)",
+        "background": "rgb(22, 48, 38)",
+        "border": "rgb(92, 145, 120)",
+        "font": "16px",
+        "centerHit": true
+      },
+      {
+        "width": 81.5,
+        "height": 44,
+        "text": "0-1",
+        "color": "rgb(232, 245, 238)",
+        "background": "rgb(22, 48, 38)",
+        "border": "rgb(92, 145, 120)",
+        "font": "16px",
+        "centerHit": true
+      },
+      {
+        "width": 81.5,
+        "height": 44,
+        "text": "Draw",
+        "color": "rgb(232, 245, 238)",
+        "background": "rgb(22, 48, 38)",
+        "border": "rgb(92, 145, 120)",
+        "font": "16px",
+        "centerHit": true
+      }
+    ]
+  }
+]

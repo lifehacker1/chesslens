@@ -15,6 +15,67 @@ async function openHistoricalPilot(page: Page, edition = "pilot-v1.json") {
   });
 }
 
+function masterDateControl(page: Page) {
+  return page.getByRole("button", { name: "Game date filter", exact: true });
+}
+
+function masterResultControl(page: Page) {
+  return page.getByRole("group", { name: "Game result filter", exact: true });
+}
+
+async function selectMasterDate(page: Page, value: string) {
+  const control = masterDateControl(page);
+  await control.click();
+  const dialog = page.getByRole("dialog", { name: "Game dates" });
+  await expect(dialog).toBeVisible();
+  if (value === "all" || value === "undated") {
+    await dialog
+      .getByRole("button", {
+        name: value === "all" ? "All dates" : "Undated",
+        exact: true,
+      })
+      .click();
+  } else {
+    const anotherYear = dialog.getByRole("button", {
+      name: "Choose another year",
+    });
+    if (await anotherYear.isVisible()) await anotherYear.click();
+    const year = value.slice(0, 4);
+    await dialog
+      .getByRole("group", { name: "Years" })
+      .getByRole("button", { name: year, exact: true })
+      .click();
+    const name =
+      value.length === 4
+        ? "All of " + year
+        : new Intl.DateTimeFormat("en", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(new Date(value + "-01T00:00:00Z"));
+    await dialog.getByRole("button", { name, exact: true }).click();
+  }
+  await expect(dialog).not.toBeVisible();
+  await expect(control).toHaveAttribute("data-value", value);
+}
+
+async function selectMasterResult(
+  page: Page,
+  value: "all" | "1-0" | "0-1" | "1/2-1/2",
+) {
+  const result = masterResultControl(page);
+  const label = {
+    all: "All results",
+    "1-0": "White wins (1-0)",
+    "0-1": "Black wins (0-1)",
+    "1/2-1/2": "Draw",
+  }[value];
+  const button = result.getByRole("button", { name: label, exact: true });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(result).toHaveAttribute("data-value", value);
+}
+
 test("current masters load the selected event on demand and open its score in Review", async ({
   page,
 }) => {
@@ -404,7 +465,7 @@ test("browses all tournament games by opening/result and completes an advanced b
     name: "Search tournament games",
   });
   await gameSearch.fill("Berlin");
-  await page.getByLabel("Game result filter").selectOption("1-0");
+  await selectMasterResult(page, "1-0");
   await expect(
     page.locator(".master-games-list .master-game-row").first(),
   ).toBeVisible();
@@ -801,6 +862,167 @@ test("expanded catalogue is opt-in and saved players reopen their exact versions
   await context.setOffline(false);
 });
 
+test("master catalogue filters expose direct results and a bounded date picker without premature scope changes", async ({
+  page,
+}, testInfo) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const url = request.url();
+    if (/\/data\/master-packs\/versions\/[^/]+\/(metadata|events)\//.test(url))
+      requests.push(url);
+  });
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Current players", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Expanded", exact: true }).click();
+  await page
+    .getByRole("button", { name: "All games (10729)", exact: true })
+    .click();
+  const rows = page.locator(".master-games-list .master-game-row");
+  await expect(rows).toHaveCount(30);
+  const first = await rows.first().getAttribute("aria-label");
+  const date = masterDateControl(page);
+  const results = masterResultControl(page);
+  await expect(results.getByRole("button")).toHaveCount(4);
+  await expect(
+    results.getByRole("button", { name: "All results", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(date).toHaveAttribute("data-value", "all");
+
+  const original = page.viewportSize()!;
+  const viewports =
+    testInfo.project.name === "mobile"
+      ? [
+          { width: 360, height: 640 },
+          { width: 390, height: 844 },
+          { width: 407, height: 904 },
+          { width: 844, height: 390 },
+        ]
+      : [original];
+  const assertTarget = async (target: import("@playwright/test").Locator) => {
+    await target.scrollIntoViewIfNeeded();
+    const bounds = await target.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+    expect(
+      await target.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          r.x + r.width / 2,
+          r.y + r.height / 2,
+        );
+        return hit === el || (!!hit && el.contains(hit));
+      }),
+    ).toBe(true);
+  };
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
+    const search = page.getByRole("searchbox", {
+      name: "Search tournament games",
+    });
+    await assertTarget(search);
+    // Keep the useful search hint legible beside the compact date trigger.
+    expect(
+      await search.evaluate((input) => {
+        const el = input as HTMLInputElement;
+        const style = getComputedStyle(el);
+        const context = document.createElement("canvas").getContext("2d")!;
+        context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const available =
+          el.clientWidth -
+          parseFloat(style.paddingLeft) -
+          parseFloat(style.paddingRight);
+        return context.measureText(el.placeholder).width <= available;
+      }),
+    ).toBe(true);
+    await assertTarget(date);
+    for (const button of await results.getByRole("button").all())
+      await assertTarget(button);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+
+  const before = requests.length;
+  await date.click();
+  const dialog = page.getByRole("dialog", { name: "Game dates" });
+  await expect(dialog).toBeVisible();
+  await dialog
+    .getByRole("group", { name: "Years" })
+    .getByRole("button", { name: "2025", exact: true })
+    .click();
+  await expect(
+    dialog.getByRole("button", { name: "All of 2025", exact: true }),
+  ).toBeFocused();
+  await expect(date).toHaveAttribute("data-value", "all");
+  expect(requests).toHaveLength(before);
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
+    const box = await dialog.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 1);
+    await assertTarget(
+      dialog.getByRole("button", { name: "All of 2025", exact: true }),
+    );
+    await assertTarget(
+      dialog.getByRole("button", { name: "December 2025", exact: true }),
+    );
+  }
+  if (testInfo.project.name === "mobile") {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const enlarged = await page.addStyleTag({
+      content: "html { font-size: 200% !important; }",
+    });
+    await assertTarget(
+      dialog.getByRole("button", { name: "December 2025", exact: true }),
+    );
+    expect(
+      await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
+    await enlarged.evaluate((el) => el.remove());
+    await page.screenshot({ path: testInfo.outputPath("date-picker-390.png") });
+  }
+  await page.setViewportSize(original);
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(date).toBeFocused();
+  await expect(date).toHaveAttribute("data-value", "all");
+  await expect(rows.first()).toHaveAttribute("aria-label", first!);
+  expect(requests).toHaveLength(before);
+
+  await selectMasterDate(page, "2025-12");
+  await expect(date).toBeFocused();
+  await expect(page.locator(".master-date-heading")).toHaveText(
+    "December 2025",
+  );
+  await date.click();
+  await expect(
+    dialog.getByRole("button", { name: "December 2025", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.goBack();
+  await expect(dialog).not.toBeVisible();
+  await expect(date).toBeFocused();
+  await expect(date).toHaveAttribute("data-value", "2025-12");
+  await expect(page.locator(".master-date-heading")).toHaveText(
+    "December 2025",
+  );
+  await selectMasterDate(page, "all");
+  await selectMasterResult(page, "1-0");
+  await selectMasterResult(page, "0-1");
+  await selectMasterResult(page, "1/2-1/2");
+  await selectMasterResult(page, "all");
+  expect(requests.filter((url) => url.includes("/events/"))).toHaveLength(0);
+});
+
 test("master dates group civil months, compose filters and preserve the exact replay", async ({
   page,
 }) => {
@@ -816,19 +1038,19 @@ test("master dates group civil months, compose filters and preserve the exact re
   await page
     .getByRole("button", { name: "All games (100)", exact: true })
     .click();
-  const date = page.getByLabel("Game date filter");
+  const date = masterDateControl(page);
   const rows = page.locator(".master-games-list .master-game-row");
   const heading = page.locator(".master-date-heading");
   const pagination = page.getByRole("group", { name: "Catalogue pagination" });
   await expect(heading).toHaveText("November 2026");
-  await date.selectOption("2026");
+  await selectMasterDate(page, "2026");
   await expect(rows).toHaveCount(30);
   await page.getByRole("button", { name: "Expanded", exact: true }).click();
   await page
     .getByRole("button", { name: "All games (1150)", exact: true })
     .click();
-  await expect(date).toHaveValue("all");
-  await date.selectOption("2026-10");
+  await expect(date).toHaveAttribute("data-value", "all");
+  await selectMasterDate(page, "2026-10");
   expect((await date.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   expect(
     await page.evaluate(
@@ -848,8 +1070,8 @@ test("master dates group civil months, compose filters and preserve the exact re
       )
     ).every((d) => d?.startsWith("2026-10")),
   ).toBe(true);
-  const result = page.getByLabel("Game result filter");
-  await result.selectOption("1-0");
+  const result = masterResultControl(page);
+  await selectMasterResult(page, "1-0");
   await expect(rows).toHaveCount(21);
   const search = page.getByRole("searchbox", {
     name: "Search tournament games",
@@ -863,8 +1085,8 @@ test("master dates group civil months, compose filters and preserve the exact re
   });
   await nav.locator('[data-learn-ply="2"]').click();
   await page.getByRole("button", { name: "Back to games" }).click();
-  await expect(date).toHaveValue("2026-10");
-  await expect(result).toHaveValue("1-0");
+  await expect(date).toHaveAttribute("data-value", "2026-10");
+  await expect(result).toHaveAttribute("data-value", "1-0");
   await expect(search).toHaveValue("Jerusalem Masters");
   await expect(rows.first()).toHaveAttribute("aria-label", selected!);
   await page.getByRole("button", { name: "Players (67)", exact: true }).click();
@@ -873,13 +1095,13 @@ test("master dates group civil months, compose filters and preserve the exact re
     .fill("Pia Cramling");
   await page.getByRole("button", { name: /Pia Cramling/ }).click();
   await expect(heading).toHaveText(["November 2026", "October 2026"]);
-  await date.selectOption("2026-10");
+  await selectMasterDate(page, "2026-10");
   await expect(rows).toHaveCount(7);
   await expect(heading).toHaveText("October 2026");
   await rows.first().click();
   await nav.locator('[data-learn-ply="2"]').click();
   await page.getByRole("button", { name: "Back to player" }).click();
-  await expect(date).toHaveValue("2026-10");
+  await expect(date).toHaveAttribute("data-value", "2026-10");
   await expect(rows).toHaveCount(7);
   await rows.first().click();
   await nav.locator('[data-learn-ply="2"]').click();
@@ -920,7 +1142,7 @@ test("date-scoped offline packs keep full-player pins compatible and shared scor
   const download = page.getByRole("region", {
     name: "Player offline download",
   });
-  const date = page.getByLabel("Game date filter");
+  const date = masterDateControl(page);
   const rows = page.locator(".master-games-list .master-game-row");
   const status = download.getByRole("status");
   const downloadPack = async () => {
@@ -959,7 +1181,7 @@ test("date-scoped offline packs keep full-player pins compatible and shared scor
   expect(before.pins[0].dateScope).toBeUndefined();
   expect(before.pins[0].path).toMatch(/\/player-\d+\.json$/);
   const requestCount = requests.length;
-  await date.selectOption("2026-10");
+  await selectMasterDate(page, "2026-10");
   await expect(download).toContainText("October 2026 · 8 games");
   await expect(rows).toHaveCount(8);
   expect(requests).toHaveLength(requestCount);
@@ -986,7 +1208,7 @@ test("date-scoped offline packs keep full-player pins compatible and shared scor
       fullOnly.paths.some((path) => path.endsWith("/events/" + id + ".json")),
     ).toBe(true);
   await downloadPack();
-  await date.selectOption("all");
+  await selectMasterDate(page, "all");
   await expect(status).toContainText("Saved for offline");
   await download.getByRole("button", { name: "Remove download" }).click();
   await expect(status).toContainText("Download removed");
@@ -1079,8 +1301,8 @@ test("updated expanded catalogue includes the larger verified roster and fresh d
   await page
     .getByRole("button", { name: "All games (3350)", exact: true })
     .click();
-  const date = page.getByLabel("Game date filter");
-  await date.selectOption("2026-08");
+
+  await selectMasterDate(page, "2026-08");
   await expect(page.locator(".master-date-heading")).toHaveText("August 2026");
   await expect(page.locator(".master-games-list .master-game-row")).toHaveCount(
     30,
@@ -1153,8 +1375,8 @@ test("partitioned 10000-game catalogue lazily browses, searches and reopens scop
     .getByRole("button", { name: "All games (10000)", exact: true })
     .click();
   const rows = page.locator(".master-games-list .master-game-row");
-  const date = page.getByLabel("Game date filter");
-  await date.selectOption("2026-03");
+  const date = masterDateControl(page);
+  await selectMasterDate(page, "2026-03");
   await expect(page.locator(".master-date-heading")).toHaveText("March 2026");
   await expect(rows).toHaveCount(11);
   expect(requests.filter((p) => p.includes("/events/"))).toHaveLength(0);
@@ -1179,7 +1401,7 @@ test("partitioned 10000-game catalogue lazily browses, searches and reopens scop
     name: "Player offline download",
   });
   await expect(download).toContainText("All dates · 10 games");
-  await date.selectOption("2026-09");
+  await selectMasterDate(page, "2026-09");
   await expect(rows).toHaveCount(1);
   await expect(download).toContainText("September 2026 · 1 games");
   const label = (await rows.first().getAttribute("aria-label"))!;
@@ -1271,7 +1493,7 @@ for (const historical of [
       .getByRole("searchbox", { name: "Search current players" })
       .fill("Viswanathan Anand");
     await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
-    const date = page.getByLabel("Game date filter");
+    const date = masterDateControl(page);
     const rows = page.locator(".master-games-list .master-game-row");
     const download = page.getByRole("region", {
       name: "Player offline download",
@@ -1279,7 +1501,7 @@ for (const historical of [
     await expect(download).toContainText(
       `All dates · ${historical.anand} games`,
     );
-    await date.selectOption("2026-09");
+    await selectMasterDate(page, "2026-09");
     await expect(rows).toHaveCount(1);
     await expect(download).toContainText("September 2026 · 1 games");
     const label = (await rows.first().getAttribute("aria-label"))!;
@@ -1407,8 +1629,7 @@ test("selected achievements stay compact, source-linked and separate from game i
   });
   await expect(open).toHaveAttribute("aria-expanded", "false");
   await expect(section.getByRole("link")).toHaveCount(0);
-  const date = page.getByLabel("Game date filter");
-  await date.selectOption("2025-12");
+  await selectMasterDate(page, "2025-12");
   await expect(
     page.getByRole("region", { name: "Player offline download" }),
   ).toContainText("December 2025");
@@ -1443,7 +1664,10 @@ test("selected achievements stay compact, source-linked and separate from game i
     "href",
     "https://museum.fide.com/champions/viswanathan-anand",
   );
-  await expect(page.getByLabel("Game date filter")).toHaveValue("2025-12");
+  await expect(masterDateControl(page)).toHaveAttribute(
+    "data-value",
+    "2025-12",
+  );
   expect(
     requested.filter(
       (url) =>
@@ -1469,7 +1693,10 @@ test("selected achievements stay compact, source-linked and separate from game i
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      await expect(page.getByLabel("Game date filter")).toHaveValue("2025-12");
+      await expect(masterDateControl(page)).toHaveAttribute(
+        "data-value",
+        "2025-12",
+      );
       if (width === 390)
         await page.screenshot({
           path: test.info().outputPath("achievements-open-390.png"),
@@ -1479,7 +1706,10 @@ test("selected achievements stay compact, source-linked and separate from game i
   }
   await close.click();
   await expect(section.getByRole("link")).toHaveCount(0);
-  await expect(page.getByLabel("Game date filter")).toHaveValue("2025-12");
+  await expect(masterDateControl(page)).toHaveAttribute(
+    "data-value",
+    "2025-12",
+  );
   await page
     .getByRole("button", { name: "Back to current players", exact: true })
     .click();
@@ -1578,7 +1808,7 @@ test("collected-game profile insights are opt-in, scoped, recoverable and cached
       .every((p) => p.endsWith("/5000017.json")),
   ).toBe(true);
   expect(scoreRequests).toHaveLength(0);
-  await page.getByLabel("Game date filter").selectOption("2026-09");
+  await selectMasterDate(page, "2026-09");
   await expect(page.locator(".master-games-list .master-game-row")).toHaveCount(
     1,
   );
@@ -1691,8 +1921,8 @@ test("latest 10729-game edition exposes expanded Anand collection and exact prof
     }
     await page.setViewportSize(original);
   }
-  const date = page.getByLabel("Game date filter");
-  await date.selectOption("2025-12");
+
+  await selectMasterDate(page, "2025-12");
   await expect(page.locator(".master-date-heading")).toHaveText(
     "December 2025",
   );
@@ -1750,8 +1980,8 @@ test("v6 Gukesh reserve adds the exact October 2023 game and independently scope
   await expect(
     page.getByText("Time control recorded for 52 of 75 games."),
   ).toBeVisible();
-  const date = page.getByLabel("Game date filter");
-  await date.selectOption("2023-10");
+
+  await selectMasterDate(page, "2023-10");
   await expect(page.locator(".master-date-heading")).toHaveText("October 2023");
   const rows = page.locator(".master-games-list .master-game-row");
   await expect(rows).toHaveCount(1);
