@@ -1,3 +1,4 @@
+import { AssessmentOverview } from "./AssessmentOverview";
 import { NextActivity } from "./LessonList";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -539,6 +540,9 @@ export function TrainingScorecard({
             </ol>
           </details>
         </>
+      )}
+      {attempts && !attempt && !busy && !error && (
+        <AssessmentOverview track={track} onTrack={onTrack} />
       )}
     </LearnLessonFrame>
   );

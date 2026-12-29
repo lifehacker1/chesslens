@@ -407,6 +407,33 @@ export async function finishScorecardAttempt(
   });
 }
 
+/** Snapshot for overview only: do not resolve or write expired attempts. */
+export async function readScorecardAttempts(): Promise<ScorecardAttempt[]> {
+  const db = await database();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db
+        .transaction("data")
+        .objectStore("data")
+        .get(scorecardKey);
+      request.onsuccess = () => {
+        try {
+          resolve(
+            request.result === undefined
+              ? []
+              : validateScorecardAttempts(request.result),
+          );
+        } catch (error) {
+          reject(error);
+        }
+      };
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export async function listScorecardAttempts(
   now = Date.now(),
 ): Promise<ScorecardAttempt[]> {

@@ -107,6 +107,11 @@ test("scorecard keeps first decisions and restores them on a clean profile", asy
   ).toBeVisible();
   await expect(page.getByText(/Before:.*2\/3/)).toContainText("1 timeout");
   await expect(page.getByText(/After:.*3\/3/)).toContainText("0 timeouts");
+  const overview = page.locator(".assessment-overview");
+  await overview.locator("summary").click();
+  await expect(overview).toContainText("Before 2/3 · After 3/3");
+  await expect(overview).toContainText("Next assessment: Check evasion");
+  await overview.locator("summary").click();
 
   await openMobileTab(page, "Settings");
   const panel = page.getByRole("region", { name: "Backup and restore" });
@@ -837,4 +842,141 @@ test("delayed assessment protects the same first attempt across tabs and rejects
   await expect(page.getByText(/Before:.*3\/3/)).toBeVisible();
   await expect(page.getByText("Review delayed decisions")).toHaveCount(0);
   await expect(start(page)).toHaveCount(0);
+});
+
+test("assessment overview reads on demand, hides partial scores, and opens the next check without starting it", async ({
+  page,
+}, info) => {
+  const { questionsForTrack } = await import("../src/scorecardTracks");
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await openScorecard(page);
+  const overview = page.locator(".assessment-overview");
+  await expect(overview.locator("summary")).toBeVisible();
+  const question = questionsForTrack("check-evasion-v1")[0];
+  const startAt = Date.now() - 180_000;
+  // A different track's expired, unsubmitted record must not be silently
+  // resolved by reading the overview. The existing assessment can resolve it.
+  await page.evaluate(
+    async (record) => {
+      await new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open("chesslens-learning", 1);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result,
+            tx = db.transaction("data", "readwrite");
+          tx.objectStore("data").put([record], "scorecard-attempts-v1");
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => {
+            db.close();
+            reject(tx.error);
+          };
+        };
+      });
+      const original = IDBObjectStore.prototype.get;
+      let fail = true;
+      (window as any).overviewReads = 0;
+      IDBObjectStore.prototype.get = function (key: IDBValidKey | IDBKeyRange) {
+        if (key === "scorecard-attempts-v1") {
+          (window as any).overviewReads++;
+          if (fail) {
+            fail = false;
+            throw new Error("Synthetic overview read failure");
+          }
+        }
+        return original.call(this, key);
+      };
+    },
+    {
+      positionId: question.id,
+      startedAt: startAt,
+      deadlineAt: startAt + 90_000,
+      result: null,
+    },
+  );
+  expect(await page.evaluate(() => (window as any).overviewReads)).toBe(0);
+  await overview.locator("summary").click();
+  await expect(overview).toContainText("Could not read saved assessments");
+  await overview.getByRole("button", { name: "Retry overview" }).click();
+  await expect(overview).toContainText(
+    "First check in progress · 0/3 answered",
+  );
+  await expect(overview).toContainText("Next assessment: Check evasion");
+  await expect(overview).not.toContainText("Before 0/3");
+  await expect(overview.getByRole("link")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).overviewReads)).toBe(2);
+  const original = await page.evaluate(async () => {
+    return new Promise<any>((resolve, reject) => {
+      const open = indexedDB.open("chesslens-learning", 1);
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result,
+          read = db
+            .transaction("data")
+            .objectStore("data")
+            .get("scorecard-attempts-v1");
+        read.onsuccess = () => {
+          db.close();
+          resolve(read.result);
+        };
+        read.onerror = () => {
+          db.close();
+          reject(read.error);
+        };
+      };
+    });
+  });
+  expect(original).toHaveLength(1);
+  expect(original[0].result).toBeNull();
+  const next = overview.getByRole("button", {
+    name: "Open Check evasion assessment",
+  });
+  if (info.project.name === "mobile") {
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [407, 904],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await next.scrollIntoViewIfNeeded();
+      const box = (await next.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      await expect
+        .poll(() =>
+          next.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return el.contains(
+              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+            );
+          }),
+        )
+        .toBe(true);
+    }
+    await page.setViewportSize({ width: 360, height: 640 });
+  }
+  await next.click();
+  await expect(
+    page.getByRole("button", { name: "Check evasion", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("button", { name: "Start next position", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: "Scorecard board" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Start next position", exact: true })
+    .click();
+  await expect(
+    page.getByRole("group", { name: "Scorecard board" }),
+  ).toBeVisible();
+  await expect(page.locator(".assessment-overview")).toHaveCount(0);
 });
