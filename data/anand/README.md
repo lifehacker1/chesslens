@@ -406,3 +406,130 @@ all published learning/assessment material and shared positions across
 splits, then freeze exact source and engine settings. No runtime assets,
 engine settings or personal game storage change. GM09 remains pending,
 EN06 remains blocked; coaching remains available with ordinary Stockfish.
+
+## Full broadcast inventory v1 (DATA-01 / GM09)
+
+[Official Lichess broadcast exports](https://database.lichess.org/#broadcasts),
+January 2020–November 2026, are explicitly licensed
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The [pinned list](broadcast-checksums-v1.json) captures the 83 Zstd
+archive SHA-256 values from the
+[official checksum list](https://database.lichess.org/broadcast/sha256sums.txt)
+as of 29 December 2026. The published month counts sum to 1,335,880.
+The raw archives stay outside Git and the public bundle.
+
+The [offline inventory](broadcast-inventory-v1/index.json) is partitioned by
+**archive year**, not fabricated game date. Each shard retains source URL,
+archive month, normal starting-position legal UCI mainline, color, source
+identity evidence, actual raw date, round, result, original clock label and
+event metadata. It preserves repeated mainlines and source aliases rather
+than silently choosing a copy. The summary distinguishes exact mainline
+signatures, distinct source IDs, possible prefix matches and conflicting
+match metadata; a repeated event/round on a blitz day need not mean the
+games really conflict. There is no curated-game or fresh-test certification.
+Game plays and metadata come from Lichess broadcasts and event sources;
+normalized factual mainlines only, no copied commentary, variations,
+analysis, private games or photos. This CC BY-SA adaptation does not
+relicense ChessLens source code.
+
+### Actual coverage and safety findings
+
+All 83 archives were downloaded and hash-verified, totaling **789,812,091
+compressed bytes**. Exactly 1,335,880 PGN records were screened; **397**
+candidate Anand mainlines and source IDs remain (202 White, 195 Black;
+145 FIDE-tagged, 252 exact-name fallbacks). All 397 have valid dates;
+source copy conflicts and same-event/round metadata are kept separate.
+
+| Archive year | Candidate mainlines |
+| --- | ---: |
+| 2020 | 57 |
+| 2021 | 68 |
+| 2022 | 57 |
+| 2023 | 70 |
+| 2024 | 26 |
+| 2025 | 60 |
+| 2026 (through Nov) | 59 |
+| Total | 397 |
+
+124 match the prior research's exact mainlines, 90 match V6 source IDs,
+and three match both. The remaining **186** did not match either of
+those checks; this is not proof of complete cross-source uniqueness or
+a fresh tournament split. There were no repeated exact source IDs or
+mainline signatures in this snapshot, no detected same-day/opponent
+prefix pairs, and 23 potential match-metadata pairs requiring review.
+63 mainlines have retired-family hints, and all three published V6
+instructional source IDs are present. Raw clocks indicate 26 blitz,
+47 rapid and 324 unknown; none has an independently approved new
+classical classification. There are 20 unfinished/nonstandard-header,
+three short, 14 explicit variant-event and five identity-event
+quarantines; 1,349 other unverified name hits are not assigned to Anand.
+
+- Identity: use FIDE 5000017 first or a narrowly recognized exact name only
+  if the ID is missing. Even a correct-looking FIDE ID is not sufficient:
+  five source records from the Carolinas Classic U1300 section were
+  quarantined, including one tagged 5000017. The
+  [US Chess event schedule](https://new.uschess.org/2024-carolinas-classic)
+  documents the restricted section. Do not publish those scores under
+  Anand's name without organizer confirmation. No additional player
+  identity is inferred or exposed. Other unverified names are counted,
+  not attached to Anand.
+- Format: a standard PGN header can conceal a non-standard event. Exclude
+  the explicit no-castling and NC-Masters labels, Chess960/Fischer random
+  and Casablanca Chess. [FIDE confirms](https://www.fide.com/back-to-the-future-with-casablanca-chess/)
+  that Casablanca starts from chosen historical positions: those opening
+  moves were not selected by Anand. Raw clock hints distinguish common
+  minute shorthand from PGN seconds; unclear or missing clocks stay
+  unknown. A clock hint is not organizer-verified classification.
+- The WR Chess Masters Cup 2024 appears promising: the
+  [organizer](https://wr-chess.com/events/wr-chess-masters-cup)
+  and [English Chess Federation](https://www.englishchess.org.uk/event/wr-chess-masters-cup/)
+  confirm the multi-stage classical time control and separate Armageddon.
+  The archive includes four apparent classical Anand scores and a separate
+  tiebreak. Next reconcile every round/date/color/result and full score
+  against official records and determine matched peers. Do not count
+  these as independently locked or unforced decisions yet.
+- FIDE IDs, dates, event aliases, repeated/prefix mainlines, retired
+  families and prior positions require adjudication before any split.
+  Retire the v1/v2 test families; keep unknown-format games and all
+  published instructional/assessment sources out of a prospective test.
+  No fitting, scoring, rating claim or engine/runtime change.
+
+### Reproduction
+
+Use the existing Python requirements in `scripts/anand/requirements.txt`.
+Download the files identified by the pinned manifest, not a moving "latest"
+archive. For example, from the repo root, with the scratch directory outside
+Git (the archive loader rechecks each SHA-256 before decompressing):
+
+```sh
+mkdir -p /tmp/chesslens-broadcasts
+python - <<'PY'
+import json, pathlib, hashlib, urllib.request
+root = pathlib.Path("/tmp/chesslens-broadcasts")
+pins = json.load(open("data/anand/broadcast-checksums-v1.json"))["archives"]
+for name, expected in sorted(pins.items()):
+    path = root / name
+    if path.exists():
+        with path.open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() == expected:
+                continue
+    temp = path.with_suffix(".partial")
+    urllib.request.urlretrieve("https://database.lichess.org/broadcast/" + name, temp)
+    with temp.open("rb") as f:
+        if hashlib.file_digest(f, "sha256").hexdigest() != expected:
+            raise RuntimeError("Checksum differs: " + name)
+    temp.replace(path)
+PY
+/tmp/chesslens-anand/bin/python scripts/anand/inventory-broadcasts.py \
+  --archives /tmp/chesslens-broadcasts --output /tmp/broadcast-inventory-v1
+diff -r /tmp/broadcast-inventory-v1 data/anand/broadcast-inventory-v1
+/tmp/chesslens-anand/bin/python -m unittest discover -s scripts/anand -v
+```
+
+The full scan must have all 83 pinned archives and match the published record
+count or fail closed. It stores only the normalized, selected annual shards
+and compact summary. Existing catalogue versions and historical research
+manifests remain unchanged. Keep raw source and model training outside the
+application. GM09 remains pending and EN06 blocked: no new pool is approved
+for fitting or held-out evaluation, and the 1,000 eligible fresh classical
+decision requirement remains unchanged.
