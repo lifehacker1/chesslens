@@ -1,0 +1,152 @@
+[
+  {
+    "width": 360,
+    "height": 640,
+    "viewport": {
+      "client": 360,
+      "scroll": 360
+    },
+    "date": {
+      "width": 153,
+      "height": 44,
+      "text": "All dates",
+      "optionCount": 3,
+      "color": "rgb(232, 245, 238)",
+      "background": "rgb(13, 30, 23)",
+      "border": "rgb(92, 145, 120)",
+      "font": "16px",
+      "centerHit": true
+    },
+    "result": {
+      "width": 153,
+      "height": 44,
+      "text": "All results",
+      "optionCount": 4,
+      "color": "rgb(232, 245, 238)",
+      "background": "rgb(13, 30, 23)",
+      "border": "rgb(92, 145, 120)",
+      "font": "16px",
+      "centerHit": true
+    }
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "viewport": {
+      "client": 390,
+      "scroll": 390
+    },
+    "date": {
+      "width": 168,
+      "height": 44,
+      "text": "All dates",
+      "optionCount": 3,
+      "color": "rgb(232, 245, 238)",
+      "background": "rgb(13, 30, 23)",
+      "border": "rgb(92, 145, 120)",
+      "font": "16px",
+      "centerHit": true
+    },
+    "result": {
+      "width": 168,
+      "height": 44,
+      "text": "All results",
+      "optionCount": 4,
+      "color": "rgb(232, 245, 238)",
+      "background": "rgb(13, 30, 23)",
+      "border": "rgb(92, 145, 120)",
+      "font": "16px",
+      "centerHit": true
+    }
+  },
+  {
+    "width": 407,
+    "height": 904,
+    "viewport": {
+      "client": 407,
+      "scroll": 407
+    },
+    "date": {
+      "width": 176.5,
+      "height": 44,
+      "text": "All dates",
+      "optionCount": 3,
+      "color": "rgb(232, 245, 238)",
+      "background": "rgb(13, 30, 23)",
+      "border": "rgb(92, 145, 120)",
+      "font": "16px",
+      "centerHit": true
+    },
+    "result": {
+      "width": 176.5,
+      "height": 44,
+      "text": "All results",
+      "optionCount": 4,
+      "color": "rgb(232, 245, 238)",
+      "background": "rgb(13, 30, 23)",
+      "border": "rgb(92, 145, 120)",
+      "font": "16px",
+      "centerHit": true
+    }
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "viewport": {
+      "client": 844,
+      "scroll": 844
+    },
+    "date": {
+      "width": 183,
+      "height": 44,
+      "text": "All dates",
+      "optionCount": 3,
+      "color": "rgb(232, 245, 238)",
+      "background": "rgb(13, 30, 23)",
+      "border": "rgb(92, 145, 120)",
+      "font": "16px",
+      "centerHit": true
+    },
+    "result": {
+      "width": 121,
+      "height": 44,
+      "text": "All results",
+      "optionCount": 4,
+      "color": "rgb(232, 245, 238)",
+      "background": "rgb(13, 30, 23)",
+      "border": "rgb(92, 145, 120)",
+      "font": "16px",
+      "centerHit": true
+    }
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "viewport": {
+      "client": 1440,
+      "scroll": 1440
+    },
+    "date": {
+      "width": 183,
+      "height": 44,
+      "text": "All dates",
+      "optionCount": 3,
+      "color": "rgb(232, 245, 238)",
+      "background": "rgb(13, 30, 23)",
+      "border": "rgb(92, 145, 120)",
+      "font": "16px",
+      "centerHit": true
+    },
+    "result": {
+      "width": 121,
+      "height": 44,
+      "text": "All results",
+      "optionCount": 4,
+      "color": "rgb(232, 245, 238)",
+      "background": "rgb(13, 30, 23)",
+      "border": "rgb(92, 145, 120)",
+      "font": "16px",
+      "centerHit": true
+    }
+  }
+]

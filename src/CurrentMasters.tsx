@@ -14,11 +14,14 @@ import {
 import { useHistoryBack } from "./appHistory";
 import { ActionButton, ActionGroup, TabStrip } from "./uiPrimitives";
 import {
+  MasterDateFilter,
+  MasterResultFilter,
+  type MasterResultFilterValue,
+} from "./MasterGameFilters";
+import {
   ALL_MASTER_DATES,
   filterMasterDates,
   groupMasterDatePage,
-  masterDateLabel,
-  masterDateOptions,
   masterDateScopeLabel,
 } from "./masterDateGroups";
 
@@ -109,50 +112,6 @@ function PaginationBar({
   );
 }
 
-function MasterDateFilter({
-  games,
-  value,
-  onChange,
-}: {
-  games: readonly { id: string; date: string }[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const { years, months, undated } = useMemo(
-    () => masterDateOptions(games),
-    [games],
-  );
-  return (
-    <select
-      className="master-date-filter"
-      aria-label="Game date filter"
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      <option value={ALL_MASTER_DATES}>All dates</option>
-      {!!years.length && (
-        <optgroup label="Year">
-          {years.map((year) => (
-            <option key={year} value={year}>
-              {year}
-            </option>
-          ))}
-        </optgroup>
-      )}
-      {!!months.length && (
-        <optgroup label="Month">
-          {months.map((month) => (
-            <option key={month} value={month}>
-              {masterDateLabel(month)}
-            </option>
-          ))}
-        </optgroup>
-      )}
-      {undated && <option value="undated">Undated</option>}
-    </select>
-  );
-}
-
 export function CurrentMasters({
   active,
   onReviewGame,
@@ -192,9 +151,8 @@ export function CurrentMasters({
   }>();
   const [ply, setPly] = useState(0);
   const [query, setQuery] = useState("");
-  const [resultFilter, setResultFilter] = useState<
-    "all" | "1-0" | "0-1" | "1/2-1/2"
-  >("all");
+  const [resultFilter, setResultFilter] =
+    useState<MasterResultFilterValue>("all");
   const [dateFilter, setDateFilter] = useState(ALL_MASTER_DATES);
   const [playerDateFilter, setPlayerDateFilter] = useState(ALL_MASTER_DATES);
   const [savedDateScope, setSavedDateScope] = useState<string>();
@@ -924,7 +882,7 @@ export function CurrentMasters({
             placeholder={
               browseMode === "players"
                 ? "Search current players"
-                : "Search games or ECO"
+                : "Search / ECO"
             }
             value={query}
             onChange={(event) => {
@@ -933,28 +891,20 @@ export function CurrentMasters({
             }}
           />
           {browseMode === "games" && (
-            <select
-              aria-label="Game result filter"
-              value={resultFilter}
-              onChange={(event) => {
-                setResultFilter(
-                  event.target.value as "all" | "1-0" | "0-1" | "1/2-1/2",
-                );
-                setPage(0);
-              }}
-            >
-              <option value="all">All results</option>
-              <option value="1-0">1-0</option>
-              <option value="0-1">0-1</option>
-              <option value="1/2-1/2">Draw</option>
-            </select>
-          )}
-          {browseMode === "games" && (
             <MasterDateFilter
               games={allDates}
               value={dateFilter}
               onChange={(next) => {
                 setDateFilter(next);
+                setPage(0);
+              }}
+            />
+          )}
+          {browseMode === "games" && (
+            <MasterResultFilter
+              value={resultFilter}
+              onChange={(next) => {
+                setResultFilter(next);
                 setPage(0);
               }}
             />

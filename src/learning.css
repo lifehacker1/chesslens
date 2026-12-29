@@ -1167,15 +1167,42 @@
   min-width: 44px;
 }
 
-/* Date filters use the existing select/row system, not another tab strip. */
+/* The date scope is a secondary calendar action; the four frequent
+   result choices remain visible instead of another menu or tab layer. */
+.master-date-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+.master-date-filter svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
 .master-search-row > .master-date-filter {
   flex: 0 1 auto;
-  max-width: 100%;
 }
 .master-archive-profile > .master-date-filter {
   width: fit-content;
-  max-width: 100%;
+}
+.master-search-row > .master-result-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.master-result-filter > button,
+.master-date-dialog button {
+  min-width: 44px;
   min-height: 44px;
+}
+.master-result-filter > button {
+  white-space: normal;
 }
 .master-date-heading {
   margin: 8px 0 0;
@@ -1184,17 +1211,56 @@
   color: var(--ui-muted);
   font-weight: 600;
 }
+.master-date-dialog .games-heading {
+  gap: 8px;
+  align-items: center;
+}
+.master-date-dialog h3 {
+  margin: 16px 0 8px;
+}
+.master-date-scopes,
+.master-date-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 8px;
+}
+.master-date-grid[aria-label="Years"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr));
+}
+.master-date-scopes > button,
+.master-date-grid > button {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.master-date-other-year {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.master-date-other-year svg {
+  width: 18px;
+  height: 18px;
+}
+.master-date-year-apply {
+  width: 100%;
+  margin-bottom: 8px;
+}
 @media (max-width: 600px) {
-  .master-search-row:has(> .master-date-filter) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .master-search-row:has(> .master-date-filter) > input {
-    grid-column: 1 / -1;
+    flex: 1 1 156px;
   }
-  .master-search-row:has(> .master-date-filter) > select {
+  .master-search-row > .master-result-filter {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr));
+  }
+  .master-result-filter > button {
     width: 100%;
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
 

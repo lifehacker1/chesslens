@@ -78,6 +78,8 @@ See [portrait verification and follow-up](audits/cross-tab-2026-12-24/portrait.m
 
 ## P3 · Practice & Learn Redesign, Timers & Content Expansion
 
+- [x] **GM07 Grand Masters filters** — [Direct result choices and year/month picker](audits/master-filters-2026-12-29/README.md), preserving search, download scope and exact Review return in mobile-first and desktop tests.
+
 - [x] **Add Timer / Time-Limit Option across Practice & Learn (`src/LearningHub.tsx`, `src/MasterOpenings.tsx`)**
   - The shared exercise timer offers `Untimed`, `1 min`, `3 min`, `5 min`, and `10 min` in Practice, starter skills, Opening Drills, Master Games challenges, and Endgames. It shows the countdown during an exercise and elapsed time and moves tried on completion or expiry.
 - [x] **Redesign Practice Page + Starter Must-Learn & Popular Skills Packs (`src/LearningHub.tsx`, `src/learning.ts`)**

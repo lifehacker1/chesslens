@@ -19,11 +19,11 @@
 | My Patterns | 4 | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Settings | 5 | 3 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
 | Engine and bots | 8 | 3 | 0 | 0 | 2 | 2 | 0 | 1 | 0 |
-| Grandmasters | 11 | 3 | 4 | 0 | 3 | 0 | 1 | 0 | 0 |
+| Grandmasters | 11 | 4 | 4 | 0 | 2 | 0 | 1 | 0 | 0 |
 | Infrastructure | 15 | 6 | 3 | 0 | 3 | 0 | 2 | 1 | 0 |
-| All | 91 | 46 | 18 | 0 | 13 | 3 | 8 | 2 | 1 |
+| All | 91 | 47 | 18 | 0 | 12 | 3 | 8 | 2 | 1 |
 
-These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **31 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
+These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **30 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
 
 ## Workspace review
 
@@ -60,7 +60,7 @@ The [design system](ui-design/design-system.md), [behaviour contract](ui-design/
 | Review and Insights | Board-first layout, icon actions, move strip and contextual tools | Measure badge contrast, long variations, focus return and overlay stacking at 200% text. |
 | Games | Single source strip, calendar beside bookmark, row numbers and compact actions | Resolve conflicting calendar labels. Check 44px controls, narrow names, dock clearance and selection at scale. |
 | New Game | Direct setup, grouped action menu and persistent clocks | Check focus, timing labels and legal destinations while the engine replies. |
-| Learn and masters | One heading and Back, numbered lesson rows, hidden solutions, Max board and shared controls | Check Compare, populated Practice, scorecards and replay tools. CurrentMasters still renders date and result selects. Prefer direct choices without changing civil PGN dates. |
+| Learn and masters | One heading and Back, numbered lesson rows, hidden solutions, Max board and shared controls | Check Compare, populated Practice, scorecards and replay tools. [GM07](ui-design/audits/master-filters-2026-12-29/README.md) uses direct result choices and a scoped year/month picker without changing civil PGN dates; physical Android acceptance is separate. |
 | More, Patterns and Settings | Independent preferences and focus restoration | Test empty/large samples, accessible descriptions, text scaling, theme switches and error recovery. |
 
 Use [migration checks](ui-design/migration-checklist.md) per screen. Compare font family, weight and line height, spacing, corner radii, pressed/focus/disabled states and safe-area clearance at 360×640, 390×844 and 407×904. Keep desktop and landscape redesign deferred.
