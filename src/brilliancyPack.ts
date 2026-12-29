@@ -21,11 +21,13 @@ export interface AdvancedTactic {
   fen: string;
   prompt: string;
   answer: string;
-  alternates?: string[];
+  alternates?: Record<string, { continuation: string[]; explanation: string }>;
+  goal?: "mate" | "stalemate";
+  completionLabel?: "Correct";
   continuation?: string[];
   hints: readonly [string, string, string];
   explanation: string;
-  refutations?: Record<string, string>;
+  refutations?: Record<string, { reply: string; explanation: string }>;
 }
 
 export const advancedTactics: readonly AdvancedTactic[] = [
@@ -54,21 +56,37 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     tier: "GM Brilliance",
     motif: "Quiet queen sacrifice",
     title: "Leave the Queen En Prise · Qh6!!",
-    fen: "3q1rk1/pp3ppp/8/5N2/3B4/b2r3Q/PP3PPP/6K1 w - - 0 1",
+    fen: "5rk1/pp3ppp/8/5N2/3B4/b6Q/PP3PPP/6K1 w - - 0 1",
     prompt:
-      "Your h3-queen is attacked by Black’s supported d3-rook. Find the quiet, non-checking brilliant move that forces checkmate.",
+      "Find a quiet move that forces mate in two. Can you invite Black to capture your queen and still deliver mate?",
     answer: "h3h6",
     continuation: ["g7h6", "f5h6"],
+    goal: "mate",
+    alternates: {
+      h3g4: {
+        continuation: ["g7g6", "f5h6"],
+        explanation:
+          "1. Qg4 also forces mate in two. After 1…g6, 2. Nh6#; if Black leaves its pawn on g7, Qxg7# is the threat.",
+      },
+      h3g3: {
+        continuation: ["g7g6", "f5h6"],
+        explanation:
+          "1. Qg3 also forces mate in two. After 1…g6, 2. Nh6#; other defences cannot avoid mate on the next move.",
+      },
+    },
     hints: [
-      "Theme: Set up a double-check mate with the d4-bishop and f5-knight.",
-      "Slide your queen to h6—taking it with 1…gxh6 opens the a1–h8 diagonal, while 1…Rxd4 allows 2. Qxg7#.",
-      "1. Qh6!! threatens Qxg7#; after 1…gxh6, 2. Nxh6# is double-checkmate.",
+      "Theme: The d4-bishop and f5-knight cooperate against the exposed king.",
+      "Offer the queen on h6: capturing it opens the bishop’s diagonal.",
+      "1. Qh6!! gxh6 2. Nxh6# is double-checkmate; if Black declines, mate on g7 is available.",
     ],
     explanation:
-      "1. Qh6!! makes neither a check nor a capture while leaving the queen en prise—yet 1…gxh6 unleashes the 2. Nxh6# double-checkmate.",
+      "1. Qh6!! is a quiet queen sacrifice. Every legal defence permits mate next move: 1…gxh6 2. Nxh6# is the double-checkmate model.",
     refutations: {
-      h3d3: "1. Qxd3? Qxd3 trades queens and lets Black escape the mating net.",
-      d4g7: "1. Bxg7? loses your queen immediately to 1…Rxh3.",
+      h3h4: {
+        reply: "f8e8",
+        explanation:
+          "1. Qh4? Re8 is enough to prevent mate on White’s next move. The queen needs a route to g7 or a sacrifice that opens the diagonal.",
+      },
     },
   },
   {
@@ -117,7 +135,7 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     title: "Philidor’s Legacy · Qg8+!!",
     fen: "5r1k/pp4pp/7N/8/2Q5/8/PPP2PPP/6K1 w - - 0 1",
     prompt:
-      "Black’s king is cornered on h8, and your h6-knight already guards g8. Force Black’s own rook to seal the last escape square.",
+      "Black’s king is cornered on h8, and your h6-knight already guards g8. Find the shortest mate in two, forcing Black’s rook to seal the escape square.",
     answer: "c4g8",
     continuation: ["f8g8", "h6f7"],
     hints: [
@@ -136,7 +154,7 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     title: "Classic Greek Gift · Bxh7+!!",
     fen: "r1bq1rk1/pppn1ppp/4p3/3pP3/3P4/2PB1N2/PP3PPP/R1BQK2R w KQ - 0 1",
     prompt:
-      "Black castled into an undefended kingside without a knight on f6, while your e5-pawn seals d6 and f6. Shatter the king’s shelter.",
+      "Study the Greek Gift attacking pattern. Black has castled without a knight on f6; your e5-pawn controls d6 and f6. Find the model bishop sacrifice.",
     answer: "d3h7",
     continuation: ["g8h7", "f3g5", "h7g8", "d1h5"],
     hints: [
@@ -145,7 +163,7 @@ export const advancedTactics: readonly AdvancedTactic[] = [
       "1. Bxh7+!! Kxh7 2. Ng5+ Kg8 3. Qh5 threatening Qh7#.",
     ],
     explanation:
-      "1. Bxh7+!! Kxh7 2. Ng5+ Kg8 3. Qh5 creates a decisive mating attack on h7 and f7 because no Black defender can reach f6 or h6 in time.",
+      "1. Bxh7+ Kxh7 2. Ng5+ Kg8 3. Qh5 illustrates the Greek Gift attack on h7 and f7. This is a model line, not a claim that these are Black’s only replies or White’s only winning moves.",
   },
   {
     id: "reti-double-check-brilliancy",
@@ -174,37 +192,50 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     title: "Defensive Brilliance · Qg7+!! Save",
     fen: "8/7k/4b2p/7P/7K/5r2/3q4/Q7 w - - 0 1",
     prompt:
-      "You are down a full rook and bishop facing imminent checkmate. Find the sole brilliant resource that saves the half-point immediately.",
+      "You are down a rook and bishop. Find a queen sacrifice that forces immediate stalemate and saves the half-point.",
     answer: "a1g7",
     continuation: ["h7g7"],
+    goal: "stalemate",
+    alternates: {
+      a1h8: {
+        continuation: ["h7h8"],
+        explanation:
+          "1. Qh8+ Kxh8 also forces immediate stalemate. Neither White’s king nor pawn has a legal move, and White is not in check.",
+      },
+    },
     hints: [
-      "Theme: Notice that your h4-king and h5-pawn already have zero legal moves!",
-      "Force Black’s king to capture your last mobile piece without freeing any square around h4.",
-      "1. Qg7+!! forces 1…Kxg7, leaving White in immediate stalemate.",
+      "Theme: Your h4-king and h5-pawn already have zero legal moves.",
+      "Force Black’s king to capture your last mobile piece without freeing a square around h4.",
+      "1. Qg7+ forces 1…Kxg7, leaving White in immediate stalemate.",
     ],
     explanation:
-      "1. Qg7+!! leaves Black no legal reply except 1…Kxg7, resulting in instant stalemate because every square around Kh4 is covered or blocked.",
+      "1. Qg7+ forces 1…Kxg7, resulting in instant stalemate because every square around Kh4 is covered or blocked. Qh8+ also works.",
   },
   {
     id: "zwischenzug-rook-check",
     category: "motifs",
     tier: "Master",
     motif: "Zwischenzug (in-between move)",
-    title: "Zwischenzug · Re8+!! Before Capturing",
+    title: "Zwischenzug · Check or capture?",
     fen: "3r2k1/pp3ppp/3q4/8/1b6/5N2/PP3PPP/3QR1K1 w - - 0 1",
     prompt:
-      "Both queens face each other on the d-file while Black’s b4-bishop attacks your e1-rook. Avoid the automatic queen trade—find the winning in-between move.",
-    answer: "e1e8",
-    continuation: ["d8e8", "d1d6"],
+      "Both queens face each other on the d-file. Black’s bishop attacks your rook. Is the tempting rook check sound, or should you trade queens?",
+    answer: "d1d6",
+    continuation: ["b4d6"],
+    completionLabel: "Correct",
     hints: [
-      "Theme: Why does 1. Qxd6? fail? Because Black inserts 1…Bxe1! before recapturing!",
-      "Save your e1-rook with check while deflecting Black’s d8-rook away from guarding Qd6.",
-      "1. Re8+!! Rxe8 2. Qxd6 wins Black’s queen cleanly.",
+      "Theme: Before inserting a check, calculate every legal reply.",
+      "After Re8+, Black need not capture. What can the queen do from d6?",
+      "1. Qxd6 Bxd6 keeps the position balanced. If Black tries 1…Bxe1, then 2. Qxd8#.",
     ],
     explanation:
-      "1. Qxd6? walks into Black’s counter-Zwischenzug 1…Bxe1!. Instead, 1. Re8+!! deflects the d8-rook with check so 2. Qxd6 wins the queen outright.",
+      "1. Qxd6! Bxd6 is the safer queen trade. The flashy 1. Re8+? Qf8! fails. If Black plays 1…Bxe1 instead after Qxd6, 2. Qxd8# is checkmate.",
     refutations: {
-      d1d6: "1. Qxd6? walks into Black’s own Zwischenzug 1…Bxe1!, winning your rook before recapturing!",
+      e1e8: {
+        reply: "d6f8",
+        explanation:
+          "1. Re8+? Qf8! blocks the check without surrendering the queen. The rook sacrifice fails. Restart and look for the safer capture.",
+      },
     },
   },
   {
@@ -215,7 +246,7 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     title: "The Windmill · Rxg7+ & Rg5+!",
     fen: "r4rk1/pp4pp/2p5/q7/8/6R1/PB3PPP/6K1 w - - 0 1",
     prompt:
-      "Your b2-bishop and g3-rook converge on g7 while Black’s queen sits undefended on a5. Trigger the discovered-check windmill.",
+      "Your b2-bishop and g3-rook converge on g7 while Black’s queen sits undefended on a5. Find the model windmill that wins the queen.",
     answer: "g3g7",
     continuation: ["g8h8", "g7g5", "f8f6", "g5a5"],
     hints: [
@@ -253,9 +284,17 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     title: "Clearance Brilliancy · Rxh7+!!",
     fen: "r4r1k/ppp2p1p/6p1/5N1R/8/1P6/P1P2PP1/2Q3K1 w - - 0 1",
     prompt:
-      "Black’s h7-pawn keeps the king sheltered while your f5-knight commands both h6 and g7. Sacrifice to strip h7 and bring your c1-queen into the dark-square mating net.",
+      "Black’s h7-pawn shields its king while your f5-knight controls h6 and g7. Find a forced mate using the queen and rook. Can you clear h7 with a sacrifice, or mate sooner?",
     answer: "h5h7",
     continuation: ["h8h7", "c1h6", "h7g8", "h6g7"],
+    goal: "mate",
+    alternates: {
+      c1h6: {
+        continuation: ["g6f5", "h6h7"],
+        explanation:
+          "1. Qh6! forces mate in two. After 1…gxf5, 2. Qxh7# demonstrates how an immediate queen threat can be faster than the model clearance sacrifice.",
+      },
+    },
     hints: [
       "Theme: Clearance & stripping sacrifice—open h7 so the king is dragged out onto h7.",
       "Sacrifice the rook on h7, then swoop in along the c1–h6 diagonal supported by Nf5.",
@@ -290,8 +329,27 @@ export function solvesAdvancedTactic(
       to: uciMove.slice(2, 4),
       promotion: uciMove[4],
     });
-    return [tactic.answer, ...(tactic.alternates ?? [])].includes(uciMove);
+    return advancedTacticLine(tactic, uciMove) !== undefined;
   } catch {
     return false;
   }
+}
+
+/** Each accepted root owns its reply and follow-up, not the model's reply. */
+export function advancedTacticLine(
+  tactic: AdvancedTactic,
+  root: string = tactic.answer,
+) {
+  if (root === tactic.answer) {
+    return {
+      moves: [root, ...(tactic.continuation ?? [])],
+      explanation: tactic.explanation,
+    };
+  }
+  const alternative = tactic.alternates?.[root];
+  if (!alternative) return undefined;
+  return {
+    moves: [root, ...alternative.continuation],
+    explanation: alternative.explanation,
+  };
 }
