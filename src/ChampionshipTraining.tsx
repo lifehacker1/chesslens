@@ -18,6 +18,12 @@ import {
   LearnExerciseActions,
 } from "./LearnBoardActions";
 import type { PlayHandoff } from "./PlayGame";
+import {
+  championshipFormats,
+  championshipSparringHandoff,
+  isChampionshipFormatId,
+  type ChampionshipFormatId,
+} from "./championshipSparring";
 import { usePreference } from "./preferences";
 import { StudyBoard } from "./StudyBoard";
 import {
@@ -180,6 +186,13 @@ function TrainingLesson({
   const [shown, setShown] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [flipped, setFlipped] = useState(false);
+  const [formatId, setFormatId] = usePreference<ChampionshipFormatId>(
+    "chesslens-championship-sparring-format-v1",
+    "fifteen-ten",
+    isChampionshipFormatId,
+    setError,
+  );
+  const format = championshipFormats.find((item) => item.id === formatId)!;
   const index = pack.checkpoints.findIndex((p) => p.id === progress.active);
   const point = pack.checkpoints[index];
   const inPhase = pack.checkpoints.filter((p) => p.phase === point.phase);
@@ -404,24 +417,10 @@ function TrainingLesson({
         <ActionButton
           variant="primary"
           onClick={() =>
-            onPlay({
-              fen: point.fen,
-              sessionType: "position-practice",
-              initialTimeControl: "fifteen-ten",
-              priorFen: pack.game.fens[0],
-              priorMoves: pack.game.moves
-                .slice(0, point.ply)
-                .map((move) => move.from + move.to + (move.promotion ?? "")),
-              practiceSource: {
-                kind: "championship",
-                label: point.title,
-                packId: pack.id,
-                checkpointId: point.id,
-              },
-            })
+            onPlay(championshipSparringHandoff(pack, point, formatId))
           }
         >
-          Play 15+10
+          Play {format.clock}
         </ActionButton>
       </LearnExerciseActions>
       {(feedback || shown) && (
@@ -435,6 +434,15 @@ function TrainingLesson({
           Check my move
         </ActionButton>
       )}
+      <div className="training-phases">
+        <TabStrip
+          label="Sparring format"
+          items={championshipFormats}
+          active={formatId}
+          onSelect={setFormatId}
+        />
+        <small>{format.guidance}</small>
+      </div>
       <ActionGroup className="decision-options" aria-label="Blind decision">
         <span>Blind decision</span>
         {[90, 180].map((seconds) => (
@@ -497,8 +505,9 @@ function TrainingLesson({
           until you commit one move, including time spent away. The recorded
           move earns a solve. Stockfish Lite checks other choices after you
           play. A loss of at most two expected points out of 100 also earns a
-          solve. Use 15+10 to play the position or the scorecard to check your
-          progress.
+          solve. Choose a blitz or rapid clock to practise the same position, or
+          use the scorecard to check first decisions. The formats train
+          different decision speeds; they do not determine a rating.
         </p>
       </details>
       {error && <StatusBanner tone="alert">{error}</StatusBanner>}
