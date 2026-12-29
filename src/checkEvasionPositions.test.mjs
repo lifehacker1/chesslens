@@ -80,3 +80,39 @@ test("fresh assessment source, positions and complete engine reply evidence matc
   ]);
   expect(questions.every((q) => !rook.some((r) => r.id === q.id))).toBe(true);
 });
+
+test("review explanations distinguish a quiet bishop move from a capture and a rook loss from an exchange", () => {
+  const questions = questionsForTrack("check-evasion-v1");
+  const replay = (stage, index, uci, plies) => {
+    const q = questions.find(
+      (x) => x.id === `check-evasion-v1:${stage}-${index + 1}`,
+    );
+    const position = evidence.pairs[index][stage];
+    expect(q.fen).toBe(position.fen);
+    const line = position.checks.find((c) => c.uci === uci);
+    const board = new Chess(q.fen);
+    const moves = line.pv.slice(0, plies).map((move) => board.move(move));
+    return { q, moves };
+  };
+  const bishop = replay("after", 1, "g2f3", 2);
+  expect(bishop.moves.map((m) => m.san)).toEqual(["gxf3", "Bd4"]);
+  expect(bishop.moves[1].captured).toBeUndefined();
+  expect(bishop.q.rationale).toContain("With gxf3, ...Bd4");
+  expect(bishop.q.rationale).not.toContain("Bxd4");
+
+  const f8 = replay("before", 2, "g8f8", 3);
+  expect(f8.moves.map((m) => m.san)).toEqual(["Kf8", "Nxe8", "Kxe8"]);
+  expect(f8.moves.slice(1).map((m) => m.captured)).toEqual(["r", "n"]);
+  const h8 = replay("before", 2, "g8h8", 5);
+  expect(h8.moves.map((m) => m.san)).toEqual([
+    "Kh8",
+    "Nxe8",
+    "Qe7",
+    "Nxg7",
+    "Nxg7",
+  ]);
+  expect(h8.moves[1].captured).toBe("r");
+  expect(f8.q.rationale).toContain(
+    "Both king moves allow Nxe8, losing at least the exchange.",
+  );
+});

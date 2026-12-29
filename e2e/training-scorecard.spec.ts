@@ -269,6 +269,12 @@ test("check-evasion track measures fresh first decisions and only counts actual 
   ).toBeVisible();
   await page.getByText("Review the decisions", { exact: true }).click();
   await expect(page.getByRole("link", { name: "Source game" })).toHaveCount(6);
+  await expect(
+    page.getByText(/With gxf3, \.\.\.Bd4 creates further pressure/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Both king moves allow Nxe8, losing at least the exchange/),
+  ).toBeVisible();
   // Existing scorecard remains an independent fresh track.
   await button("Rook endings").click();
   await expect(button("Start first check")).toBeVisible();
