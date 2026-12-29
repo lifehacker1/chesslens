@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessmentOverview } from "./assessmentOverview";
+import { assessmentOverview } from "./assessmentOverviewModel";
 import { questionsForTrack, type ScorecardTrack } from "./scorecardTracks";
 import {
   retentionQuestions,

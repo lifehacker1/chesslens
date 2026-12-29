@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { assessmentOverview } from "./assessmentOverview";
+import { assessmentOverview } from "./assessmentOverviewModel";
 import { readScorecardAttempts } from "./learningStorage";
 import { getPlaySession } from "./playStorage";
 import { conversionForms } from "./conversionAssessment";
