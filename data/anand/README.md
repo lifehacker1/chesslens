@@ -339,3 +339,70 @@ the v1 test results. A materially different future model would need a
 fresh test beyond both rounds of evaluation; do not optimize on these
 published results. The guided Anand lesson remains available with
 ordinary Stockfish for practice.
+
+## V6 catalogue cross-audit (GM09, 29 December 2026)
+
+Question: can the published 10,729-game/399-GM catalogue supply a new
+independent classical Anand test, without reusing the failed v1/v2 tests?
+The [pinned report](catalogue-v6-audit.json) is an offline inventory, not
+a training/holdout split. It verifies the V6 manifest, directory, player
+membership and referenced score hashes, then independently replays all 90
+Anand scores using FIDE ID 5000017 (47 White, 43 Black; 31 from 2025,
+59 from 2026). The source is the existing CC BY-SA catalogue, not any user
+games. The script binds the prior score files to the published split hashes
+and includes all 179 previous Anand research rows (96 confirmed classical),
+112 peer rows, the original calculation lesson, and published coaching
+evidence. This compares full UCI mainlines, all prior board positions
+(including final positions), legal en passant/castling and color-swapped
+rank-reflection keys rather than SAN strings or event names alone.
+
+| Observed time class | V6 Anand games | Fresh classical candidates |
+| --- | ---: | ---: |
+| Classical, exact confirmed prior Bundesliga score | 3 | 0 |
+| Rapid, explicit 15+5 or 15+10 clock | 37 | 0 |
+| Blitz, explicit 3+2 clock | 26 | 0 |
+| Unclassified, no accepted clock evidence | 24 | 0 |
+| Total | 90 | 0 |
+
+All three classical scores are exact mainlines already in the retired
+Bundesliga cohort. Three more scores are published coaching sources.
+Every Global Chess League row remains unclassified for this audit rather
+than guessing from the title. There are 3,874 recorded Anand turns, 578
+occurrences of a position already in the prior/lesson exclusion set
+(21,667 canonical keys); these are **not** independent or necessarily
+unforced decisions. The other non-classical scores may be useful for
+separate rapid/blitz coaching studies, but must not be mixed into a
+classical benchmark. Whole WCC, Norway Chess, European Club Cup,
+Bundesliga, Wijk/Tata Steel Masters and Candidates families are quarantined
+for a fresh test (including prior development/comparison families);
+Tata Steel India Rapid & Blitz is explicitly a separate non-classical
+family. No family or new score is approved by this audit.
+
+From the root, after generating the verified catalogue with the existing
+builder or unpacking its verified Pages artifact:
+
+```sh
+p=/tmp/chesslens-anand/bin/python
+$p scripts/anand/audit-catalogue-v6.py \
+  --catalogue public/data/master-packs/versions/ef4be555d40725b1a64dbb9ed4a2dc3bbd2a5c92cbe287ae92704d96d25e58b0 \
+  --output /tmp/catalogue-v6-audit.json
+cmp /tmp/catalogue-v6-audit.json data/anand/catalogue-v6-audit.json
+$p -m unittest discover -s scripts/anand -v
+```
+
+**Decision:** do not fit or tune using old test results or advertise an
+Anand-style opponent. The 1,000 unforced fresh-test-decision gate remains
+unmet (zero confirmed fresh classical target turns in V6). Next inventory
+the exact previously identified Figshare historical deposit, with its
+version/license/checksum and independently verified tournament families,
+plus unused licensed Lichess broadcast events. Aim for hundreds of
+representative classical scores from both colors and opponents; the prior
+five-move sampling would require *at least* 200 distinct held-out games
+before overlap and forcing-search exclusions, and that lower bound is
+not a sampling or dataset approval. Establish separate training,
+development, frozen test and matched-peer cohorts before evaluating
+anything. Reconcile incomplete/prefix scores and event aliases, exclude
+all published learning/assessment material and shared positions across
+splits, then freeze exact source and engine settings. No runtime assets,
+engine settings or personal game storage change. GM09 remains pending,
+EN06 remains blocked; coaching remains available with ordinary Stockfish.
