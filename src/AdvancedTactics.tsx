@@ -11,7 +11,7 @@ import {
   advancedTactics,
   advancedTacticsProgressKey,
   isAdvancedTacticsProgress,
-  solvesAdvancedTactic,
+  advancedTacticLine,
   tacticCategories,
   type AdvancedTactic,
   type TacticCategory,
@@ -45,6 +45,8 @@ export function AdvancedTactics({
     setSaveError,
   );
   const [step, setStep] = useState(0);
+  const [rootMove, setRootMove] = useState<string>();
+  const [refuted, setRefuted] = useState(false);
   const [fen, setFen] = useState("");
   const [hintLevel, setHintLevel] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -58,6 +60,8 @@ export function AdvancedTactics({
   const tactic = advancedTactics.find((t) => t.id === selected)!;
   function openChallenge(next: AdvancedTactic) {
     setStep(0);
+    setRootMove(undefined);
+    setRefuted(false);
     setFen(next.fen);
     setHintLevel(0);
     setRevealed(false);
@@ -96,8 +100,8 @@ export function AdvancedTactics({
     );
 
   const activeFen = fen || tactic.fen;
-  const line = [tactic.answer, ...(tactic.continuation ?? [])];
-  const finished = revealed || step >= line.length;
+  const line = advancedTacticLine(tactic, rootMove)!;
+  const finished = revealed || step >= line.moves.length;
   const turn = new Chess(tactic.fen).turn();
   const currentIdx = filtered.findIndex((t) => t.id === selected);
   const nextChallenge =
@@ -131,41 +135,50 @@ export function AdvancedTactics({
           fen={activeFen}
           flipped={turn === "b"}
           onMove={
-            finished
+            finished || refuted
               ? undefined
               : (move) => {
-                  const ok =
-                    step === 0
-                      ? solvesAdvancedTactic(tactic, move)
-                      : line[step] === move;
-                  if (!ok) {
-                    const refutation =
-                      step === 0 ? tactic.refutations?.[move] : undefined;
-                    setMessage(
-                      refutation ??
-                        "Not the sharpest continuation. Check the opponent’s forcing defences or use a hint.",
-                    );
+                  const chosen =
+                    step === 0 ? advancedTacticLine(tactic, move) : line;
+                  const board = new Chess(activeFen);
+                  try {
+                    board.move(move);
+                  } catch {
                     return;
                   }
-                  const board = new Chess(activeFen);
-                  board.move({
-                    from: move.slice(0, 2),
-                    to: move.slice(2, 4),
-                    promotion: move[4],
-                  });
-                  if (line[step + 1]) {
-                    const reply = line[step + 1];
-                    board.move({
-                      from: reply.slice(0, 2),
-                      to: reply.slice(2, 4),
-                      promotion: reply[4],
-                    });
+                  const finalMate =
+                    step > 0 &&
+                    tactic.goal === "mate" &&
+                    step === line.moves.length - 1 &&
+                    board.isCheckmate();
+                  if (
+                    !chosen ||
+                    (step > 0 && chosen.moves[step] !== move && !finalMate)
+                  ) {
+                    const refutation =
+                      step === 0 ? tactic.refutations?.[move] : undefined;
+                    if (refutation) {
+                      board.move(refutation.reply);
+                      setFen(board.fen());
+                      setRefuted(true);
+                      setMessage(refutation.explanation);
+                    } else {
+                      setMessage(
+                        "That is not the verified lesson line. Try another move or use a hint.",
+                      );
+                    }
+                    return;
                   }
+                  if (step === 0) setRootMove(move);
+                  const reply = chosen.moves[step + 1];
+                  if (reply) board.move(reply);
                   setFen(board.fen());
-                  const nextStep = Math.min(step + 2, line.length);
+                  const nextStep = Math.min(step + 2, chosen.moves.length);
                   setStep(nextStep);
-                  if (nextStep === line.length) {
-                    setMessage(`Brilliant! ${tactic.explanation}`);
+                  if (nextStep === chosen.moves.length) {
+                    setMessage(
+                      `${tactic.completionLabel ?? "Brilliant"}! ${chosen.explanation}`,
+                    );
                     if (!revealed && !completed.includes(tactic.id)) {
                       setCompleted([...new Set([...completed, tactic.id])]);
                     }
@@ -178,8 +191,15 @@ export function AdvancedTactics({
           }
         />
         {finished && !revealed && (
-          <div className="badge coach-grade brilliant">
-            <MoveGradeIcon grade="Brilliant" /> Brilliant
+          <div
+            className={
+              tactic.completionLabel
+                ? "badge coach-grade"
+                : "badge coach-grade brilliant"
+            }
+          >
+            {!tactic.completionLabel && <MoveGradeIcon grade="Brilliant" />}
+            {tactic.completionLabel ?? "Brilliant"}
           </div>
         )}
         {saveError && <StatusBanner tone="alert">{saveError}</StatusBanner>}
@@ -193,8 +213,14 @@ export function AdvancedTactics({
             <p>{tactic.prompt}</p>
           </details>
         )}
-        {hintLevel > 0 && !finished && (
-          <p>{tactic.hints[Math.min(hintLevel, 3) - 1]}</p>
+        {hintLevel > 0 && !finished && !refuted && (
+          <p>
+            {rootMove && rootMove !== tactic.answer
+              ? hintLevel < 3
+                ? "Find the mating move after Black’s reply."
+                : new Chess(activeFen).move(line.moves[step]).san
+              : tactic.hints[Math.min(hintLevel, 3) - 1]}
+          </p>
         )}
         {finished && (
           <NextActivity
@@ -204,7 +230,7 @@ export function AdvancedTactics({
         )}
         <LearnExerciseActions label="Brilliancy challenge actions">
           <ActionButton
-            disabled={finished || hintLevel >= 3}
+            disabled={finished || refuted || hintLevel >= 3}
             onClick={() => setHintLevel((h) => Math.min(3, h + 1))}
           >
             {hintLevel === 0 ? "Hint" : `Hint (${hintLevel}/3)`}
@@ -213,7 +239,8 @@ export function AdvancedTactics({
             disabled={finished}
             onClick={() => {
               const board = new Chess(tactic.fen);
-              for (const uci of line) {
+              const model = advancedTacticLine(tactic)!;
+              for (const uci of model.moves) {
                 board.move({
                   from: uci.slice(0, 2),
                   to: uci.slice(2, 4),
@@ -221,8 +248,9 @@ export function AdvancedTactics({
                 });
               }
               setFen(board.fen());
+              setRefuted(false);
               setRevealed(true);
-              setMessage(tactic.explanation);
+              setMessage(model.explanation);
             }}
           >
             Reveal brilliant move
@@ -230,17 +258,19 @@ export function AdvancedTactics({
           <ActionButton
             onClick={() => {
               setStep(0);
+              setRootMove(undefined);
+              setRefuted(false);
               setFen(tactic.fen);
               setHintLevel(0);
               setRevealed(false);
               setMessage("");
             }}
           >
-            Restart
+            {refuted ? "Try again" : "Restart"}
           </ActionButton>
           {onPlay && (
             <ActionButton
-              disabled={new Chess(activeFen).isGameOver()}
+              disabled={refuted || new Chess(activeFen).isGameOver()}
               onClick={() =>
                 onPlay({
                   fen: activeFen,

@@ -119,3 +119,94 @@ test("quick practice starts Forks directly and returns to the launcher", async (
   await page.goBack();
   await expect(btn("Start practice")).toBeFocused();
 });
+
+test("advanced tactic shows a real refutation without awarding a solve", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await openMobileTab(page, "Learn");
+  await btn("Practice").click();
+  await btn("Advanced tactics").click();
+  const row = page.getByRole("button", { name: /Zwischenzug/ });
+  await row.click();
+  const board = page.getByRole("group", { name: "Brilliancy challenge board" });
+  const square = (s: string) => board.locator(`[data-square="${s}"]`);
+  await square("e1").click();
+  await square("e8").click();
+  await expect(square("f8")).toHaveAccessibleName("f8 Black q");
+  await expect(square("e8")).toHaveAccessibleName("e8 White r");
+  await expect(page.getByText(/Re8\+\? Qf8!/)).toBeVisible();
+  await expect(page.getByText(/Completed ·/)).toHaveCount(0);
+  await expect(btn("Try again")).toBeEnabled();
+  await btn("Try again").click();
+  await expect(square("e1")).toHaveAccessibleName("e1 White r");
+  await expect(square("d6")).toHaveAccessibleName("d6 Black q");
+  await btn("Reveal brilliant move").click();
+  await btn("Back to Advanced tactics").click();
+  await expect(row).not.toContainText("✓");
+  await row.click();
+  await btn("Restart").click();
+  await square("d1").click();
+  await square("d6").click();
+  await expect(square("d6")).toHaveAccessibleName("d6 Black b");
+  await expect(page.getByText(/Correct! 1\. Qxd6!/)).toBeVisible();
+  await btn("Back to Advanced tactics").click();
+  await expect(row).toContainText("✓");
+});
+
+test("advanced tactics accepts independent mate and stalemate branches", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await openMobileTab(page, "Learn");
+  await btn("Practice").click();
+  await btn("Advanced tactics").click();
+  const quiet = page.getByRole("button", { name: /Leave the Queen En Prise/ });
+  await quiet.click();
+  const board = page.getByRole("group", { name: "Brilliancy challenge board" });
+  const square = (s: string) => board.locator(`[data-square="${s}"]`);
+  await square("h3").click();
+  await square("g4").click();
+  await expect(square("g4")).toHaveAccessibleName("g4 White q");
+  await expect(square("g6")).toHaveAccessibleName("g6 Black p");
+  await square("f5").click();
+  await square("h6").click();
+  await expect(page.getByText(/Qg4 also forces mate in two/)).toBeVisible();
+  await btn("Back to Advanced tactics").click();
+  await expect(quiet).toContainText("✓");
+  const stalemate = page.getByRole("button", { name: /Defensive Brilliance/ });
+  await stalemate.click();
+  await square("a1").click();
+  await square("h8").click();
+  await expect(square("h8")).toHaveAccessibleName("h8 Black k");
+  await expect(
+    page.getByText(/Qh8\+ Kxh8 also forces immediate stalemate/),
+  ).toBeVisible();
+  await btn("Back to Advanced tactics").click();
+  await expect(stalemate).toContainText("✓");
+  const clearance = page.getByRole("button", { name: /Clearance Brilliancy/ });
+  await clearance.click();
+  await square("c1").click();
+  await square("h6").click();
+  await expect(square("f5")).toHaveAccessibleName("f5 Black p");
+  await square("h6").click();
+  await square("h7").click();
+  await expect(page.getByText(/Qh6! forces mate in two/)).toBeVisible();
+  const viewport = await page.evaluate(() => ({
+    doc: document.documentElement.scrollWidth,
+    width: innerWidth,
+  }));
+  expect(viewport.doc).toBe(viewport.width);
+  await btn("Back to Advanced tactics").click();
+  await expect(clearance).toContainText("✓");
+  await page.reload();
+  await openMobileTab(page, "Learn");
+  await btn("Practice").click();
+  await btn("Advanced tactics").click();
+  for (const row of [quiet, stalemate, clearance])
+    await expect(row).toContainText("✓");
+});

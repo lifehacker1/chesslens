@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Chess } from "chess.js";
 import {
   advancedTactics,
+  advancedTacticLine,
   isAdvancedTacticsProgress,
   solvesAdvancedTactic,
 } from "./brilliancyPack";
@@ -18,31 +19,33 @@ describe("Advanced tactics & Brilliant moves packs", () => {
     );
 
     for (const tactic of advancedTactics) {
-      const board = new Chess(tactic.fen);
       expect(solvesAdvancedTactic(tactic, tactic.answer), tactic.id).toBe(true);
       expect(solvesAdvancedTactic(tactic, "a1a8"), tactic.id).toBe(false);
       expect(tactic.hints).toHaveLength(3);
 
-      const line = [tactic.answer, ...(tactic.continuation ?? [])];
-      for (const uci of line) {
-        const move = board.move({
-          from: uci.slice(0, 2),
-          to: uci.slice(2, 4),
-          promotion: uci[4],
-        });
-        expect(move, `${tactic.id}:${uci}`).toBeTruthy();
+      const roots = [tactic.answer, ...Object.keys(tactic.alternates ?? {})];
+      for (const root of roots) {
+        const board = new Chess(tactic.fen);
+        expect(solvesAdvancedTactic(tactic, root)).toBe(true);
+        const line = advancedTacticLine(tactic, root)!;
+        for (const uci of line.moves) {
+          expect(board.move(uci), `${tactic.id}:${uci}`).toBeTruthy();
+        }
+        if (tactic.goal === "mate")
+          expect(board.isCheckmate(), tactic.id).toBe(true);
+        if (tactic.goal === "stalemate")
+          expect(board.isStalemate(), tactic.id).toBe(true);
       }
-
-      for (const wrongUci of Object.keys(tactic.refutations ?? {})) {
+      for (const [wrongUci, refutation] of Object.entries(
+        tactic.refutations ?? {},
+      )) {
         const probe = new Chess(tactic.fen);
+        expect(solvesAdvancedTactic(tactic, wrongUci)).toBe(false);
         expect(
-          probe.move({
-            from: wrongUci.slice(0, 2),
-            to: wrongUci.slice(2, 4),
-            promotion: wrongUci[4],
-          }),
+          probe.move(wrongUci),
           `${tactic.id}:refutation:${wrongUci}`,
         ).toBeTruthy();
+        expect(probe.move(refutation.reply)).toBeTruthy();
       }
     }
 
@@ -64,6 +67,98 @@ describe("Advanced tactics & Brilliant moves packs", () => {
       qb.move({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
     }
     expect(qb.isCheckmate()).toBe(true);
+  });
+
+  it("proves every defence to the quiet and direct clearance mates is mated next move", () => {
+    for (const [id, roots] of [
+      ["quiet-queen-en-prise", ["h3h6", "h3g4", "h3g3"]],
+      ["damiano-clearance-brilliancy", ["c1h6"]],
+    ] as const) {
+      const tactic = advancedTactics.find((t) => t.id === id)!;
+      for (const root of roots) {
+        const board = new Chess(tactic.fen);
+        board.move(root);
+        const replies = board.moves({ verbose: true });
+        expect(replies.length).toBeGreaterThan(0);
+        for (const reply of replies) {
+          board.move(reply);
+          const mate = board.moves({ verbose: true }).some((move) => {
+            board.move(move);
+            const result = board.isCheckmate();
+            board.undo();
+            return result;
+          });
+          expect(mate, `${id} ${root} ${reply.san}`).toBe(true);
+          board.undo();
+        }
+      }
+    }
+  }, 30_000);
+
+  it("proves the model clearance sacrifice mates against either king reply", () => {
+    const tactic = advancedTactics.find(
+      (t) => t.id === "damiano-clearance-brilliancy",
+    )!;
+    const board = new Chess(tactic.fen);
+    board.move(tactic.answer);
+    const replies = board.moves({ verbose: true });
+    expect(replies.map((r) => r.san).sort()).toEqual(["Kg8", "Kxh7"]);
+    for (const reply of replies) {
+      board.move(reply);
+      board.move("c1h6");
+      const defences = board.moves({ verbose: true });
+      expect(defences.length).toBeGreaterThan(0);
+      for (const defence of defences) {
+        board.move(defence);
+        expect(
+          board.moves().some((san) => san.endsWith("#")),
+          defence.san,
+        ).toBe(true);
+        board.undo();
+      }
+      board.undo();
+      board.undo();
+    }
+  });
+
+  it("proves both immediate stalemate sacrifices are forced", () => {
+    const tactic = advancedTactics.find(
+      (t) => t.id === "defensive-stalemate-brilliance",
+    )!;
+    for (const root of [
+      tactic.answer,
+      ...Object.keys(tactic.alternates ?? {}),
+    ]) {
+      const board = new Chess(tactic.fen);
+      const branch = advancedTacticLine(tactic, root)!;
+      board.move(root);
+      expect(
+        board.moves({ verbose: true }).map((move) => move.from + move.to),
+      ).toEqual([branch.moves[1]]);
+      board.move(branch.moves[1]);
+      expect(board.isStalemate()).toBe(true);
+    }
+  });
+
+  it("rejects the refuted rook check and verifies the queen-trade counterexample", () => {
+    const tactic = advancedTactics.find(
+      (t) => t.id === "zwischenzug-rook-check",
+    )!;
+    const board = new Chess(tactic.fen);
+    expect(board.move("e1e8").san).toBe("Re8+");
+    expect(board.move(tactic.refutations!["e1e8"].reply).san).toBe("Qf8");
+    expect(solvesAdvancedTactic(tactic, "e1e8")).toBe(false);
+    expect(solvesAdvancedTactic(tactic, "d1d6")).toBe(true);
+    const counter = new Chess(tactic.fen);
+    counter.move("d1d6");
+    counter.move("b4e1");
+    expect(counter.move("d6d8").san).toBe("Qxd8#");
+    expect(counter.isCheckmate()).toBe(true);
+    const quiet = advancedTactics.find((t) => t.id === "quiet-queen-en-prise")!;
+    const escape = new Chess(quiet.fen);
+    escape.move("h3h4");
+    escape.move(quiet.refutations!["h3h4"].reply);
+    expect(escape.moves().some((san) => san.endsWith("#"))).toBe(false);
   });
 
   it("validates saved completion progress", () => {
