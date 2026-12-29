@@ -313,7 +313,7 @@ async function updateScorecard<T>(
 export async function startScorecardAttempt(
   positionId: string,
   durationMs: number,
-  now = Date.now(),
+  now?: number,
 ): Promise<ScorecardAttempt> {
   if (
     !Number.isSafeInteger(durationMs) ||
@@ -321,14 +321,42 @@ export async function startScorecardAttempt(
     durationMs > MAX_SCORECARD_DURATION_MS
   )
     throw new Error("Invalid scorecard attempt duration.");
-  const [proposed] = validateScorecardAttempts([
-    { positionId, startedAt: now, deadlineAt: now + durationMs, result: null },
-  ]);
+  const requestedAt = now ?? Date.now();
+  const retention = positionId.startsWith("check-evasion-retention-v1:")
+    ? await import("./checkEvasionRetention")
+    : null;
   return updateScorecard((attempts) => {
+    // Two tabs can enqueue their starts in the opposite order to their clicks.
+    // Judge a delayed start against the clock when this transaction actually
+    // reads the ledger, not a timestamp captured before an async import/open.
+    // Explicit test times and the original scorecards keep their old semantics.
+    const at = retention && now === undefined ? Date.now() : requestedAt;
+    const [proposed] = validateScorecardAttempts([
+      { positionId, startedAt: at, deadlineAt: at + durationMs, result: null },
+    ]);
     const existing = attempts.find((a) => a.positionId === positionId);
+    if (retention) {
+      const state = retention.retentionState(attempts, at);
+      if (
+        state.status === "invalid" ||
+        state.status === "incomplete" ||
+        durationMs !== retention.RETENTION_DURATION_MS
+      )
+        throw new Error("Delayed check timing cannot be verified.");
+      const index = retention.retentionQuestions.findIndex(
+        (q) => q.id === positionId,
+      );
+      if (index >= 0 && index < state.count && existing?.result)
+        return { result: existing }; // another tab already completed this item
+      if (
+        (state.status !== "ready" && state.status !== "active") ||
+        index !== state.count
+      )
+        throw new Error("Delayed check is not available for this position.");
+    }
     if (!existing)
       return { attempts: [...attempts, proposed], result: proposed };
-    const result = resolveScorecardAttempt(existing, null, now);
+    const result = resolveScorecardAttempt(existing, null, at);
     return {
       attempts:
         result !== existing
@@ -350,10 +378,24 @@ export async function finishScorecardAttempt(
     (move !== null && !isScorecardUci(move))
   )
     throw new Error("Invalid scorecard submission.");
+  const retention = positionId.startsWith("check-evasion-retention-v1:")
+    ? await import("./checkEvasionRetention")
+    : null;
   return updateScorecard((attempts) => {
     const existing = attempts.find((a) => a.positionId === positionId);
     if (!existing)
       throw new Error("Start this scorecard position before submitting.");
+    if (retention && !existing.result) {
+      const state = retention.retentionState(attempts, now);
+      const q =
+        state.status === "active"
+          ? retention.retentionQuestions[state.count]
+          : undefined;
+      if (q?.id !== positionId)
+        throw new Error("Delayed check timing cannot be verified.");
+      if (move !== null && now < existing.deadlineAt)
+        new Chess(q.fen).move(move);
+    }
     const result = resolveScorecardAttempt(existing, move, now);
     return {
       attempts:
@@ -369,8 +411,17 @@ export async function listScorecardAttempts(
   now = Date.now(),
 ): Promise<ScorecardAttempt[]> {
   if (!isScorecardTime(now)) throw new Error("Invalid scorecard time.");
+  const { retentionState, retentionQuestions } =
+    await import("./checkEvasionRetention");
   return updateScorecard((attempts) => {
-    const result = attempts.map((a) => resolveScorecardAttempt(a, null, now));
+    const delayed = retentionState(attempts, now);
+    const result = attempts.map((a) =>
+      a.positionId.startsWith("check-evasion-retention-v1:") &&
+      (delayed.status !== "active" ||
+        retentionQuestions[delayed.count]?.id !== a.positionId)
+        ? a
+        : resolveScorecardAttempt(a, null, now),
+    );
     return {
       attempts: result.some((a, i) => a !== attempts[i]) ? result : undefined,
       result,

@@ -29,7 +29,13 @@ import {
 } from "./scorecardTracks";
 import { coachPracticeWindow, type CoachCompletion } from "./coachProgress";
 
-const limitMs = 90000;
+import {
+  retentionQuestions,
+  retentionState,
+  RETENTION_DURATION_MS,
+} from "./checkEvasionRetention";
+
+const limitMs = RETENTION_DURATION_MS;
 
 function san(fen: string, uci: string) {
   try {
@@ -84,7 +90,14 @@ export function TrainingScorecard({
     (() => Promise<ScorecardAttempt[] | ScorecardAttempt>) | undefined
   >(undefined);
   const entries = new Map((attempts ?? []).map((row) => [row.positionId, row]));
-  const next = questions.find((q) => !entries.get(q.id)?.result);
+  const originalNext = questions.find((q) => !entries.get(q.id)?.result);
+  const retention =
+    defense && attempts && !originalNext ? retentionState(attempts, now) : null;
+  const delayedNext =
+    retention?.status === "active"
+      ? retentionQuestions[retention.count]
+      : undefined;
+  const next = originalNext ?? delayedNext;
   const attempt = next && entries.get(next.id);
   const baseline = questions
     .filter((q) => q.stage === "before")
@@ -154,36 +167,47 @@ export function TrainingScorecard({
       const at = Date.now();
       setNow(at);
       if (at >= deadline)
-        void update(() => finishScorecardAttempt(id, null, at));
+        void update(async () => {
+          const result = await finishScorecardAttempt(id, null, at);
+          return id.startsWith("check-evasion-retention-v1:")
+            ? listScorecardAttempts()
+            : result;
+        });
     };
     const timer = window.setInterval(tick, 250);
     return () => window.clearInterval(timer);
   }, [deadline, error, id, update]);
 
-  function summarize(stage: (typeof stages)[number]) {
-    return questions
-      .filter((q) => q.stage === stage)
-      .reduce(
-        (sum, q) => {
-          const result = entries.get(q.id)?.result;
-          return {
-            correct:
-              sum.correct +
-              Number(
-                result?.kind === "move" && q.accepted.includes(result.uci),
-              ),
-            timeouts: sum.timeouts + Number(result?.kind === "timeout"),
-            time: sum.time + (result?.elapsedMs ?? 0),
-          };
-        },
-        { correct: 0, timeouts: 0, time: 0 },
-      );
+  useEffect(() => {
+    if (retention?.status !== "waiting") return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [retention?.status]);
+
+  function summarize(stage: (typeof stages)[number] | "delayed") {
+    return (
+      stage === "delayed"
+        ? retentionQuestions
+        : questions.filter((q) => q.stage === stage)
+    ).reduce(
+      (sum, q) => {
+        const result = entries.get(q.id)?.result;
+        return {
+          correct:
+            sum.correct +
+            Number(result?.kind === "move" && q.accepted.includes(result.uci)),
+          timeouts: sum.timeouts + Number(result?.kind === "timeout"),
+          time: sum.time + (result?.elapsedMs ?? 0),
+        };
+      },
+      { correct: 0, timeouts: 0, time: 0 },
+    );
   }
 
   const activeTitle = defense ? "Check evasion" : "Rook endings";
   const activeAttempt = !!(next && attempt);
   const stageLabel = next
-    ? `${next.stage === "before" ? "First check" : "Second check"} · ${next.number}/${pairs.length}`
+    ? `${next.stage === "delayed" ? "Delayed check" : next.stage === "before" ? "First check" : "Second check"} · ${next.number}/${pairs.length}`
     : "";
   return (
     <LearnLessonFrame
@@ -321,9 +345,16 @@ export function TrainingScorecard({
                       ? undefined
                       : (uci) => {
                           const at = Date.now();
-                          void update(() =>
-                            finishScorecardAttempt(next.id, uci, at),
-                          );
+                          void update(async () => {
+                            const result = await finishScorecardAttempt(
+                              next.id,
+                              uci,
+                              at,
+                            );
+                            return next.stage === "delayed"
+                              ? listScorecardAttempts()
+                              : result;
+                          });
                         }
                   }
                 />
@@ -354,6 +385,100 @@ export function TrainingScorecard({
               </p>
             );
           })}
+          {retention && (
+            <section aria-label="Delayed check">
+              <h3>Seven-day follow-up</h3>
+              <p className="muted">
+                Three different first-move positions, 90 seconds each.
+                Practising meanwhile is allowed. Results show delayed transfer,
+                not proof of retained skill or rating improvement.
+              </p>
+              {retention.status === "invalid" ||
+              retention.status === "incomplete" ? (
+                <p role="status">
+                  The timing of the saved checks cannot be verified. Your
+                  existing results are unchanged.
+                </p>
+              ) : retention.status === "waiting" ? (
+                <p role="status">
+                  Available {new Date(retention.availableAt).toLocaleString()}{" "}
+                  (at least seven days after your second check).
+                </p>
+              ) : retention.status === "ready" ? (
+                <ActionGroup
+                  aria-label="Delayed assessment actions"
+                  className="scorecard-assessment-actions"
+                >
+                  <ActionButton
+                    variant="primary"
+                    disabled={busy}
+                    onClick={() => {
+                      setFlipped(false);
+                      void update(async () => {
+                        await startScorecardAttempt(
+                          retentionQuestions[retention.count].id,
+                          limitMs,
+                        );
+                        return listScorecardAttempts();
+                      });
+                    }}
+                  >
+                    {retention.count === 0
+                      ? "Start delayed check"
+                      : "Start next delayed position"}
+                  </ActionButton>
+                </ActionGroup>
+              ) : retention.status === "complete" ? (
+                <>
+                  <p>
+                    <strong>Delayed:</strong> {summarize("delayed").correct}/3
+                    met the objective · {summarize("delayed").timeouts}{" "}
+                    {summarize("delayed").timeouts === 1
+                      ? "timeout"
+                      : "timeouts"}{" "}
+                    · {Math.round(summarize("delayed").time / 1000)}s total
+                  </p>
+                  <p className="muted">
+                    Started{" "}
+                    {(
+                      (retention.firstStartedAt! - retention.completedAt) /
+                      (24 * 60 * 60 * 1000)
+                    ).toFixed(1)}{" "}
+                    days after the second check.
+                  </p>
+                  <details className="learn-disclosure">
+                    <summary>Review delayed decisions</summary>
+                    <ol>
+                      {retentionQuestions.map((q) => {
+                        const result = entries.get(q.id)?.result;
+                        return (
+                          <li key={q.id}>
+                            <strong>Delayed {q.number}:</strong>{" "}
+                            {result?.kind === "move"
+                              ? `You played ${san(q.fen, result.uci)}.`
+                              : "Time expired."}{" "}
+                            {q.rationale}{" "}
+                            <a href={q.source} target="_blank" rel="noreferrer">
+                              Source game
+                            </a>{" "}
+                            ·{" "}
+                            <a
+                              href="https://creativecommons.org/licenses/by-sa/4.0/"
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              CC BY-SA 4.0
+                            </a>
+                            .
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </details>
+                </>
+              ) : null}
+            </section>
+          )}
           {defense && (
             <p role="status">
               {coachHistoryError
