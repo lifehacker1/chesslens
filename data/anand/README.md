@@ -533,3 +533,83 @@ manifests remain unchanged. Keep raw source and model training outside the
 application. GM09 remains pending and EN06 blocked: no new pool is approved
 for fitting or held-out evaluation, and the 1,000 eligible fresh classical
 decision requirement remains unchanged.
+
+### Historical coverage audit (DATA-02 / GM09, 29 December 2026)
+
+**Research only; no historical scores redistributed or used for training.** The
+[PGN Mentor downloads page](https://www.pgnmentor.com/files.html) offers a free
+[Anand player ZIP](https://www.pgnmentor.com/players/Anand.zip) and displays 4,204
+games. The actual downloaded July 2026 snapshot was 869,891 bytes (SHA-256
+`9f7227690c26ed05688cf1c118c46585c8d6a69a054764f5ef2649c47aeb292f`).
+The parser found 4,311 records, not the advertised count (4,310 Event headers).
+Exact identity aliases, duplicate and result checks, normal-start legal replay
+and at least four plies left **4,253 distinct candidate mainlines** (2,157 White,
+2,096 Black), dating 1984–2026. The 58 excluded records include 55 non-exact
+target matches, two short scores and one result mismatch. Exact aliases are
+not independent FIDE identity certification. Do not count other people named
+Anand, team/computer consultation names or numbered aliases as the target.
+
+| Aggregate coverage (overlaps are not additive) | Count |
+| --- | ---: |
+| Exact prior Anand research match | 175 |
+| Exact expanded broadcast match | 371 |
+| Exact V6 catalogue match (subset of broadcasts) | 77 |
+| Exact match to either prior research or broadcasts | 426 |
+| Internal / known proper-prefix mainlines | 13 / 11 |
+| Missing complete date / explicit clock header present | 1,062 / 0 |
+| Raw rapid / fast-tiebreak / nonstandard-exhibition hints | 761 / 660 / 232 |
+| Unmatched, full-date, unknown-format candidates after family and prefix quarantine | 1,073 |
+
+The final row has at most 41,728 recorded Anand turns, before excluding forced
+moves, matching opponents, checking coaching/transposition overlap, or
+allocating independent whole-event splits. **Zero** are approved fresh
+unforced decisions. Labels such as Linares, Dortmund, Mtel, SuperGM and
+Corsica are leads, not proof of format; speed-event aliases and computer-assisted
+games must be excluded. No time-control headers exist in this file. Candidate
+counts are therefore a coverage opportunity, not proof of data sufficiency.
+
+The [aggregate JSON](historical-coverage-v1.json), [reproducible local-only
+parser](../../scripts/anand/inventory-historical.py) and
+[synthetic tests](../../scripts/anand/test_inventory_historical.py) do not
+include source game scores, annotations, position keys, or personal data.
+Run with a locally downloaded matching ZIP and the pinned Python dependencies:
+`python scripts/anand/inventory-historical.py /path/to/Anand.zip`.
+The download listing grants free access, not verified redistribution or model
+training rights. Keep the original archive outside Git and public packs.
+The alternative [Figshare v1 deposit](https://doi.org/10.6084/m9.figshare.4276523.v1)
+has [DataCite metadata](https://api.datacite.org/dois/10.6084/m9.figshare.4276523.v1)
+stating CC BY 4.0; the raw file and API endpoints returned HTTP 403 on 29
+December. The [coauthor description](https://juan-ignacio-perotti.github.io/chess-dataset/)
+identifies ChessDB as the upstream source; [ChessDB's description](https://chessdb.sourceforge.net/tutorial/download_a_database.php)
+also describes TWIC updates. This does not establish independent rights to
+every constituent game collection. No bypass, mirror, or raw redistribution
+was attempted. Resolve provenance and a permitted training/publication path
+before fitting or promoting this data.
+
+**WR Chess Masters Cup 2024 format cross-check.** The
+[organizer's players, bracket and regulations](https://wr-chess.com/events/wr-chess-masters-cup)
+and the [English Chess Federation event listing](https://www.englishchess.org.uk/event/wr-chess-masters-cup/)
+agree the matches had two classical games, timed 60 minutes/30 moves,
+30 minutes/20 moves and 30 minutes thereafter; ties used a separate
+Armageddon. The [organizer's 2024 recap](https://wr-chess.com/news/arjun-erigaisi-triumphs-in-the-wr-chess-masters-cup-2024)
+also distinguishes these formats. From the pinned October 2024 broadcast
+inventory (all five target FIDE ID 5000017), the four classical slots are:
+
+| Date | Opponent | Slot | Existing broadcast source ID | Broadcast score outcome |
+| --- | --- | --- | --- | --- |
+| 2024-10-14 | Shreyas Royal | Round of 16, game 1 | yn9piNGr | draw |
+| 2024-10-14 | Shreyas Royal | Round of 16, game 2 | jH5aCqEr | Anand win |
+| 2024-10-15 | R. Praggnanandhaa | QF game 1 | hZAsp5YY | draw |
+| 2024-10-15 | R. Praggnanandhaa | QF game 2 | k5v8bmSE | draw |
+
+FNJy6Txb is the separate QF tiebreak, not classical. The organizer confirms
+Anand advanced against Royal and lost to Praggnanandhaa; its bracket scores
+the latter match 1.5–0.5, whereas the feed has two draws and a separate loss.
+This verifies the four slots' event format and roster, **not** independent
+game-result/position or FIDE rating-report parity. Reconcile the individual
+scores and matching peer games before approval. This single event cannot
+supply the 200 held-out games minimum implied by five decisions per game,
+let alone the 1,000 genuinely fresh unforced decisions after exclusions.
+Continue with rights-verified historical event collections and separate
+rapid/blitz research; preserve prior tournament-family holdouts. No change to
+the published app, game packs, coach or live Stockfish.

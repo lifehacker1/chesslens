@@ -1,0 +1,175 @@
+{
+  "bytes": 869891,
+  "counts": {
+    "duplicateHeaderRows": 0,
+    "metadataConflictMainlines": 0,
+    "missingFullDate": 1062,
+    "unmatchedDatedUnknownFormatCandidates": 1073,
+    "unmatchedTargetTurnsUpperBound": 41728,
+    "withClockHeader": 0
+  },
+  "distinctMainlines": 4253,
+  "exactAnyKnownMainlines": 426,
+  "exactBroadcastMainlines": 371,
+  "exactPriorMainlines": 175,
+  "exactV6Mainlines": 77,
+  "formatHints": {
+    "fastOrTiebreakHint": 660,
+    "nonstandardOrExhibitionHint": 232,
+    "rapidHint": 761,
+    "unknown": 2600
+  },
+  "freshEligibleDecisions": 0,
+  "internalPrefixMainlines": 13,
+  "knownPrefixMainlines": 11,
+  "publishedRows": 0,
+  "recordCounts": {
+    "accepted": 4253,
+    "notExactTarget": 55,
+    "shortScore": 2,
+    "unfinishedOrResultMismatch": 1
+  },
+  "retiredFamilyHints": {
+    "Bundesliga": 71,
+    "Candidates": 28,
+    "European Club Cup": 14,
+    "Norway Chess": 44,
+    "Wijk/Tata Steel Masters": 312,
+    "World Championship": 268
+  },
+  "schemaVersion": 1,
+  "source": "https://www.pgnmentor.com/players/Anand.zip",
+  "sourceSha256": "9f7227690c26ed05688cf1c118c46585c8d6a69a054764f5ef2649c47aeb292f",
+  "status": "localCoverageOnlyNoRedistributionOrTraining",
+  "targetColors": {
+    "black": 2096,
+    "white": 2157
+  },
+  "topUnknownFormatEventLabels": [
+    [
+      "SuperGM",
+      31
+    ],
+    [
+      "Corsica Masters KO",
+      31
+    ],
+    [
+      "GMA",
+      26
+    ],
+    [
+      "Mtel Masters",
+      20
+    ],
+    [
+      "chess.com IoM Masters",
+      17
+    ],
+    [
+      "Dos Hermanas",
+      16
+    ],
+    [
+      "Linares16th",
+      14
+    ],
+    [
+      "FIDE GP",
+      14
+    ],
+    [
+      "XXIV SuperGM",
+      14
+    ],
+    [
+      "XXV SuperGM",
+      14
+    ],
+    [
+      "Dortmund",
+      13
+    ],
+    [
+      "XXVI SuperGM",
+      13
+    ],
+    [
+      "Eurotel Trophy",
+      12
+    ],
+    [
+      "XX SuperGM",
+      12
+    ],
+    [
+      "XXII SuperGM",
+      12
+    ],
+    [
+      "XIX Ciudad",
+      12
+    ],
+    [
+      "30th Leon GM 2017",
+      12
+    ],
+    [
+      "Tilburg Fontys",
+      11
+    ],
+    [
+      "Siemens Giants",
+      11
+    ],
+    [
+      "6th Corsica Masters",
+      11
+    ]
+  ],
+  "years": {
+    "1984": 15,
+    "1985": 21,
+    "1986": 57,
+    "1987": 87,
+    "1988": 74,
+    "1989": 50,
+    "1990": 76,
+    "1991": 60,
+    "1992": 126,
+    "1993": 122,
+    "1994": 121,
+    "1995": 84,
+    "1996": 90,
+    "1997": 115,
+    "1998": 122,
+    "1999": 101,
+    "2000": 144,
+    "2001": 121,
+    "2002": 90,
+    "2003": 121,
+    "2004": 110,
+    "2005": 113,
+    "2006": 121,
+    "2007": 144,
+    "2008": 90,
+    "2009": 130,
+    "2010": 58,
+    "2011": 91,
+    "2012": 39,
+    "2013": 98,
+    "2014": 118,
+    "2015": 109,
+    "2016": 181,
+    "2017": 177,
+    "2018": 250,
+    "2019": 194,
+    "2020": 67,
+    "2021": 70,
+    "2022": 78,
+    "2023": 71,
+    "2024": 41,
+    "2025": 56,
+    "2026": 50
+  }
+}
