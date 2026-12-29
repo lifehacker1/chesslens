@@ -36,7 +36,7 @@ export const checkEvasionPairs = [
       fen: "r2q2k1/1b1r1pbp/pp2p1p1/2p4n/P3P3/2N1Qn1P/1PP2PPB/2R1RBK1 w - - 0 23",
       accepted: ["e3f3"],
       rationale:
-        "Qxf3 takes the checking knight while keeping the g-pawn shielding the king. With gxf3, ...Bxd4 creates further pressure; Kh1 allows ...Nxe1.",
+        "Qxf3 takes the checking knight while keeping the g-pawn shielding the king. With gxf3, ...Bd4 creates further pressure; Kh1 allows ...Nxe1.",
       source:
         "https://lichess.org/broadcast/leca-chess-open-2026/round-3/J9ohPvzk/RpLDo8Te",
     },
@@ -48,7 +48,7 @@ export const checkEvasionPairs = [
       fen: "r1b1r1k1/ppq2pbp/2p2Np1/4pn2/1PP5/4PNP1/PBQ2PBP/R2R2K1 b - - 0 16",
       accepted: ["g7f6"],
       rationale:
-        "Bxf6 removes the knight with a bishop. Both king moves allow ...Nxe8, winning the rook. Black is still worse after the best defense.",
+        "Bxf6 removes the knight with a bishop. Both king moves allow Nxe8, losing at least the exchange. Black is still worse after the best defense.",
       source:
         "https://lichess.org/broadcast/fide-world-senior-chess-championships-2026-women-65/round-9/ton8HvpM/fpDNrfSB",
     },
