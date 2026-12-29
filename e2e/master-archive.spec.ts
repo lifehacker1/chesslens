@@ -2719,9 +2719,42 @@ test("Anand connected coaching resumes distinct recorded decisions and retries f
     await board.locator(`[data-square="${to}"]`).click();
   };
   await page.goto("/");
+  // Keep the seven historic decisions' end-to-end regression independent of
+  // the newly added opening module, which has its own interactive test below.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open("chesslens-learning", 1);
+        request.onupgradeneeded = () =>
+          request.result.createObjectStore("data");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction("data", "readwrite");
+          tx.objectStore("data").put(
+            [16, 18, 20, 24].map((ply, i) => ({
+              id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+              pointId: `master-v1:anand-gao-najdorf-2026:${ply}`,
+              outcome: "solved",
+              completedAt: Date.now(),
+            })),
+            "coach-completions-v1",
+          );
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => {
+            db.close();
+            reject(tx.error);
+          };
+        };
+      }),
+  );
+  await page.reload();
   await openProfile();
   await expect(profile).toContainText(
-    "0/7 without hints · 0 assisted · 0 revealed",
+    "4/11 without hints · 0 assisted · 0 revealed",
   );
   if (test.info().project.name === "mobile") {
     const original = page.viewportSize()!;
@@ -2795,7 +2828,7 @@ test("Anand connected coaching resumes distinct recorded decisions and retries f
   await page.reload();
   await openProfile();
   await expect(profile).toContainText(
-    "1/7 without hints · 1 assisted · 1 revealed",
+    "5/11 without hints · 1 assisted · 1 revealed",
   );
   await profile.getByRole("button", { name: "Continue coaching" }).click();
   await expect(
@@ -2836,7 +2869,7 @@ test("Anand connected coaching resumes distinct recorded decisions and retries f
   await move("d7", "e5");
   await next.click();
   await expect(profile).toContainText(
-    "7/7 without hints · 0 assisted · 0 revealed",
+    "11/11 without hints · 0 assisted · 0 revealed",
   );
   await expect(profile).toContainText("Practice progress is not a rating");
   await profile
@@ -2845,4 +2878,82 @@ test("Anand connected coaching resumes distinct recorded decisions and retries f
   await expect(
     page.getByRole("heading", { name: "Check evasion: before and after" }),
   ).toBeVisible();
+});
+
+test("Anand Najdorf opening connects four recorded decisions and accepts screened alternatives", async ({
+  page,
+}) => {
+  const openProfile = async () => {
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Grand Masters", exact: true })
+      .click();
+    const catalogue = page.getByRole("group", {
+      name: "Grand Masters catalogue",
+    });
+    await catalogue
+      .getByRole("button", { name: "Players", exact: true })
+      .click();
+    await page
+      .getByRole("searchbox", { name: "Search Grand Masters catalogue" })
+      .fill("Anand");
+    await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
+  };
+  const profile = page.getByRole("region", { name: "Anand coaching path" });
+  const board = page.getByRole("group", {
+    name: "Master game challenge board",
+  });
+  const square = (s: string) => board.locator(`[data-square="${s}"]`);
+  const move = async (from: string, to: string) => {
+    await square(from).click();
+    await square(to).click();
+  };
+  const next = page.getByRole("button", { name: "Next coaching decision" });
+  await page.goto("/");
+  await openProfile();
+  await expect(profile).toContainText("0/11 without hints");
+  await expect(profile).toContainText("Najdorf opening plans");
+  await profile.getByRole("button", { name: "Continue coaching" }).click();
+  await expect(page.getByText(/Prepare queenside castling/)).toBeVisible();
+  await move("d1", "d3");
+  await expect(
+    page.getByText(/Good alternative: Qd3.*master played 9\. Qd2/),
+  ).toBeVisible();
+  await expect(square("d2")).toHaveAccessibleName("d2 White q");
+  await next.click();
+  await expect(page.getByText(/secures his king/)).toBeVisible();
+  await page
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "18");
+  await page.reload();
+  await openProfile();
+  await expect(profile).toContainText("1/11 without hints");
+  await profile.getByRole("button", { name: "Continue coaching" }).click();
+  await expect(page.getByText(/secures his king/)).toBeVisible();
+  await move("e1", "c1");
+  await expect(page.getByText(/Recorded move — 10\. O-O-O/)).toBeVisible();
+  await expect(square("c1")).toHaveAccessibleName("c1 White k");
+  await expect(square("d1")).toHaveAccessibleName("d1 White r");
+  await next.click();
+  await move("g2", "g4");
+  await expect(page.getByText(/Recorded move — 11\. g4/)).toContainText(
+    "...b5",
+  );
+  await next.click();
+  await move("g4", "g5");
+  await expect(page.getByText(/Recorded move — 13\. g5/)).toContainText(
+    "...Nh5",
+  );
+  await next.click();
+  await expect(page.getByText(/forks your king and rook/)).toBeVisible();
+  await page.reload();
+  await openProfile();
+  await expect(profile).toContainText(
+    "4/11 without hints · 0 assisted · 0 revealed",
+  );
 });

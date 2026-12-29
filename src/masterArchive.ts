@@ -178,12 +178,13 @@ export const grandmasters: MasterArchiveEntry[] = [
     achievement:
       "Five-time World Champion across knockout, tournament, and classical match formats. Study Anand’s win with Black against Levon Aronian at Wijk aan Zee in 2013.",
     studyFocus:
-      "Calculate an opponent’s capture, find the intermediate check and mate threat, then practise answering checks, choosing resilient defense, and advancing a passed pawn.",
+      "Study Najdorf opening plans, then calculate intermediate checks, resilient defence and passed-pawn advances.",
     gameIds: [
       "aronian-anand-wijk-2013",
       "anand-nie-blitz-2026",
       "erigaisi-anand-blitz-2026",
       "anand-petrov-passed-pawn-2026",
+      "anand-gao-najdorf-2026",
       chennai2013,
     ],
     source: timeline,

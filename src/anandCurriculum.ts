@@ -2,6 +2,7 @@ import { coachPointId, type CoachCompletion } from "./coachProgress";
 import { masterGames } from "./masterGames";
 
 const modules = [
+  { title: "Najdorf opening plans", games: ["anand-gao-najdorf-2026"] },
   {
     title: "Check evasion",
     games: ["anand-nie-blitz-2026", "erigaisi-anand-blitz-2026"],
