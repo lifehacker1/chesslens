@@ -12,6 +12,7 @@ import {
   advancedTacticsProgressKey,
   isAdvancedTacticsProgress,
   advancedTacticLine,
+  advancedTacticRefutation,
   tacticCategories,
   type AdvancedTactic,
   type TacticCategory,
@@ -155,8 +156,11 @@ export function AdvancedTactics({
                     !chosen ||
                     (step > 0 && chosen.moves[step] !== move && !finalMate)
                   ) {
-                    const refutation =
-                      step === 0 ? tactic.refutations?.[move] : undefined;
+                    const refutation = advancedTacticRefutation(
+                      tactic,
+                      activeFen,
+                      move,
+                    );
                     if (refutation) {
                       board.move(refutation.reply);
                       setFen(board.fen());

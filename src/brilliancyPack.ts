@@ -12,6 +12,11 @@ export const tacticCategories: readonly {
   { id: "motifs", label: "GM Motifs" },
 ];
 
+export interface TacticRefutation {
+  reply: string;
+  explanation: string;
+}
+
 export interface AdvancedTactic {
   id: string;
   category: TacticCategory;
@@ -27,7 +32,9 @@ export interface AdvancedTactic {
   continuation?: string[];
   hints: readonly [string, string, string];
   explanation: string;
-  refutations?: Record<string, { reply: string; explanation: string }>;
+  refutations?: Record<string, TacticRefutation>;
+  /** Exact position before a non-root move, then the attempted move. */
+  continuationRefutations?: Record<string, Record<string, TacticRefutation>>;
 }
 
 export const advancedTactics: readonly AdvancedTactic[] = [
@@ -39,8 +46,9 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     title: "Morphy’s Opera Brilliancy · Qb8+!!",
     fen: "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16",
     prompt:
-      "Black’s knight on d7 is the sole piece guarding d8 against your rook and bishop. Find the brilliant move that forces checkmate.",
+      "Black’s knight on d7 is the sole piece guarding d8 against your rook and bishop. Find the brilliant move that forces mate in two.",
     answer: "b3b8",
+    goal: "mate",
     continuation: ["d7b8", "d1d8"],
     hints: [
       "Theme: Deflect the d7-knight away from defending d8.",
@@ -49,6 +57,18 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     ],
     explanation:
       "16. Qb8+!! sacrifices the queen to drag Black’s knight off d7, clearing the way for 17. Rd8# supported by the g5-bishop.",
+    refutations: {
+      b3e6: {
+        reply: "f7e6",
+        explanation:
+          "Qxe6+ fxe6 removes the attacking queen without deflecting the d7-knight. There is no mate on the next move.",
+      },
+      d1d7: {
+        reply: "e8d7",
+        explanation:
+          "Rxd7 Kxd7 leaves no mate on the next move. First deflect the knight with a forcing check.",
+      },
+    },
   },
   {
     id: "quiet-queen-en-prise",
@@ -97,8 +117,9 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     title: "Boden’s Brilliancy · Qxc6+!!",
     fen: "2kr1b1r/pp1npppp/2p5/8/5B2/2Q5/PPP1BPPP/2KR4 w - - 0 1",
     prompt:
-      "Black’s queenside king looks sheltered behind c6 and b7. Find the brilliant sacrifice that rips open the criss-cross diagonals.",
+      "Black’s queenside king looks sheltered behind c6 and b7. Find the brilliant sacrifice that rips open the criss-cross diagonals and forces mate in two.",
     answer: "c3c6",
+    goal: "mate",
     continuation: ["b7c6", "e2a6"],
     hints: [
       "Theme: Boden’s Mate uses two crisscrossing bishops to seal every escape square.",
@@ -107,6 +128,18 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     ],
     explanation:
       "1. Qxc6+!! forces 1…bxc6 (since Bf4 controls b8), opening the f1–a6 diagonal for 2. Ba6#.",
+    refutations: {
+      c3g7: {
+        reply: "f8g7",
+        explanation:
+          "Qxg7 Bxg7 leaves the c6- and b7-pawns intact. There is no mate on the next move.",
+      },
+      d1d7: {
+        reply: "c8d7",
+        explanation:
+          "Rxd7 Kxd7 allows the king to escape; no mate on the next move. Open the bishop diagonal first.",
+      },
+    },
   },
   {
     id: "anastasia-double-sacrifice",
@@ -116,8 +149,9 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     title: "Anastasia’s Net · Ne7+ & Qxh7+!!",
     fen: "5rk1/pp3ppp/8/3N3Q/8/4R3/PPP2PPP/6K1 w - - 0 1",
     prompt:
-      "Coordinate your knight, queen, and rook to seal the g-file flight squares and blast open the h-file for checkmate.",
+      "Coordinate your knight, queen, and rook to seal the g-file flight squares and blast open the h-file for mate in three.",
     answer: "d5e7",
+    goal: "mate",
     continuation: ["g8h8", "h5h7", "h8h7", "e3h3"],
     hints: [
       "Theme: Anastasia’s Mate—a knight on e7 takes away g8 and g6 while a rook mates on the h-file.",
@@ -126,6 +160,18 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     ],
     explanation:
       "After 1. Ne7+! Kh8 seals g8 and g6, 2. Qxh7+!! forces 2…Kxh7 into the 3. Rh3# corridor.",
+    refutations: {
+      h5h7: {
+        reply: "g8h7",
+        explanation:
+          "Qxh7+ Kxh7 before the knight check fails to force mate within the remaining two moves. Control the escape squares first.",
+      },
+      d5f6: {
+        reply: "g7f6",
+        explanation:
+          "Nf6+ gxf6 removes the knight. White cannot force mate within the remaining two moves.",
+      },
+    },
   },
   {
     id: "smothered-legacy",
@@ -137,6 +183,7 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     prompt:
       "Black’s king is cornered on h8, and your h6-knight already guards g8. Find the shortest mate in two, forcing Black’s rook to seal the escape square.",
     answer: "c4g8",
+    goal: "mate",
     continuation: ["f8g8", "h6f7"],
     hints: [
       "Theme: Smothered mate—box the king in with its own pieces.",
@@ -145,6 +192,13 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     ],
     explanation:
       "1. Qg8+!! forces 1…Rxg8 because the h6-knight protects g8, locking Black’s king in for 2. Nf7#.",
+    refutations: {
+      h6f7: {
+        reply: "f8f7",
+        explanation:
+          "Nf7+ Rxf7 prevents mate on the next move. It may still win, but look for the shorter forced mate in two.",
+      },
+    },
   },
   {
     id: "greek-gift-sacrifice",
@@ -163,7 +217,7 @@ export const advancedTactics: readonly AdvancedTactic[] = [
       "1. Bxh7+!! Kxh7 2. Ng5+ Kg8 3. Qh5 threatening Qh7#.",
     ],
     explanation:
-      "1. Bxh7+ Kxh7 2. Ng5+ Kg8 3. Qh5 illustrates the Greek Gift attack on h7 and f7. This is a model line, not a claim that these are Black’s only replies or White’s only winning moves.",
+      "1. Bxh7+ Kxh7 2. Ng5+ Kg8 3. Qh5 illustrates the Greek Gift attack on h7 and f7. Black may defend with Qxg5; the attack is not an immediate forced mate. This is a model pattern, not a claim of unique best moves.",
   },
   {
     id: "reti-double-check-brilliancy",
@@ -173,8 +227,9 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     title: "Réti–Tartakower Brilliancy · Qd8+!!",
     fen: "rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq - 0 9",
     prompt:
-      "Black’s king is uncastled on e8 and lined up with your d1-rook. Find Réti’s immortal queen sacrifice leading to forced checkmate.",
+      "Black’s king is uncastled on e8 and lined up with your d1-rook. Find Réti’s immortal queen sacrifice leading to forced mate in three.",
     answer: "d3d8",
+    goal: "mate",
     continuation: ["e8d8", "d2g5", "d8c7", "g5d8"],
     hints: [
       "Theme: Drag the king onto the open d-file so your d2-bishop and d1-rook unleash a double check.",
@@ -183,6 +238,18 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     ],
     explanation:
       "9. Qd8+!! Kxd8 lures the king into 10. Bg5+!—a double check that forces the king to c7 (11. Bd8#) or e8 (11. Rd8#).",
+    refutations: {
+      d3d7: {
+        reply: "b8d7",
+        explanation:
+          "Qd7+ Nxd7 prevents mate within the remaining two moves. Draw the king onto the open file instead.",
+      },
+      d3e4: {
+        reply: "b8d7",
+        explanation:
+          "Qxe4 Nd7 blocks the d-file. White cannot force mate within the remaining two moves.",
+      },
+    },
   },
   {
     id: "defensive-stalemate-brilliance",
@@ -246,16 +313,26 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     title: "The Windmill · Rxg7+ & Rg5+!",
     fen: "r4rk1/pp4pp/2p5/q7/8/6R1/PB3PPP/6K1 w - - 0 1",
     prompt:
-      "Your b2-bishop and g3-rook converge on g7 while Black’s queen sits undefended on a5. Find the model windmill that wins the queen.",
+      "Your b2-bishop and g3-rook converge on g7. Use the discovered check to force mate in four, even against a queen interposition.",
     answer: "g3g7",
-    continuation: ["g8h8", "g7g5", "f8f6", "g5a5"],
+    continuation: ["g8h8", "g7g5", "a5e5", "b2e5", "f8f6", "e5f6"],
+    goal: "mate",
     hints: [
-      "Theme: Torre–Lasker Windmill—use a discovered check from Bb2 to line your rook up with Black’s loose queen.",
+      "Theme: Torre–Lasker Windmill—use a discovered check from Bb2, then keep checking until mate.",
       "Capture on g7 with check first, then drop the rook to the fifth rank with discovered check.",
-      "1. Rxg7+! Kh8 2. Rg5+! Rf6 3. Rxa5 wins Black’s queen.",
+      "1. Rxg7+ Kh8 2. Rg5+ Qe5 3. Bxe5+ Rf6 4. Bxf6#.",
     ],
     explanation:
-      "1. Rxg7+! Kh8 sets up the lethal discovered check 2. Rg5+!, attacking Qa5 while checking Kh8 so Black cannot save the queen.",
+      "1. Rxg7+ Kh8 2. Rg5+ forces mate. Against Qe5, 3. Bxe5+ Rf6 4. Bxf6#. Against Qc3, Bxc3+ Rf6 Bxf6#. Against Rf6, 3. Bxf6# immediately. Do not grab the queen instead of mating.",
+    continuationRefutations: {
+      "r4r1k/pp5p/2p5/4q1R1/8/8/PB3PPP/6K1 w - - 3 3": {
+        g5e5: {
+          reply: "h8g7",
+          explanation:
+            "Rxe5 Kg7 wins the queen but lets the king escape the immediate mate. Capture with the bishop and keep checking.",
+        },
+      },
+    },
   },
   {
     id: "interference-back-rank",
@@ -271,10 +348,22 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     hints: [
       "Theme: Don’t stop calculating at a check—verify whether a minor piece can interpose!",
       "Capture the queen on e2 and look at how your c5-bishop covers the eighth rank.",
-      "1…Rxe2! 2. Rxd8+ Bf8 stops mate and leaves Black a full rook ahead.",
+      "1…Rxe2! 2. Rxd8+ Bf8 stops mate. Count the pieces: both sides have a rook and five pawns; Black has an extra bishop.",
     ],
     explanation:
-      "1…Rxe2! wins because 2. Rxd8+ is met calmly by 2…Bf8, leaving Black with a decisive extra rook and safe king.",
+      "1…Rxe2! 2. Rxd8+ Bf8 leaves Black a bishop ahead, with one rook and five pawns per side. Only if White chooses Rxf8+ Kxf8 does Black gain a full rook. Re8 is also a legal interposition.",
+    refutations: {
+      d8d1: {
+        reply: "e2d1",
+        explanation:
+          "Rxd1+ Qxd1 trades away the stronger queen-winning opportunity. Calculate the bishop interposition instead.",
+      },
+      c5f2: {
+        reply: "g1g2",
+        explanation:
+          "Bxf2+ Kg2 allows White to keep the queen. Look deeper at the capture on e2.",
+      },
+    },
   },
   {
     id: "damiano-clearance-brilliancy",
@@ -352,4 +441,15 @@ export function advancedTacticLine(
     moves: [root, ...alternative.continuation],
     explanation: alternative.explanation,
   };
+}
+
+/** Return only a defence verified for this exact position and attempted move. */
+export function advancedTacticRefutation(
+  tactic: AdvancedTactic,
+  fen: string,
+  move: string,
+) {
+  return fen === tactic.fen
+    ? tactic.refutations?.[move]
+    : tactic.continuationRefutations?.[fen]?.[move];
 }
