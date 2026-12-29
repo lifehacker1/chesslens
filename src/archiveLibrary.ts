@@ -7,14 +7,14 @@ import {
   canonicalPgn,
   getSavedGame,
   listCollectionGameIds,
+  listArchiveUrlLocators,
   listSavedGames,
   loadGameAnalysis,
   removeGameCollection,
   sameOptions,
-  saveGame,
+  saveArchiveDownload,
   saveCollectionAnalysis,
   type ReviewSession,
-  type SavedGame,
 } from "./reviewStorage";
 import type { ChessComGame } from "./chesscom";
 import {
@@ -182,11 +182,11 @@ async function downloadCollectionUnlocked(
     // Reuse the already requested archive index for the local activity calendar.
     // Calendar storage failure must not prevent saving the actual games.
     await storeCalendarIndex(user, c.archives).catch(() => undefined);
-    const saved = await listSavedGames(),
-      byId = new Map(saved.map((g) => [g.id, g])),
-      byUrl = new Map(
-        saved.filter((g) => g.sourceUrl).map((g) => [g.sourceUrl, g]),
-      );
+    const byUrl = await listArchiveUrlLocators(signal);
+    // A canonical game can acquire a second archive URL during this job.
+    // Preserve the prior URL alias only while the record still has the
+    // source URL that this job last wrote.
+    const lastWrittenUrl = new Map<string, string>();
     for (const url of c.archives) {
       await jobCheckpoint(signal);
       stopped(signal);
@@ -211,32 +211,40 @@ async function downloadCollectionUnlocked(
           c.skipped++;
           continue;
         }
-        let id: string;
+        let session: ReviewSession;
         try {
-          id = canonicalPgn(g.pgn);
-          parseGame(g.pgn);
+          canonicalPgn(g.pgn);
+          session = newSession(g.pgn, options);
         } catch {
           c.skipped++;
           continue;
         }
-        const existing = byUrl.get(g.url) || byId.get(id);
-        const session = existing?.session || newSession(g.pgn, options);
+        const sourceUrl = typeof g.url === "string" ? g.url : undefined;
         const metadata = {
-          collections: [...new Set([...(existing?.collections || []), user])],
-          sourceUrl: g.url,
+          collections: [user],
+          sourceUrl,
           playedAt: g.end_time * 1000,
           timeClass: g.time_class,
-          downloadOnly: existing ? existing.downloadOnly === true : true,
         };
-        await saveGame(session, undefined, metadata);
-        const entry: SavedGame = {
-          id: existing?.id || id,
-          name: existing?.name || "",
-          session,
-          ...metadata,
-        };
-        byId.set(entry.id, entry);
-        byUrl.set(g.url, entry);
+        let savedId: string | null = null;
+        if (sourceUrl) {
+          for (const id of byUrl.get(sourceUrl) || []) {
+            await jobCheckpoint(signal);
+            savedId = await saveArchiveDownload(session, metadata, signal, {
+              id,
+              expectedUrl: lastWrittenUrl.get(id) || sourceUrl,
+            });
+            if (savedId !== null) break;
+          }
+        }
+        if (savedId === null) {
+          await jobCheckpoint(signal);
+          savedId = await saveArchiveDownload(session, metadata, signal);
+        }
+        if (sourceUrl && savedId !== null) {
+          byUrl.set(sourceUrl, [savedId]);
+          lastWrittenUrl.set(savedId, sourceUrl);
+        }
       }
       c.finished = [...new Set([...c.finished, url])];
       c.analysis = "paused";
