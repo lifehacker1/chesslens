@@ -420,3 +420,82 @@ test("keyboard board tools restore focus without stealing destination focus", as
   await expect(reviewTools).toBeFocused();
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "9");
 });
+
+test("open board tools remain reachable after rotation and scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Openings", exact: true }).click();
+  await page.getByRole("button", { name: /Italian Game/ }).click();
+  const controls = page.getByRole("group", { name: "Board controls" });
+  const board = page.getByRole("group", { name: "Opening study board" });
+  const selected = controls.locator("[aria-current=step]");
+  const summary = controls.locator("summary");
+  await controls
+    .getByRole("button", { name: "Next move", exact: true })
+    .click();
+  await expect(selected).toHaveText("1. e4");
+  const first = await board
+    .locator("[data-square]")
+    .first()
+    .getAttribute("data-square");
+  const last = await board
+    .locator("[data-square]")
+    .last()
+    .getAttribute("data-square");
+  await summary.click();
+  const panel = controls.locator(".replay-menu-content");
+  await expect(panel).toBeVisible();
+
+  // The toolbar moves down the page in short landscape. Match the user's
+  // scroll back to the open menu and ensure both edges fit its new viewport.
+  const assertReachable = async (menu: Locator) => {
+    await expect
+      .poll(() =>
+        menu.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return box.top >= 0 && box.bottom <= innerHeight && box.height >= 44;
+        }),
+      )
+      .toBe(true);
+  };
+  await page.setViewportSize({ width: 740, height: 360 });
+  await summary.scrollIntoViewIfNeeded();
+  await assertReachable(panel);
+  await expect(selected).toHaveText("1. e4");
+  await controls
+    .getByRole("button", { name: "Flip board", exact: true })
+    .click();
+  await expect(panel).toBeHidden();
+  await expect(summary).toBeFocused();
+  await expect(board.locator("[data-square]").first()).toHaveAttribute(
+    "data-square",
+    last!,
+  );
+  await expect(board.locator("[data-square]").last()).toHaveAttribute(
+    "data-square",
+    first!,
+  );
+  await expect(selected).toHaveText("1. e4");
+  await summary.click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await summary.scrollIntoViewIfNeeded();
+  await assertReachable(panel);
+  await controls
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "1");
+  const review = page.getByRole("group", { name: "Move navigation" });
+  const reviewSummary = review.locator("summary");
+  await reviewSummary.click();
+  const reviewPanel = review.locator(".replay-menu-content");
+  await expect(reviewPanel).toBeVisible();
+  await page.setViewportSize({ width: 740, height: 360 });
+  await reviewSummary.scrollIntoViewIfNeeded();
+  await assertReachable(reviewPanel);
+  await review.getByRole("button", { name: "Flip board", exact: true }).click();
+  await expect(reviewSummary).toBeFocused();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "1");
+});

@@ -1,7 +1,13 @@
 import { usePortraitPhone } from "./usePortraitPhone";
 import { GameIcon } from "./GameIcon";
 import { touchTick } from "./MobileShell";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { replaySpeeds, type ReplaySpeed } from "./replaySpeed";
 interface Props {
   speed: ReplaySpeed;
@@ -217,6 +223,45 @@ export function BoardTools({
   const menu = useRef<HTMLDetailsElement>(null);
   const [placement, setPlacement] = useState<"above" | "below">("above");
   const [menuHeight, setMenuHeight] = useState(320);
+  const measureMenu = useCallback(() => {
+    if (!menu.current?.open) return;
+    const rect = menu.current.getBoundingClientRect();
+    const mobile = matchMedia("(max-width:800px)").matches;
+    const headerBottom = mobile
+      ? 0
+      : Math.max(
+          0,
+          document.querySelector(".app > header")?.getBoundingClientRect()
+            .bottom || 0,
+        );
+    const above = rect.top - headerBottom - 12,
+      below = innerHeight - rect.bottom - (mobile ? 85 : 16);
+    setPlacement(above >= below ? "above" : "below");
+    setMenuHeight(Math.max(48, Math.max(above, below)));
+  }, []);
+  useEffect(() => {
+    let frame = 0;
+    const reflow = (event: Event) => {
+      if (
+        !menu.current?.open ||
+        (event.type === "scroll" &&
+          event.target instanceof Node &&
+          menu.current.contains(event.target))
+      )
+        return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measureMenu);
+    };
+    // Rotation changes both the viewport and the trigger's position.
+    // Capture ancestor scrolling, but don't reposition while reading the menu.
+    window.addEventListener("resize", reflow);
+    window.addEventListener("scroll", reflow, { capture: true, passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", reflow);
+      window.removeEventListener("scroll", reflow, true);
+    };
+  }, [measureMenu]);
   useEffect(() => {
     const outside = (event: PointerEvent) => {
       if (menu.current && !menu.current.contains(event.target as Node))
@@ -252,22 +297,7 @@ export function BoardTools({
     <details
       className={`replay-menu ${placement}`}
       ref={menu}
-      onToggle={() => {
-        if (!menu.current?.open) return;
-        const rect = menu.current.getBoundingClientRect();
-        const mobile = matchMedia("(max-width:800px)").matches;
-        const headerBottom = mobile
-          ? 0
-          : Math.max(
-              0,
-              document.querySelector(".app > header")?.getBoundingClientRect()
-                .bottom || 0,
-            );
-        const above = rect.top - headerBottom - 12,
-          below = innerHeight - rect.bottom - (mobile ? 85 : 16);
-        setPlacement(above >= below ? "above" : "below");
-        setMenuHeight(Math.max(48, Math.max(above, below)));
-      }}
+      onToggle={measureMenu}
     >
       <summary aria-label={label} title={label}>
         <ControlIcon kind="more" />
