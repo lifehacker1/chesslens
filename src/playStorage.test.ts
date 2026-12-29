@@ -411,3 +411,41 @@ it("validates opponent Elo separately from unrestricted review options", () => {
     }),
   ).toThrow();
 });
+
+it("round-trips optional guided Anand return metadata without changing legacy master game sources", () => {
+  const legacy = {
+    kind: "master-game",
+    label: "Recorded Anand position",
+    gameId: "aronian-anand-wijk-2013",
+    pointIdx: 1,
+    origin: "home",
+  } as const;
+  const base = newPlaySession(
+    undefined,
+    "b",
+    undefined,
+    undefined,
+    undefined,
+    "casual",
+    {
+      sessionType: "position-practice",
+      practiceSource: legacy,
+    },
+  );
+  expect(validatePlay(JSON.parse(JSON.stringify(base))).practiceSource).toEqual(
+    legacy,
+  );
+  const guided = {
+    ...base,
+    practiceSource: { ...legacy, coachPath: "anand-v1" },
+  };
+  expect(
+    validatePlay(JSON.parse(JSON.stringify(guided))).practiceSource,
+  ).toEqual(guided.practiceSource);
+  expect(() =>
+    validatePlay({
+      ...base,
+      practiceSource: { ...legacy, coachPath: "unknown" },
+    }),
+  ).toThrow("Invalid master-game practice source");
+});

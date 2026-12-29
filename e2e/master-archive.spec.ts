@@ -2461,3 +2461,158 @@ test("hot Expanded metadata survives actual Learn remounts while rechecking the 
   await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
   expect(scores(await reads()).length).toBeGreaterThan(0);
 });
+
+test("Anand connected coaching resumes distinct recorded decisions and retries failed progress", async ({
+  page,
+}) => {
+  const openProfile = async () => {
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Grand Masters", exact: true })
+      .click();
+    await page
+      .getByRole("group", { name: "Grand Masters catalogue" })
+      .getByRole("button", { name: "Players", exact: true })
+      .click();
+    await page
+      .getByRole("searchbox", { name: "Search Grand Masters catalogue" })
+      .fill("Anand");
+    await page.getByRole("button", { name: /Viswanathan Anand/ }).click();
+  };
+  const profile = page.getByRole("region", { name: "Anand coaching path" });
+  const board = page.getByRole("group", {
+    name: "Master game challenge board",
+  });
+  const next = page.getByRole("button", { name: "Next coaching decision" });
+  const move = async (from: string, to: string) => {
+    await board.locator(`[data-square="${from}"]`).click();
+    await board.locator(`[data-square="${to}"]`).click();
+  };
+  await page.goto("/");
+  await openProfile();
+  await expect(profile).toContainText(
+    "0/7 without hints · 0 assisted · 0 revealed",
+  );
+  if (test.info().project.name === "mobile") {
+    const original = page.viewportSize()!;
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [407, 904],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const button = profile.getByRole("button", { name: "Continue coaching" });
+      await button.scrollIntoViewIfNeeded();
+      const box = await button.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await button.click({ trial: true });
+    }
+    await page.setViewportSize(original);
+  }
+  await profile.getByRole("button", { name: "Continue coaching" }).click();
+  await expect(page.getByText(/forks your king and rook/)).toBeVisible();
+  await move("d2", "c3");
+  await expect(page.getByText(/Correct — 22\. Bxc3/)).toBeVisible();
+  await next.click();
+  await expect(page.getByText(/Black is already worse/)).toBeVisible();
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      if (args[1] === "coach-completions-v1")
+        throw new DOMException("Test quota failure", "QuotaExceededError");
+      return put.apply(this, args);
+    };
+    window.addEventListener(
+      "restore-coach-put",
+      () => {
+        IDBObjectStore.prototype.put = put;
+      },
+      { once: true },
+    );
+  });
+  await page.getByRole("button", { name: "Reveal master move" }).click();
+  await expect(page.getByText(/Coach progress was not saved/)).toBeVisible();
+  await expect(next).toBeDisabled();
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event("restore-coach-put")),
+  );
+  await page.getByRole("button", { name: "Retry saving progress" }).click();
+  await expect(next).toBeEnabled();
+  await next.click();
+  await expect(page.getByText(/name the white piece/)).toBeVisible();
+  await page.getByRole("button", { name: "Master hint" }).click();
+  await move("d7", "e5");
+  await expect(page.getByText(/Correct — 16… Nde5/)).toBeVisible();
+  await next.click();
+  await expect(
+    page.getByText(/White has taken the knight on g4/),
+  ).toBeVisible();
+  // Exact recorded position still opens in Review; completed outcomes survive reload.
+  await page
+    .getByRole("group", { name: "Board controls", exact: true })
+    .locator("summary")
+    .click();
+  await page
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "33");
+  await page.reload();
+  await openProfile();
+  await expect(profile).toContainText(
+    "1/7 without hints · 1 assisted · 1 revealed",
+  );
+  await profile.getByRole("button", { name: "Continue coaching" }).click();
+  await expect(
+    page.getByText(/White has taken the knight on g4/),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Play vs Stockfish", exact: true })
+    .click();
+  const play = page.getByRole("region", { name: "Play chess" });
+  await expect(
+    play.getByRole("heading", { name: "Position practice" }),
+  ).toBeVisible();
+  await expect(play).toContainText(/Aronian vs Anand.*move 17…/);
+  await play
+    .getByRole("button", { name: "Back to lesson", exact: true })
+    .click();
+  await expect(
+    page.getByText(/White has taken the knight on g4/),
+  ).toBeVisible();
+  await move("c5", "d4");
+  await next.click();
+  await expect(page.getByText(/Where did Anand put the bishop/)).toBeVisible();
+  await move("d4", "e3");
+  await next.click();
+  await expect(page.getByText(/trade queens so your d-pawn/)).toBeVisible();
+  await move("e3", "e5");
+  await next.click();
+  await expect(
+    page.getByText(/passed pawn can advance with tempo/),
+  ).toBeVisible();
+  await move("d5", "d6");
+  await expect(page.getByText(/Good alternative: d6/)).toBeVisible();
+  await next.click();
+  await expect(page.getByText(/Black is already worse/)).toBeVisible();
+  await move("f8", "d6");
+  await next.click();
+  await expect(page.getByText(/name the white piece/)).toBeVisible();
+  await move("d7", "e5");
+  await next.click();
+  await expect(profile).toContainText(
+    "7/7 without hints · 0 assisted · 0 revealed",
+  );
+  await expect(profile).toContainText("Practice progress is not a rating");
+  await profile
+    .getByRole("button", { name: "Check-evasion assessment" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Check evasion: before and after" }),
+  ).toBeVisible();
+});
