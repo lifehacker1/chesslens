@@ -533,3 +533,302 @@ test("conversion backup preserves a legal board win and distinguishes opponent f
     await context.close();
   }
 });
+
+test("delayed check unlocks after seven days, resumes fixed deadlines and reports separate results", async ({
+  page,
+}, info) => {
+  const { questionsForTrack } = await import("../src/scorecardTracks");
+  const { retentionQuestions, RETENTION_DELAY_MS } =
+    await import("../src/checkEvasionRetention");
+  const old = questionsForTrack("check-evasion-v1");
+  await page.setViewportSize({ width: 360, height: 640 });
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.goto("/");
+  await openScorecard(page);
+  await page
+    .getByRole("button", { name: "Check evasion", exact: true })
+    .click();
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const board = page.getByRole("group", { name: "Scorecard board" });
+  const play = async (uci: string) => {
+    await board.locator(`[data-square="${uci.slice(0, 2)}"]`).click();
+    await board.locator(`[data-square="${uci.slice(2, 4)}"]`).click();
+  };
+  // Complete the original flow through the actual UI; no hidden DB fixture.
+  for (const [i, q] of old.entries()) {
+    await button(
+      i === 0
+        ? "Start first check"
+        : i === 3
+          ? "Start second check without practice"
+          : "Start next position",
+    ).click();
+    await play(q.accepted[0]);
+  }
+  const followup = page.getByRole("region", { name: "Delayed check" });
+  await expect(followup).toContainText("Available");
+  await expect(button("Start delayed check")).toHaveCount(0);
+  await expect(page.getByText("Review delayed decisions")).toHaveCount(0);
+  await expect(page.getByText(/Before:.*3\/3/)).toBeVisible();
+  await expect(page.getByText(/After:.*3\/3/)).toBeVisible();
+  await page.clock.fastForward(RETENTION_DELAY_MS - 10000);
+  await expect(button("Start delayed check")).toHaveCount(0);
+  await page.clock.fastForward(11000);
+  await expect(button("Start delayed check")).toBeVisible();
+  await button("Start delayed check").click();
+  await expect(
+    page.getByRole("heading", { name: "Delayed check · 1/3" }),
+  ).toBeVisible();
+  await expect(page.getByText("Review delayed decisions")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Source game" })).toHaveCount(0);
+  if (info.project.name === "mobile") {
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [407, 904],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      const bounds = (await board.boundingBox())!;
+      expect(Math.abs(bounds.width - bounds.height)).toBeLessThan(2);
+      expect(bounds.width).toBeGreaterThan(160);
+      const controls = (await page
+        .getByRole("group", { name: "Board controls" })
+        .boundingBox())!;
+      if (height >= 640) {
+        const dock = (await page
+          .getByRole("navigation", { name: "App navigation" })
+          .boundingBox())!;
+        expect(controls.y + controls.height).toBeLessThanOrEqual(dock.y + 1);
+      } else expect(bounds.height).toBeLessThanOrEqual(height - 110);
+    }
+    await page.setViewportSize({ width: 360, height: 640 });
+  }
+  await page.clock.fastForward(30_000);
+  await page.reload();
+  await openScorecard(page);
+  await expect(
+    page.getByRole("heading", { name: "Delayed check · 1/3" }),
+  ).toBeVisible();
+  expect(
+    parseInt(await page.getByRole("timer").innerText()),
+  ).toBeLessThanOrEqual(60);
+  await play(retentionQuestions[0].accepted[0]);
+  await expect(button("Start next delayed position")).toBeVisible();
+  await expect(page.getByText("Review delayed decisions")).toHaveCount(0);
+  await button("Start next delayed position").click();
+  await expect(board).toBeVisible();
+  await page.clock.fastForward(91_000);
+  await button("Start next delayed position").click();
+  await play(retentionQuestions[2].accepted[0]);
+  await expect(page.getByText(/Delayed:.*2\/3/)).toContainText("1 timeout");
+  await expect(page.getByText(/Before:.*3\/3/)).toBeVisible();
+  await expect(page.getByText(/After:.*3\/3/)).toBeVisible();
+  await page.getByText("Review delayed decisions").click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Delayed 1:" }),
+  ).toContainText("You played gxf3.");
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Delayed 2:" }),
+  ).toContainText("Time expired");
+  await page.reload();
+  await openScorecard(page);
+  await button("Check evasion").click();
+  await expect(page.getByText(/Delayed:.*2\/3/)).toContainText("1 timeout");
+  await openMobileTab(page, "Settings");
+  const panel = page.getByRole("region", { name: "Backup and restore" });
+  const download = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "Download full backup" }).click();
+  const data = JSON.parse(
+    (await readFile((await (await download).path())!)).toString("utf8"),
+  );
+  expect(data.scorecardAttempts).toHaveLength(9);
+  expect(
+    data.scorecardAttempts.filter((a: { positionId: string }) =>
+      a.positionId.startsWith("check-evasion-retention-v1:"),
+    ),
+  ).toHaveLength(3);
+});
+
+test("delayed assessment protects the same first attempt across tabs and rejects premature imported history", async ({
+  page,
+}) => {
+  const { questionsForTrack } = await import("../src/scorecardTracks");
+  const { retentionQuestions, RETENTION_DELAY_MS } =
+    await import("../src/checkEvasionRetention");
+  const now = Date.now();
+  const old = questionsForTrack("check-evasion-v1").map((q, i) => {
+    const startedAt = now - RETENTION_DELAY_MS - 100_000 + i * 10_000;
+    return {
+      positionId: q.id,
+      startedAt,
+      deadlineAt: startedAt + 90_000,
+      result: { kind: "move", uci: q.accepted[0], elapsedMs: 1000 },
+    };
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  // Only synthetic test history, injected through the existing ledger.
+  const writeHistory = async (records: unknown[]) =>
+    page.evaluate(async (data) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const r = indexedDB.open("chesslens-learning", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("data");
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction("data", "readwrite");
+        tx.objectStore("data").put(data, "scorecard-attempts-v1");
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    }, records);
+  await writeHistory(old);
+  await openScorecard(page);
+  await page
+    .getByRole("button", { name: "Check evasion", exact: true })
+    .click();
+  const start = (p: Page) =>
+    p.getByRole("button", { name: "Start delayed check", exact: true });
+  await expect(start(page)).toBeVisible();
+  const second = await page.context().newPage();
+  try {
+    await second.goto("/");
+    await openScorecard(second);
+    await expect(start(second)).toBeVisible();
+    // Hold the first tab's ledger open after its earlier click, so the later
+    // click commits first. This reproduces inverted actual transaction order
+    // without relying on browser scheduling or arbitrary delays.
+    await page.evaluate(() => {
+      const original = IDBFactory.prototype.open;
+      const descriptor = Object.getOwnPropertyDescriptor(
+        IDBRequest.prototype,
+        "onsuccess",
+      )!;
+      const control = { waiting: false, release: () => {} };
+      (window as unknown as { delayedOpen: typeof control }).delayedOpen =
+        control;
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      control.release = release;
+      IDBFactory.prototype.open = function (name, version) {
+        const request = original.call(this, name, version);
+        if (name === "chesslens-learning") {
+          IDBFactory.prototype.open = original;
+          Object.defineProperty(request, "onsuccess", {
+            set(handler: (this: IDBRequest, event: Event) => void) {
+              descriptor.set!.call(
+                request,
+                function (this: IDBRequest, event: Event) {
+                  control.waiting = true;
+                  void gate.then(() => handler.call(this, event));
+                },
+              );
+            },
+          });
+        }
+        return request;
+      };
+    });
+    await start(page).click();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window as unknown as { delayedOpen: { waiting: boolean } })
+              .delayedOpen.waiting,
+        ),
+      )
+      .toBe(true);
+    try {
+      await expect(start(page)).toBeDisabled();
+      await start(second).click();
+      await expect(
+        second.getByRole("heading", { name: "Delayed check · 1/3" }),
+      ).toBeVisible();
+    } finally {
+      await page.evaluate(() =>
+        (
+          window as unknown as { delayedOpen: { release: () => void } }
+        ).delayedOpen.release(),
+      );
+    }
+    // Both tabs now hold the same active position before testing a stale answer.
+    for (const tab of [page, second]) {
+      await expect(
+        tab.getByRole("heading", { name: "Delayed check · 1/3" }),
+      ).toBeVisible();
+      await expect(
+        tab.getByRole("group", { name: "Scorecard board" }),
+      ).toBeVisible();
+    }
+    const play = async (p: Page, uci: string) => {
+      const board = p.getByRole("group", { name: "Scorecard board" });
+      await board.locator(`[data-square="${uci.slice(0, 2)}"]`).click();
+      await board.locator(`[data-square="${uci.slice(2, 4)}"]`).click();
+    };
+    await play(page, retentionQuestions[0].accepted[0]);
+    await expect(
+      page.getByRole("button", { name: "Start next delayed position" }),
+    ).toBeVisible();
+    await play(second, "g1h1");
+    await expect(
+      second.getByRole("button", { name: "Start next delayed position" }),
+    ).toBeVisible();
+    const stored = await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const r = indexedDB.open("chesslens-learning", 1);
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      const data = await new Promise<unknown[]>((resolve, reject) => {
+        const r = db
+          .transaction("data")
+          .objectStore("data")
+          .get("scorecard-attempts-v1");
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      db.close();
+      return data;
+    });
+    expect(stored).toHaveLength(7);
+    expect(stored[6]).toMatchObject({
+      positionId: retentionQuestions[0].id,
+      result: { kind: "move", uci: retentionQuestions[0].accepted[0] },
+    });
+  } finally {
+    await second.close();
+  }
+  const premature = {
+    positionId: retentionQuestions[0].id,
+    startedAt: now - RETENTION_DELAY_MS,
+    deadlineAt: now - RETENTION_DELAY_MS + 90_000,
+    result: {
+      kind: "move",
+      uci: retentionQuestions[0].accepted[0],
+      elapsedMs: 1000,
+    },
+  };
+  await writeHistory([...old, premature]);
+  await page.reload();
+  await openScorecard(page);
+  await expect(
+    page.getByText(
+      "The timing of the saved checks cannot be verified. Your existing results are unchanged.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText(/Before:.*3\/3/)).toBeVisible();
+  await expect(page.getByText("Review delayed decisions")).toHaveCount(0);
+  await expect(start(page)).toHaveCount(0);
+});
