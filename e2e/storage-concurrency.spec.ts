@@ -1023,3 +1023,352 @@ test("latest-game lookup preserves legacy newest and tie order with bounded vali
     ms: result.ms,
   });
 });
+
+test("collection analysis streams 10,000 records and never recreates removed games", async ({
+  page,
+}) => {
+  await page.goto("/__storage-harness.html");
+  const result = await page.evaluate(async () => {
+    const api = await import("/__storage-harness.js");
+    const short = '[Event "Collection fixture TOKEN"]\n\n1. e4 e5 2. Nf3 Nc6 *';
+    const long =
+      '[Event "Collection fixture TOKEN"]\n\n' +
+      Array.from(
+        { length: 20 },
+        (_, i) => `${2 * i + 1}. Nf3 Nf6 ${2 * i + 2}. Ng1 Ng8`,
+      ).join(" ") +
+      " *";
+    const ids = [api.canonicalPgn(short), api.canonicalPgn(long)];
+    const options = { ...api.defaultOptions, cpuMode: "single" };
+    const evaluations = Object.fromEntries(
+      Array.from({ length: 81 }, (_, i) => [
+        i,
+        {
+          cp: i - 40,
+          depth: 30,
+          best: ["g1f3", "g8f6", "f3g1", "f6g8"][i % 4],
+        },
+      ]),
+    );
+    const selected = [9000, 9001, 9002, 9003];
+    const id = (i: number) => ids[+(i >= 9000)].replace("TOKEN", String(i));
+    function record(i: number) {
+      const analysed = i >= 9000;
+      return {
+        id: id(i),
+        name: `Collection fixture ${i}`,
+        sourceUrl: `https://www.chess.com/game/live/${i}`,
+        collections:
+          selected.includes(i) || i === 9004 ? ["batch", "other"] : ["other"],
+        downloadOnly: true,
+        session: {
+          version: i === 9004 ? 99 : 1,
+          pgn: (analysed ? long : short).replace("TOKEN", String(i)),
+          ply: 2,
+          flipped: false,
+          view: "review",
+          source: "chesscom",
+          options,
+          evaluations: analysed ? evaluations : {},
+          running: false,
+          updatedAt: selected.includes(i)
+            ? 100000 - Math.floor((i - 9000) / 2)
+            : i,
+          branch: null,
+          branchMove: null,
+          branchCaptures: null,
+          betterMovesOpen: false,
+        },
+      };
+    }
+    const collection = {
+      version: 1,
+      id: "batch",
+      username: "batch",
+      archives: [],
+      finished: [],
+      state: "complete",
+      analysis: "paused",
+      updatedAt: 1,
+      error: "",
+      skipped: 0,
+    };
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("chesslens-reviews");
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore("sessions");
+        request.result.createObjectStore("games", { keyPath: "id" });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      for (let i = 0; i < 10000; i++) tx.objectStore("games").put(record(i));
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    await api.storeCollection(collection);
+    const proto = IDBObjectStore.prototype;
+    const { get, put, openCursor, getAll, getAllKeys, openKeyCursor } = proto;
+    const isGames = (s: IDBObjectStore) =>
+      s.name === "games" && s.transaction.db.name === "chesslens-reviews";
+    let scans = 0,
+      rows = 0,
+      full = 0,
+      unexpected = 0;
+    const reads: string[] = [],
+      writes: string[] = [];
+    let quotaKey = "",
+      cancelRead: AbortController | undefined;
+    const fail = (p: Promise<unknown>) =>
+      p.then(() => "unexpected success", String);
+    const run = (signal: AbortSignal, progress: (s: string) => void) =>
+      api.analyseCollection(collection, options, signal, progress);
+    for (const name of ["getAll", "getAllKeys", "openKeyCursor"] as const) {
+      const orig = proto[name];
+      (proto as any)[name] = function (...args: any[]) {
+        if (isGames(this)) {
+          full++;
+          throw new Error("Whole-library materialization forbidden");
+        }
+        return (orig as any).apply(this, args);
+      };
+    }
+    proto.openCursor = function (...args) {
+      const request = openCursor.apply(this, args);
+      if (isGames(this)) {
+        scans++;
+        request.addEventListener("success", () => {
+          if (request.result) rows++;
+        });
+      }
+      return request;
+    };
+    proto.get = function (...args) {
+      const request = get.apply(this, args);
+      if (isGames(this)) {
+        if (!selected.some((i) => id(i) === args[0])) unexpected++;
+        if (this.transaction.mode === "readonly") {
+          reads.push(String(args[0]));
+          if (cancelRead)
+            request.addEventListener("success", () => cancelRead?.abort(), {
+              once: true,
+            });
+        }
+      }
+      return request;
+    };
+    proto.put = function (...args) {
+      if (isGames(this)) {
+        if (args[0].id === quotaKey)
+          throw new DOMException(
+            "Injected collection quota",
+            "QuotaExceededError",
+          );
+        writes.push(args[0].id);
+      }
+      return put.apply(this, args);
+    };
+    let cancelled = "",
+      quota = "",
+      quotaState = "",
+      pausedState = "",
+      finalState = "",
+      staleWrites: boolean[] = [],
+      quotaPreserved = false,
+      cancelPreserved = false,
+      manualError = "";
+    // Independent point oracle bypasses instrumentation, but never writes.
+    const raw = (i: number) =>
+      new Promise<any>((resolve, reject) => {
+        const tx = db.transaction("games", "readonly");
+        const request = get.call(tx.objectStore("games"), id(i));
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const progress: string[] = [];
+    const start = Date.now();
+    try {
+      quotaKey = id(9001);
+      quota = await fail(run(new AbortController().signal, () => {}));
+      quotaState = (await api.collections())[0].analysis;
+      quotaPreserved = (
+        await Promise.all(
+          [9001, 9002, 9003].map(
+            async (i) =>
+              JSON.stringify(await raw(i)) === JSON.stringify(record(i)),
+          ),
+        )
+      ).every(Boolean);
+      const afterQuota = JSON.stringify(await raw(9000));
+      quotaKey = "";
+      cancelRead = new AbortController();
+      cancelled = await fail(run(cancelRead.signal, () => {}));
+      pausedState = (await api.collections())[0].analysis;
+      cancelPreserved = JSON.stringify(await raw(9000)) === afterQuota;
+      cancelRead = undefined;
+      await run(new AbortController().signal, (s) => {
+        if (!/^(Analysed |Processed |Skipped removed game )/.test(s)) return;
+        progress.push(s);
+        if (progress.length !== 1) return;
+        const job = api
+          .jobSnapshot()
+          .find(
+            (j: any) =>
+              j.label === "Analyse collection: batch" && j.state === "running",
+          );
+        api.controlJob(job.id, "pause");
+        const current = record(9001);
+        void (async () => {
+          await api.saveGame(
+            {
+              ...current.session,
+              ply: 7,
+              flipped: true,
+              updatedAt: Date.now(),
+              evaluations: {
+                ...evaluations,
+                0: { cp: 321, depth: 40, best: "g1f3" },
+              },
+            },
+            "Manual rename",
+            { downloadOnly: false, collections: ["manual"] },
+          );
+          await api.removeGameCollection(id(9002), "batch");
+          await api.deleteSavedGame(id(9003));
+          // An old analysis snapshot with a newer checkpoint timestamp
+          // must preserve the manual board/name/deeper move and not revive
+          // either removed record.
+          staleWrites = await Promise.all([
+            api.saveCollectionAnalysis(id(9001), "batch", {
+              ...record(9001).session,
+              updatedAt: Date.now() + 1,
+            }),
+            api.saveCollectionAnalysis(id(9002), "batch", record(9002).session),
+            api.saveCollectionAnalysis(id(9003), "batch", record(9003).session),
+          ]);
+        })()
+          .catch((error) => {
+            manualError = String(error);
+          })
+          .finally(() => api.controlJob(job.id, "resume"));
+      });
+      finalState = (await api.collections())[0].analysis;
+    } finally {
+      Object.assign(proto, {
+        get,
+        put,
+        openCursor,
+        getAll,
+        getAllKeys,
+        openKeyCursor,
+      });
+    }
+    const jobMs = Date.now() - start;
+    const changed = new Map<string, any>();
+    let untouched = 0;
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("games", "readonly");
+      const req = tx.objectStore("games").openCursor();
+      req.onsuccess = () => {
+        try {
+          const c = req.result;
+          if (!c) return;
+          const index = Number(
+            /^Collection fixture (\d+)$/.exec(c.value.name)?.[1],
+          );
+          if (selected.some((i) => id(i) === c.key))
+            changed.set(String(c.key), c.value);
+          else {
+            if (
+              !Number.isInteger(index) ||
+              JSON.stringify(c.value) !== JSON.stringify(record(index))
+            )
+              throw Error("Unselected record changed");
+            untouched++;
+          }
+          c.continue();
+        } catch (e) {
+          reject(e);
+          tx.abort();
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+    const manual = changed.get(id(9001)),
+      removed = changed.get(id(9002));
+    return {
+      scans,
+      rows,
+      full,
+      unexpected,
+      reads: reads.map((k) => selected.find((i) => id(i) === k)),
+      writes: writes.map((k) => selected.find((i) => id(i) === k)),
+      untouched,
+      jobMs,
+      quota,
+      quotaState,
+      cancelled,
+      pausedState,
+      finalState,
+      staleWrites,
+      quotaPreserved,
+      cancelPreserved,
+      manualError,
+      progress,
+      manual: {
+        name: manual.name,
+        ply: manual.session.ply,
+        flipped: manual.session.flipped,
+        collections: manual.collections,
+        downloadOnly: manual.downloadOnly,
+        depth: manual.session.evaluations[0].depth,
+      },
+      removed: {
+        collections: removed.collections,
+        unchanged:
+          JSON.stringify(removed.session) ===
+          JSON.stringify(record(9002).session),
+      },
+      deleted: !changed.has(id(9003)),
+    };
+  });
+  console.log("Collection analysis benchmark", JSON.stringify(result));
+  expect(result).toMatchObject({
+    scans: 3,
+    rows: 30000,
+    full: 0,
+    unexpected: 0,
+    reads: [9000, 9001, 9000, 9000, 9001, 9002, 9003],
+    writes: [...Array(34).fill(9000), 9001, 9002, ...Array(18).fill(9001)],
+    untouched: 9996,
+    quotaState: "error",
+    pausedState: "paused",
+    finalState: "complete",
+    staleWrites: [true, false, false],
+    quotaPreserved: true,
+    cancelPreserved: true,
+    manualError: "",
+    manual: {
+      name: "Manual rename",
+      ply: 7,
+      flipped: true,
+      collections: ["batch", "other", "manual"],
+      downloadOnly: false,
+      depth: 40,
+    },
+    removed: { collections: ["other"], unchanged: true },
+    deleted: true,
+  });
+  expect(result.quota).toContain("Injected collection quota");
+  expect(result.cancelled).toContain("Cancelled");
+  expect(result.progress).toEqual([
+    "Analysed 1/4 games",
+    "Analysed 2/4 games",
+    "Skipped removed game 3/4",
+    "Skipped removed game 4/4",
+  ]);
+});

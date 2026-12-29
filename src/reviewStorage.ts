@@ -525,6 +525,72 @@ export async function findLatestSavedGame(
     }
   });
 }
+/** Snapshot only the valid members of one collection, in legacy newest-first
+ * order. The v1 cursor still visits raw values; no PGNs/evaluations escape
+ * the cursor except the canonical PGN keys of matching games. */
+export async function listCollectionGameIds(
+  collection: string,
+  signal: AbortSignal,
+): Promise<string[]> {
+  signal.throwIfAborted();
+  const database = await db();
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const tx = database.transaction("games", "readonly");
+    const members: { id: string; updatedAt: number }[] = [];
+    const cancel = () => {
+      try {
+        tx.abort();
+      } catch {
+        // Already completing.
+      }
+    };
+    const cleanup = () => signal.removeEventListener("abort", cancel);
+    tx.oncomplete = () => {
+      cleanup();
+      if (signal.aborted) reject(signal.reason);
+      else
+        resolve(
+          members.sort((a, b) => b.updatedAt - a.updatedAt).map((g) => g.id),
+        );
+    };
+    tx.onabort = () => {
+      cleanup();
+      reject(signal.aborted ? signal.reason : tx.error);
+    };
+    signal.addEventListener("abort", cancel, { once: true });
+    try {
+      const request = tx.objectStore("games").openCursor();
+      request.onsuccess = () => {
+        try {
+          signal.throwIfAborted();
+          const cursor = request.result;
+          if (!cursor) return;
+          const game = cursor.value as SavedGame;
+          if (
+            typeof game?.name === "string" &&
+            typeof game.id === "string" &&
+            Array.isArray(game.collections) &&
+            game.collections.includes(collection)
+          ) {
+            const session = validateSession(game.session);
+            if (session)
+              members.push({ id: game.id, updatedAt: session.updatedAt });
+          }
+          cursor.continue();
+        } catch (error) {
+          cleanup();
+          cancel();
+          reject(error);
+        }
+      };
+    } catch (error) {
+      cleanup();
+      cancel();
+      reject(error);
+    }
+  });
+}
 /** Storage accounting only: counts raw records, including any unreadable
  * records, without materializing PGNs, evaluations or keys. The Games library
  * still validates sessions using its own reader. */
@@ -734,6 +800,35 @@ export function mergeSavedAnalysis(
       evaluations[i] = value;
   }
   return { ...latest, ...provenance, evaluations };
+}
+/** An in-flight collection analysis must never recreate a removed game or
+ * put it back in a collection. Keep the current card and board state; merge
+ * only the analysis from this checkpoint in the same guarded transaction. */
+export async function saveCollectionAnalysis(
+  id: string,
+  collection: string,
+  session: ReviewSession,
+): Promise<boolean> {
+  if (canonicalPgn(session.pgn) !== id)
+    throw new Error("Collection game identity changed.");
+  let saved = false;
+  await mutateSavedGame(id, (existing) => {
+    if (!existing?.collections?.includes(collection)) return undefined;
+    const current = validateSession(existing.session);
+    if (!current || canonicalPgn(current.pgn) !== id) return undefined;
+    saved = true;
+    return {
+      ...existing,
+      session: mergeSavedAnalysis(current, {
+        ...current,
+        options: session.options,
+        evaluations: session.evaluations,
+        running: false,
+        updatedAt: session.updatedAt,
+      }),
+    };
+  });
+  return saved;
 }
 export async function updateSavedGame(session: ReviewSession) {
   await mutateSavedGame(canonicalPgn(session.pgn), (existing) =>

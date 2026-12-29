@@ -5,11 +5,14 @@ import { analyse, type AnalysisOptions } from "./engine";
 import {
   cacheGameAnalysis,
   canonicalPgn,
+  getSavedGame,
+  listCollectionGameIds,
   listSavedGames,
   loadGameAnalysis,
   removeGameCollection,
   sameOptions,
   saveGame,
+  saveCollectionAnalysis,
   type ReviewSession,
   type SavedGame,
 } from "./reviewStorage";
@@ -269,13 +272,19 @@ async function analyseCollectionUnlocked(
   };
   await storeCollection(c);
   try {
-    const games = (await listSavedGames()).filter((g) =>
-      g.collections?.includes(c.id),
-    );
-    let done = 0;
-    for (const item of games) {
+    const games = await listCollectionGameIds(c.id, signal);
+    let done = 0,
+      skipped = 0;
+    for (const id of games) {
       await jobCheckpoint(signal);
-      stopped(signal);
+      const item = await getSavedGame(id);
+      await jobCheckpoint(signal);
+      if (!item?.collections?.includes(c.id)) {
+        skipped++;
+        done++;
+        onProgress("Skipped removed game " + done + "/" + games.length);
+        continue;
+      }
       const game = parseGame(item.session.pgn);
       let evaluations = sameOptions(item.session.options, options)
         ? { ...item.session.evaluations }
@@ -313,9 +322,7 @@ async function analyseCollectionUnlocked(
               const snapshot = make();
               checkpoint = checkpoint
                 .then(() =>
-                  saveGame(snapshot, undefined, {
-                    downloadOnly: item.downloadOnly,
-                  }),
+                  saveCollectionAnalysis(id, c.id, snapshot).then(() => {}),
                 )
                 .catch((e) => {
                   failure = e;
@@ -329,11 +336,23 @@ async function analyseCollectionUnlocked(
       } finally {
         await checkpoint;
         if (failure) throw failure;
-        await saveGame(make(), undefined, { downloadOnly: item.downloadOnly });
-        await cacheGameAnalysis(make());
+        const latest = make();
+        if (await saveCollectionAnalysis(id, c.id, latest))
+          await cacheGameAnalysis(latest);
+        else skipped++;
       }
       done++;
-      onProgress("Analysed " + done + "/" + games.length + " games");
+      onProgress(
+        skipped
+          ? "Processed " +
+              done +
+              "/" +
+              games.length +
+              " games (" +
+              skipped +
+              " removed)"
+          : "Analysed " + done + "/" + games.length + " games",
+      );
     }
     c.analysis = "complete";
   } catch (e) {
