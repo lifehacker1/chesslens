@@ -189,6 +189,7 @@ export function PlayGame({
     Bullet: ["one", "two-one"],
     Blitz: ["three", "three-two", "five"],
     Rapid: ["ten", "fifteen-ten", "thirty"],
+    Classical: ["sixty-thirty"],
     Daily: ["daily"],
   };
   const category =

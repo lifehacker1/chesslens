@@ -505,8 +505,8 @@ function TrainingLesson({
           until you commit one move, including time spent away. The recorded
           move earns a solve. Stockfish Lite checks other choices after you
           play. A loss of at most two expected points out of 100 also earns a
-          solve. Choose a blitz or rapid clock to practise the same position, or
-          use the scorecard to check first decisions. The formats train
+          solve. Choose a blitz, rapid or classical clock to practise the same position,
+          or use the scorecard to check first decisions. The formats train
           different decision speeds; they do not determine a rating.
         </p>
       </details>

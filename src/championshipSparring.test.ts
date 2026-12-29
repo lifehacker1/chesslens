@@ -9,11 +9,11 @@ import {
 import { playTimeControls } from "./playClock";
 import { newPlaySession, playPgn, validatePlay } from "./playStorage";
 
-it("reuses the exact existing blitz and rapid tuples including increment", () => {
+it("uses the exact blitz, rapid and classical tuples including increment", () => {
   expect(championshipFormats.every((f) => isChampionshipFormatId(f.id))).toBe(
     true,
   );
-  for (const invalid of ["daily", "sixty-thirty", null, 3, {}])
+  for (const invalid of ["daily", "sixty", null, 3, {}])
     expect(isChampionshipFormatId(invalid)).toBe(false);
   expect(
     championshipFormats.map(({ id }) => {
@@ -24,6 +24,7 @@ it("reuses the exact existing blitz and rapid tuples including increment", () =>
     ["three-two", 180000, 2000],
     ["fifteen-ten", 900000, 10000],
     ["thirty", 1800000, 0],
+    ["sixty-thirty", 3600000, 30000],
   ]);
 });
 
@@ -32,7 +33,7 @@ it.each(championshipPacks.map((p) => p.id))(
   (id) => {
     const pack = buildChampionshipPack(id);
     // Replay each PGN prefix once, rather than repeatedly calculating the same
-    // chess position for each of three clock choices.
+    // chess position for each of four clock choices.
     const chess = new Chess(pack.game.fens[0]);
     const priorMoves: string[] = [];
     let cursor = 0;

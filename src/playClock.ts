@@ -1,5 +1,14 @@
 export const dailyMoveMs = 24 * 60 * 60_000;
 export const fiveMinutes = 5 * 60_000;
+// Reader compatibility is deployed before the new preset becomes selectable.
+// Keep this exact tuple supported if the future UI exposure is rolled back.
+export const classicalTrainingTimeControl = {
+  id: "sixty-thirty",
+  label: "60 min + 30 sec",
+  initialMs: 3_600_000,
+  incrementMs: 30_000,
+} as const;
+
 export const playTimeControls = [
   { id: "one", label: "1 min", initialMs: 60_000, incrementMs: 0 },
   { id: "two-one", label: "2+1", initialMs: 120000, incrementMs: 1000 },
@@ -30,19 +39,16 @@ export const playTimeControls = [
     incrementMs: 10_000,
   },
   { id: "thirty", label: "30 min", initialMs: 1_800_000, incrementMs: 0 },
+  classicalTrainingTimeControl,
 ] as const;
-// Reader compatibility is deployed before the new preset becomes selectable.
-// Keep this exact tuple supported if the future UI exposure is rolled back.
-export const classicalTrainingTimeControl = {
-  id: "sixty-thirty",
-  label: "60 min + 30 sec",
-  initialMs: 3_600_000,
-  incrementMs: 30_000,
-} as const;
 
 export function isSupportedPlayClock(initialMs: unknown, incrementMs: unknown) {
-  return [...playTimeControls, classicalTrainingTimeControl].some(
-    (p) => p.initialMs === initialMs && p.incrementMs === incrementMs,
+  return (
+    (initialMs === classicalTrainingTimeControl.initialMs &&
+      incrementMs === classicalTrainingTimeControl.incrementMs) ||
+    playTimeControls.some(
+      (p) => p.initialMs === initialMs && p.incrementMs === incrementMs,
+    )
   );
 }
 
