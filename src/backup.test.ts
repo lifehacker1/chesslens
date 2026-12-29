@@ -429,3 +429,35 @@ it("retains optional guided Anand lesson return through existing backup format",
     practice.practiceSource,
   );
 });
+
+it("accepts classical clock backups alongside legacy sessions without coercing either", async () => {
+  const { newPlaySession, pausePlayClocks, advancePlay } =
+    await import("./playStorage");
+  const first = newPlaySession(undefined, "w", undefined, 3_600_000, 30_000);
+  const t = first.clock!.startedAt!;
+  const classical = pausePlayClocks(
+    advancePlay(first, "e2e4", t + 1000),
+    t + 2000,
+  );
+  const old = newPlaySession(undefined, "w", undefined, 300_000);
+  const input = { ...data(), playSessions: [old, classical] };
+  expect(parseBackup(JSON.stringify(input)).playSessions).toEqual([
+    old,
+    classical,
+  ]);
+  expect(() =>
+    parseBackup(
+      JSON.stringify({
+        ...input,
+        playSessions: [
+          old,
+          { ...classical, clock: { ...classical.clock!, incrementMs: 29_999 } },
+        ],
+      }),
+    ),
+  ).toThrow("Invalid play clock");
+  expect(
+    parseBackup(JSON.stringify({ ...data(), playSessions: [old] }))
+      .playSessions,
+  ).toEqual([old]);
+});

@@ -10,7 +10,7 @@ import {
   clockRemaining,
   dailyMoveMs,
   elapsedPlayTime,
-  playTimeControls,
+  isSupportedPlayClock,
   startElapsedPlayClock,
   startPlayClock,
   updatePlayClock,
@@ -881,11 +881,7 @@ export function validatePlay(value: unknown): PlaySession {
   const board = playBoard(s);
   if (
     s.clock &&
-    (!playTimeControls.some(
-      ({ initialMs, incrementMs }) =>
-        initialMs === s.clock?.initialMs &&
-        incrementMs === (s.clock.incrementMs ?? 0),
-    ) ||
+    (!isSupportedPlayClock(s.clock.initialMs, s.clock.incrementMs ?? 0) ||
       !["w", "b"].every((side) => {
         const ms = s.clock?.remaining?.[side as "w" | "b"];
         return (
