@@ -7,3 +7,5 @@ Use the existing Play board, clock, save/resume, and backup storage. The reserve
 The old first-move tracks retain their persisted preferences. Only the new conversion track choice is ephemeral. Play from a fresh scorecard or return from its source. No active-assessment restart or Review/export, while timed hint/undo restrictions remain. Ordinary Play is unchanged.
 
 Acceptance: mobile 360/390/407 and short landscape, existing scorecard and Play regressions, exact saved-record roundtrip through backup/restore, legal mate versus flag outcomes. Physical Android acceptance remains separate.
+
+Visual evidence: [matched mobile captures and geometry](ui-design/audits/conversion-scorecard-2026-12-29/README.md).
