@@ -463,3 +463,218 @@ test("classroom lists retain filters, scroll, focus and the timer without dropdo
   await button("Back to Championship training").click();
   await expect(rows.first()).toBeFocused();
 });
+
+for (const format of [
+  {
+    label: "Blitz 3+2",
+    play: "Play 3+2",
+    category: "Blitz",
+    preset: "3 min + 2 sec",
+    initial: "3:00",
+    spent: "2:54",
+    own: "2:56",
+    opponent: "3:02",
+  },
+  {
+    label: "Rapid 30+0",
+    play: "Play 30+0",
+    category: "Rapid",
+    preset: "30 min",
+    initial: "30:00",
+    spent: "29:54",
+    own: "29:54",
+    opponent: "30:00",
+  },
+]) {
+  test(`${format.label} uses the selected championship checkpoint and preserves the actual practice game`, async ({
+    page,
+  }, { project }) => {
+    const start = Date.UTC(2026, 0, 1);
+    await page.clock.setFixedTime(start);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Championship training", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: /Capablanca’s rook activity/ })
+      .click();
+    const pack = page.getByRole("region", {
+      name: "Capablanca’s rook activity",
+    });
+    await pack.getByRole("button", { name: "Opening", exact: true }).click();
+    const board = pack.getByRole("group", {
+      name: "Championship training board",
+    });
+    const strip = pack.getByRole("group", { name: "Scrollable moves" });
+    const group = pack.getByRole("group", { name: "Sparring format" });
+    const choice = group.getByRole("button", {
+      name: format.label,
+      exact: true,
+    });
+    await expect(
+      group.getByRole("button", { name: "Rapid 15+10", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(strip).not.toContainText("c5");
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await expect(strip).not.toContainText("c5");
+    const before = await board
+      .locator("[data-square]")
+      .evaluateAll((squares) =>
+        squares.map((s) => s.getAttribute("aria-label")),
+      );
+    expect(before).toHaveLength(64);
+    if (project.use.hasTouch) {
+      for (const [width, height] of [
+        [360, 640],
+        [390, 844],
+        [407, 904],
+        [844, 390],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await choice.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect
+          .poll(() =>
+            choice.evaluate((el) => {
+              const r = el.getBoundingClientRect();
+              const hit = document.elementFromPoint(
+                r.x + r.width / 2,
+                r.y + r.height / 2,
+              );
+              return el === hit || el.contains(hit);
+            }),
+          )
+          .toBe(true);
+        await choice.click();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+        const b = (await board.boundingBox())!;
+        expect(Math.abs(b.width - b.height)).toBeLessThan(2);
+        expect(b.width).toBeGreaterThan(160);
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+    await pack
+      .getByRole("button", { name: "Show game move", exact: true })
+      .click();
+    await expect(pack.getByRole("status")).toContainText("7…c5");
+    await expect(pack).toContainText("0/6 solved");
+    const launch = pack.getByRole("button", { name: format.play, exact: true });
+    await launch.click();
+    const play = page.getByRole("region", { name: "Play chess" });
+    const b = (name: string) => play.getByRole("button", { name, exact: true });
+    await expect(b(format.category)).toHaveAttribute("aria-pressed", "true");
+    await expect(b(format.preset)).toHaveAttribute("aria-pressed", "true");
+    await expect(b("Black")).toHaveAttribute("aria-pressed", "true");
+    await expect(play.locator('[data-square="c7"]')).toHaveAttribute(
+      "aria-label",
+      "c7 Black p",
+    );
+    await b("Back to lesson").click();
+    await expect(
+      pack.getByRole("heading", { name: "Challenge the centre" }),
+    ).toBeVisible();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    // Play setup remounts the lesson. The device-local choice also survives
+    // a reload, without modifying the saved checkpoint or its progress.
+    await page.reload();
+    await openMobileTab(page, "Learn");
+    await page
+      .getByRole("button", { name: "Championship training", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: /Capablanca’s rook activity/ })
+      .click();
+    await expect(
+      pack.getByRole("heading", { name: "Challenge the centre" }),
+    ).toBeVisible();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await launch.click();
+    await b("Start game").click();
+    const black = play.getByRole("timer", { name: "Black clock" });
+    const white = play.getByRole("timer", { name: "White clock" });
+    const status = play.getByRole("status");
+    await expect(status).toContainText("Your turn");
+    await expect(black).toHaveText(format.initial);
+    await page.clock.setFixedTime(start + 6000);
+    await expect(black).toHaveText(format.spent);
+    for (const name of ["c7 Black p", "c6 empty"]) {
+      if (project.use.hasTouch) await b(name).tap();
+      else await b(name).click();
+    }
+    const moves = play.getByLabel("Played moves").getByRole("button");
+    await expect(moves).toHaveCount(2, { timeout: 30000 });
+    const line = await moves.allTextContents();
+    expect(line[0]).toBe("c6");
+    await expect(status).toContainText("Your turn");
+    await expect(black).toHaveText(format.own);
+    await expect(white).toHaveText(format.opponent);
+    const position = await play
+      .locator("[data-square]")
+      .evaluateAll((squares) =>
+        squares.map((s) => s.getAttribute("aria-label")),
+      );
+    const games = async (state: "In progress" | "Completed") => {
+      await openMobileTab(page, "Games");
+      await page
+        .getByRole("button", { name: "ChessLens", exact: true })
+        .click();
+      await page.getByRole("button", { name: "Filters", exact: true }).click();
+      const filters = page.getByRole("dialog", { name: "Filters" });
+      await filters.getByLabel("Game status").selectOption({ label: state });
+      await filters
+        .getByRole("button", { name: "Show games", exact: true })
+        .click();
+    };
+    await games("In progress");
+    const row = page.locator("[data-game-id]").filter({
+      has: page.getByRole("button", { name: "Resume game", exact: true }),
+    });
+    await expect(row).toHaveCount(1);
+    const id = await row.getAttribute("data-game-id");
+    expect(id).toMatch(/^play:/);
+    await page.clock.setFixedTime(start + 23000);
+    await page.reload();
+    await games("In progress");
+    await page
+      .locator(`[data-game-id="${id}"]`)
+      .getByRole("button", { name: "Resume game", exact: true })
+      .click();
+    await expect(status).toContainText("Your turn");
+    await expect(moves).toHaveText(line);
+    expect(
+      await play
+        .locator("[data-square]")
+        .evaluateAll((squares) =>
+          squares.map((s) => s.getAttribute("aria-label")),
+        ),
+    ).toEqual(position);
+    await expect(black).toHaveText(format.own);
+    await expect(white).toHaveText(format.opponent);
+    await openPlayMenu(play);
+    await b("Resign").click();
+    await b("Confirm resign").click();
+    await games("Completed");
+    await page
+      .locator(`[data-game-id="${id}"]`)
+      .getByRole("button", { name: "Open review", exact: true })
+      .click();
+    await expect(page.locator(".app")).toHaveAttribute(
+      "data-mobile-view",
+      "review",
+    );
+    await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "0");
+    const next = page.getByRole("button", { name: "Next move", exact: true });
+    await next.click();
+    await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "1");
+    await expect(
+      page.locator('.app [data-square="c6"]:visible'),
+    ).toHaveAttribute("aria-label", "c6 Black p");
+    await next.click();
+    await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "2");
+  });
+}

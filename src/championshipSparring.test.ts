@@ -1,0 +1,97 @@
+import { Chess } from "chess.js";
+import { expect, it } from "vitest";
+import { buildChampionshipPack, championshipPacks } from "./championshipPack";
+import {
+  championshipFormats,
+  championshipSparringHandoff,
+  isChampionshipFormatId,
+} from "./championshipSparring";
+import { playTimeControls } from "./playClock";
+import { newPlaySession, playPgn, validatePlay } from "./playStorage";
+
+it("reuses the exact existing blitz and rapid tuples including increment", () => {
+  expect(championshipFormats.every((f) => isChampionshipFormatId(f.id))).toBe(
+    true,
+  );
+  for (const invalid of ["daily", "sixty-thirty", null, 3, {}])
+    expect(isChampionshipFormatId(invalid)).toBe(false);
+  expect(
+    championshipFormats.map(({ id }) => {
+      const p = playTimeControls.find((p) => p.id === id)!;
+      return [id, p.initialMs, p.incrementMs];
+    }),
+  ).toEqual([
+    ["three-two", 180000, 2000],
+    ["fifteen-ten", 900000, 10000],
+    ["thirty", 1800000, 0],
+  ]);
+});
+
+it.each(championshipPacks.map((p) => p.id))(
+  "each format preserves every original checkpoint in %s",
+  (id) => {
+    const pack = buildChampionshipPack(id);
+    // Replay each PGN prefix once, rather than repeatedly calculating the same
+    // chess position for each of three clock choices.
+    const chess = new Chess(pack.game.fens[0]);
+    const priorMoves: string[] = [];
+    let cursor = 0;
+    for (const point of pack.checkpoints) {
+      while (cursor < point.ply) {
+        const m = pack.game.moves[cursor++];
+        const uci = m.from + m.to + (m.promotion ?? "");
+        priorMoves.push(uci);
+        chess.move(uci);
+      }
+      expect(chess.fen()).toBe(point.fen);
+      for (const format of championshipFormats) {
+        expect(championshipSparringHandoff(pack, point, format.id)).toEqual({
+          fen: point.fen,
+          sessionType: "position-practice",
+          preferredSide: point.recorded.color,
+          initialTimeControl: format.id,
+          priorFen: pack.game.fens[0],
+          priorMoves,
+          practiceSource: {
+            kind: "championship",
+            packId: pack.id,
+            checkpointId: point.id,
+            label: point.title,
+          },
+        });
+      }
+    }
+  },
+);
+
+it.each(championshipFormats)(
+  "keeps saved session validation and PGN for $label",
+  (format) => {
+    const pack = buildChampionshipPack();
+    const point = pack.checkpoints[0];
+    const handoff = championshipSparringHandoff(pack, point, format.id);
+    const preset = playTimeControls.find((p) => p.id === format.id)!;
+    const session = newPlaySession(
+      handoff.fen,
+      handoff.preferredSide!,
+      undefined,
+      preset.initialMs,
+      preset.incrementMs,
+      "master",
+      {
+        sessionType: "position-practice",
+        practiceSource: handoff.practiceSource,
+        priorFen: handoff.priorFen,
+        priorMoves: handoff.priorMoves,
+      },
+    );
+    expect(validatePlay(session).practiceSource).toEqual(
+      handoff.practiceSource,
+    );
+    const base = preset.initialMs / 1000;
+    const tag = preset.incrementMs
+      ? `${base}+${preset.incrementMs / 1000}`
+      : String(base);
+    expect(playPgn(session)).toContain(`[TimeControl "${tag}"]`);
+  },
+);
