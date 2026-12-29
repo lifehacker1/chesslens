@@ -591,6 +591,88 @@ export async function listCollectionGameIds(
     }
   });
 }
+/** Snapshot URL candidates without holding their PGNs/evaluations. The old
+ * newest-first list overwrote duplicate URLs with the oldest valid record;
+ * on timestamp ties the last primary key won. Keep all candidate keys in
+ * that order so an unreadable candidate can be skipped when it is selected.
+ * Only the selected records need session validation. */
+export async function listArchiveUrlLocators(
+  signal: AbortSignal,
+): Promise<Map<string, string[]>> {
+  signal.throwIfAborted();
+  const database = await db();
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const tx = database.transaction("games", "readonly");
+    const candidates = new Map<string, { id: string; updatedAt: number }[]>();
+    const cancel = () => {
+      try {
+        tx.abort();
+      } catch {
+        // Already completing.
+      }
+    };
+    const cleanup = () => signal.removeEventListener("abort", cancel);
+    tx.oncomplete = () => {
+      cleanup();
+      if (signal.aborted) {
+        reject(signal.reason);
+        return;
+      }
+      resolve(
+        new Map(
+          Array.from(candidates, ([url, rows]) => [
+            url,
+            rows
+              .reverse()
+              .sort((a, b) => a.updatedAt - b.updatedAt)
+              .map((row) => row.id),
+          ]),
+        ),
+      );
+    };
+    tx.onabort = () => {
+      cleanup();
+      reject(signal.aborted ? signal.reason : tx.error);
+    };
+    signal.addEventListener("abort", cancel, { once: true });
+    try {
+      const request = tx.objectStore("games").openCursor();
+      request.onsuccess = () => {
+        try {
+          signal.throwIfAborted();
+          const cursor = request.result;
+          if (!cursor) return;
+          const game = cursor.value as SavedGame;
+          if (
+            typeof game?.sourceUrl === "string" &&
+            game.sourceUrl &&
+            typeof game.name === "string" &&
+            typeof game.id === "string" &&
+            game.id === cursor.primaryKey
+          ) {
+            const rows = candidates.get(game.sourceUrl) || [];
+            const updatedAt = game.session?.updatedAt;
+            rows.push({
+              id: game.id,
+              updatedAt: Number.isFinite(updatedAt) ? updatedAt : 0,
+            });
+            candidates.set(game.sourceUrl, rows);
+          }
+          cursor.continue();
+        } catch (error) {
+          cleanup();
+          cancel();
+          reject(error);
+        }
+      };
+    } catch (error) {
+      cleanup();
+      cancel();
+      reject(error);
+    }
+  });
+}
 /** Storage accounting only: counts raw records, including any unreadable
  * records, without materializing PGNs, evaluations or keys. The Games library
  * still validates sessions using its own reader. */
@@ -726,6 +808,62 @@ export async function saveGame(
       [headers.White || "White", "vs", headers.Black || "Black"].join(" "),
     session: existing ? mergeSavedAnalysis(existing.session, session) : session,
   }));
+}
+/** Resolve a download's selected URL locator, or upsert its exact canonical
+ * PGN. A stale/invalid URL candidate is a no-op, not permission to recreate
+ * that record. Validate and recheck in the same original-store transaction;
+ * the archive only changes metadata, never an existing review session. */
+export async function saveArchiveDownload(
+  incoming: ReviewSession,
+  metadata: Pick<
+    SavedGame,
+    "collections" | "sourceUrl" | "playedAt" | "timeClass"
+  >,
+  signal: AbortSignal,
+  locator?: { id: string; expectedUrl: string },
+): Promise<string | null> {
+  const id = locator?.id ?? canonicalPgn(incoming.pgn);
+  let written = false;
+  signal.throwIfAborted();
+  await mutateSavedGame(id, (existing) => {
+    signal.throwIfAborted();
+    if (locator && (!existing || existing.sourceUrl !== locator.expectedUrl))
+      return undefined;
+    const current = existing && validateSession(existing.session);
+    if (
+      existing &&
+      (!current ||
+        typeof existing.name !== "string" ||
+        canonicalPgn(current.pgn) !== id)
+    ) {
+      if (locator) return undefined;
+      // A corrupt record at the canonical key requires explicit recovery;
+      // do not replace it merely because an archive was downloaded again.
+      throw new Error(
+        "A saved game with this identity needs recovery before downloading.",
+      );
+    }
+    const session = existing?.session ?? incoming;
+    const headers = parseGame(session.pgn).headers;
+    written = true;
+    return {
+      ...existing,
+      ...metadata,
+      id,
+      name:
+        existing?.name ||
+        [headers.White || "White", "vs", headers.Black || "Black"].join(" "),
+      collections: [
+        ...new Set([
+          ...(existing?.collections || []),
+          ...(metadata.collections || []),
+        ]),
+      ],
+      downloadOnly: existing ? existing.downloadOnly === true : true,
+      session,
+    };
+  });
+  return written ? id : null;
 }
 let libraryChannel: BroadcastChannel | undefined;
 try {

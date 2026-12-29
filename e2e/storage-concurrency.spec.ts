@@ -1372,3 +1372,411 @@ test("collection analysis streams 10,000 records and never recreates removed gam
     "Skipped removed game 4/4",
   ]);
 });
+
+test("archive downloads stream URL locators and preserve exact 10,000-game history", async ({
+  page,
+}) => {
+  await page.goto("/__storage-harness.html");
+  const result = await page.evaluate(async () => {
+    const api = await import("/__storage-harness.js");
+    const short = '[Event "Archive locator TOKEN"]\n\n1. e4 e5 2. Nf3 Nc6 *';
+    const long =
+      '[Event "Archive locator TOKEN"]\n\n' +
+      Array.from(
+        { length: 20 },
+        (_, i) => `${2 * i + 1}. Nf3 Nf6 ${2 * i + 2}. Ng1 Ng8`,
+      ).join(" ") +
+      " *";
+    const canonical = [api.canonicalPgn(short), api.canonicalPgn(long)];
+    const analysed = (i: number) => i >= 9000 && i < 10000;
+    const id = (i: number) =>
+      canonical[+analysed(i)].replace("TOKEN", String(i));
+    const pgn = (i: number) =>
+      (analysed(i) ? long : short).replace("TOKEN", String(i));
+    const options = { ...api.defaultOptions, cpuMode: "single" };
+    const evals = Object.fromEntries(
+      Array.from({ length: 81 }, (_, i) => [
+        i,
+        {
+          cp: i - 40,
+          depth: 30,
+          best: ["g1f3", "g8f6", "f3g1", "f6g8"][i % 4],
+        },
+      ]),
+    );
+    const url = (i: number) => `https://www.chess.com/game/live/${i}`;
+    const dup = url(123456),
+      aliasOld = url(9004),
+      aliasNew = url(234567),
+      stale = url(9005),
+      moved = url(345678),
+      newUrl = url(456789);
+    function record(i: number) {
+      return {
+        id: id(i),
+        name: `Archive name ${i}`,
+        sourceUrl: i >= 9000 && i <= 9003 ? dup : url(i),
+        playedAt: 1700000000000 + i,
+        timeClass: "blitz",
+        collections: ["other"],
+        downloadOnly: i !== 9001,
+        session: {
+          version: i === 9002 ? 99 : 1,
+          pgn: pgn(i),
+          ply: 2,
+          flipped: false,
+          view: "review",
+          source: "chesscom",
+          options,
+          evaluations: analysed(i) ? evals : {},
+          running: false,
+          // Legacy newest-first then Map overwrite: invalid oldest skipped,
+          // equal timestamps take the final primary key (9001, not 9000).
+          updatedAt:
+            i === 9002
+              ? 1
+              : i === 9000 || i === 9001
+                ? 10
+                : i === 9003
+                  ? 20
+                  : i + 100,
+          branch: null,
+          branchMove: null,
+          branchCaptures: null,
+          betterMovesOpen: false,
+        },
+      };
+    }
+    const incoming = (i: number, u: string) => ({
+      url: u,
+      pgn: pgn(i),
+      rules: "chess",
+      end_time: 1735689600 + i,
+      time_class: "rapid",
+      time_control: "600",
+      rated: true,
+      white: { username: "batch", rating: 1234, result: "win" },
+      black: { username: "synthetic", rating: 1234, result: "resigned" },
+    });
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open("chesslens-reviews");
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore("sessions");
+        req.result.createObjectStore("games", { keyPath: "id" });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      for (let i = 0; i < 10000; i++) tx.objectStore("games").put(record(i));
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    const proto = IDBObjectStore.prototype;
+    const { get, put, openCursor, getAll, getAllKeys, openKeyCursor } = proto;
+    const originalFetch = window.fetch;
+    const isGames = (s: IDBObjectStore) =>
+      s.name === "games" && s.transaction.db.name === "chesslens-reviews";
+    const known = [9001, 9002, 9004, 9005, 10003, 10004, 10006, 10007];
+    let scans = 0,
+      rows = 0,
+      whole = 0,
+      unexpected = 0,
+      firstMonth = 0,
+      secondMonth = 0;
+    const reads: number[] = [],
+      writes: number[] = [];
+    let quotaKey = id(10007),
+      cancel: AbortController | undefined;
+    for (const name of ["getAll", "getAllKeys", "openKeyCursor"] as const) {
+      const orig = proto[name];
+      (proto as any)[name] = function (...args: any[]) {
+        if (isGames(this)) {
+          whole++;
+          throw Error("Whole library materialization forbidden");
+        }
+        return (orig as any).apply(this, args);
+      };
+    }
+    proto.openCursor = function (...args) {
+      const req = openCursor.apply(this, args);
+      if (isGames(this)) {
+        scans++;
+        req.addEventListener("success", () => {
+          if (req.result) rows++;
+        });
+      }
+      return req;
+    };
+    proto.get = function (...args) {
+      const req = get.apply(this, args);
+      if (isGames(this)) {
+        const index = known.find((i) => id(i) === args[0]);
+        if (index === undefined) unexpected++;
+        else reads.push(index);
+        if (cancel && args[0] === id(10006))
+          req.addEventListener("success", () => cancel?.abort(), {
+            once: true,
+          });
+      }
+      return req;
+    };
+    proto.put = function (...args) {
+      if (isGames(this)) {
+        if (args[0].id === quotaKey)
+          throw new DOMException(
+            "Injected archive quota",
+            "QuotaExceededError",
+          );
+        const index = known.find((i) => id(i) === args[0].id);
+        if (index === undefined) unexpected++;
+        else writes.push(index);
+      }
+      return put.apply(this, args);
+    };
+    const base = "https://api.chess.com/pub/player/batch/games/";
+    const month1 = base + "2025/01",
+      month2 = base + "2025/02";
+    const reply = (value: unknown) =>
+      new Response(JSON.stringify(value), {
+        headers: { "Content-Type": "application/json" },
+      });
+    window.fetch = async (request, ...args) => {
+      if (request === base + "archives")
+        return reply({ archives: [month1, month2] });
+      if (request === month1) {
+        firstMonth++;
+        // This occurs after the URL snapshot; preserve a current manual
+        // review and reject a URL locator moved by a separate writer.
+        const r = record(9004);
+        await api.saveGame(
+          {
+            ...r.session,
+            ply: 7,
+            flipped: true,
+            updatedAt: Date.now(),
+            evaluations: { ...evals, 0: { cp: 321, depth: 40, best: "g1f3" } },
+          },
+          "Manual archive name",
+          { downloadOnly: false, collections: ["manual"] },
+        );
+        await api.saveGame(record(9005).session, undefined, {
+          sourceUrl: moved,
+        });
+        return reply({
+          games: [
+            incoming(10000, dup),
+            incoming(9004, aliasNew),
+            incoming(10001, aliasOld),
+            incoming(10002, aliasNew),
+            incoming(10003, stale),
+            incoming(10004, newUrl),
+            incoming(10005, newUrl),
+          ],
+        });
+      }
+      if (request === month2) {
+        secondMonth++;
+        return reply({
+          games: [incoming(10006, url(10006)), incoming(10007, url(10007))],
+        });
+      }
+      return originalFetch(request, ...args);
+    };
+    const fail = (promise: Promise<unknown>) =>
+      promise.then(() => "unexpected success", String);
+    const run = (signal: AbortSignal) =>
+      api.downloadCollection("batch", options, signal, () => {});
+    const raw = (i: number) =>
+      new Promise<any>((resolve, reject) => {
+        const req = get.call(
+          db.transaction("games", "readonly").objectStore("games"),
+          id(i),
+        );
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    let quota = "",
+      cancelled = "",
+      invalid = "",
+      quotaState: any,
+      pausedState: any,
+      finalState: any,
+      cancellationExact = false,
+      quotaExact = false;
+    const start = Date.now();
+    try {
+      quota = await fail(run(new AbortController().signal));
+      quotaState = (await api.collections())[0];
+      const saved = await raw(10006);
+      quotaExact = !!saved && !(await raw(10007));
+      quotaKey = "";
+      cancel = new AbortController();
+      cancelled = await fail(run(cancel.signal));
+      pausedState = (await api.collections())[0];
+      cancellationExact =
+        JSON.stringify(await raw(10006)) === JSON.stringify(saved) &&
+        !(await raw(10007));
+      cancel = undefined;
+      await run(new AbortController().signal);
+      finalState = (await api.collections())[0];
+      // A broken original at an exact canonical key must not be replaced.
+      invalid = await fail(
+        api.saveArchiveDownload(
+          api.newSession(pgn(9002), options),
+          { collections: ["batch"], sourceUrl: url(9002) },
+          new AbortController().signal,
+        ),
+      );
+    } finally {
+      Object.assign(proto, {
+        get,
+        put,
+        openCursor,
+        getAll,
+        getAllKeys,
+        openKeyCursor,
+      });
+      window.fetch = originalFetch;
+    }
+    const jobMs = Date.now() - start;
+    const changed = new Map<string, any>();
+    let untouched = 0,
+      count = 0;
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("games", "readonly");
+      const req = tx.objectStore("games").openCursor();
+      req.onsuccess = () => {
+        try {
+          const c = req.result;
+          if (!c) return;
+          count++;
+          const selected = [9001, 9004, 9005, 10003, 10004, 10006, 10007];
+          if (selected.some((i) => id(i) === c.key))
+            changed.set(String(c.key), c.value);
+          else {
+            const index = Number(
+              /^Archive name (\d+)$/.exec(c.value.name)?.[1],
+            );
+            if (
+              !Number.isInteger(index) ||
+              index < 0 ||
+              index >= 10000 ||
+              JSON.stringify(c.value) !== JSON.stringify(record(index))
+            )
+              throw Error("Untouched archive record changed");
+            untouched++;
+          }
+          c.continue();
+        } catch (e) {
+          reject(e);
+          tx.abort();
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+    const dupe = changed.get(id(9001)),
+      manual = changed.get(id(9004)),
+      old = changed.get(id(9005));
+    return {
+      scans,
+      rows,
+      whole,
+      unexpected,
+      reads,
+      writes,
+      firstMonth,
+      secondMonth,
+      count,
+      untouched,
+      jobMs,
+      cancelled,
+      invalid,
+      quotaExact,
+      cancellationExact,
+      quota: {
+        error: quota,
+        state: quotaState.state,
+        finished: quotaState.finished,
+      },
+      paused: { state: pausedState.state, finished: pausedState.finished },
+      final: { state: finalState.state, finished: finalState.finished },
+      duplicate: {
+        collections: dupe.collections,
+        downloadOnly: dupe.downloadOnly,
+        exactSession:
+          JSON.stringify(dupe.session) === JSON.stringify(record(9001).session),
+      },
+      manual: {
+        name: manual.name,
+        ply: manual.session.ply,
+        flipped: manual.session.flipped,
+        depth: manual.session.evaluations[0].depth,
+        collections: manual.collections,
+        downloadOnly: manual.downloadOnly,
+        url: manual.sourceUrl,
+      },
+      stale: { url: old.sourceUrl, collections: old.collections },
+      newGames: [10003, 10004, 10006, 10007].map((i) => ({
+        index: i,
+        downloadOnly: changed.get(id(i)).downloadOnly,
+        collections: changed.get(id(i)).collections,
+      })),
+    };
+  });
+  console.log("Archive locator fixture", JSON.stringify(result));
+  const month1 = "https://api.chess.com/pub/player/batch/games/2025/01",
+    month2 = "https://api.chess.com/pub/player/batch/games/2025/02";
+  expect(result).toMatchObject({
+    scans: 3,
+    rows: 30006,
+    whole: 0,
+    unexpected: 0,
+    firstMonth: 1,
+    secondMonth: 3,
+    count: 10004,
+    untouched: 9997,
+    quotaExact: true,
+    cancellationExact: true,
+    reads: [
+      9004, 9005, 9002, 9001, 9004, 9004, 9004, 9005, 10003, 10004, 10004,
+      10006, 10007, 10006, 10006, 10007, 9002,
+    ],
+    writes: [
+      9004, 9005, 9001, 9004, 9004, 9004, 10003, 10004, 10004, 10006, 10006,
+      10007,
+    ],
+    quota: { state: "error", finished: [month1] },
+    paused: { state: "paused", finished: [month1] },
+    final: { state: "complete", finished: [month1, month2] },
+    duplicate: {
+      collections: ["other", "batch"],
+      downloadOnly: false,
+      exactSession: true,
+    },
+    manual: {
+      name: "Manual archive name",
+      ply: 7,
+      flipped: true,
+      depth: 40,
+      collections: ["other", "manual", "batch"],
+      downloadOnly: false,
+      url: "https://www.chess.com/game/live/234567",
+    },
+    stale: {
+      url: "https://www.chess.com/game/live/345678",
+      collections: ["other"],
+    },
+    newGames: [10003, 10004, 10006, 10007].map((index) => ({
+      index,
+      downloadOnly: true,
+      collections: ["batch"],
+    })),
+  });
+  expect(result.quota.error).toContain("Injected archive quota");
+  expect(result.cancelled).toContain("Cancelled");
+  expect(result.invalid).toContain("needs recovery");
+});
