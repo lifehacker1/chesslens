@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import { anandDefenseGames } from "./anandDefenseGames";
 import { carlsenRookGames } from "./carlsenRookGames";
+import { anandOpeningGames } from "./anandOpeningGames";
 import { anandPassedPawnGames } from "./anandPassedPawnGames";
 
 export interface MasterTurningPoint {
@@ -846,7 +847,8 @@ function buildLicensedMasterGame(
   raw:
     | (typeof anandDefenseGames)[number]
     | (typeof carlsenRookGames)[number]
-    | (typeof anandPassedPawnGames)[number],
+    | (typeof anandPassedPawnGames)[number]
+    | (typeof anandOpeningGames)[number],
 ): MasterGamePack {
   const board = new Chess();
   board.loadPgn(raw.pgn);
@@ -883,6 +885,7 @@ function buildLicensedMasterGame(
 export const masterGames: MasterGamePack[] = [
   buildMasterGame(rawGames[0]),
   ...anandDefenseGames.map(buildLicensedMasterGame),
+  ...anandOpeningGames.map(buildLicensedMasterGame),
   ...anandPassedPawnGames.map(buildLicensedMasterGame),
   ...carlsenRookGames.map(buildLicensedMasterGame),
   ...rawGames.slice(1).map(buildMasterGame),

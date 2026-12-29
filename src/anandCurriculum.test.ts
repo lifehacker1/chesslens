@@ -15,9 +15,13 @@ const event = (
 });
 
 describe("Anand connected coaching path", () => {
-  it("uses seven unique recorded decisions in three modules, including both colours", () => {
-    expect(anandModules.map((m) => m.decisions.length)).toEqual([2, 3, 2]);
+  it("uses eleven unique recorded decisions in four modules, including both colours", () => {
+    expect(anandModules.map((m) => m.decisions.length)).toEqual([4, 2, 3, 2]);
     expect(all.map((d) => d.pointId)).toEqual([
+      "master-v1:anand-gao-najdorf-2026:16",
+      "master-v1:anand-gao-najdorf-2026:18",
+      "master-v1:anand-gao-najdorf-2026:20",
+      "master-v1:anand-gao-najdorf-2026:24",
       "master-v1:anand-nie-blitz-2026:42",
       "master-v1:erigaisi-anand-blitz-2026:31",
       "master-v1:aronian-anand-wijk-2013:31",
@@ -27,10 +31,15 @@ describe("Anand connected coaching path", () => {
       "master-v1:anand-petrov-passed-pawn-2026:78",
     ]);
     expect(anandProgress([])).toMatchObject({
-      total: 7,
+      total: 11,
       solved: 0,
       next: all[0],
     });
+  });
+  it("preserves all seven prior completions and selects the new opening", () => {
+    expect(
+      anandProgress(all.slice(4).map((d, i) => event(d.pointId, "solved", i))),
+    ).toMatchObject({ total: 11, solved: 7, next: all[0] });
   });
   it("counts each point once, preserves strongest evidence and ignores unrelated history", () => {
     const p = anandProgress([
@@ -44,7 +53,7 @@ describe("Anand connected coaching path", () => {
       event("master-v1:other-game:31", "solved", 7),
     ]);
     expect(p).toMatchObject({
-      total: 7,
+      total: 11,
       solved: 1,
       assisted: 1,
       revealed: 1,
@@ -60,11 +69,11 @@ describe("Anand connected coaching path", () => {
       ),
     );
     expect(anandProgress(events).next).toMatchObject(all[2]);
-    events.push(event(all[2].pointId, "solved", 8));
+    events.push(event(all[2].pointId, "solved", 11));
     expect(anandProgress(events).next).toMatchObject(all[3]);
-    events.push(event(all[3].pointId, "solved", 9));
+    events.push(event(all[3].pointId, "solved", 12));
     expect(anandProgress(events)).toMatchObject({
-      solved: 7,
+      solved: 11,
       assisted: 0,
       revealed: 0,
       next: undefined,
