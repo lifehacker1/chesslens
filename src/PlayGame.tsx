@@ -1,3 +1,4 @@
+import { isConversionSource } from "./conversionAssessment";
 import { GameWinner } from "./GameWinner";
 import { chooseOpponentMove, opponentSearchOptions } from "./playDifficulty";
 import {
@@ -494,6 +495,7 @@ export function PlayGame({
     : "practiceSource" in request
       ? request.practiceSource
       : undefined;
+  const conversion = isConversionSource(activePracticeSource);
   const activeLegacySource = shown
     ? shown.source
     : "source" in request
@@ -777,9 +779,11 @@ export function PlayGame({
             disabled={saving || !!pending}
             onClick={() => onReturnSource(activePracticeSource)}
           >
-            {activePracticeSource?.kind === "coach"
-              ? "Back to Explain move"
-              : "Back to lesson"}
+            {conversion
+              ? "Back to training scorecard"
+              : activePracticeSource?.kind === "coach"
+                ? "Back to Explain move"
+                : "Back to lesson"}
           </button>
         )}
         {isPractice && sourceLabel && (
@@ -1224,18 +1228,20 @@ export function PlayGame({
               )}
               {shown && (
                 <>
-                  <button
-                    className="play-icon-action"
-                    aria-label="Restart from starting position"
-                    title="Restart from starting position"
-                    disabled={saving || !!pending}
-                    onClick={() => {
-                      if (playMenu.current) playMenu.current.open = false;
-                      setConfirmation("restart");
-                    }}
-                  >
-                    <GameIcon name="refresh" /> Restart
-                  </button>
+                  {!conversion && (
+                    <button
+                      className="play-icon-action"
+                      aria-label="Restart from starting position"
+                      title="Restart from starting position"
+                      disabled={saving || !!pending}
+                      onClick={() => {
+                        if (playMenu.current) playMenu.current.open = false;
+                        setConfirmation("restart");
+                      }}
+                    >
+                      <GameIcon name="refresh" /> Restart
+                    </button>
+                  )}
                   {shown.status === "in-progress" && (
                     <>
                       <button
@@ -1271,29 +1277,33 @@ export function PlayGame({
                       </button>
                     </>
                   )}
-                  <button
-                    className="play-secondary"
-                    onClick={() => {
-                      downloadFile("chesslens-play.pgn", playPgn(shown));
-                      if (playMenu.current) playMenu.current.open = false;
-                      focusToggle.current?.focus();
-                    }}
-                  >
-                    <GameIcon name="export" /> Export PGN
-                  </button>
-                  <button
-                    className="play-secondary"
-                    disabled={saving || !!pending || !shown.moves.length}
-                    onClick={() => {
-                      controller.current?.abort();
-                      onReview(playPgn(shown), {
-                        sessionType: resolvePlaySessionType(shown),
-                        practiceSourceLabel: describePlaySource(shown),
-                      });
-                    }}
-                  >
-                    <GameIcon name="analyse" /> Review this game
-                  </button>
+                  {(!conversion || shown.status !== "in-progress") && (
+                    <>
+                      <button
+                        className="play-secondary"
+                        onClick={() => {
+                          downloadFile("chesslens-play.pgn", playPgn(shown));
+                          if (playMenu.current) playMenu.current.open = false;
+                          focusToggle.current?.focus();
+                        }}
+                      >
+                        <GameIcon name="export" /> Export PGN
+                      </button>
+                      <button
+                        className="play-secondary"
+                        disabled={saving || !!pending || !shown.moves.length}
+                        onClick={() => {
+                          controller.current?.abort();
+                          onReview(playPgn(shown), {
+                            sessionType: resolvePlaySessionType(shown),
+                            practiceSourceLabel: describePlaySource(shown),
+                          });
+                        }}
+                      >
+                        <GameIcon name="analyse" /> Review this game
+                      </button>
+                    </>
+                  )}
                 </>
               )}
             </div>
@@ -1389,7 +1399,7 @@ export function PlayGame({
                       updatedAt: now,
                     });
                   } else {
-                    setupAfterSave.current = true;
+                    setupAfterSave.current = !conversion;
                     change(resignPlay(shown));
                   }
                 }}

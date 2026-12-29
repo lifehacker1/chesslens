@@ -21,6 +21,11 @@ export const assessmentTracks = [
   { id: "rook-v1", label: "Rook endings" },
   { id: "check-evasion-v1", label: "Check evasion" },
 ] as const;
+export type DisplayScorecardTrack = ScorecardTrack | "conversion";
+export const allAssessmentTracks = [
+  ...assessmentTracks,
+  { id: "conversion", label: "Conversion" },
+] as const;
 export const defenseCoachPoints = [
   {
     gameId: "anand-nie-blitz-2026",
