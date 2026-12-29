@@ -20,11 +20,12 @@ import {
 } from "./learningStorage";
 import {
   assessmentDefinitions,
-  assessmentTracks,
+  allAssessmentTracks,
   questionsForTrack,
   defenseCoachPoints,
   stages,
   type ScorecardTrack,
+  type DisplayScorecardTrack,
 } from "./scorecardTracks";
 import { coachPracticeWindow, type CoachCompletion } from "./coachProgress";
 
@@ -48,7 +49,7 @@ export function TrainingScorecard({
   onBack: () => void;
   onTrain: () => void;
   track: ScorecardTrack;
-  onTrack: (track: ScorecardTrack) => void;
+  onTrack: (track: DisplayScorecardTrack) => void;
   onDefenseTrain: (gameId: string) => void;
 }) {
   const portrait = usePortraitPhone();
@@ -193,7 +194,8 @@ export function TrainingScorecard({
     >
       {attempts && !attempt && !busy && (
         <TabStrip
-          items={assessmentTracks}
+          items={allAssessmentTracks}
+          className="scorecard-track-strip"
           active={track}
           onSelect={onTrack}
           label="Assessment track"

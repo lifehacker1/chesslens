@@ -1,7 +1,13 @@
 import { ListNumber } from "./ListNumber";
 import { usePortraitPhone } from "./usePortraitPhone";
+import { ConversionScorecard } from "./ConversionScorecard";
+import { isConversionSource } from "./conversionAssessment";
 import { TrainingScorecard } from "./TrainingScorecard";
-import { isScorecardTrack, type ScorecardTrack } from "./scorecardTracks";
+import {
+  isScorecardTrack,
+  type ScorecardTrack,
+  type DisplayScorecardTrack,
+} from "./scorecardTracks";
 import {
   LessonList,
   useLessonNavigation,
@@ -89,7 +95,7 @@ import {
   type OpeningRestoreRequest,
 } from "./MasterOpenings";
 import { masterOpenings } from "./openingCatalogue";
-import type { PlayHandoff } from "./PlayGame";
+import type { PlayHandoff, PlayRequest } from "./PlayGame";
 import type { PlayPracticeSource } from "./playStorage";
 import { GameIcon } from "./GameIcon";
 import { CoordinateTrainer } from "./CoordinateTrainer";
@@ -1344,12 +1350,14 @@ function Endgames({
   update,
   onPlay,
   restore,
+  onScorecard,
 }: {
   visible: boolean;
   onBack: () => void;
   data: LearningData;
   update: (data: LearningData) => void;
   onFinish: () => void;
+  onScorecard?: () => void;
   onPlay?: (handoff: PlayHandoff) => void;
   restore?: {
     nonce: number;
@@ -1437,8 +1445,8 @@ function Endgames({
     <>
       <LearnHeading
         title={lesson.name}
-        back="Back to Endgames"
-        onBack={navigation.back}
+        back={onScorecard ? "Return to training scorecard" : "Back to Endgames"}
+        onBack={onScorecard ?? navigation.back}
         detail={`${lessonIdx + 1}/${visibleLessons.length}`}
       />
       <section className="learning-card learn-board-panel classroom-board">
@@ -1589,7 +1597,7 @@ export function LearningHub({
   session: ReviewSession;
   onSelect: (ply: number) => void;
   onReviewGame: (pgn: string, ply: number) => void;
-  onPlay: (handoff: PlayHandoff) => void;
+  onPlay: (handoff: PlayRequest) => void;
   tab: LearnTab;
   setTab: (tab: LearnTab) => void;
   selectedOpening: string | undefined;
@@ -1619,6 +1627,13 @@ export function LearningHub({
     isScorecardTrack,
     (msg) => setError(msg),
   );
+  const [conversionTrack, setConversionTrack] = useState(false);
+  const [returnFromConversionPractice, setReturnFromConversionPractice] =
+    useState(false);
+  function selectScorecardTrack(track: DisplayScorecardTrack) {
+    setConversionTrack(track === "conversion");
+    if (track !== "conversion") setScorecardTrack(track);
+  }
   const [scorecardCoaching, setScorecardCoaching] = useState(false);
   const [masterOrigin, setMasterOrigin] = useState<"home" | "practice">();
   const [comparing, setComparing] = useState(false);
@@ -1745,6 +1760,10 @@ export function LearningHub({
       return;
     }
     if (src.kind === "endgame") {
+      if (isConversionSource(src)) {
+        setConversionTrack(true);
+        return;
+      }
       const found = lessons.find((l) => l.id === src.lessonId);
       setMasterOrigin(undefined);
       setComparing(false);
@@ -1993,6 +2012,7 @@ export function LearningHub({
   }
 
   function openActivity(next: LearnTab, resume = false) {
+    setReturnFromConversionPractice(false);
     if (scorecardCoaching) setMasterRestore(undefined);
     setScorecardCoaching(false);
     setMiddlegameRestore(undefined);
@@ -2151,11 +2171,34 @@ export function LearningHub({
           onScorecard={() => openActivity("scorecard")}
         />
       )}
-      {tab === "scorecard" && (
+      {tab === "scorecard" && conversionTrack && (
+        <ConversionScorecard
+          visible={visible}
+          onBack={() => openActivity("home")}
+          onTrack={selectScorecardTrack}
+          onPlay={(session) => onPlay({ session })}
+          onTrain={() => {
+            const lesson = lessons.find((l) => l.id === "lucena-full-bridge");
+            if (!lesson) return;
+            openActivity("endgames");
+            setReturnFromConversionPractice(true);
+            setEndgameRestore({
+              nonce: Date.now(),
+              source: {
+                kind: "endgame",
+                label: lesson.name,
+                lessonId: lesson.id,
+                fen: lesson.fen,
+              },
+            });
+          }}
+        />
+      )}
+      {tab === "scorecard" && !conversionTrack && (
         <TrainingScorecard
           key={scorecardTrack}
           track={scorecardTrack}
-          onTrack={setScorecardTrack}
+          onTrack={selectScorecardTrack}
           onDefenseTrain={(gameId) => {
             const game = masterGames.find((g) => g.id === gameId);
             if (!game) return;
@@ -2392,6 +2435,7 @@ export function LearningHub({
             origin={masterOrigin}
             restore={masterRestore}
             onDefenseScorecard={() => {
+              setConversionTrack(false);
               setScorecardTrack("check-evasion-v1");
               openActivity("scorecard");
             }}
@@ -2678,12 +2722,23 @@ export function LearningHub({
         {tab === "endgames" && (
           <Endgames
             visible={visible}
-            onBack={() => openActivity("home")}
-            onFinish={() => openActivity("championship")}
+            onBack={() =>
+              openActivity(returnFromConversionPractice ? "scorecard" : "home")
+            }
+            onFinish={() =>
+              openActivity(
+                returnFromConversionPractice ? "scorecard" : "championship",
+              )
+            }
             data={data}
             update={(next) => void update(next)}
             onPlay={onPlay}
             restore={endgameRestore}
+            onScorecard={
+              returnFromConversionPractice
+                ? () => openActivity("scorecard")
+                : undefined
+            }
           />
         )}
       </fieldset>

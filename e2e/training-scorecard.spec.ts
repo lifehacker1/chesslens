@@ -321,3 +321,215 @@ test("check-evasion track measures fresh first decisions and only counts actual 
     await context.close();
   }
 });
+
+test("timed conversion uses fixed saved play and preserves an unfinished attempt", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await openScorecard(page);
+  await page.getByRole("button", { name: "Conversion", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Timed rook conversion" }),
+  ).toBeVisible();
+  const tabs = page
+    .getByRole("group", { name: "Assessment track" })
+    .getByRole("button");
+  for (const width of [360, 390, 407]) {
+    await page.setViewportSize({ width, height: 844 });
+    const boxes = await tabs.evaluateAll((nodes) =>
+      nodes.map((el) => ({
+        top: el.getBoundingClientRect().top,
+        height: el.getBoundingClientRect().height,
+      })),
+    );
+    expect(boxes).toHaveLength(3);
+    expect(new Set(boxes.map((b) => b.top)).size).toBe(1);
+    expect(boxes.every((b) => b.height >= 44)).toBeTruthy();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page
+    .getByRole("button", { name: "Start first check", exact: true })
+    .click();
+  await expect(page.getByRole("timer", { name: "White clock" })).toBeVisible();
+  await expect(page.getByRole("timer", { name: "White clock" })).toContainText(
+    /4:5\d|5:00/,
+  );
+  await page.getByLabel("Game actions").click();
+  await expect(
+    page.getByRole("button", { name: "Restart from starting position" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Review this game" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Hint", exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Back to training scorecard" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Resume first check" }),
+  ).toBeVisible();
+  await page.reload();
+  await openScorecard(page);
+  await page.getByRole("button", { name: "Conversion", exact: true }).click();
+  await page.getByRole("button", { name: "Resume first check" }).click();
+  await page.getByLabel("Game actions").click();
+  await page.getByRole("button", { name: "Resign", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm resign" }).click();
+  await expect(page.getByText(/Game over · Resigned/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Back to training scorecard" })
+    .click();
+  await expect(page.getByText("Resigned", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Practise Lucena" }).click();
+  await expect(
+    page.getByText("Lucena play-out · Shelter under the bridge", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Return to training scorecard", exact: true })
+    .last()
+    .click();
+  await page.getByRole("button", { name: "Start second check" }).click();
+  await expect(page.getByRole("timer", { name: "White clock" })).toBeVisible();
+  await expect(page.getByRole("timer", { name: "White clock" })).toContainText(
+    /4:5\d|5:00/,
+  );
+});
+
+test("conversion backup preserves a legal board win and distinguishes opponent flag", async ({
+  page,
+  browser,
+}, info) => {
+  const { conversionForms, newConversion } =
+    await import("../src/conversionAssessment");
+  const { validatePlay } = await import("../src/playStorage");
+  const before = newConversion(conversionForms[0]),
+    after = newConversion(conversionForms[1]);
+  const rows = [
+    validatePlay({
+      ...before,
+      revision: 1,
+      status: "completed",
+      result: "1-0",
+      updatedAt: before.createdAt + 1000,
+      moves: [
+        "g1g7",
+        "f7f6",
+        "d8c7",
+        "a2a1",
+        "d7d8q",
+        "f6f5",
+        "d8g5",
+        "f5e6",
+        "g7e7",
+      ],
+    }),
+    validatePlay({
+      ...after,
+      revision: 1,
+      status: "completed",
+      result: "1-0",
+      endedBy: "timeout",
+      createdAt: before.createdAt + 2000,
+      updatedAt: before.createdAt + 302000,
+      moves: ["h1h4"],
+      clock: {
+        ...after.clock!,
+        remaining: { w: 299000, b: 0 },
+        startedAt: null,
+      },
+    }),
+  ];
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(async (records) => {
+    await new Promise<void>((resolve, reject) => {
+      const r = indexedDB.open("chesslens-play");
+      r.onupgradeneeded = () =>
+        r.result.createObjectStore("sessions", { keyPath: "id" });
+      r.onerror = () => reject(r.error);
+      r.onsuccess = () => {
+        const db = r.result,
+          tx = db.transaction("sessions", "readwrite");
+        for (const row of records) tx.objectStore("sessions").put(row);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error);
+        };
+      };
+    });
+  }, rows);
+  await openScorecard(page);
+  await page.getByRole("button", { name: "Conversion", exact: true }).click();
+  await expect(page.getByText("Converted", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Opponent flagged · not converted", { exact: true }),
+  ).toBeVisible();
+  await openMobileTab(page, "Settings");
+  const backup = page.getByRole("region", { name: "Backup and restore" });
+  const download = page.waitForEvent("download");
+  await backup.getByRole("button", { name: "Download full backup" }).click();
+  const bytes = await readFile((await (await download).path())!);
+  const saved = JSON.parse(bytes.toString("utf8")).playSessions;
+  expect(saved.map((r: { id: string }) => r.id).sort()).toEqual(
+    rows.map((r) => r.id).sort(),
+  );
+  for (const row of rows) {
+    const stored = saved.find((r: { id: string }) => r.id === row.id);
+    expect(stored).toMatchObject({
+      startingFen: row.startingFen,
+      moves: row.moves,
+      status: row.status,
+      result: row.result,
+      practiceSource: row.practiceSource,
+      clock: row.clock,
+      options: row.options,
+    });
+    expect(stored.endedBy).toBe(row.endedBy);
+  }
+  const context = await browser.newContext({
+    viewport: page.viewportSize()!,
+    isMobile: info.project.name === "mobile",
+  });
+  try {
+    const target = await context.newPage();
+    await target.goto("/");
+    await openMobileTab(target, "Settings");
+    const restore = target.getByRole("region", { name: "Backup and restore" });
+    await restore
+      .getByLabel("Choose backup JSON")
+      .setInputFiles({
+        name: "conversion.json",
+        mimeType: "application/json",
+        buffer: bytes,
+      });
+    const safety = target.waitForEvent("download");
+    await restore.getByRole("button", { name: "Download full backup" }).click();
+    await safety;
+    await restore
+      .getByRole("button", { name: "Merge backup into this device" })
+      .click();
+    await expect(restore).toContainText("Restore complete");
+    await openScorecard(target);
+    await target
+      .getByRole("button", { name: "Conversion", exact: true })
+      .click();
+    await expect(target.getByText("Converted", { exact: true })).toBeVisible();
+    await expect(
+      target.getByText("Opponent flagged · not converted", { exact: true }),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
