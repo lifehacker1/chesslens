@@ -1,12 +1,13 @@
 import { ListNumber } from "./ListNumber";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { ConversionScorecard } from "./ConversionScorecard";
-import { isConversionSource } from "./conversionAssessment";
+import { timedAssessmentTrack } from "./conversionAssessment";
 import { TrainingScorecard } from "./TrainingScorecard";
 import {
   isScorecardTrack,
   type ScorecardTrack,
   type DisplayScorecardTrack,
+  type TimedAssessmentTrack,
 } from "./scorecardTracks";
 import {
   LessonList,
@@ -1627,12 +1628,13 @@ export function LearningHub({
     isScorecardTrack,
     (msg) => setError(msg),
   );
-  const [conversionTrack, setConversionTrack] = useState(false);
+  const [conversionTrack, setConversionTrack] =
+    useState<TimedAssessmentTrack | null>(null);
   const [returnFromConversionPractice, setReturnFromConversionPractice] =
     useState(false);
   function selectScorecardTrack(track: DisplayScorecardTrack) {
-    setConversionTrack(track === "conversion");
-    if (track !== "conversion") setScorecardTrack(track);
+    setConversionTrack(isScorecardTrack(track) ? null : track);
+    if (isScorecardTrack(track)) setScorecardTrack(track);
   }
   const [scorecardCoaching, setScorecardCoaching] = useState(false);
   const [masterOrigin, setMasterOrigin] = useState<"home" | "practice">();
@@ -1760,8 +1762,9 @@ export function LearningHub({
       return;
     }
     if (src.kind === "endgame") {
-      if (isConversionSource(src)) {
-        setConversionTrack(true);
+      const assessment = timedAssessmentTrack(src);
+      if (assessment) {
+        setConversionTrack(assessment);
         return;
       }
       const found = lessons.find((l) => l.id === src.lessonId);
@@ -2173,12 +2176,20 @@ export function LearningHub({
       )}
       {tab === "scorecard" && conversionTrack && (
         <ConversionScorecard
+          key={conversionTrack}
+          track={conversionTrack}
           visible={visible}
           onBack={() => openActivity("home")}
           onTrack={selectScorecardTrack}
           onPlay={(session) => onPlay({ session })}
           onTrain={() => {
-            const lesson = lessons.find((l) => l.id === "lucena-full-bridge");
+            const lesson = lessons.find(
+              (l) =>
+                l.id ===
+                (conversionTrack === "defence"
+                  ? "philidor-back-rank-switch"
+                  : "lucena-full-bridge"),
+            );
             if (!lesson) return;
             openActivity("endgames");
             setReturnFromConversionPractice(true);
@@ -2435,7 +2446,7 @@ export function LearningHub({
             origin={masterOrigin}
             restore={masterRestore}
             onDefenseScorecard={() => {
-              setConversionTrack(false);
+              setConversionTrack(null);
               setScorecardTrack("check-evasion-v1");
               openActivity("scorecard");
             }}

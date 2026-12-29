@@ -8,10 +8,10 @@ import {
   TabStrip,
 } from "./uiPrimitives";
 import {
-  conversionForms,
-  conversionOutcome,
-  newConversion,
-  type ConversionForm,
+  timedForms,
+  timedOutcome,
+  newTimedAssessment,
+  type TimedForm,
 } from "./conversionAssessment";
 import {
   getPlaySession,
@@ -21,9 +21,11 @@ import {
 import {
   allAssessmentTracks,
   type DisplayScorecardTrack,
+  type TimedAssessmentTrack,
 } from "./scorecardTracks";
 
 export function ConversionScorecard({
+  track,
   onBack,
   onTrack,
   onPlay,
@@ -31,11 +33,14 @@ export function ConversionScorecard({
   visible,
 }: {
   visible: boolean;
+  track: TimedAssessmentTrack;
   onBack: () => void;
   onTrack: (track: DisplayScorecardTrack) => void;
   onPlay: (session: PlaySession) => void;
   onTrain: () => void;
 }) {
+  const forms = timedForms[track];
+  const defence = track === "defence";
   const [records, setRecords] = useState<(PlaySession | null)[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,9 +48,7 @@ export function ConversionScorecard({
   const saving = useRef(false);
   async function load() {
     try {
-      const rows = await Promise.all(
-        conversionForms.map((f) => getPlaySession(f.id)),
-      );
+      const rows = await Promise.all(forms.map((f) => getPlaySession(f.id)));
       if (active.current) {
         setRecords(rows);
         setError("");
@@ -65,9 +68,7 @@ export function ConversionScorecard({
       active.current = false;
     };
   }, [visible]);
-  const outcomes = records?.map((r, i) =>
-    conversionOutcome(conversionForms[i], r),
-  );
+  const outcomes = records?.map((r, i) => timedOutcome(track, forms[i], r));
   const invalid =
     !!outcomes?.some((o) => o === "Invalid assessment record") ||
     !!(
@@ -76,7 +77,7 @@ export function ConversionScorecard({
         records[0].status === "in-progress" ||
         records[1].createdAt < records[0].updatedAt)
     );
-  async function open(form: ConversionForm) {
+  async function open(form: TimedForm) {
     if (saving.current) return;
     saving.current = true;
     setBusy(true);
@@ -84,17 +85,17 @@ export function ConversionScorecard({
     try {
       const current = await getPlaySession(form.id);
       if (form.stage === "after") {
-        const before = await getPlaySession(conversionForms[0].id);
+        const before = await getPlaySession(forms[0].id);
         if (
           !before ||
           before.status === "in-progress" ||
-          conversionOutcome(conversionForms[0], before) ===
-            "Invalid assessment record"
+          timedOutcome(track, forms[0], before) === "Invalid assessment record"
         )
           throw Error("Complete the first check.");
       }
-      const session = current ?? (await savePlaySession(newConversion(form)));
-      if (conversionOutcome(form, session) === "Invalid assessment record")
+      const session =
+        current ?? (await savePlaySession(newTimedAssessment(track, form)));
+      if (timedOutcome(track, form, session) === "Invalid assessment record")
         throw Error("Invalid assessment record.");
       if (active.current) onPlay(session);
     } catch {
@@ -113,21 +114,21 @@ export function ConversionScorecard({
   return (
     <LearnLessonFrame
       title="Training scorecard"
-      heading="Timed rook conversion"
+      heading={defence ? "Timed rook defence" : "Timed rook conversion"}
       className="training-scorecard"
       onBack={onBack}
     >
       <TabStrip
         items={allAssessmentTracks}
-        active="conversion"
+        active={track}
         onSelect={onTrack}
         label="Assessment track"
         className="scorecard-track-strip"
       />
       <p>
-        Convert a winning rook ending as White against Stockfish 19 Lite. Both
-        checks use the same engine settings and a five-minute clock. Only
-        checkmate counts as conversion.
+        {defence
+          ? "Hold as Black against Stockfish 19 Lite in five minutes. A board draw or checkmate win counts."
+          : "Win as White against Stockfish 19 Lite in five minutes. Only checkmate counts."}
       </p>
       {error && (
         <StatusBanner tone="alert">
@@ -144,7 +145,7 @@ export function ConversionScorecard({
       ) : (
         <>
           <div className="conversion-results">
-            {conversionForms.map((form, i) => (
+            {forms.map((form, i) => (
               <div key={form.id}>
                 <h3>{i === 0 ? "Before" : "After"}</h3>
                 <p>{outcomes?.[i]}</p>
@@ -159,7 +160,7 @@ export function ConversionScorecard({
               <ActionButton
                 variant="primary"
                 disabled={busy}
-                onClick={() => void open(conversionForms[0])}
+                onClick={() => void open(forms[0])}
               >
                 {records[0] ? "Resume first check" : "Start first check"}
               </ActionButton>
@@ -170,12 +171,12 @@ export function ConversionScorecard({
                   disabled={busy}
                   onClick={onTrain}
                 >
-                  Practise Lucena
+                  {defence ? "Practise Philidor" : "Practise Lucena"}
                 </ActionButton>
                 {(!records[1] || records[1].status === "in-progress") && (
                   <ActionButton
                     disabled={busy}
-                    onClick={() => void open(conversionForms[1])}
+                    onClick={() => void open(forms[1])}
                   >
                     {records[1] ? "Resume second check" : "Start second check"}
                   </ActionButton>
@@ -184,15 +185,15 @@ export function ConversionScorecard({
             )}
           </ActionGroup>
           <p className="muted">
-            Your attempts are saved in Games. Clocks pause when you leave.
-            Practice is self-directed; these two positions are not an
-            equal-difficulty test and results do not establish a rating or prove
-            improvement.
+            Both checks use identical engine settings. Your attempts are saved
+            in Games. Clocks pause when you leave. Practice is self-directed;
+            these two positions are not an equal-difficulty test and results do
+            not establish a rating or prove improvement.
           </p>
         </>
       )}
       {records && !busy && !error && (
-        <AssessmentOverview track="conversion" onTrack={onTrack} />
+        <AssessmentOverview track={track} onTrack={onTrack} />
       )}
     </LearnLessonFrame>
   );

@@ -3,6 +3,7 @@ import {
   questionsForTrack,
   type DisplayScorecardTrack,
   type ScorecardTrack,
+  type TimedAssessmentTrack,
 } from "./scorecardTracks";
 import {
   retentionState,
@@ -10,7 +11,7 @@ import {
   RETENTION_DURATION_MS,
 } from "./checkEvasionRetention";
 import { isScorecardTime, type ScorecardAttempt } from "./scorecardAttempts";
-import { conversionForms, conversionOutcome } from "./conversionAssessment";
+import { timedForms, timedOutcome } from "./conversionAssessment";
 import type { PlaySession } from "./playStorage";
 
 type OverviewRow = {
@@ -104,14 +105,14 @@ function firstMoveRow(
   };
 }
 
-function conversionRow(
+function timedRow(
+  track: TimedAssessmentTrack,
   records: readonly [PlaySession | null, PlaySession | null],
 ): OverviewRow {
   const [before, after] = records;
-  const [b, a] = conversionForms.map((f, i) =>
-    conversionOutcome(f, records[i]),
+  const [b, a] = timedForms[track].map((f, i) =>
+    timedOutcome(track, f, records[i]),
   );
-  const track = "conversion" as const;
   if (
     b === "Invalid assessment record" ||
     a === "Invalid assessment record" ||
@@ -135,11 +136,16 @@ export function assessmentOverview(
   attempts: readonly ScorecardAttempt[],
   conversion: readonly [PlaySession | null, PlaySession | null],
   now: number,
+  defenceRecords: readonly [PlaySession | null, PlaySession | null] = [
+    null,
+    null,
+  ],
 ) {
   const rows = [
     firstMoveRow("rook-v1", attempts, now),
     firstMoveRow("check-evasion-v1", attempts, now),
-    conversionRow(conversion),
+    timedRow("conversion", conversion),
+    timedRow("defence", defenceRecords),
   ];
   const defense = rows[1];
   const delayed = retentionState(attempts, now);
