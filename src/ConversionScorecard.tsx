@@ -1,3 +1,4 @@
+import { AssessmentOverview } from "./AssessmentOverview";
 import { useEffect, useRef, useState } from "react";
 import { LearnLessonFrame } from "./LearnLessonFrame";
 import {
@@ -189,6 +190,9 @@ export function ConversionScorecard({
             improvement.
           </p>
         </>
+      )}
+      {records && !busy && !error && (
+        <AssessmentOverview track="conversion" onTrack={onTrack} />
       )}
     </LearnLessonFrame>
   );
