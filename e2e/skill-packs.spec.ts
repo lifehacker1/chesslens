@@ -210,3 +210,62 @@ test("advanced tactics accepts independent mate and stalemate branches", async (
   for (const row of [quiet, stalemate, clearance])
     await expect(row).toContainText("✓");
 });
+
+test("windmill forces mate instead of material gain and keeps completed progress honest", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await openMobileTab(page, "Learn");
+  await btn("Practice").click();
+  await btn("Advanced tactics").click();
+  const row = page.getByRole("button", { name: /The Windmill/ });
+  await row.click();
+  const board = page.getByRole("group", { name: "Brilliancy challenge board" });
+  const square = (s: string) => board.locator(`[data-square="${s}"]`);
+  const move = async (from: string, to: string) => {
+    await square(from).click();
+    await square(to).click();
+  };
+  const playPrefix = async () => {
+    await move("g3", "g7");
+    await expect(square("h8")).toHaveAccessibleName("h8 Black k");
+    await move("g7", "g5");
+    await expect(square("e5")).toHaveAccessibleName("e5 Black q");
+  };
+  await playPrefix();
+  await move("g5", "e5");
+  await expect(square("g7")).toHaveAccessibleName("g7 Black k");
+  await expect(square("e5")).toHaveAccessibleName("e5 White r");
+  await expect(page.getByText(/Rxe5 Kg7 wins the queen/)).toBeVisible();
+  await expect(btn("Try again")).toBeEnabled();
+  await btn("Back to Advanced tactics").click();
+  await expect(row).not.toContainText("✓");
+  await row.click();
+  await btn("Try again").click();
+  await playPrefix();
+  await move("b2", "e5");
+  await expect(square("f6")).toHaveAccessibleName("f6 Black r");
+  await move("e5", "f6");
+  await expect(square("f6")).toHaveAccessibleName("f6 White b");
+  await expect(
+    page.getByText(/Against Qe5, 3. Bxe5\+ Rf6 4. Bxf6#/),
+  ).toBeVisible();
+  await btn("Back to Advanced tactics").click();
+  await expect(row).toContainText("✓");
+  await page.reload();
+  await openMobileTab(page, "Learn");
+  await btn("Practice").click();
+  await btn("Advanced tactics").click();
+  await expect(row).toContainText("✓");
+  const opera = page.getByRole("button", { name: /Morphy’s Opera Brilliancy/ });
+  await opera.click();
+  await move("b3", "e6");
+  await expect(square("e6")).toHaveAccessibleName("e6 Black p");
+  await expect(page.getByText(/Qxe6\+ fxe6 removes/)).toBeVisible();
+  await btn("Try again").click();
+  await expect(square("b3")).toHaveAccessibleName("b3 White q");
+  await btn("Back to Advanced tactics").click();
+  await expect(opera).not.toContainText("✓");
+});

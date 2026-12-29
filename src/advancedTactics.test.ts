@@ -3,6 +3,7 @@ import { Chess } from "chess.js";
 import {
   advancedTactics,
   advancedTacticLine,
+  advancedTacticRefutation,
   isAdvancedTacticsProgress,
   solvesAdvancedTactic,
 } from "./brilliancyPack";
@@ -159,6 +160,121 @@ describe("Advanced tactics & Brilliant moves packs", () => {
     escape.move("h3h4");
     escape.move(quiet.refutations!["h3h4"].reply);
     expect(escape.moves().some((san) => san.endsWith("#"))).toBe(false);
+  });
+
+  it("proves the windmill model and every alternative defence reaches mate", () => {
+    const tactic = advancedTactics.find(
+      (t) => t.id === "windmill-queen-harvest",
+    )!;
+    const board = new Chess(tactic.fen);
+    board.move(tactic.answer);
+    expect(board.moves()).toEqual(["Kh8"]);
+    board.move("g8h8");
+    board.move("g7g5");
+    const branches = {
+      Rf6: ["b2f6"],
+      Qe5: ["b2e5", "f8f6", "e5f6"],
+      Qc3: ["b2c3", "f8f6", "c3f6"],
+    } as const;
+    expect(board.moves().sort()).toEqual(Object.keys(branches).sort());
+    for (const [defence, moves] of Object.entries(branches)) {
+      const branch = new Chess(board.fen());
+      branch.move(defence);
+      if (defence === "Qe5") {
+        const refutation = advancedTacticRefutation(
+          tactic,
+          branch.fen(),
+          "g5e5",
+        )!;
+        expect(refutation.reply).toBe("h8g7");
+        const wrong = new Chess(branch.fen());
+        wrong.move("g5e5");
+        wrong.move(refutation.reply);
+        expect(wrong.moves().some((san) => san.endsWith("#"))).toBe(false);
+        expect(
+          advancedTacticRefutation(tactic, tactic.fen, "g5e5"),
+        ).toBeUndefined();
+      }
+      for (const [step, move] of moves.entries()) {
+        branch.move(move);
+        if (moves.length === 3 && step === 0)
+          expect(branch.moves()).toEqual(["Rf6"]);
+      }
+      expect(branch.isCheckmate(), defence).toBe(true);
+    }
+    // The old demonstration stopped after taking the queen instead of mating.
+    board.move("Rf6");
+    const old = new Chess(board.fen());
+    old.move("g5a5");
+    expect(old.isCheckmate()).toBe(false);
+    expect(board.move("b2f6").san).toBe("Bxf6#");
+    expect(board.isCheckmate()).toBe(true);
+  });
+
+  it("proves tempting moves escape the stated mate horizon after the actual defence", () => {
+    function mateWithinTwo(board: Chess) {
+      return board.moves({ verbose: true }).some((move) => {
+        board.move(move);
+        const replies = board.moves({ verbose: true });
+        const mate =
+          board.isCheckmate() ||
+          (replies.length > 0 &&
+            replies.every((reply) => {
+              board.move(reply);
+              const immediate = board.moves().some((san) => san.endsWith("#"));
+              board.undo();
+              return immediate;
+            }));
+        board.undo();
+        return mate;
+      });
+    }
+    const targets = {
+      "opera-queen-brilliancy": 1,
+      "bodens-mate-sacrifice": 1,
+      "anastasia-double-sacrifice": 2,
+      "reti-double-check-brilliancy": 2,
+      "smothered-legacy": 1,
+    };
+    for (const [id, remaining] of Object.entries(targets)) {
+      const tactic = advancedTactics.find((t) => t.id === id)!;
+      expect(Object.keys(tactic.refutations!).length).toBeGreaterThan(0);
+      for (const [attempt, defence] of Object.entries(tactic.refutations!)) {
+        const board = new Chess(tactic.fen);
+        expect(advancedTacticRefutation(tactic, board.fen(), attempt)).toEqual(
+          defence,
+        );
+        board.move(attempt);
+        board.move(defence.reply);
+        expect(
+          remaining === 1
+            ? board.moves().some((san) => san.endsWith("#"))
+            : mateWithinTwo(board),
+          id + ":" + attempt,
+        ).toBe(false);
+      }
+    }
+  }, 30_000);
+
+  it("counts the actual material after the overloaded defender model", () => {
+    const tactic = advancedTactics.find(
+      (t) => t.id === "interference-back-rank",
+    )!;
+    const board = new Chess(tactic.fen);
+    for (const move of advancedTacticLine(tactic)!.moves) board.move(move);
+    const material = (color: "w" | "b") =>
+      board
+        .board()
+        .flat()
+        .filter((piece) => piece?.color === color)
+        .map((piece) => piece!.type)
+        .sort();
+    expect(material("w")).toEqual(["k", "p", "p", "p", "p", "p", "r"]);
+    expect(material("b")).toEqual(["b", "k", "p", "p", "p", "p", "p", "r"]);
+    board.move("d8f8");
+    board.move("g8f8");
+    expect(material("w")).toEqual(["k", "p", "p", "p", "p", "p"]);
+    expect(material("b")).toEqual(["k", "p", "p", "p", "p", "p", "r"]);
   });
 
   it("validates saved completion progress", () => {
