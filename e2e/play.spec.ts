@@ -266,13 +266,79 @@ test("plays a new game, resumes after reload, exports and ends in the library", 
   await page.goto("/");
   await openMobileTab(page, "New game");
   const dialog = page.getByRole("region", { name: "Play chess" });
-  await dialog.getByRole("button", { name: "Start game", exact: true }).click();
+  const startGame = dialog.getByRole("button", {
+    name: "Start game",
+    exact: true,
+  });
+  const liveBoard = dialog.locator('.play-board-panel[data-live="true"]');
+  // The setup and live boards share square names. Hold the initial storage
+  // open so the test cannot accidentally measure the preview while Start is
+  // awaiting a saved session (the race observed in UI run 52561344111).
+  await page.evaluate(() => {
+    const original = IDBFactory.prototype.open;
+    const descriptor = Object.getOwnPropertyDescriptor(
+      IDBRequest.prototype,
+      "onsuccess",
+    )!;
+    const control = { waiting: false, release: () => {} };
+    const gate = new Promise<void>((resolve) => {
+      control.release = resolve;
+    });
+    (
+      window as unknown as { delayedPlayOpen: typeof control }
+    ).delayedPlayOpen = control;
+    IDBFactory.prototype.open = function (name, version) {
+      const request = original.call(this, name, version);
+      if (name === "chesslens-play") {
+        IDBFactory.prototype.open = original;
+        Object.defineProperty(request, "onsuccess", {
+          set(handler: (this: IDBRequest, event: Event) => void) {
+            descriptor.set!.call(
+              request,
+              function (this: IDBRequest, event: Event) {
+                control.waiting = true;
+                void gate.then(() => handler.call(this, event));
+              },
+            );
+          },
+        });
+      }
+      return request;
+    };
+  });
+  try {
+    await startGame.click();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window as unknown as { delayedPlayOpen: { waiting: boolean } })
+              .delayedPlayOpen.waiting,
+        ),
+      )
+      .toBe(true);
+    await expect(startGame).toBeDisabled();
+    await expect(liveBoard).toHaveCount(0);
+    await expect(
+      dialog.getByRole("button", { name: "e4 empty", exact: true }),
+    ).toBeVisible();
+  } finally {
+    await page.evaluate(() =>
+      (window as unknown as { delayedPlayOpen: { release: () => void } })
+        .delayedPlayOpen.release(),
+    );
+  }
+  await expect(dialog.getByRole("status")).toHaveText(
+    "Your turn · Saved on this device",
+  );
+  await expect(liveBoard).toBeVisible();
   const pawn = dialog.getByRole("button", { name: "e2 White p", exact: true });
   const destination = dialog.getByRole("button", {
     name: "e4 empty",
     exact: true,
   });
   const before = await destination.boundingBox();
+  expect(before).not.toBeNull();
   if (test.info().project.use.hasTouch) await pawn.tap();
   else await pawn.click();
   await expect(pawn).toHaveAttribute("aria-pressed", "true");
