@@ -282,10 +282,10 @@ export const lessons: readonly EndgameLesson[] = [
     category: "minors",
     categoryLabel: "Minor pieces & queen",
     name: "Queen vs pawn on the seventh",
-    fen: "8/8/8/8/8/3K4/3Qp3/4k3 w - - 0 1",
-    text: "Remove the advanced pawn with check. Your king protects the capture square.",
-    answer: "d2e2",
-    hint: "Play Qxe2+.",
+    fen: "8/8/8/8/8/3K4/2Q1p3/4k3 w - - 0 1",
+    text: "Remove the advanced pawn with checkmate. Your king protects e2 and the queen covers every escape square.",
+    answer: "c2e2",
+    hint: "Play Qxe2#.",
   },
   {
     id: "distant-opposition",
@@ -301,12 +301,12 @@ export const lessons: readonly EndgameLesson[] = [
     id: "triangulation",
     category: "pawns",
     categoryLabel: "King & pawn",
-    name: "Triangulation · Lose a tempo",
+    name: "Triangulation · When not to lose a tempo",
     fen: "2k5/8/2K5/2P5/8/8/8/8 w - - 0 1",
-    text: "Practise the triangle c6–d5–d6–c6 against the indicated king replies. Return to c6 with Black to move.",
-    answer: "c6d5",
-    hint: "Begin the triangle on d5.",
-    continuation: ["c8d8", "d5d6", "d8c8", "d6c6"],
+    text: "Triangulation uses three king moves to lose a tempo, but it helps only when the opponent cannot improve. Here Kd5 or Kb5 throws away the win against best defence. Take b6 or d6 instead.",
+    answer: "c6d6",
+    alternates: ["c6b6"],
+    hint: "Stay on the sixth rank: Kd6 or Kb6 preserves the win.",
   },
   {
     id: "breakthrough",
@@ -337,7 +337,6 @@ export const lessons: readonly EndgameLesson[] = [
     fen: "8/8/8/P7/4k3/8/8/7K b - - 0 1",
     text: "Draw a diagonal from a5 to d8: Black’s king on e4 must step inside that 4×4 square immediately (…Kd5) to catch the a-pawn on a8.",
     answer: "e4d5",
-    alternates: ["e4d4"],
     continuation: ["a5a6", "d5c6", "a6a7", "c6b7", "a7a8q", "b7a8"],
     hint: "Step diagonally toward a8 (…Kd5) to enter the pawn’s square.",
   },
@@ -368,34 +367,48 @@ export const lessons: readonly EndgameLesson[] = [
     id: "trebuchet-zugzwang",
     category: "pawns",
     categoryLabel: "King & pawn",
-    name: "Mutual zugzwang · Seize d4 first",
-    fen: "8/8/8/3P1k2/2K1p3/8/8/8 w - - 0 1",
-    text: "Step onto d4 to attack e4 while denying Black’s king the e5 square. Black is placed in immediate zugzwang and must either abandon e4 or allow your d-pawn to queen.",
-    answer: "c4d4",
-    continuation: ["f5f4", "d5d6"],
-    hint: "Move your king to d4, attacking e4 and cutting off e5.",
+    name: "Mutual zugzwang · Seize f5 first",
+    fen: "8/8/8/4p1K1/3kP3/8/8/8 w - - 0 1",
+    text: "Play Kf5 to create the trebuchet: the pawns block each other, and both kings attack the enemy pawn while protecting their own. Whoever has to move from that position loses. Black must abandon e5; capture it after the shown reply.",
+    answer: "g5f5",
+    continuation: ["d4c5", "f5e5"],
+    hint: "Kf5 protects e4 and attacks e5, leaving Black to move.",
   },
   {
     id: "lucena-full-bridge",
     category: "rooks",
     categoryLabel: "Rook endgames",
     name: "Lucena play-out · Shelter under the bridge",
-    fen: "3K4/3P1k2/8/8/7R/8/r7/8 w - - 0 1",
-    text: "With your rook already on the fourth-rank bridge (h4), bring your king out from d8 and zig-zag to d5 so your rook can interpose on d4.",
+    fen: "3K4/3P2k1/8/8/7R/8/r7/8 w - - 0 1",
+    text: "Black’s king is far away on g7. Walk the white king out from d8 through c7, d6, c6 and d5. Then interpose Rd4, recapture the rook and promote. Every move in this displayed continuation preserves the win; the defender may choose other replies.",
     answer: "d8c7",
-    continuation: ["a2c2", "c7d6", "c2d2", "d6c6"],
-    hint: "Step your king out to c7, then march forward down the c/d files.",
+    continuation: [
+      "a2c2",
+      "c7d6",
+      "c2d2",
+      "d6c6",
+      "d2c2",
+      "c6d5",
+      "c2d2",
+      "h4d4",
+      "d2d4",
+      "d5d4",
+      "g7f7",
+      "d7d8q",
+    ],
+    hint: "Walk to c7, d6, c6, d5; shield with Rd4, capture and queen.",
   },
   {
     id: "philidor-back-rank-switch",
     category: "rooks",
     categoryLabel: "Rook endgames",
-    name: "Philidor switch · Rear checks from rank one",
+    name: "Philidor switch · Rear checks from rank two",
     fen: "4k3/8/1r2P3/4K3/8/8/8/7R b - - 0 1",
-    text: "Once the attacking pawn advances to the sixth rank (e6), the king loses its shelter in front of the pawn. Drop your rook immediately to the first rank to check indefinitely from behind.",
-    answer: "b6b1",
+    text: "Once White’s pawn reaches e6, move the rook behind the attacking king. Here Rb2, Rb3 and Rb4 hold the draw; Rb1 loses to best play. Practise any of these three moves and find the forced king reply to Rh8+.",
+    answer: "b6b2",
+    alternates: ["b6b3", "b6b4"],
     continuation: ["h1h8", "e8e7"],
-    hint: "Swing the rook all the way down to b1 to attack the king from behind.",
+    hint: "Keep rear checking distance without dropping onto rank one: Rb2, Rb3 or Rb4.",
   },
   {
     id: "vancura-defence",
@@ -432,12 +445,12 @@ export const lessons: readonly EndgameLesson[] = [
     id: "opposite-bishops-fortress",
     category: "minors",
     categoryLabel: "Minor pieces & queen",
-    name: "Opposite-colored bishops · Light-square blockade",
-    fen: "8/8/3k4/3p1p2/3K1B2/8/4b3/8 w - - 0 1",
-    text: "Two pawns down, White holds an unbreakable draw by parking king and bishop on light squares (d4/e3) that Black’s dark-squared bishop can never attack.",
-    answer: "f4e5",
-    continuation: ["d6e6", "e5f4"],
-    hint: "Check and blockade on light squares (Be5+ followed by Bf4) to freeze d5 and f5.",
+    name: "Opposite-colored bishops · Dark-square blockade",
+    fen: "8/8/3k4/3p1p2/3K4/4B3/4b3/8 w - - 0 1",
+    text: "White can draw two pawns down by keeping the dark-square bishop active. Black’s light-square bishop cannot challenge it directly. Practise Bf4+ and return to e3 after the king reply; this is one drawing plan, not the only one.",
+    answer: "e3f4",
+    continuation: ["d6e6", "f4e3"],
+    hint: "Check from f4, then return to the dark square e3.",
   },
   {
     id: "opposite-bishops-two-targets",
@@ -456,7 +469,7 @@ export const lessons: readonly EndgameLesson[] = [
     categoryLabel: "Minor pieces & queen",
     name: "Same-colored bishops · Fix enemy pawns",
     fen: "8/1p6/p1b1k3/8/P7/1P1BK3/8/8 w - - 0 1",
-    text: "In same-colored bishop endings, advance a5 to freeze Black’s b7-pawn permanently on a dark square where it blocks Black’s own dark-squared bishop and becomes a target.",
+    text: "In same-colored bishop endings, a5 discourages Black’s b-pawn from advancing without a trade. The b7-pawn is on a light square, the same color as both bishops. This illustrates fixing a target, not a forced win.",
     answer: "a4a5",
     hint: "Push a4–a5 so Black cannot advance …b6 without creating a weakness.",
   },
@@ -475,11 +488,11 @@ export const lessons: readonly EndgameLesson[] = [
     category: "minors",
     categoryLabel: "Minor pieces & queen",
     name: "Queen vs. c-pawn on 7th · Stalemate corner",
-    fen: "8/8/8/8/8/2Q5/1kp5/3K4 b - - 0 1",
-    text: "Against a queen, a bishop pawn (c- or f-pawn) on the seventh rank draws when the defending king hides in the adjacent rook corner—capturing the pawn becomes stalemate!",
-    answer: "b2b1",
-    continuation: ["c3c2", "b1a1"],
-    hint: "Step toward the a1 corner (…Kb1, and if Qxc2+, …Ka1) to threaten promotion and invoke the stalemate trick.",
+    fen: "8/8/8/7K/2Q5/8/2p5/1k6 b - - 0 1",
+    text: "With White’s king far away, the c2-pawn can draw. Hide the Black king on a1. If White captures the pawn with Qxc2, Black has no legal move and is not in check: stalemate.",
+    answer: "b1a1",
+    continuation: ["c4c2"],
+    hint: "Play Ka1; Qxc2 is stalemate, not checkmate.",
   },
 ];
 
@@ -489,8 +502,44 @@ export function solvesLesson(lesson: EndgameLesson, move: string) {
     c.move(move);
     return lesson.answer === "mate"
       ? c.isCheckmate()
-      : [lesson.answer, ...(lesson.alternates ?? [])].includes(move);
+      : [lesson.answer, ...(lesson.alternates ?? [])].includes(move) &&
+          legalLine(lesson.fen, [move, ...(lesson.continuation ?? [])])
+            .length ===
+            1 + (lesson.continuation?.length ?? 0);
   } catch {
     return false;
   }
+}
+
+// Only positions reachable after a complete learner turn (including the
+// scripted reply) can resume this lesson. An older corrected lesson may have
+// a saved Play source that no longer belongs to a valid teaching line.
+export function resumeEndgameLesson(lesson: EndgameLesson, sourceFen: string) {
+  const initial = { fen: lesson.fen, step: 0, updated: false };
+  if (sourceFen === lesson.fen) return initial;
+  try {
+    const wanted = new Chess(sourceFen).fen();
+    const root = new Chess(lesson.fen);
+    const firstMoves =
+      lesson.answer === "mate"
+        ? root
+            .moves({ verbose: true })
+            .map(uci)
+            .filter((move) => solvesLesson(lesson, move))
+        : [lesson.answer, ...(lesson.alternates ?? [])];
+    for (const move of firstMoves) {
+      const moves = [move, ...(lesson.continuation ?? [])];
+      const line = legalLine(lesson.fen, moves);
+      if (line.length !== moves.length) continue;
+      const index = line.findIndex(
+        (position, i) =>
+          position.fen === wanted &&
+          ((i + 1) % 2 === 0 || i === line.length - 1),
+      );
+      if (index >= 0) return { fen: wanted, step: index + 1, updated: false };
+    }
+  } catch {
+    // An invalid or obsolete source must not be used for scripted moves.
+  }
+  return { ...initial, updated: true };
 }

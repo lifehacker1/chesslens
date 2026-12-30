@@ -61,6 +61,7 @@ import {
   lessons,
   nextPractice,
   phase,
+  resumeEndgameLesson,
   score,
   solvesLesson,
   uci,
@@ -1384,21 +1385,14 @@ function Endgames({
     if (!found) return;
     setCategory("all");
     setId(found.id);
-    const steps = legalLine(found.fen, [
-      found.answer,
-      ...(found.continuation ?? []),
-    ]);
-    setStep(
-      restore.source.fen === found.fen
-        ? 0
-        : Math.max(1, steps.findIndex((m) => m.fen === restore.source.fen) + 1),
+    const position = resumeEndgameLesson(found, restore.source.fen);
+    setStep(position.step);
+    setFen(position.fen);
+    setMessage(
+      position.updated
+        ? "This lesson was corrected. Restart from the verified position; your saved practice is unchanged."
+        : "",
     );
-    try {
-      setFen(new Chess(restore.source.fen).fen());
-    } catch {
-      setFen(found.fen);
-    }
-    setMessage("");
     setHint(false);
   }, [restore?.nonce]);
   const lessonIdx = visibleLessons.findIndex((l) => l.id === lesson.id);

@@ -6,6 +6,7 @@ import {
   legalLine,
   lessons,
   nextPractice,
+  resumeEndgameLesson,
   solvesLesson,
   explainMove,
 } from "./learning";
@@ -61,13 +62,92 @@ describe("learning chess rules", () => {
       const first = answers[i] ?? l.answer;
       expect(solvesLesson(l, first), l.name).toBe(true);
       expect(solvesLesson(l, "a1a8")).toBe(false);
-      const board = new Chess(l.fen);
-      for (const uci of [first, ...(l.continuation ?? [])]) {
-        expect(board.move(uci), `${l.id}:${uci}`).toBeTruthy();
+      const root = new Chess(l.fen);
+      const otherKing = root
+        .board()
+        .flat()
+        .find((piece) => piece?.type === "k" && piece.color !== root.turn())!;
+      // Chess.js validates FEN syntax, not unreachable diagrams where the
+      // side NOT to move is in check. Reject those independently.
+      expect(root.isAttacked(otherKing.square, root.turn()), l.id).toBe(false);
+      for (const choice of [first, ...(l.alternates ?? [])]) {
+        expect(solvesLesson(l, choice), `${l.id}:${choice}`).toBe(true);
+        const board = new Chess(l.fen);
+        for (const move of [choice, ...(l.continuation ?? [])]) {
+          expect(board.move(move), `${l.id}:${move}`).toBeTruthy();
+        }
       }
     });
     expect(lessons).toHaveLength(30);
     expect(new Set(lessons.map((l) => l.id)).size).toBe(30);
+  });
+  it("rejects losing moves and checks corrected terminal geometry", () => {
+    const get = (id: string) => lessons.find((lesson) => lesson.id === id)!;
+    const square = get("square-of-pawn");
+    expect(solvesLesson(square, "e4d4")).toBe(false);
+    expect(solvesLesson(square, "e4d5")).toBe(true);
+    const defence = get("philidor-back-rank-switch");
+    expect(solvesLesson(defence, "b6b1")).toBe(false);
+    for (const move of ["b6b2", "b6b3", "b6b4"])
+      expect(solvesLesson(defence, move)).toBe(true);
+    const triangle = get("triangulation");
+    expect(solvesLesson(triangle, "c6d5")).toBe(false);
+    for (const move of ["c6b6", "c6d6"])
+      expect(solvesLesson(triangle, move)).toBe(true);
+    const mate = get("queen-seventh");
+    const queen = new Chess(mate.fen);
+    expect(queen.move(mate.answer).san).toBe("Qxe2#");
+    expect(queen.isCheckmate()).toBe(true);
+    const corner = get("queen-stalemate-corner");
+    const board = new Chess(corner.fen);
+    for (const move of [corner.answer, ...corner.continuation!])
+      board.move(move);
+    expect(board.isStalemate()).toBe(true);
+    expect(board.isCheckmate()).toBe(false);
+    const bridge = get("lucena-full-bridge");
+    const rookEnding = new Chess(bridge.fen);
+    for (const move of [bridge.answer, ...bridge.continuation!])
+      rookEnding.move(move);
+    expect(rookEnding.get("d8")).toEqual({ type: "q", color: "w" });
+    expect(rookEnding.get("d4")).toEqual({ type: "k", color: "w" });
+    expect(rookEnding.board().flat().filter(Boolean)).toHaveLength(3);
+  });
+  it("resumes exact alternate lines and resets obsolete or invalid lesson sources", () => {
+    const lesson = lessons.find((l) => l.id === "philidor-back-rank-switch")!;
+    for (const first of [lesson.answer, ...lesson.alternates!]) {
+      const line = legalLine(lesson.fen, [first, ...lesson.continuation!]);
+      expect(resumeEndgameLesson(lesson, line[1].fen)).toEqual({
+        fen: line[1].fen,
+        step: 2,
+        updated: false,
+      });
+      expect(resumeEndgameLesson(lesson, line[2].fen)).toEqual({
+        fen: line[2].fen,
+        step: 3,
+        updated: false,
+      });
+    }
+    const obsolete = legalLine(lesson.fen, ["b6b1", "h1h8"])[1].fen;
+    expect(resumeEndgameLesson(lesson, obsolete)).toEqual({
+      fen: lesson.fen,
+      step: 0,
+      updated: true,
+    });
+    const oldQueen = "8/8/8/8/8/3K4/3Qp3/4k3 w - - 0 1";
+    const corrected = lessons.find((l) => l.id === "queen-seventh")!;
+    expect(resumeEndgameLesson(corrected, oldQueen)).toEqual({
+      fen: corrected.fen,
+      step: 0,
+      updated: true,
+    });
+    const keys = lessons.find((l) => l.id === "key-squares-sixth")!;
+    const alternate = legalLine(keys.fen, ["d5e6", ...keys.continuation!]);
+    expect(resumeEndgameLesson(keys, alternate[1].fen)).toEqual({
+      fen: alternate[1].fen,
+      step: 2,
+      updated: false,
+    });
+    expect(resumeEndgameLesson(keys, "invalid").updated).toBe(true);
   });
   it("validates every curated master game turning point with legal chess moves", () => {
     expect(masterGames.length).toBeGreaterThanOrEqual(4);

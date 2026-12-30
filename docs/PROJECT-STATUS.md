@@ -15,13 +15,13 @@
 | Review | 6 | 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Games | 11 | 6 | 3 | 0 | 0 | 0 | 1 | 0 | 1 |
 | New Game | 5 | 3 | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
-| Learn | 33 | 23 | 6 | 0 | 4 | 0 | 0 | 0 | 0 |
+| Learn | 34 | 24 | 6 | 0 | 4 | 0 | 0 | 0 | 0 |
 | My Patterns | 4 | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Settings | 5 | 3 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
 | Engine and bots | 8 | 3 | 0 | 0 | 2 | 2 | 0 | 1 | 0 |
 | Grandmasters | 11 | 4 | 4 | 0 | 2 | 0 | 1 | 0 | 0 |
 | Infrastructure | 15 | 6 | 3 | 0 | 3 | 0 | 2 | 1 | 0 |
-| All | 98 | 54 | 18 | 0 | 12 | 3 | 8 | 2 | 1 |
+| All | 99 | 55 | 18 | 0 | 12 | 3 | 8 | 2 | 1 |
 
 These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **30 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
 
@@ -32,7 +32,7 @@ These are counts of scoped outcomes, not a product completion percentage. The to
 | Review | Board replay, move icons, autoplay, tactical arrows, alternative lines and summary/timeline under Insights. Expected-score v4 has negative tests. | RV04 needs four annotated comparisons. RV06 would explain changed verdicts. Never present model estimates as proprietary service ratings. |
 | Games | Three sources, current review highlight, 30-row pages, saved collections, draft recovery, filtered analysis and PGN export. Portrait Recent and Saved are distinct. The [persistent calendar](ui-design/calendar-persistence.md) supersedes the session-only prototype. | GA06 is live and publicly verified. GA07 covers interrupted operations. GA08 still needs long labels and very large ordinals. GA11 measures large-library capacity; indexed/lazy loading and backup migration are not yet shipped. Year overview counts unfiltered activity while the day view follows list filters. |
 | New Game | Direct setup, side and engine choice, time categories, two elapsed clocks when untimed, promotion picker, history, Hint, Undo and deferred play. | Confirm first launch and pause behaviour on a real device under NG04. Retain legal-input and active-session guards. |
-| Learn | [Coordinate drills and accuracy heatmaps](coordinate-training.md), dedicated Practice, [38 opening lines](opening-coverage-v1.md), separate Middlegames, 30 endgames, championship decisions, [connected timed rehearsals](championship-rehearsal-v1.md), full-game sparring, [verified promotion tactics](underpromotion-tactics.md), model replay, position-practice recovery, a shared assessment overview and [four-stage training pathway](progressive-training-pathway-v1.md). | CT09–12 cover adaptive practice, scorecard integration, memory and audio. LE06–09 and LE11–12 retain exact coverage, explanations, full-game training and layout work. Candidate moves and short drills do not establish mastery. |
+| Learn | [Coordinate drills and accuracy heatmaps](coordinate-training.md), dedicated Practice, [38 opening lines](opening-coverage-v1.md), separate Middlegames, [30 audited endgames](endgame-correctness-v1.md), championship decisions, [connected timed rehearsals](championship-rehearsal-v1.md), full-game sparring, [verified promotion tactics](underpromotion-tactics.md), model replay, position-practice recovery, a shared assessment overview and [four-stage training pathway](progressive-training-pathway-v1.md). | CT09–12 cover adaptive practice, scorecard integration, memory and audio. LE06–09 and LE11–12 retain exact coverage, explanations, full-game training and layout work. Candidate moves and short drills do not establish mastery. |
 | My Patterns | Historical dates, recurring positions, opening outcomes, tactical groups and personal practice. Learn includes first-decision scorecards, a seven-day check, timed conversion and timed rook defence. | MP03 needs larger independently verified samples and real-device validation. MP04 would show coverage and missing data. |
 | Settings | Theme and piece independence, engine downloads, local persistence, storage controls, job manager, backup preview and optional Drive workflow. | ST03 requires a real deployment-origin round trip. Keep backup conflict handling distinct from account sync. |
 | Engines | Stockfish 19 Lite and Full, two Lozza variants, CPU profiles, compatible analysis reuse and an independently tested Beginner experiment. | Beginner v2 is experimental. Named GM bots and equivalent Elo labels are unvalidated. EN04–06 and EN08 gate changes. |
@@ -43,7 +43,7 @@ These are counts of scoped outcomes, not a product completion percentage. The to
 
 | Older claim or task | Reconciliation |
 | --- | --- |
-| Opening and endgame expansions appeared both checked and unchecked | Counts are verified by [opening](../src/masterOpenings.test.ts) and [endgame](../src/learning.test.ts) tests. The detailed promises remain partial. [LE18](opening-coverage-v1.md) fills the 12 documented ECO gaps (C57, C25, C30, B70, C02, B12, D53, D58, E20, D85, E15, A57) with exact source tags and recorded moves. D53 is a related QGD branch, not a relabelled D63 line. Endgame equivalence and deeper repertoire alternatives remain partial. |
+| Opening and endgame expansions appeared both checked and unchecked | Counts are verified by [opening](../src/masterOpenings.test.ts) and [endgame](../src/learning.test.ts) tests. The detailed promises remain partial. [LE18](opening-coverage-v1.md) fills the 12 documented ECO gaps (C57, C25, C30, B70, C02, B12, D53, D58, E20, D85, E15, A57) with exact source tags and recorded moves. D53 is a related QGD branch, not a relabelled D63 line. [LE21](endgame-correctness-v1.md) repairs initial illegal positions, losing taught moves and full Lucena conversion; non-tablebase resistance, genuine triangulation and deeper alternatives remain partial. |
 | The v4 classifier and Advanced Tactics appeared wholly pending | [Classifier code](../src/review.ts), [declined-offer tests](../src/review.test.ts) and [exercise tests](../src/advancedTactics.test.ts) exist. The full historical adjudication and per-line defence audit remain open. |
 | Max board and Rounded Classic appeared absent | [Board controls](../src/LearnBoardActions.tsx) and [piece definitions](../src/pieces.ts) exist. Screen parity and physical acceptance remain independent. |
 | Calendar, numbered lists and Drive were checked off | Core flows exist. Undated completion, large text and live OAuth are still outstanding. Reusable migration templates remain open by design. |
