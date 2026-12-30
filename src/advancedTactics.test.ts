@@ -4,19 +4,25 @@ import {
   advancedTactics,
   advancedTacticLine,
   advancedTacticRefutation,
-  isAdvancedTacticsProgress,
+  applyTacticRefutation,
   solvesAdvancedTactic,
 } from "./brilliancyPack";
+import {
+  isAdvancedTacticsProgress,
+  isPromotionTacticsProgress,
+  legacyTacticIds,
+  promotionTacticIds,
+} from "./tacticProgress";
 
 describe("Advanced tactics & Brilliant moves packs", () => {
-  it("ships 12 legal multi-ply combinations across Brilliant (!!) and GM Motifs", () => {
-    expect(advancedTactics).toHaveLength(12);
-    expect(new Set(advancedTactics.map((t) => t.id)).size).toBe(12);
+  it("ships 14 legal multi-ply combinations across Brilliant (!!) and GM Motifs", () => {
+    expect(advancedTactics).toHaveLength(14);
+    expect(new Set(advancedTactics.map((t) => t.id)).size).toBe(14);
     expect(
       advancedTactics.filter((t) => t.category === "brilliance").length,
     ).toBe(6);
     expect(advancedTactics.filter((t) => t.category === "motifs").length).toBe(
-      6,
+      8,
     );
 
     for (const tactic of advancedTactics) {
@@ -46,7 +52,7 @@ describe("Advanced tactics & Brilliant moves packs", () => {
           probe.move(wrongUci),
           `${tactic.id}:refutation:${wrongUci}`,
         ).toBeTruthy();
-        expect(probe.move(refutation.reply)).toBeTruthy();
+        expect(applyTacticRefutation(probe, refutation)).toBe(true);
       }
     }
 
@@ -189,7 +195,7 @@ describe("Advanced tactics & Brilliant moves packs", () => {
         expect(refutation.reply).toBe("h8g7");
         const wrong = new Chess(branch.fen());
         wrong.move("g5e5");
-        wrong.move(refutation.reply);
+        expect(applyTacticRefutation(wrong, refutation)).toBe(true);
         expect(wrong.moves().some((san) => san.endsWith("#"))).toBe(false);
         expect(
           advancedTacticRefutation(tactic, tactic.fen, "g5e5"),
@@ -245,7 +251,7 @@ describe("Advanced tactics & Brilliant moves packs", () => {
           defence,
         );
         board.move(attempt);
-        board.move(defence.reply);
+        expect(applyTacticRefutation(board, defence)).toBe(true);
         expect(
           remaining === 1
             ? board.moves().some((san) => san.endsWith("#"))
@@ -277,8 +283,81 @@ describe("Advanced tactics & Brilliant moves packs", () => {
     expect(material("b")).toEqual(["k", "p", "p", "p", "p", "p", "r"]);
   });
 
+  it("proves unique shortest promotion mates and the immediate draws", () => {
+    for (const [id, horizon] of [
+      ["knight-promotion-mate", 1],
+      ["rook-promotion-mate", 2],
+    ] as const) {
+      const tactic = advancedTactics.find((t) => t.id === id)!;
+      const board = new Chess(tactic.fen);
+      const winningRoots: string[] = [];
+      for (const move of board.moves({ verbose: true })) {
+        board.move(move);
+        const replies = board.moves({ verbose: true });
+        const forcedMate =
+          board.isCheckmate() ||
+          (horizon === 2 &&
+            !board.isGameOver() &&
+            replies.length > 0 &&
+            replies.every((reply) => {
+              board.move(reply);
+              const mate = board
+                .moves({ verbose: true })
+                .some((m) => m.san.endsWith("#"));
+              board.undo();
+              return mate;
+            }));
+        if (forcedMate) winningRoots.push(move.lan);
+        if (move.lan === tactic.answer && horizon === 2) {
+          expect(replies.map((r) => r.lan)).toEqual(["h2h3"]);
+          board.move(replies[0]);
+          expect(
+            board
+              .moves({ verbose: true })
+              .filter((m) => m.san.endsWith("#"))
+              .map((m) => m.lan),
+          ).toEqual(["f1h1"]);
+          board.undo();
+        }
+        board.undo();
+      }
+      expect(winningRoots).toEqual([tactic.answer]);
+      for (const [root, refutation] of Object.entries(tactic.refutations!)) {
+        board.move(root);
+        expect(refutation.reply).toBeNull();
+        expect(applyTacticRefutation(board, refutation)).toBe(true);
+        expect(board.isGameOver()).toBe(true);
+        expect(board.isCheckmate()).toBe(false);
+        expect(
+          refutation.terminal === "stalemate"
+            ? board.isStalemate()
+            : board.isInsufficientMaterial(),
+        ).toBe(true);
+        board.undo();
+      }
+    }
+  });
+
   it("validates saved completion progress", () => {
     expect(isAdvancedTacticsProgress(["opera-queen-brilliancy"])).toBe(true);
     expect(isAdvancedTacticsProgress(["nonexistent"])).toBe(false);
+    expect(advancedTactics.map((t) => t.id)).toEqual([
+      ...legacyTacticIds,
+      ...promotionTacticIds,
+    ]);
+    expect(isAdvancedTacticsProgress(["knight-promotion-mate"])).toBe(false);
+    expect(
+      isPromotionTacticsProgress([
+        "knight-promotion-mate",
+        "rook-promotion-mate",
+      ]),
+    ).toBe(true);
+    expect(isPromotionTacticsProgress(["opera-queen-brilliancy"])).toBe(false);
+    expect(
+      isPromotionTacticsProgress([
+        "knight-promotion-mate",
+        "knight-promotion-mate",
+      ]),
+    ).toBe(false);
   });
 });

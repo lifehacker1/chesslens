@@ -7,6 +7,12 @@ import {
   merge as mergeCoordinates,
   type Progress as CoordinateProgress,
 } from "./coordinateTraining";
+import {
+  advancedTacticsProgressKey,
+  promotionTacticsProgressKey,
+  isAdvancedTacticsProgress,
+  isPromotionTacticsProgress,
+} from "./tacticProgress";
 import { isScorecardTrack } from "./scorecardTracks";
 import { isReplaySpeed } from "./replaySpeed";
 import {
@@ -68,7 +74,8 @@ export const preferenceKeys = [
   "chesslens-study-minutes",
   "chesslens-scorecard-track-v1",
   "chesslens-middlegames-v1",
-  "chesslens-advanced-tactics-v1",
+  advancedTacticsProgressKey,
+  promotionTacticsProgressKey,
   "chesslens-cache-retention-v1",
   "chesslens-auto-sync-v1",
   "chesslens-analysis-v1",
@@ -188,6 +195,19 @@ function settings(value: unknown): Record<string, string> {
         return fail("invalid username.");
     } else {
       const parsed = JSON.parse(raw);
+      // These progress preferences are bounded arrays, not textual filters.
+      if (
+        key === advancedTacticsProgressKey ||
+        key === promotionTacticsProgressKey
+      ) {
+        const valid =
+          key === advancedTacticsProgressKey
+            ? isAdvancedTacticsProgress(parsed)
+            : isPromotionTacticsProgress(parsed);
+        if (!valid) return fail("invalid tactic progress.");
+        result[key] = raw;
+        continue;
+      }
       if (key === configKey && !validConfig(parsed))
         return fail("invalid coordinate settings.");
       const objects = [

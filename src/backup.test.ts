@@ -461,3 +461,48 @@ it("accepts classical clock backups alongside legacy sessions without coercing e
       .playSessions,
   ).toEqual([old]);
 });
+
+it("round-trips separated old and promotion tactic progress without accepting invalid IDs", () => {
+  const preferences = {
+    "chesslens-advanced-tactics-v1": JSON.stringify(["opera-queen-brilliancy"]),
+    "chesslens-promotion-tactics-v1": JSON.stringify([
+      "knight-promotion-mate",
+      "rook-promotion-mate",
+    ]),
+  };
+  expect(
+    parseBackup(JSON.stringify({ ...data(), preferences })).preferences,
+  ).toEqual(preferences);
+  expect(
+    parseBackup(
+      JSON.stringify({
+        ...data(),
+        preferences: {
+          "chesslens-advanced-tactics-v1":
+            preferences["chesslens-advanced-tactics-v1"],
+        },
+      }),
+    ).preferences,
+  ).toEqual({
+    "chesslens-advanced-tactics-v1":
+      preferences["chesslens-advanced-tactics-v1"],
+  });
+  for (const [key, value] of [
+    ["chesslens-advanced-tactics-v1", ["knight-promotion-mate"]],
+    ["chesslens-promotion-tactics-v1", ["opera-queen-brilliancy"]],
+    [
+      "chesslens-promotion-tactics-v1",
+      ["knight-promotion-mate", "knight-promotion-mate"],
+    ],
+    ["chesslens-promotion-tactics-v1", "knight-promotion-mate"],
+  ]) {
+    expect(() =>
+      parseBackup(
+        JSON.stringify({
+          ...data(),
+          preferences: { [key as string]: JSON.stringify(value) },
+        }),
+      ),
+    ).toThrow("invalid tactic progress");
+  }
+});
