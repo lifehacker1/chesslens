@@ -10,12 +10,16 @@ export function BlindDecision({
   deadline,
   submit,
   cancel,
+  prompt = "Find your opponent’s threat. Commit one move.",
+  cancelLabel = "End attempt",
 }: {
   fen: string;
   black: boolean;
   deadline: number;
   submit: (uci?: string) => void;
   cancel: () => void;
+  prompt?: string;
+  cancelLabel?: string;
 }) {
   const [now, setNow] = useState(Date.now);
   const [flipped, setFlipped] = useState(black);
@@ -33,7 +37,7 @@ export function BlindDecision({
         <p className="muted" role="timer" aria-label="Decision time remaining">
           {formatPlayTime(Math.max(0, deadline - now))}
         </p>
-        <p>Find your opponent’s threat. Commit one move.</p>
+        <p>{prompt}</p>
       </div>
       <LearnBoardPanel>
         <StudyBoard
@@ -47,7 +51,7 @@ export function BlindDecision({
           onFlip={() => setFlipped(!flipped)}
         />
       </LearnBoardPanel>
-      <ActionButton onClick={cancel}>End attempt</ActionButton>
+      <ActionButton onClick={cancel}>{cancelLabel}</ActionButton>
     </>
   );
 }

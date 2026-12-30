@@ -1,3 +1,5 @@
+import { ChampionshipRehearsal } from "./ChampionshipRehearsal";
+import { isRehearsalPack } from "./championshipRehearsalModel";
 import { BlindDecision } from "./BlindDecision";
 import { checkDecision } from "./championshipDecision";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -60,6 +62,17 @@ export function ChampionshipTraining({
   onScorecard: () => void;
 }) {
   const navigation = useLessonNavigation(visible, restore);
+  const [rehearsing, setRehearsing] = useState(false);
+  const closeRehearsal = () => {
+    setRehearsing(false);
+    requestAnimationFrame(() =>
+      document.getElementById("open-championship-rehearsal")?.focus(),
+    );
+  };
+  useHistoryBack(visible && rehearsing, closeRehearsal, 4);
+  useEffect(() => {
+    if (restore) setRehearsing(false);
+  }, [restore]);
   const [saveError, setSaveError] = useState("");
   const [selected, select] = usePreference(
     "chesslens-championship-pack-v1",
@@ -106,27 +119,58 @@ export function ChampionshipTraining({
     <LearnLessonFrame
       title={pack?.title ?? championshipTrainingTitle}
       heading={pack?.title ?? championshipTrainingTitle}
-      back="Back to Championship training"
-      onBack={navigation.back}
+      back={
+        rehearsing
+          ? "Back to championship study"
+          : "Back to Championship training"
+      }
+      onBack={rehearsing ? closeRehearsal : navigation.back}
     >
       {pack ? (
-        <TrainingLesson
-          key={pack.id}
-          visible={visible}
-          pack={pack}
-          nextGame={() => {
-            const next =
-              championshipPacks[
-                championshipPacks.findIndex((p) => p.id === pack.id) + 1
-              ];
-            if (next) select(next.id);
-            else onScorecard();
-          }}
-          onReviewGame={onReviewGame}
-          onPlay={onPlay}
-          restore={restore}
-          onRestoreHandled={onRestoreHandled}
-        />
+        <>
+          <div
+            hidden={rehearsing}
+            style={{ display: rehearsing ? "none" : "contents" }}
+          >
+            <TrainingLesson
+              key={pack.id}
+              visible={visible && !rehearsing}
+              pack={pack}
+              onRehearsal={() => {
+                setRehearsing(true);
+                window.scrollTo(0, 0);
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLElement>(
+                      ".learning-hub .learn-detail-heading h1",
+                    )
+                    ?.focus({ preventScroll: true }),
+                );
+              }}
+              nextGame={() => {
+                const next =
+                  championshipPacks[
+                    championshipPacks.findIndex((p) => p.id === pack.id) + 1
+                  ];
+                if (next) select(next.id);
+                else onScorecard();
+              }}
+              onReviewGame={onReviewGame}
+              onPlay={onPlay}
+              restore={restore}
+              onRestoreHandled={onRestoreHandled}
+            />
+          </div>
+          {rehearsing && (
+            <ChampionshipRehearsal
+              key={pack.id}
+              pack={pack}
+              visible={visible}
+              onBack={closeRehearsal}
+              onReviewGame={onReviewGame}
+            />
+          )}
+        </>
       ) : (
         <StatusBanner tone="alert">
           This training pack could not be loaded. You can return to Learn and
@@ -134,14 +178,16 @@ export function ChampionshipTraining({
         </StatusBanner>
       )}
       {saveError && <StatusBanner tone="alert">{saveError}</StatusBanner>}
-      <ActionGroup
-        className="board-controls board-action-row"
-        aria-label="Training scorecard access"
-      >
-        <ActionButton onClick={onScorecard}>
-          Open training scorecard
-        </ActionButton>
-      </ActionGroup>
+      {!rehearsing && (
+        <ActionGroup
+          className="board-controls board-action-row"
+          aria-label="Training scorecard access"
+        >
+          <ActionButton onClick={onScorecard}>
+            Open training scorecard
+          </ActionButton>
+        </ActionGroup>
+      )}
     </LearnLessonFrame>
   );
 }
@@ -150,6 +196,7 @@ function TrainingLesson({
   visible,
   pack,
   nextGame,
+  onRehearsal,
   onReviewGame,
   onPlay,
   restore,
@@ -158,6 +205,7 @@ function TrainingLesson({
   visible: boolean;
   pack: Pack;
   nextGame: () => void;
+  onRehearsal: () => void;
   onReviewGame: (pgn: string, ply: number) => void;
   onPlay: (request: PlayHandoff) => void;
   restore?: Restore;
@@ -459,6 +507,11 @@ function TrainingLesson({
             {seconds === 90 ? "90 sec" : "3 min"}
           </ActionButton>
         ))}
+        {isRehearsalPack(pack.id) && (
+          <ActionButton id="open-championship-rehearsal" onClick={onRehearsal}>
+            Timed rehearsal
+          </ActionButton>
+        )}
       </ActionGroup>
       {shown && progress.solved.includes(point.id) && (
         <NextActivity

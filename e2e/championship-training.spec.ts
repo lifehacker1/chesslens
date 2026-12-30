@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { openMobileTab } from "./mobile-helpers";
 import { openPlayMenu } from "./play-helpers";
@@ -850,11 +851,9 @@ test("full-game practice starts at move one, saves its own line and returns to t
   await page.reload();
   await openMobileTab(page, "Games");
   await page.getByRole("button", { name: "ChessLens", exact: true }).click();
-  const row = page
-    .locator("[data-game-id]")
-    .filter({
-      has: page.getByRole("button", { name: "Resume game", exact: true }),
-    });
+  const row = page.locator("[data-game-id]").filter({
+    has: page.getByRole("button", { name: "Resume game", exact: true }),
+  });
   await expect(row).toHaveCount(1);
   const id = await row.getAttribute("data-game-id");
   expect(id).toMatch(/^play:/);
@@ -902,4 +901,297 @@ test("full-game practice starts at move one, saves its own line and returns to t
     "aria-label",
     "e4 White p",
   );
+});
+
+test("timed rehearsal links one game's phases, hides answers, resumes offline, and restores evidence separately", async ({
+  page,
+  browser,
+}, info) => {
+  const key = "chesslens-championship-rehearsal-v1";
+  const packId = "havana-1921-game-10-v1";
+  const studyKey = "chesslens-training-" + packId;
+  const start = Date.UTC(2026, 0, 1);
+  await page.clock.setFixedTime(start);
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+  async function openPack(target: typeof page) {
+    await openMobileTab(target, "Learn");
+    await target
+      .getByRole("button", { name: "Championship training", exact: true })
+      .click();
+    await target
+      .getByRole("button", { name: /Capablanca’s rook activity/ })
+      .click();
+    return target.getByRole("region", { name: "Capablanca’s rook activity" });
+  }
+  let pack = await openPack(page);
+  const btn = (name: string) => pack.getByRole("button", { name, exact: true });
+  const studyBoard = pack.getByRole("group", {
+    name: "Championship training board",
+  });
+  await btn("Opening").click();
+  await studyBoard.locator('[data-square="c7"]').click();
+  await studyBoard.locator('[data-square="c5"]').click();
+  await expect(pack).toContainText("1/6 solved");
+  const progress = await page.evaluate(
+    (k) => localStorage.getItem(k),
+    studyKey,
+  );
+  await btn("Timed rehearsal").click();
+  await btn("Start 90-sec rehearsal").click();
+  await expect(
+    pack.getByRole("heading", { name: "Opening · Decision 1 of 6" }),
+  ).toBeVisible();
+  await expect(btn("Show game move")).toHaveCount(0);
+  await expect(
+    pack.getByRole("group", { name: "Championship training board" }),
+  ).toHaveCount(0);
+  await btn("Start decision 1").click();
+  const board = () =>
+    pack.getByRole("group", { name: "Championship training board" });
+  await expect(board()).toBeVisible();
+  await expect(
+    pack.getByRole("timer", { name: "Decision time remaining" }),
+  ).toHaveText("1:30");
+  await expect(btn("Next position")).toHaveCount(0);
+  const viewport = page.viewportSize()!;
+  for (const [width, height] of [
+    [360, 640],
+    [390, 844],
+    [407, 904],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    const box = (await board().boundingBox())!;
+    expect(Math.abs(box.width - box.height)).toBeLessThanOrEqual(1);
+    expect(
+      (await btn("Leave rehearsal").boundingBox())!.height,
+    ).toBeGreaterThanOrEqual(44);
+  }
+  await page.setViewportSize(viewport);
+  const choose = async (from: string, to: string) => {
+    await board()
+      .locator('[data-square="' + from + '"]')
+      .click();
+    await board()
+      .locator('[data-square="' + to + '"]')
+      .click();
+  };
+  await page.clock.setFixedTime(start + 1000);
+  await choose("c7", "c6"); // legal but different from the score.
+  await expect(
+    pack.getByRole("heading", { name: "Middlegame · Decision 2 of 6" }),
+  ).toBeVisible();
+  await expect(
+    pack.getByRole("heading", { name: "Last completed rehearsal" }),
+  ).toHaveCount(0);
+  await btn("Start decision 2").click();
+  await expect(board()).toBeVisible();
+  // Leaving/reload does not erase or restart the current timed decision.
+  await btn("Leave rehearsal").click();
+  await expect(pack).toContainText("1/6 solved");
+  await expect(btn("Timed rehearsal")).toBeFocused();
+  await page.clock.setFixedTime(start + 92000);
+  await page.context().setOffline(true);
+  await page.reload();
+  pack = await openPack(page);
+  await btn("Timed rehearsal").click();
+  await expect(
+    pack.getByRole("heading", { name: "Middlegame · Decision 3 of 6" }),
+  ).toBeVisible();
+  await expect(pack.getByRole("timer")).toHaveCount(0);
+  await expect(
+    pack.getByRole("heading", { name: "Last completed rehearsal" }),
+  ).toHaveCount(0);
+  for (const [index, from, to] of [
+    [3, "a8", "c8"],
+    [4, "a5", "a4"],
+    [5, "a6", "a2"],
+    [6, "d5", "d4"],
+  ] as const) {
+    await btn("Start decision " + index).click();
+    await expect(board()).toBeVisible();
+    await choose(from, to);
+  }
+  await expect(
+    pack.getByRole("heading", { name: "Last completed rehearsal" }),
+  ).toBeVisible();
+  const results = "4 recorded matches · 1 different legal move · 1 timeout";
+  await expect(pack).toContainText(results);
+  await expect(pack).toContainText("Your move: c6 · Game move: c5");
+  await expect(pack).toContainText("A different move is not necessarily worse");
+  expect(await page.evaluate((k) => localStorage.getItem(k), studyKey)).toBe(
+    progress,
+  );
+  const saved = await page.evaluate((k) => localStorage.getItem(k), key);
+  expect(JSON.parse(saved!)[packId].last.answers[1].uci).toBeNull();
+  await btn("Next position").click();
+  await expect(pack).toContainText("Your move: Time expired · Game move: cxd4");
+  await btn("Previous position").click();
+  await page.setViewportSize({ width: 360, height: 640 });
+  const enlarged = await page.addStyleTag({
+    content: "html { font-size: 200% !important; }",
+  });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await expect(
+    pack.getByRole("group", { name: "Rehearsal result board" }),
+  ).toBeVisible();
+  await btn("Next position").click();
+  await expect(pack).toContainText("Your move: Time expired · Game move: cxd4");
+  await enlarged.evaluate((el) => el.remove());
+  await page.setViewportSize(viewport);
+  await btn("Start 3-min rehearsal").click();
+  await expect(
+    pack.getByRole("heading", { name: "Last completed rehearsal" }),
+  ).toHaveCount(0);
+  await btn("Discard rehearsal").click();
+  await btn("Discard unfinished rehearsal").click();
+  await expect(pack).toContainText(results);
+  expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(saved);
+  await page.context().setOffline(false);
+  // Export via Settings; restore into a new context with app preferences off.
+  await page
+    .getByRole("button", { name: "Back to championship study" })
+    .click();
+  await openMobileTab(page, "Settings");
+  const panel = page.getByRole("region", { name: "Backup and restore" });
+  const pending = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "Download full backup" }).click();
+  const bytes = await readFile((await (await pending).path())!);
+  expect(JSON.parse(bytes.toString("utf8")).preferences[key]).toBe(saved);
+  const context = await browser.newContext({
+    viewport,
+    isMobile: info.project.name === "mobile",
+  });
+  try {
+    const target = await context.newPage();
+    await target.goto("/");
+    await openMobileTab(target, "Settings");
+    const restore = target.getByRole("region", { name: "Backup and restore" });
+    await restore.getByLabel("Choose backup JSON").setInputFiles({
+      name: "rehearsal.json",
+      mimeType: "application/json",
+      buffer: bytes,
+    });
+    await expect(
+      restore.getByText("Restore preview", { exact: true }),
+    ).toBeVisible();
+    await restore
+      .getByLabel("Restore app preferences too (takes effect after reload)")
+      .uncheck();
+    const safety = target.waitForEvent("download");
+    await restore.getByRole("button", { name: "Download full backup" }).click();
+    await safety;
+    await restore
+      .getByRole("button", { name: "Merge backup into this device" })
+      .click();
+    await expect(restore).toContainText("Restore complete");
+    await target.reload();
+    const restored = await openPack(target);
+    await restored
+      .getByRole("button", { name: "Timed rehearsal", exact: true })
+      .click();
+    await expect(restored).toContainText(results);
+    await restored
+      .getByRole("group", { name: "Board controls" })
+      .locator("summary")
+      .click();
+    await restored.getByRole("button", { name: "Open in Game Review" }).click();
+    await expect(target.locator(".app")).toHaveAttribute(
+      "data-mobile-view",
+      "review",
+    );
+    await expect(target.locator(".app")).toHaveAttribute(
+      "data-current-ply",
+      "13",
+    );
+  } finally {
+    await context.close();
+  }
+});
+
+test("rehearsal save failure retries the same committed move and leaves study solves unchanged", async ({
+  page,
+}) => {
+  const key = "chesslens-championship-rehearsal-v1";
+  const start = Date.UTC(2026, 0, 1);
+  await page.clock.setFixedTime(start);
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("button", { name: "Championship training", exact: true })
+    .click();
+  await page.getByRole("button", { name: /Tal’s counterattack/ }).click();
+  const pack = page.getByRole("region", { name: "Tal’s counterattack" });
+  const btn = (name: string) => pack.getByRole("button", { name, exact: true });
+  await expect(pack).toContainText("0/4 solved");
+  await btn("Timed rehearsal").click();
+  await btn("Start 3-min rehearsal").click();
+  await btn("Start decision 1").click();
+  await expect(pack.getByRole("timer")).toHaveText("3:00");
+  await page.evaluate((key) => {
+    const setItem = Storage.prototype.setItem;
+    let failed = false;
+    Storage.prototype.setItem = function (k, value) {
+      if (k === key && !failed) {
+        failed = true;
+        throw new DOMException("Simulated quota", "QuotaExceededError");
+      }
+      return setItem.call(this, k, value);
+    };
+  }, key);
+  await page.clock.setFixedTime(start + 1000);
+  const board = pack.getByRole("group", {
+    name: "Championship training board",
+  });
+  await board.locator('[data-square="e7"]').click();
+  await board.locator('[data-square="e5"]').click();
+  await expect(pack.getByRole("alert")).toContainText(
+    "Could not save this decision",
+  );
+  await expect(board).toHaveCount(0);
+  await page.clock.setFixedTime(start + 200000);
+  await btn("Retry save").click();
+  await expect(
+    pack.getByRole("heading", { name: "Middlegame · Decision 2 of 4" }),
+  ).toBeVisible();
+  const saved = await page.evaluate(
+    (k) => JSON.parse(localStorage.getItem(k)!),
+    key,
+  );
+  expect(saved["moscow-1960-game-6-v1"].active.answers).toEqual([
+    {
+      checkpointId: "central-challenge",
+      startedAt: start,
+      elapsedMs: 1000,
+      uci: "e7e5",
+    },
+  ]);
+  await page
+    .getByRole("button", { name: "Back to championship study" })
+    .click();
+  await expect(pack).toContainText("0/4 solved");
+  await btn("Timed rehearsal").click();
+  await expect(
+    pack.getByRole("heading", { name: "Middlegame · Decision 2 of 4" }),
+  ).toBeVisible();
+  await btn("Start decision 2").click();
+  await expect(pack.getByRole("timer")).toHaveText("3:00");
+  await btn("Leave rehearsal").click();
+  await page.clock.setFixedTime(start + 100000);
+  await btn("Timed rehearsal").click();
+  await expect(pack.getByRole("alert")).toContainText(
+    "device clock moved backwards",
+  );
+  await btn("Discard rehearsal").click();
+  await btn("Discard unfinished rehearsal").click();
+  await expect(btn("Start 3-min rehearsal")).toBeVisible();
 });
