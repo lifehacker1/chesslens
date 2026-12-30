@@ -351,7 +351,7 @@ test("unified control radii, card padding, and single-line tab strips stay consi
     // Wait for the actual route instead of treating a pending load as a lesson.
     await expect(home).toBeVisible();
     const activities = home.getByRole("button");
-    await expect(activities).toHaveCount(8);
+    await expect(activities).toHaveCount(9);
     for (const activity of await activities.all()) {
       const box = await activity.boundingBox();
       expect(
