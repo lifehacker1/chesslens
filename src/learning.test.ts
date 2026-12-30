@@ -78,8 +78,8 @@ describe("learning chess rules", () => {
         }
       }
     });
-    expect(lessons).toHaveLength(30);
-    expect(new Set(lessons.map((l) => l.id)).size).toBe(30);
+    expect(lessons).toHaveLength(31);
+    expect(new Set(lessons.map((l) => l.id)).size).toBe(31);
   });
   it("rejects losing moves and checks corrected terminal geometry", () => {
     const get = (id: string) => lessons.find((lesson) => lesson.id === id)!;
@@ -111,6 +111,33 @@ describe("learning chess rules", () => {
     expect(rookEnding.get("d8")).toEqual({ type: "q", color: "w" });
     expect(rookEnding.get("d4")).toEqual({ type: "k", color: "w" });
     expect(rookEnding.board().flat().filter(Boolean)).toHaveLength(3);
+  });
+  it("completes the winning king triangle with the same placement and opposite turn", () => {
+    const lesson = lessons.find((l) => l.id === "triangulation-win")!;
+    const start = new Chess(lesson.fen);
+    expect(start.turn()).toBe("w");
+    const first = start
+      .moves({ verbose: true })
+      .map((move) => move.from + move.to);
+    expect(first.sort()).toEqual(["g5f4", "g5f5", "g5g4", "g5h5", "h4h5"]);
+    for (const move of first)
+      expect(solvesLesson(lesson, move)).toBe(move === "g5h5");
+    const line = legalLine(lesson.fen, [
+      lesson.answer,
+      ...lesson.continuation!,
+    ]);
+    expect(line.map((p) => p.san)).toEqual(["Kh5", "Kh8", "Kg4", "Kh7", "Kg5"]);
+    expect(line[4].fen.split(" ")[0]).toBe(lesson.fen.split(" ")[0]);
+    expect(new Chess(line[4].fen).turn()).toBe("b");
+    expect(lesson.stepHints).toHaveLength(3);
+    expect(lesson.stepFeedback).toHaveLength(3);
+    for (const step of [2, 4, 5]) {
+      expect(resumeEndgameLesson(lesson, line[step - 1].fen)).toEqual({
+        fen: line[step - 1].fen,
+        step,
+        updated: false,
+      });
+    }
   });
   it("resumes exact alternate lines and resets obsolete or invalid lesson sources", () => {
     const lesson = lessons.find((l) => l.id === "philidor-back-rank-switch")!;

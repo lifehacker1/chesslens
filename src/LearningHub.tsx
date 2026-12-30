@@ -1404,6 +1404,13 @@ function Endgames({
   const [step, setStep] = useState(0);
   const line = [lesson.answer, ...(lesson.continuation ?? [])];
   const lessonTurn = new Chess(lesson.fen).turn();
+  const position = new Chess(fen);
+  const turnLabel = position.isCheckmate()
+    ? "Checkmate"
+    : position.isStalemate()
+      ? "Stalemate"
+      : `${position.turn() === "w" ? "White" : "Black"} to move`;
+  const learnerStep = Math.floor(step / 2);
   function selectLesson(nextLesson: (typeof lessons)[number]) {
     setStep(0);
     setId(nextLesson.id);
@@ -1448,7 +1455,7 @@ function Endgames({
       <section className="learning-card learn-board-panel classroom-board">
         {!portrait && <p>{lesson.text}</p>}
         <p className="learn-turn">
-          {lessonTurn === "w" ? "White" : "Black"} to move
+          {turnLabel}
           {data.completed.includes(lesson.id) ? " · Completed ✓" : ""}
         </p>
         <TimedStudyBoard
@@ -1472,7 +1479,8 @@ function Endgames({
                       : line[step] !== move
                   ) {
                     setMessage(
-                      "Try another legal move to achieve the objective.",
+                      lesson.stepFeedback?.[learnerStep] ??
+                        "Try another legal move to achieve the objective.",
                     );
                     return;
                   }
@@ -1482,8 +1490,11 @@ function Endgames({
                   setFen(board.fen());
                   const next = Math.min(step + 2, line.length);
                   setStep(next);
+                  if (lesson.stepHints) setHint(false);
                   if (next === line.length) {
-                    setMessage("Objective achieved.");
+                    setMessage(
+                      lesson.completionMessage ?? "Objective achieved.",
+                    );
                     update({
                       ...data,
                       completed: [...new Set([...data.completed, id])],
@@ -1516,7 +1527,12 @@ function Endgames({
           />
         )}
         <LearnExerciseActions label="Endgame lesson actions">
-          <button onClick={() => setHint(true)}>Lesson hint</button>
+          <button
+            disabled={Boolean(lesson.stepHints) && step >= line.length}
+            onClick={() => setHint(true)}
+          >
+            Lesson hint
+          </button>
           <button
             onClick={() => {
               setStep(0);
@@ -1549,7 +1565,7 @@ function Endgames({
             </button>
           )}
         </LearnExerciseActions>
-        {hint && <p>{lesson.hint}</p>}
+        {hint && <p>{lesson.stepHints?.[learnerStep] ?? lesson.hint}</p>}
       </section>
     </>
   );

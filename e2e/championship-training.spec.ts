@@ -424,12 +424,12 @@ test("classroom lists retain filters, scroll, focus and the timer without dropdo
     ).toBeLessThanOrEqual(360);
   };
   await button("Endgames").click();
-  await expect(rows).toHaveCount(30);
+  await expect(rows).toHaveCount(31);
+  await expect(rows.filter({ hasText: "Winning king triangulation" })).toHaveCount(1);
   await noPicker();
   await button("Rook").click();
-  const count = await rows.count();
-  expect(count).toBeGreaterThan(2);
-  expect(count).toBeLessThan(30);
+  await expect(rows).toHaveCount(10);
+  await expect(rows.filter({ hasText: "Winning king triangulation" })).toHaveCount(0);
   await rows.last().evaluate((el) => el.scrollIntoView({ block: "center" }));
   const offset = await page.evaluate(() => scrollY);
   expect(offset).toBeGreaterThan(0);
