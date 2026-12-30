@@ -43,6 +43,8 @@ export interface AdvancedTactic {
   prompt: string;
   answer: string;
   alternates?: Record<string, { continuation: string[]; explanation: string }>;
+  /** Additional verified opponent replies for the main root, in practice order. */
+  defences?: readonly { continuation: string[]; explanation: string }[];
   goal?: "mate" | "stalemate";
   completionLabel?: "Correct";
   continuation?: string[];
@@ -247,6 +249,13 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     answer: "d3d8",
     goal: "mate",
     continuation: ["e8d8", "d2g5", "d8c7", "g5d8"],
+    defences: [
+      {
+        continuation: ["e8d8", "d2g5", "d8e8", "d1d8"],
+        explanation:
+          "After Qd8+ Kxd8 Bg5+ Ke8, the bishop has uncovered the d-file. Rd8# finishes the alternate defence.",
+      },
+    ],
     hints: [
       "Theme: Drag the king onto the open d-file so your d2-bishop and d1-rook unleash a double check.",
       "Sacrifice your queen on d8 with check, then deliver double check with Bg5+.",
@@ -332,6 +341,18 @@ export const advancedTactics: readonly AdvancedTactic[] = [
       "Your b2-bishop and g3-rook converge on g7. Use the discovered check to force mate in four, even against a queen interposition.",
     answer: "g3g7",
     continuation: ["g8h8", "g7g5", "a5e5", "b2e5", "f8f6", "e5f6"],
+    defences: [
+      {
+        continuation: ["g8h8", "g7g5", "a5c3", "b2c3", "f8f6", "c3f6"],
+        explanation:
+          "After Rxg7+ Kh8 Rg5+ Qc3, use Bxc3+ Rf6 Bxf6#. The bishop keeps the discovered-check attack alive.",
+      },
+      {
+        continuation: ["g8h8", "g7g5", "f8f6", "b2f6"],
+        explanation:
+          "After Rxg7+ Kh8 Rg5+ Rf6, Bxf6# is already mate. There is no need to capture the queen.",
+      },
+    ],
     goal: "mate",
     hints: [
       "Theme: Torre–Lasker Windmill—use a discovered check from Bb2, then keep checking until mate.",
@@ -512,11 +533,13 @@ export function solvesAdvancedTactic(
 export function advancedTacticLine(
   tactic: AdvancedTactic,
   root: string = tactic.answer,
+  defence = 0,
 ) {
   if (root === tactic.answer) {
+    const branch = defence > 0 ? tactic.defences?.[defence - 1] : undefined;
     return {
-      moves: [root, ...(tactic.continuation ?? [])],
-      explanation: tactic.explanation,
+      moves: [root, ...(branch?.continuation ?? tactic.continuation ?? [])],
+      explanation: branch?.explanation ?? tactic.explanation,
     };
   }
   const alternative = tactic.alternates?.[root];

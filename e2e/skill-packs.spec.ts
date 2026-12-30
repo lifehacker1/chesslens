@@ -430,3 +430,110 @@ test("underpromotion choices teach actual draws, then save only the correct mate
     await context.close();
   }
 });
+
+test("advanced tactics replay every verified alternative defence without extra solves", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Practice").click();
+  await btn("Advanced tactics").click();
+  const reti = page.getByRole("button", { name: /Réti–Tartakower/ });
+  const windmill = page.getByRole("button", { name: /The Windmill/ });
+  const board = page.getByRole("group", { name: "Brilliancy challenge board" });
+  const sq = (s: string) => board.locator(`[data-square="${s}"]`);
+  const move = async (from: string, to: string) => {
+    await sq(from).click();
+    await sq(to).click();
+  };
+  const progress = () =>
+    page.evaluate(() =>
+      JSON.parse(localStorage.getItem("chesslens-advanced-tactics-v1") || "[]"),
+    );
+  const other = btn("Practise another defence");
+  await reti.click();
+  await expect(other).toHaveCount(0);
+  await btn("Reveal brilliant move").click();
+  await expect(page.locator(".learn-turn")).toContainText("Checkmate");
+  expect(await progress()).toEqual([]);
+  await other.click();
+  await expect(btn("Restart")).toBeFocused();
+  await move("d3", "d7");
+  await expect(btn("Try again")).toBeEnabled();
+  expect(await progress()).toEqual([]);
+  await btn("Try again").click();
+  await move("d3", "d8");
+  await move("d2", "g5");
+  await expect(sq("e8")).toHaveAccessibleName("e8 Black k");
+  await btn("Hint").click();
+  await btn("Hint (1/3)").click();
+  await btn("Hint (2/3)").click();
+  await expect(page.locator(".learning-hub p").filter({ hasText: /^Rd8#$/ })).toBeVisible();
+  await move("d1", "d8");
+  await expect(page.locator(".learn-turn")).toContainText("Checkmate");
+  expect(await progress()).toEqual(["reti-double-check-brilliancy"]);
+  const bounds = async (width: number, height: number) => {
+    await page.setViewportSize({ width, height });
+    await other.scrollIntoViewIfNeeded();
+    const box = await other.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width + 1);
+  };
+  for (const [w, h] of [
+    [360, 640],
+    [390, 844],
+    [407, 904],
+    [844, 390],
+  ])
+    await bounds(w, h);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await btn("Back to Advanced tactics").click();
+  await expect(reti).toContainText("✓");
+  await windmill.click();
+  const prefix = async () => {
+    await move("g3", "g7");
+    await move("g7", "g5");
+  };
+  await prefix();
+  await move("b2", "e5");
+  await move("e5", "f6");
+  await expect(page.locator(".learn-turn")).toContainText("Checkmate");
+  await other.click();
+  await prefix();
+  await expect(sq("c3")).toHaveAccessibleName("c3 Black q");
+  await move("b2", "c3");
+  await move("c3", "f6");
+  await expect(page.locator(".learn-turn")).toContainText("Checkmate");
+  await other.click();
+  await prefix();
+  await expect(sq("f6")).toHaveAccessibleName("f6 Black r");
+  await move("b2", "f6");
+  await expect(page.locator(".learn-turn")).toContainText("Checkmate");
+  await expect(other).toBeEnabled();
+  expect(await progress()).toEqual([
+    "reti-double-check-brilliancy",
+    "windmill-queen-harvest",
+  ]);
+  await other.click();
+  await prefix();
+  await expect(sq("e5")).toHaveAccessibleName("e5 Black q");
+  await btn("Back to Advanced tactics").click();
+  await expect(windmill).toContainText("✓");
+  await page.reload();
+  await openMobileTab(page, "Learn");
+  await btn("Practice").click();
+  await btn("Advanced tactics").click();
+  await expect(reti).toContainText("✓");
+  await expect(windmill).toContainText("✓");
+  expect(await progress()).toEqual([
+    "reti-double-check-brilliancy",
+    "windmill-queen-harvest",
+  ]);
+});
