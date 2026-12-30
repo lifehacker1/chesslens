@@ -13,6 +13,11 @@ import {
   isAdvancedTacticsProgress,
   isPromotionTacticsProgress,
 } from "./tacticProgress";
+import {
+  rehearsalProgressKey,
+  isRehearsalProgress,
+  mergeRehearsalForRestore,
+} from "./championshipRehearsalModel";
 import { isScorecardTrack } from "./scorecardTracks";
 import { isReplaySpeed } from "./replaySpeed";
 import {
@@ -76,6 +81,7 @@ export const preferenceKeys = [
   "chesslens-middlegames-v1",
   advancedTacticsProgressKey,
   promotionTacticsProgressKey,
+  rehearsalProgressKey,
   "chesslens-cache-retention-v1",
   "chesslens-auto-sync-v1",
   "chesslens-analysis-v1",
@@ -195,6 +201,12 @@ function settings(value: unknown): Record<string, string> {
         return fail("invalid username.");
     } else {
       const parsed = JSON.parse(raw);
+      if (key === rehearsalProgressKey) {
+        if (!isRehearsalProgress(parsed))
+          return fail("invalid rehearsal progress.");
+        result[key] = raw;
+        continue;
+      }
       // These progress preferences are bounded arrays, not textual filters.
       if (
         key === advancedTacticsProgressKey ||
@@ -577,9 +589,14 @@ export async function restoreBackup(
         progressKey,
         JSON.stringify(mergeCoordinates(readProgress(), data.coordinates)),
       );
+    if (data.preferences[rehearsalProgressKey])
+      mergeRehearsalForRestore(
+        localStorage,
+        data.preferences[rehearsalProgressKey],
+      );
     if (restoreSettings)
       for (const [key, value] of Object.entries(data.preferences))
-        localStorage.setItem(key, value);
+        if (key !== rehearsalProgressKey) localStorage.setItem(key, value);
     progress("Restore complete. Your current board is unchanged.");
   });
 }

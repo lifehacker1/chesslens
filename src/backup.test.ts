@@ -506,3 +506,38 @@ it("round-trips separated old and promotion tactic progress without accepting in
     ).toThrow("invalid tactic progress");
   }
 });
+
+it("validates bounded championship rehearsal preferences without accepting forged moves", () => {
+  const key = "chesslens-championship-rehearsal-v1";
+  const record = {
+    "havana-1921-game-10-v1": {
+      active: {
+        duration: 90000,
+        startedAt: null,
+        answers: [
+          {
+            checkpointId: "the-pawn-break",
+            startedAt: 100,
+            elapsedMs: 5000,
+            uci: "c7c6",
+          },
+        ],
+      },
+      last: null,
+    },
+  };
+  const raw = JSON.stringify(record);
+  expect(
+    parseBackup(JSON.stringify({ ...data(), preferences: { [key]: raw } }))
+      .preferences[key],
+  ).toBe(raw);
+  record["havana-1921-game-10-v1"].active.answers[0].uci = "a1a8";
+  expect(() =>
+    parseBackup(
+      JSON.stringify({
+        ...data(),
+        preferences: { [key]: JSON.stringify(record) },
+      }),
+    ),
+  ).toThrow(/invalid rehearsal progress/);
+});
