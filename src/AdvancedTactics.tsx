@@ -9,14 +9,20 @@ import { MoveGradeIcon } from "./MoveGradeIcon";
 import { usePreference } from "./preferences";
 import {
   advancedTactics,
-  advancedTacticsProgressKey,
-  isAdvancedTacticsProgress,
   advancedTacticLine,
   advancedTacticRefutation,
+  applyTacticRefutation,
   tacticCategories,
   type AdvancedTactic,
   type TacticCategory,
 } from "./brilliancyPack";
+import {
+  advancedTacticsProgressKey,
+  isAdvancedTacticsProgress,
+  promotionTacticsProgressKey,
+  isPromotionTacticsProgress,
+  isPromotionTactic,
+} from "./tacticProgress";
 import type { PlayHandoff } from "./PlayGame";
 import { ActionButton, StatusBanner, TabStrip } from "./uiPrimitives";
 
@@ -39,12 +45,19 @@ export function AdvancedTactics({
   const portrait = usePortraitPhone();
   const [category, setCategory] = useState<"all" | TacticCategory>("all");
   const [saveError, setSaveError] = useState("");
-  const [completed, setCompleted] = usePreference<string[]>(
+  const [legacyCompleted, setLegacyCompleted] = usePreference<string[]>(
     advancedTacticsProgressKey,
     [],
     isAdvancedTacticsProgress,
     setSaveError,
   );
+  const [promotionCompleted, setPromotionCompleted] = usePreference<string[]>(
+    promotionTacticsProgressKey,
+    [],
+    isPromotionTacticsProgress,
+    setSaveError,
+  );
+  const completed = [...new Set([...legacyCompleted, ...promotionCompleted])];
   const [step, setStep] = useState(0);
   const [rootMove, setRootMove] = useState<string>();
   const [refuted, setRefuted] = useState(false);
@@ -161,8 +174,10 @@ export function AdvancedTactics({
                       activeFen,
                       move,
                     );
-                    if (refutation) {
-                      board.move(refutation.reply);
+                    if (
+                      refutation &&
+                      applyTacticRefutation(board, refutation)
+                    ) {
                       setFen(board.fen());
                       setRefuted(true);
                       setMessage(refutation.explanation);
@@ -184,7 +199,15 @@ export function AdvancedTactics({
                       `${tactic.completionLabel ?? "Brilliant"}! ${chosen.explanation}`,
                     );
                     if (!revealed && !completed.includes(tactic.id)) {
-                      setCompleted([...new Set([...completed, tactic.id])]);
+                      if (isPromotionTactic(tactic.id))
+                        setPromotionCompleted([
+                          ...promotionCompleted,
+                          tactic.id,
+                        ]);
+                      else
+                        setLegacyCompleted([
+                          ...new Set([...legacyCompleted, tactic.id]),
+                        ]);
                     }
                   } else {
                     setMessage(

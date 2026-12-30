@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { openMobileTab } from "./mobile-helpers";
 test("starter skills work without saved games, time out, restart and complete", async ({
   page,
@@ -45,7 +46,7 @@ test("tactic list masks answers, keeps its filter, and restores a solved challen
   await open();
   const list = page.getByRole("group", { name: "Advanced tactics list" });
   const row = list.getByRole("button", { name: /Morphy’s Opera/ });
-  await expect(list.getByRole("button")).toHaveCount(12);
+  await expect(list.getByRole("button")).toHaveCount(14);
   await expect(list).not.toContainText(/Qb8|Qh6|Rxe2/);
   await btn("Brilliant (!!)").click();
   await expect(list.getByRole("button")).toHaveCount(6);
@@ -268,4 +269,164 @@ test("windmill forces mate instead of material gain and keeps completed progress
   await expect(square("b3")).toHaveAccessibleName("b3 White q");
   await btn("Back to Advanced tactics").click();
   await expect(opera).not.toContainText("✓");
+});
+
+test("underpromotion choices teach actual draws, then save only the correct mates", async ({
+  page,
+  browser,
+}, info) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "chesslens-advanced-tactics-v1",
+      JSON.stringify(["opera-queen-brilliancy"]),
+    ),
+  );
+  await page.reload();
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  const open = async () => {
+    await openMobileTab(page, "Learn");
+    await btn("Practice").click();
+    await btn("Advanced tactics").click();
+    await btn("GM Motifs").click();
+  };
+  await open();
+  const list = page.getByRole("group", { name: "Advanced tactics list" });
+  await expect(list.getByRole("button")).toHaveCount(8);
+  const knight = page.getByRole("button", {
+    name: /Promotion trap: the knight’s check/,
+  });
+  const rook = page.getByRole("button", {
+    name: /Promotion trap: leave an escape/,
+  });
+  await expect(list).not.toContainText(/g8=N|f1=R/);
+  const board = page.getByRole("group", { name: "Brilliancy challenge board" });
+  const square = (s: string) => board.locator(`[data-square="${s}"]`);
+  const move = async (from: string, to: string) => {
+    await square(from).click();
+    await square(to).click();
+  };
+  const promote = async (from: string, to: string, piece: string) => {
+    await move(from, to);
+    const picker = page.getByRole("group", { name: "Choose promotion piece" });
+    await expect(picker).toBeVisible();
+    await expect(picker.getByRole("button")).toHaveCount(5);
+    await picker.getByRole("button", { name: piece, exact: true }).click();
+    await expect(picker).toHaveCount(0);
+  };
+  await knight.click();
+  await promote("g7", "g8", "Queen");
+  await expect(square("g8")).toHaveAccessibleName("g8 White q");
+  await expect(page.getByText(/g8=Q is stalemate/)).toBeVisible();
+  await btn("Back to Advanced tactics").click();
+  await expect(knight).not.toContainText("✓");
+  await knight.click();
+  await btn("Try again").click();
+  await promote("g7", "g8", "Knight");
+  await expect(square("g8")).toHaveAccessibleName("g8 White n");
+  await expect(
+    page.getByText(/g8=N# is the only immediate mate/),
+  ).toBeVisible();
+  await btn("Back to Advanced tactics").click();
+  await expect(knight).toContainText("✓");
+  await rook.click();
+  await expect(square("f2")).toHaveAccessibleName("f2 Black p");
+  await promote("f2", "f1", "Queen");
+  await expect(page.getByText(/f1=Q is stalemate/)).toBeVisible();
+  await btn("Try again").click();
+  await promote("f2", "f1", "Bishop");
+  await expect(page.getByText(/f1=B is an immediate draw/)).toBeVisible();
+  await btn("Try again").click();
+  await btn("Reveal brilliant move").click();
+  await expect(square("h1")).toHaveAccessibleName("h1 Black r");
+  await btn("Back to Advanced tactics").click();
+  await expect(rook).not.toContainText("✓");
+  await rook.click();
+  await btn("Restart").click();
+  await promote("f2", "f1", "Rook");
+  await expect(square("h3")).toHaveAccessibleName("h3 White k");
+  await expect(square("f1")).toHaveAccessibleName("f1 Black r");
+  await move("f1", "h1");
+  await expect(page.getByText(/f1=R forces 2. Kh3/)).toBeVisible();
+  await btn("Back to Advanced tactics").click();
+  await expect(rook).toContainText("✓");
+  await page.reload();
+  await open();
+  await expect(knight).toContainText("✓");
+  await expect(rook).toContainText("✓");
+  expect(
+    await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("chesslens-advanced-tactics-v1")!),
+    ),
+  ).toEqual(["opera-queen-brilliancy"]);
+  expect(
+    await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("chesslens-promotion-tactics-v1")!),
+    ),
+  ).toEqual(["knight-promotion-mate", "rook-promotion-mate"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+
+  // Export from the actual settings screen, then merge into an isolated
+  // browser context; keep the older training preference byte-for-byte.
+  await openMobileTab(page, "Settings");
+  const panel = page.getByRole("region", { name: "Backup and restore" });
+  const pending = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "Download full backup" }).click();
+  const bytes = await readFile((await (await pending).path())!);
+  const preferences = JSON.parse(bytes.toString("utf8")).preferences;
+  expect(preferences["chesslens-advanced-tactics-v1"]).toBe(
+    JSON.stringify(["opera-queen-brilliancy"]),
+  );
+  expect(preferences["chesslens-promotion-tactics-v1"]).toBe(
+    JSON.stringify(["knight-promotion-mate", "rook-promotion-mate"]),
+  );
+  const context = await browser.newContext({
+    viewport: page.viewportSize()!,
+    isMobile: info.project.name === "mobile",
+  });
+  try {
+    const target = await context.newPage();
+    await target.goto("/");
+    await openMobileTab(target, "Settings");
+    const restore = target.getByRole("region", { name: "Backup and restore" });
+    await restore
+      .getByLabel("Choose backup JSON")
+      .setInputFiles({
+        name: "tactics.json",
+        mimeType: "application/json",
+        buffer: bytes,
+      });
+    await expect(
+      restore.getByText("Restore preview", { exact: true }),
+    ).toBeVisible();
+    await restore
+      .getByLabel("Restore app preferences too (takes effect after reload)")
+      .check();
+    const safety = target.waitForEvent("download");
+    await restore.getByRole("button", { name: "Download full backup" }).click();
+    await safety;
+    await restore
+      .getByRole("button", { name: "Merge backup into this device" })
+      .click();
+    await expect(restore).toContainText("Restore complete");
+    await target.reload();
+    await openMobileTab(target, "Learn");
+    await target.getByRole("button", { name: "Practice", exact: true }).click();
+    await target
+      .getByRole("button", { name: "Advanced tactics", exact: true })
+      .click();
+    for (const name of [
+      /Morphy’s Opera Brilliancy/,
+      /Promotion trap: the knight’s check/,
+      /Promotion trap: leave an escape/,
+    ]) {
+      await expect(target.getByRole("button", { name })).toContainText("✓");
+    }
+  } finally {
+    await context.close();
+  }
 });

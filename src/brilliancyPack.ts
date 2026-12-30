@@ -12,9 +12,25 @@ export const tacticCategories: readonly {
   { id: "motifs", label: "GM Motifs" },
 ];
 
-export interface TacticRefutation {
-  reply: string;
+export type TacticRefutation = {
   explanation: string;
+} & (
+  | { reply: string; terminal?: never }
+  | { reply: null; terminal: "stalemate" | "insufficient-material" }
+);
+
+/** A failed promotion can terminate the game without an opponent move. */
+export function applyTacticRefutation(
+  board: Chess,
+  refutation: TacticRefutation,
+) {
+  if (refutation.reply !== null) {
+    board.move(refutation.reply);
+    return true;
+  }
+  return refutation.terminal === "stalemate"
+    ? board.isStalemate()
+    : board.isInsufficientMaterial();
 }
 
 export interface AdvancedTactic {
@@ -392,20 +408,88 @@ export const advancedTactics: readonly AdvancedTactic[] = [
     explanation:
       "1. Rxh7+!! strips h7 so 1…Kxh7 walks into 2. Qh6+ Kg8 3. Qg7#, with the f5-knight protecting both h6 and g7.",
   },
+  {
+    id: "knight-promotion-mate",
+    category: "motifs",
+    tier: "Master",
+    motif: "Underpromotion · knight check",
+    title: "Promotion trap: the knight’s check · g8=N#",
+    fen: "8/6P1/5K1k/5B2/6P1/8/8/8 w - - 0 1",
+    prompt:
+      "White to move and mate in one. The enemy king has no flight squares. Which promotion gives check without stalemating Black?",
+    answer: "g7g8n",
+    goal: "mate",
+    completionLabel: "Correct",
+    hints: [
+      "Count the king’s flight squares: every one is already controlled.",
+      "A queen, rook or bishop on g8 would not attack h6.",
+      "1. g8=N# — the knight checks h6.",
+    ],
+    explanation:
+      "1. g8=N# is the only immediate mate. The king on f6 controls g5, g6 and g7; the bishop on f5 guards h7 and the g4-pawn guards h5. Queen, rook and bishop promotions all stalemate.",
+    refutations: {
+      g7g8q: {
+        reply: null,
+        terminal: "stalemate",
+        explanation:
+          "g8=Q is stalemate: the queen does not check h6, and Black has no legal move. Try a different promotion.",
+      },
+      g7g8r: {
+        reply: null,
+        terminal: "stalemate",
+        explanation:
+          "g8=R is stalemate: the rook does not check h6. Try a different promotion.",
+      },
+      g7g8b: {
+        reply: null,
+        terminal: "stalemate",
+        explanation:
+          "g8=B is stalemate: the bishop does not check h6. Try a different promotion.",
+      },
+    },
+  },
+  {
+    id: "rook-promotion-mate",
+    category: "motifs",
+    tier: "Master",
+    motif: "Underpromotion · avoid stalemate",
+    title: "Promotion trap: leave an escape · f1=R",
+    fen: "8/8/8/8/8/5k2/5p1K/8 b - - 0 1",
+    prompt:
+      "Black to move and force mate in two. Avoid an immediate draw by leaving White exactly one legal reply.",
+    answer: "f2f1r",
+    goal: "mate",
+    completionLabel: "Correct",
+    continuation: ["h2h3", "f1h1"],
+    hints: [
+      "A promotion can cover too many squares. Count White’s legal replies.",
+      "Leave h3 unguarded with the rook promotion; the king on f3 controls g2, g3 and g4.",
+      "1…f1=R 2. Kh3 Rh1#.",
+    ],
+    explanation:
+      "1…f1=R forces 2. Kh3, the only legal reply, then 2…Rh1# is mate. f1=Q stalemates White by covering h3. Bishop and knight promotions leave insufficient mating material.",
+    refutations: {
+      f2f1q: {
+        reply: null,
+        terminal: "stalemate",
+        explanation:
+          "f1=Q is stalemate: White has no legal move and is not in check. Leave h3 available instead.",
+      },
+      f2f1b: {
+        reply: null,
+        terminal: "insufficient-material",
+        explanation:
+          "f1=B is an immediate draw by insufficient material. A lone bishop cannot mate a lone king.",
+      },
+      f2f1n: {
+        reply: null,
+        terminal: "insufficient-material",
+        explanation:
+          "f1=N+ is an immediate draw by insufficient material. A lone knight cannot mate a lone king.",
+      },
+    },
+  },
 ];
-
-export const advancedTacticsProgressKey = "chesslens-advanced-tactics-v1";
-
-export function isAdvancedTacticsProgress(value: unknown): value is string[] {
-  return (
-    Array.isArray(value) &&
-    value.length <= advancedTactics.length &&
-    value.every(
-      (id) =>
-        typeof id === "string" && advancedTactics.some((t) => t.id === id),
-    )
-  );
-}
 
 export function solvesAdvancedTactic(
   tactic: AdvancedTactic,

@@ -15,13 +15,13 @@
 | Review | 6 | 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Games | 11 | 6 | 3 | 0 | 0 | 0 | 1 | 0 | 1 |
 | New Game | 5 | 3 | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
-| Learn | 29 | 19 | 6 | 0 | 4 | 0 | 0 | 0 | 0 |
+| Learn | 30 | 20 | 6 | 0 | 4 | 0 | 0 | 0 | 0 |
 | My Patterns | 4 | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Settings | 5 | 3 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
 | Engine and bots | 8 | 3 | 0 | 0 | 2 | 2 | 0 | 1 | 0 |
 | Grandmasters | 11 | 4 | 4 | 0 | 2 | 0 | 1 | 0 | 0 |
 | Infrastructure | 15 | 6 | 3 | 0 | 3 | 0 | 2 | 1 | 0 |
-| All | 94 | 50 | 18 | 0 | 12 | 3 | 8 | 2 | 1 |
+| All | 95 | 51 | 18 | 0 | 12 | 3 | 8 | 2 | 1 |
 
 These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **30 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
 
@@ -32,7 +32,7 @@ These are counts of scoped outcomes, not a product completion percentage. The to
 | Review | Board replay, move icons, autoplay, tactical arrows, alternative lines and summary/timeline under Insights. Expected-score v4 has negative tests. | RV04 needs four annotated comparisons. RV06 would explain changed verdicts. Never present model estimates as proprietary service ratings. |
 | Games | Three sources, current review highlight, 30-row pages, saved collections, draft recovery, filtered analysis and PGN export. Portrait Recent and Saved are distinct. The [persistent calendar](ui-design/calendar-persistence.md) supersedes the session-only prototype. | GA06 is live and publicly verified. GA07 covers interrupted operations. GA08 still needs long labels and very large ordinals. GA11 measures large-library capacity; indexed/lazy loading and backup migration are not yet shipped. Year overview counts unfiltered activity while the day view follows list filters. |
 | New Game | Direct setup, side and engine choice, time categories, two elapsed clocks when untimed, promotion picker, history, Hint, Undo and deferred play. | Confirm first launch and pause behaviour on a real device under NG04. Retain legal-input and active-session guards. |
-| Learn | [Coordinate drills and accuracy heatmaps](coordinate-training.md), dedicated Practice, 26 opening lines, separate Middlegames, 30 endgames, championship decisions, full-game sparring, tactical challenges, model replay, position-practice recovery and a shared assessment overview. | CT09–12 cover adaptive practice, scorecard integration, memory and audio. LE06–09 and LE11–12 retain exact coverage, explanations, full-game training and layout work. Candidate moves and short drills do not establish mastery. |
+| Learn | [Coordinate drills and accuracy heatmaps](coordinate-training.md), dedicated Practice, 26 opening lines, separate Middlegames, 30 endgames, championship decisions, full-game sparring, [verified promotion tactics](underpromotion-tactics.md), model replay, position-practice recovery and a shared assessment overview. | CT09–12 cover adaptive practice, scorecard integration, memory and audio. LE06–09 and LE11–12 retain exact coverage, explanations, full-game training and layout work. Candidate moves and short drills do not establish mastery. |
 | My Patterns | Historical dates, recurring positions, opening outcomes, tactical groups and personal practice. Learn includes first-decision scorecards, a seven-day check, timed conversion and timed rook defence. | MP03 needs larger independently verified samples and real-device validation. MP04 would show coverage and missing data. |
 | Settings | Theme and piece independence, engine downloads, local persistence, storage controls, job manager, backup preview and optional Drive workflow. | ST03 requires a real deployment-origin round trip. Keep backup conflict handling distinct from account sync. |
 | Engines | Stockfish 19 Lite and Full, two Lozza variants, CPU profiles, compatible analysis reuse and an independently tested Beginner experiment. | Beginner v2 is experimental. Named GM bots and equivalent Elo labels are unvalidated. EN04–06 and EN08 gate changes. |
