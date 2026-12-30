@@ -175,6 +175,19 @@ function OpeningLesson({
       <a href={opening.model.source} target="_blank" rel="noreferrer">
         Game source
       </a>
+      {opening.model.sourceLicense && (
+        <>
+          {" "}
+          · Lichess broadcast ·{" "}
+          <a
+            href="https://creativecommons.org/licenses/by-sa/4.0/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {opening.model.sourceLicense}
+          </a>
+        </>
+      )}
     </p>
   );
   return (
@@ -360,6 +373,23 @@ function OpeningLesson({
         <p>
           <strong>Middlegame focus</strong> {opening.middlegameFocus}
         </p>
+        {!isModel && opening.model.sourceLicense && (
+          <p className="muted">
+            Recorded study line from{" "}
+            <a href={opening.model.source} target="_blank" rel="noreferrer">
+              Lichess broadcast
+            </a>{" "}
+            ·{" "}
+            <a
+              href="https://creativecommons.org/licenses/by-sa/4.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              {opening.model.sourceLicense}
+            </a>
+            . Original ChessLens teaching notes.
+          </p>
+        )}
       </details>
     </section>
   );
