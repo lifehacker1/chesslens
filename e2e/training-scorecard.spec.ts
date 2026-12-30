@@ -527,7 +527,7 @@ test("timed rook defence starts as Black, resumes and returns to Philidor practi
   await expect(page.getByText("Resigned", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Practise Philidor" }).click();
   await expect(
-    page.getByText("Philidor switch · Rear checks from rank one", {
+    page.getByText("Philidor switch · Rear checks from rank two", {
       exact: true,
     }),
   ).toBeVisible();

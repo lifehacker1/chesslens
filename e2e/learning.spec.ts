@@ -453,3 +453,111 @@ test("Learn lists activities and position practice returns to the selected Expla
     activePlyValue,
   );
 });
+
+test("corrected endgames reject losing moves, resume a drawing alternative, and finish the stalemate", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Endgames", exact: true }).click();
+  const study = page.getByRole("group", {
+    name: "Study position",
+    exact: true,
+  });
+  const square = (name: string) => study.locator(`[data-square="${name}"]`);
+  async function move(from: string, to: string) {
+    await square(from).click();
+    await square(to).click();
+  }
+  async function select(name: RegExp) {
+    await page.getByRole("button", { name }).click();
+    await expect(study).toBeVisible();
+  }
+  const status = page.getByRole("status").filter({
+    hasText: /Try another legal move|Your opponent replied|Objective achieved/,
+  });
+  await select(/Rule of the square/);
+  await move("e4", "d4");
+  await expect(status).toContainText("Try another legal move");
+  await expect(square("e4")).toHaveAccessibleName("e4 Black k");
+  await move("e4", "d5");
+  await expect(status).toContainText("Your opponent replied");
+  await expect(square("d5")).toHaveAccessibleName("d5 Black k");
+  await expect(square("a6")).toHaveAccessibleName("a6 White p");
+  await page.getByRole("button", { name: "Back to Endgames" }).click();
+
+  await select(/Philidor switch/);
+  await move("b6", "b1");
+  await expect(status).toContainText("Try another legal move");
+  await expect(square("b6")).toHaveAccessibleName("b6 Black r");
+  await move("b6", "b3");
+  await expect(status).toContainText("Your opponent replied");
+  await expect(square("b3")).toHaveAccessibleName("b3 Black r");
+  await expect(square("h8")).toHaveAccessibleName("h8 White r");
+  await page
+    .getByRole("button", { name: "Play vs Stockfish", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Back to lesson", exact: true })
+    .click();
+  await expect(square("b3")).toHaveAccessibleName("b3 Black r");
+  await expect(square("h8")).toHaveAccessibleName("h8 White r");
+  await move("e8", "e7");
+  await expect(status).toContainText("Objective achieved");
+  await expect(square("e7")).toHaveAccessibleName("e7 Black k");
+  await page.getByRole("button", { name: "Back to Endgames" }).click();
+
+  await select(/Stalemate corner/);
+  await move("b1", "a1");
+  await expect(status).toContainText("Objective achieved");
+  await expect(square("a1")).toHaveAccessibleName("a1 Black k");
+  await expect(square("c2")).toHaveAccessibleName("c2 White q");
+  await expect(
+    page.getByRole("button", { name: "Play vs Stockfish", exact: true }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Back to Endgames" }).click();
+
+  await select(/Lucena play-out/);
+  for (const size of [
+    { width: 360, height: 640 },
+    { width: 407, height: 904 },
+    { width: 844, height: 390 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBe(size.width);
+    const box = await study.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(size.width + 1);
+  }
+  await expect(square("g7")).toHaveAccessibleName("g7 Black k");
+  for (const [from, to] of [
+    ["d8", "c7"],
+    ["c7", "d6"],
+    ["d6", "c6"],
+    ["c6", "d5"],
+    ["h4", "d4"],
+    ["d5", "d4"],
+    ["d7", "d8"],
+  ])
+    await move(from, to);
+  await page
+    .getByRole("group", { name: "Choose promotion piece" })
+    .getByRole("button", { name: "Queen", exact: true })
+    .click();
+  await expect(status).toContainText("Objective achieved");
+  await expect(square("d8")).toHaveAccessibleName("d8 White q");
+  await page.getByRole("button", { name: "Back to Endgames" }).click();
+  await expect(
+    page.getByText("3 of 30 lessons completed on this device."),
+  ).toBeVisible();
+  await page.reload();
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Endgames", exact: true }).click();
+  await expect(
+    page.getByText("3 of 30 lessons completed on this device."),
+  ).toBeVisible();
+});
