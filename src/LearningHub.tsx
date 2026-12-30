@@ -3,6 +3,7 @@ import { usePortraitPhone } from "./usePortraitPhone";
 import { ConversionScorecard } from "./ConversionScorecard";
 import { timedAssessmentTrack } from "./conversionAssessment";
 import { TrainingScorecard } from "./TrainingScorecard";
+import { TrainingPathway } from "./TrainingPathway";
 import {
   isScorecardTrack,
   type ScorecardTrack,
@@ -1568,9 +1569,11 @@ export type LearnTab =
   | "openings"
   | "middlegames"
   | "championship"
-  | "scorecard";
+  | "scorecard"
+  | "pathway";
 
 const learnActivities = [
+  { id: "pathway", label: "Training pathway" },
   { id: "practice", label: "Practice" },
   { id: "coordinates", label: "Coordinates" },
   { id: "openings", label: "Openings" },
@@ -1934,6 +1937,7 @@ export function LearningHub({
     [tab, visible],
   );
   const activityDetails = {
+    pathway: "Club to Master Study",
     coordinates,
     master: "Players & championships",
     practice: `${duePuzzles.length} due`,
@@ -2114,7 +2118,7 @@ export function LearningHub({
                           ? "end"
                           : id === "master"
                             ? "coach"
-                            : id === "scorecard"
+                            : id === "scorecard" || id === "pathway"
                               ? "analyse"
                               : id
                     }
@@ -2145,6 +2149,22 @@ export function LearningHub({
             onHome={() => openActivity("home")}
           />
         </div>
+      )}
+      {tab === "pathway" && (
+        <TrainingPathway
+          visible={visible}
+          onBack={() => openActivity("home")}
+          onAssessment={(track) => {
+            selectScorecardTrack(track);
+            openActivity("scorecard");
+          }}
+          onPractice={(destination) => {
+            if (destination === "master") {
+              openActivity("practice");
+              setMasterOrigin("home");
+            } else openActivity(destination);
+          }}
+        />
       )}
       {tab === "coordinates" && (
         <CoordinateTrainer

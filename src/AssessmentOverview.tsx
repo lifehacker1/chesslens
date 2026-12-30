@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { assessmentOverview } from "./assessmentOverviewModel";
-import { readScorecardAttempts } from "./learningStorage";
-import { getPlaySession } from "./playStorage";
-import { conversionForms, defenceForms } from "./conversionAssessment";
+import { readAssessmentOverview } from "./assessmentOverviewReader";
 import {
   allAssessmentTracks,
   type DisplayScorecardTrack,
@@ -36,21 +34,8 @@ export function AssessmentOverview({
     setData(null);
     setError(false);
     try {
-      const [attempts, before, after, defenceBefore, defenceAfter] =
-        await Promise.all([
-          readScorecardAttempts(),
-          getPlaySession(conversionForms[0].id),
-          getPlaySession(conversionForms[1].id),
-          getPlaySession(defenceForms[0].id),
-          getPlaySession(defenceForms[1].id),
-        ]);
-      if (id === request.current)
-        setData(
-          assessmentOverview(attempts, [before, after], Date.now(), [
-            defenceBefore,
-            defenceAfter,
-          ]),
-        );
+      const snapshot = await readAssessmentOverview();
+      if (id === request.current) setData(snapshot);
     } catch {
       if (id === request.current) setError(true);
     }

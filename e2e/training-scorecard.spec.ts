@@ -1164,3 +1164,191 @@ test("assessment overview reads on demand, hides partial scores, and opens the n
   ).toBeVisible();
   await expect(page.locator(".assessment-overview")).toHaveCount(0);
 });
+
+test("training pathway connects curriculum stages to real checks without starting them", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.clock.install();
+  await page.goto("/");
+  const openPath = async () => {
+    await page
+      .getByRole("navigation", { name: "Learning activities" })
+      .getByRole("button", { name: "Training pathway", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Training pathway" }),
+    ).toBeVisible();
+  };
+  await openMobileTab(page, "Learn");
+  await openPath();
+  const recommendation = page.getByRole("region", {
+    name: "Recommended next step",
+  });
+  await expect(recommendation).toContainText(
+    "Recommended next check: Check evasion",
+  );
+  const stages = [
+    "1. Club fundamentals",
+    "2. Advanced decisions",
+    "3. Tournament play",
+    "4. Master study",
+  ];
+  for (const name of stages)
+    await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
+  for (const size of [
+    { width: 360, height: 640 },
+    { width: 390, height: 844 },
+    { width: 407, height: 904 },
+    { width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize(size);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(size.width);
+  }
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await page.evaluate(() =>
+    document.documentElement.style.removeProperty("font-size"),
+  );
+  const masterActions = page.getByRole("group", {
+    name: "4. Master study practice",
+  });
+  expect(
+    await masterActions.evaluate((el) => getComputedStyle(el).display),
+  ).toBe("flex");
+  expect(
+    await masterActions.evaluate((el) =>
+      parseFloat(getComputedStyle(el).rowGap),
+    ),
+  ).toBeGreaterThanOrEqual(8);
+  const next = recommendation.getByRole("button", {
+    name: "Open Check evasion check",
+    exact: true,
+  });
+  expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await next.click();
+  await expect(
+    page.getByRole("button", { name: "Start first check", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Start first check", exact: true })
+    .click();
+  await expect(
+    page.getByRole("group", { name: "Scorecard board" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Back to Learn", exact: true })
+    .click();
+  await openPath();
+  await expect(page.getByRole("region", { name: stages[0] })).toContainText(
+    "First check in progress · 0/3 answered",
+  );
+  await expect(recommendation).toContainText(
+    "Recommended next check: Check evasion",
+  );
+  await context.setOffline(true);
+  await page.reload();
+  await openMobileTab(page, "Learn");
+  await openPath();
+  await expect(page.getByRole("region", { name: stages[0] })).toContainText(
+    "First check in progress · 0/3 answered",
+  );
+  await page
+    .getByRole("region", { name: stages[3] })
+    .getByRole("button", { name: "Choose a championship rehearsal" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Championship training" }),
+  ).toBeVisible();
+  await context.setOffline(false);
+});
+
+test("training pathway retries failed evidence reads without starting or resolving expired attempts", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await expect(
+    page.getByRole("navigation", { name: "Learning activities" }),
+  ).toBeVisible();
+  await page.evaluate(async () => {
+    const opened = indexedDB.open("chesslens-learning", 1);
+    opened.onupgradeneeded = () => opened.result.createObjectStore("data");
+    await new Promise<void>((resolve, reject) => {
+      opened.onerror = () => reject(opened.error);
+      opened.onsuccess = () => {
+        const db = opened.result;
+        const tx = db.transaction("data", "readwrite");
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onabort = tx.onerror = () => {
+          db.close();
+          reject(tx.error);
+        };
+        const start = Date.now() - 120_000;
+        tx.objectStore("data").put(
+          [
+            {
+              positionId: "check-evasion-v1:before-1",
+              startedAt: start,
+              deadlineAt: start + 90_000,
+              result: null,
+            },
+          ],
+          "scorecard-attempts-v1",
+        );
+      };
+    });
+    const original = IDBObjectStore.prototype.get;
+    let fail = true;
+    IDBObjectStore.prototype.get = function (key) {
+      if (key === "scorecard-attempts-v1" && fail) {
+        fail = false;
+        throw new Error("Synthetic pathway read failure");
+      }
+      return original.call(this, key);
+    };
+  });
+  await page
+    .getByRole("navigation", { name: "Learning activities" })
+    .getByRole("button", { name: "Training pathway", exact: true })
+    .click();
+  const next = page.getByRole("region", { name: "Recommended next step" });
+  await expect(next).toContainText("Could not read saved assessments");
+  await next.getByRole("button", { name: "Retry pathway" }).click();
+  await expect(next).toContainText("Recommended next check: Check evasion");
+  await expect(
+    page.getByRole("region", { name: "1. Club fundamentals" }),
+  ).toContainText("First check in progress · 0/3 answered");
+  const ledger = await page.evaluate(async () => {
+    const open = indexedDB.open("chesslens-learning", 1);
+    return new Promise<any[]>((resolve, reject) => {
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const req = db
+          .transaction("data")
+          .objectStore("data")
+          .get("scorecard-attempts-v1");
+        req.onsuccess = () => {
+          db.close();
+          resolve(req.result);
+        };
+        req.onerror = () => {
+          db.close();
+          reject(req.error);
+        };
+      };
+    });
+  });
+  expect(ledger).toHaveLength(1);
+  expect(ledger[0].result).toBeNull();
+});
