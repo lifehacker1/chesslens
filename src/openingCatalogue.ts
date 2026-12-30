@@ -1,4 +1,5 @@
 import { parseGame } from "./game";
+import { exactOpeningCoverage } from "./openingCoverage";
 
 export type OpeningRepertoire = "white" | "black";
 
@@ -32,7 +33,7 @@ const catalogue: Array<{
   white: string;
   black: string;
   notes: Record<number, string>;
-  model: ReturnType<typeof modelGame>;
+  model: ReturnType<typeof modelGame> & { sourceLicense?: string };
 }> = [
   {
     id: "italian",
@@ -612,6 +613,7 @@ const catalogue: Array<{
       "1. Nf3 d5 2. g3 Nf6 3. Bg2 g6 4. c4 d4 5. d3 Bg7 6. b4 O-O 7. Nbd2 c5 8. Nb3 cxb4 9. Bb2 Nc6 10. Nbxd4 Nxd4 11. Bxd4 b6 12. a3 Bb7 13. Bb2 bxa3 14. Rxa3 Qc7 15. Qa1 Ne8 16. Bxg7 Nxg7 17. O-O Ne6 18. Rb1",
     ),
   },
+  ...exactOpeningCoverage,
 ];
 
 export const masterOpenings = catalogue.map(({ notes, ...opening }) => {

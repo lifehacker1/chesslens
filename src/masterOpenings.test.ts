@@ -30,9 +30,9 @@ describe("Master Openings catalogue", () => {
     },
   );
 
-  it("expands to 26 verified White and Black repertoire openings with legal checkpoints", () => {
-    expect(masterOpenings.length).toBe(26);
-    expect(new Set(masterOpenings.map((o) => o.id)).size).toBe(26);
+  it("expands to 38 verified White and Black repertoire openings with legal checkpoints", () => {
+    expect(masterOpenings.length).toBe(38);
+    expect(new Set(masterOpenings.map((o) => o.id)).size).toBe(38);
     expect(
       masterOpenings.filter((o) => o.repertoire === "white").length,
     ).toBeGreaterThanOrEqual(10);

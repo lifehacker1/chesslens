@@ -527,3 +527,103 @@ test("Learn move strip fits enlarged text and keeps the selected move centered",
   await expect(selected).toHaveAttribute("data-learn-ply", "8");
   await assertStrip();
 });
+
+test("all documented ECO gaps are searchable and new model games share the exact Review and drill position", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Openings", exact: true }).click();
+  await expect(page.locator(".master-game-row")).toHaveCount(38);
+  const search = page.getByRole("searchbox", { name: "Search openings" });
+  for (const eco of [
+    "C57",
+    "C25",
+    "C30",
+    "B70",
+    "C02",
+    "D53",
+    "D58",
+    "E20",
+    "D85",
+    "E15",
+    "A57",
+    "B12",
+  ]) {
+    await search.fill(eco);
+    await expect(page.locator(".master-game-row")).toHaveCount(1);
+    await expect(page.locator(".master-game-row .opening-eco")).toHaveText(eco);
+  }
+  const filter = page.getByRole("group", { name: "Opening repertoire" });
+  await filter.getByRole("button", { name: "White", exact: true }).click();
+  await expect(page.getByText("No openings match your search.")).toBeVisible();
+  await filter.getByRole("button", { name: "Black", exact: true }).click();
+  const row = page.locator(".master-game-row");
+  await expect(row).toContainText("Caro–Kann · Advance");
+  await row.click();
+  const study = page.getByRole("group", {
+    name: "Opening study board",
+    exact: true,
+  });
+  const controls = page.getByRole("group", {
+    name: "Board controls",
+    exact: true,
+  });
+  await controls.locator("summary").click();
+  await page
+    .getByRole("button", { name: "Key position: 5… c5", exact: true })
+    .click();
+  await expect(square(study, "c5")).toHaveAccessibleName("c5 Black p");
+  await expect(
+    page.getByText("c5 immediately tests the d4 pawn chain."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Model game", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Game source" })).toHaveAttribute(
+    "href",
+    /ZLEcLbcn$/,
+  );
+  await expect(
+    page.getByRole("link", { name: "CC BY-SA 4.0", exact: true }),
+  ).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
+  await controls.locator("summary").click();
+  await page
+    .getByRole("button", { name: "Key position: 5… c5", exact: true })
+    .click();
+  await controls.locator("summary").click();
+  await page
+    .getByRole("button", { name: "Open in Game Review", exact: true })
+    .click();
+  await expect(page.locator(".app")).toHaveAttribute("data-current-ply", "10");
+  await expect(
+    page.getByText("Caruana, Fabiano", { exact: true }).first(),
+  ).toBeVisible();
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Drill", exact: true }).click();
+  const drill = page.getByRole("group", { name: "Opening drill board" });
+  await page
+    .getByRole("group", { name: "Practise as" })
+    .getByRole("button", { name: "Black" })
+    .click();
+  await move(drill, "c7", "c6");
+  await expect(square(drill, "d4")).toHaveAccessibleName("d4 White p");
+  await move(drill, "d7", "d5");
+  await expect(square(drill, "e5")).toHaveAccessibleName("e5 White p");
+  await move(drill, "c8", "f5");
+  await expect(square(drill, "f3")).toHaveAccessibleName("f3 White n");
+  await page.getByRole("button", { name: "Model game", exact: true }).click();
+  await controls.locator("summary").click();
+  await page
+    .getByRole("button", { name: "Play from this position", exact: true })
+    .click();
+  const play = page.getByRole("region", { name: "Play chess" });
+  await expect(play).toContainText("Caro–Kann · Advance · model after 5… c5");
+  const board = play.getByRole("group", { name: "Play board" });
+  await expect(square(board, "c5")).toHaveAccessibleName("c5 Black p");
+  await play.getByRole("button", { name: "Casual", exact: true }).click();
+  await play.getByRole("button", { name: "Start game", exact: true }).click();
+  await expect(play.getByRole("status")).toContainText("Your turn");
+  await play.getByRole("button", { name: "Back to lesson" }).click();
+  await expect(page.locator(".learn-move-chip[aria-current]")).toHaveText(
+    "5… c5",
+  );
+});

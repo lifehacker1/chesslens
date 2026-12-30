@@ -126,6 +126,21 @@ test("installed shell opens Learn for the first time offline", async ({
     await expect(
       page.getByRole("group", { name: "Opening study board", exact: true }),
     ).toBeVisible();
+    await page
+      .getByRole("button", { name: "All openings", exact: true })
+      .click();
+    await page.getByRole("searchbox", { name: "Search openings" }).fill("B12");
+    await page.locator(".master-game-row").click();
+    await page.getByRole("button", { name: "Model game", exact: true }).click();
+    await expect(
+      page.getByRole("link", { name: "Game source" }),
+    ).toHaveAttribute("href", /ZLEcLbcn$/);
+    await expect(
+      page.getByRole("group", {
+        name: "Opening model game board",
+        exact: true,
+      }),
+    ).toBeVisible();
   } finally {
     await context.setOffline(false);
   }

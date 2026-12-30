@@ -11,7 +11,7 @@ import {
   themeMode,
 } from "./AppAppearance";
 import { PlayGame, type PlayRequest } from "./PlayGame";
-import { masterOpenings } from "./openingCatalogue";
+import { isKnownOpeningId } from "./openingIds";
 import {
   listPlaySessions,
   type PlaySession,
@@ -1493,7 +1493,7 @@ function App({
       return;
     }
     if (source.kind === "opening") {
-      const exists = masterOpenings.some((o) => o.id === source.openingId);
+      const exists = isKnownOpeningId(source.openingId);
       setSelectedOpening(exists ? source.openingId : undefined);
       setLearnTab("openings");
     } else if (source.kind === "championship") {
