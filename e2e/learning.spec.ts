@@ -165,13 +165,13 @@ test("learn: compare roots, retry hidden solution, persist practice and lessons"
   await study.getByRole("button", { name: "e4 empty", exact: true }).click();
   await page.getByRole("button", { name: "Back to Endgames" }).click();
   await expect(
-    page.getByText("1 of 30 lessons completed on this device."),
+    page.getByText("1 of 31 lessons completed on this device."),
   ).toBeVisible();
   await page.reload();
   await openMobileTab(page, "Learn");
   await page.getByRole("button", { name: "Endgames", exact: true }).click();
   await expect(
-    page.getByText("1 of 30 lessons completed on this device."),
+    page.getByText("1 of 31 lessons completed on this device."),
   ).toBeVisible();
 });
 
@@ -513,6 +513,9 @@ test("corrected endgames reject losing moves, resume a drawing alternative, and 
   await expect(status).toContainText("Objective achieved");
   await expect(square("a1")).toHaveAccessibleName("a1 Black k");
   await expect(square("c2")).toHaveAccessibleName("c2 White q");
+  await expect(page.locator(".learn-turn:visible")).toHaveText(
+    "Stalemate · Completed ✓",
+  );
   await expect(
     page.getByRole("button", { name: "Play vs Stockfish", exact: true }),
   ).toBeDisabled();
@@ -552,12 +555,130 @@ test("corrected endgames reject losing moves, resume a drawing alternative, and 
   await expect(square("d8")).toHaveAccessibleName("d8 White q");
   await page.getByRole("button", { name: "Back to Endgames" }).click();
   await expect(
-    page.getByText("3 of 30 lessons completed on this device."),
+    page.getByText("3 of 31 lessons completed on this device."),
   ).toBeVisible();
   await page.reload();
   await openMobileTab(page, "Learn");
   await page.getByRole("button", { name: "Endgames", exact: true }).click();
   await expect(
-    page.getByText("3 of 30 lessons completed on this device."),
+    page.getByText("3 of 31 lessons completed on this device."),
+  ).toBeVisible();
+});
+
+test("winning triangulation follows the shortest triangle, preserves return position and labels the final turn", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Endgames", exact: true }).click();
+  await page
+    .getByRole("button", { name: /Winning king triangulation/ })
+    .click();
+  const board = page.getByRole("group", {
+    name: "Study position",
+    exact: true,
+  });
+  const square = (name: string) => board.locator(`[data-square="${name}"]`);
+  async function move(from: string, to: string) {
+    await square(from).click();
+    await square(to).click();
+  }
+  const turn = page.locator(".learn-turn:visible");
+  const hint = page.getByRole("button", { name: "Lesson hint", exact: true });
+  await expect(turn).toHaveText("White to move");
+  await move("g5", "f5");
+  await expect(
+    page.getByRole("status").filter({ hasText: "draws against best defence" }),
+  ).toBeVisible();
+  await expect(square("g5")).toHaveAccessibleName("g5 White k");
+  await expect(turn).not.toContainText("Completed");
+  await hint.click();
+  await expect(
+    page.getByText("Start the triangle by moving to h5.", { exact: true }),
+  ).toBeVisible();
+  await move("g5", "h5");
+  await expect(square("h8")).toHaveAccessibleName("h8 Black k");
+  await expect(
+    page.getByText("Start the triangle by moving to h5.", { exact: true }),
+  ).toHaveCount(0);
+  await hint.click();
+  await expect(
+    page.getByText("Move diagonally back to g4, keeping the win.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  // Kg5 is a winning but longer line, not a false chess error.
+  await move("h5", "g5");
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Other legal king moves still win" }),
+  ).toBeVisible();
+  await expect(square("h5")).toHaveAccessibleName("h5 White k");
+  await page
+    .getByRole("button", { name: "Play vs Stockfish", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Back to lesson", exact: true })
+    .click();
+  await expect(square("h5")).toHaveAccessibleName("h5 White k");
+  await expect(square("h8")).toHaveAccessibleName("h8 Black k");
+  await move("h5", "g4");
+  await expect(square("h7")).toHaveAccessibleName("h7 Black k");
+  await expect(turn).toHaveText("White to move");
+  await hint.click();
+  await expect(
+    page.getByText(/Return to g5. The pieces are back/),
+  ).toBeVisible();
+  await move("g4", "g5");
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Same piece placement, Black to move" }),
+  ).toBeVisible();
+  await expect(turn).toHaveText("Black to move · Completed ✓");
+  await expect(square("g5")).toHaveAccessibleName("g5 White k");
+  await expect(square("h7")).toHaveAccessibleName("h7 Black k");
+  await expect(square("f6")).toHaveAccessibleName("f6 White p");
+  await expect(square("f7")).toHaveAccessibleName("f7 Black p");
+  await expect(square("h4")).toHaveAccessibleName("h4 White p");
+  await expect(hint).toBeDisabled();
+  for (const size of [
+    { width: 360, height: 640 },
+    { width: 407, height: 904 },
+    { width: 844, height: 390 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBe(size.width);
+    const box = await board.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(size.width + 1);
+  }
+  await page
+    .getByRole("button", { name: "Play vs Stockfish", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Back to lesson", exact: true })
+    .click();
+  await expect(turn).toHaveText("Black to move · Completed ✓");
+  await expect(square("g5")).toHaveAccessibleName("g5 White k");
+  await page
+    .getByRole("button", { name: "Restart lesson", exact: true })
+    .click();
+  await expect(turn).toHaveText("White to move · Completed ✓");
+  await expect(hint).toBeEnabled();
+  await page.getByRole("button", { name: "Back to Endgames" }).click();
+  await expect(
+    page.getByText("1 of 31 lessons completed on this device."),
+  ).toBeVisible();
+  await page.reload();
+  await openMobileTab(page, "Learn");
+  await page.getByRole("button", { name: "Endgames", exact: true }).click();
+  await expect(
+    page.getByText("1 of 31 lessons completed on this device."),
   ).toBeVisible();
 });

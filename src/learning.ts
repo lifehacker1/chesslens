@@ -164,6 +164,9 @@ export interface EndgameLesson {
   alternates?: string[];
   continuation?: string[];
   hint: string;
+  stepHints?: readonly string[];
+  stepFeedback?: readonly string[];
+  completionMessage?: string;
 }
 
 export const lessons: readonly EndgameLesson[] = [
@@ -307,6 +310,29 @@ export const lessons: readonly EndgameLesson[] = [
     answer: "c6d6",
     alternates: ["c6b6"],
     hint: "Stay on the sixth rank: Kd6 or Kb6 preserves the win.",
+  },
+  {
+    id: "triangulation-win",
+    category: "pawns",
+    categoryLabel: "King & pawn",
+    name: "Winning king triangulation",
+    fen: "8/5p1k/5P2/6K1/7P/8/8/8 w - - 0 1",
+    text: "Return to the same diagram in three White king moves, but make Black move next. Only one first move wins against best defence. Black follows a longest-resistance tablebase line; other winning moves later may not complete this shortest triangle. Then practise the resulting position against Stockfish.",
+    answer: "g5h5",
+    continuation: ["h7h8", "h5g4", "h8h7", "g4g5"],
+    hint: "Start the triangle by moving to h5.",
+    stepHints: [
+      "Start the triangle by moving to h5.",
+      "Move diagonally back to g4, keeping the win.",
+      "Return to g5. The pieces are back where they began, but it will be Black's turn.",
+    ],
+    stepFeedback: [
+      "That legal move draws against best defence. Find the only winning first move.",
+      "Other legal king moves still win, but take longer. Find the shortest triangle.",
+      "Kh5 also wins but does not complete the triangle; the other alternatives draw. Return to the original diagram.",
+    ],
+    completionMessage:
+      "Objective achieved. Same piece placement, Black to move; White still wins against best defence.",
   },
   {
     id: "breakthrough",
