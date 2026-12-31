@@ -1628,3 +1628,232 @@ test.describe("Calendar list restoration", () => {
     }
   });
 });
+
+test.describe("calendar pending review return", () => {
+  test.use({ timezoneId: "Asia/Kolkata" });
+  for (const { count, targetNumber, survivorNumber, title } of [
+    {
+      count: 38,
+      targetNumber: "05",
+      survivorNumber: "04",
+      title:
+        "completing a pending review returns to the surviving row and page",
+    },
+    {
+      count: 31,
+      targetNumber: "01",
+      survivorNumber: "02",
+      title:
+        "completing the final pending row returns to the previous surviving page",
+    },
+  ]) {
+    test(title, async ({ page }, info) => {
+      const user = "calendarpending";
+      const targetName = "Pending Match " + targetNumber;
+      const survivorName = "Pending Match " + survivorNumber;
+      const base = `https://api.chess.com/pub/player/${user}/games/`;
+      const calls: string[] = [];
+      const game = (id: number, opponent: string, day = 1) => ({
+        url: "https://www.chess.com/game/live/" + (1000 + id),
+        pgn: `[White "${user}"]\n[Black "${opponent}"]\n[Result "1-0"]\n\n1. e4 e5 1-0`,
+        white: { username: user, result: "win" },
+        black: { username: opponent, result: "resigned" },
+        rules: "chess",
+        time_class: "blitz",
+        time_control: "180",
+        end_time: Date.UTC(2026, 9, day, 12, 0, id) / 1000,
+      });
+      await page.route(base + "archives", (r) => {
+        calls.push("index");
+        return r.fulfill({ json: { archives: [base + "2026/10"] } });
+      });
+      await page.route(base + "2026/10", (r) => {
+        calls.push("10");
+        return r.fulfill({
+          json: {
+            games: [
+              ...Array.from({ length: count }, (_, i) =>
+                game(i + 1, `Pending Match ${String(i + 1).padStart(2, "0")}`),
+              ),
+              game(count + 1, "Different opponent"),
+              game(count + 2, "Pending Match other day", 2),
+            ],
+          },
+        });
+      });
+      await page.addInitScript(() =>
+        localStorage.setItem("chesslens-auto-sync-v1", "false"),
+      );
+      await page.goto("/");
+      await openMobileTab(page, "Settings");
+      await page
+        .getByLabel("Review speed", { exact: true })
+        .selectOption("battery");
+      await openMobileTab(page, "Games");
+      await page
+        .getByRole("button", { name: "Chess.com", exact: true })
+        .click();
+      await page.getByLabel("Chess.com username").fill(user);
+      await openOctober(page);
+      const activity = page.getByRole("button", { name: /^Activity calendar/ });
+      if (!mobile()) await activity.click();
+      const day = page.locator('[data-date="2026-10-01"]');
+      await day.click();
+      await showGamesSearch(page);
+      await page.getByLabel("Search games").fill("Pending Match");
+      await page.getByRole("button", { name: "Filters", exact: true }).click();
+      const filters = page.getByRole("dialog", { name: "Filters" });
+      await filters.getByLabel("Speed").selectOption("blitz");
+      await filters.getByLabel("Result").selectOption("win");
+      await filters.getByLabel("Review status").selectOption("pending");
+      await expect(filters.getByRole("status")).toContainText(
+        count + " matching games",
+      );
+      await filters.getByRole("button", { name: "Done" }).click();
+      const pagination = page.getByRole("navigation", {
+        name: "Games pagination",
+      });
+      const cards = page.locator(".cc-game-card");
+      await pagination.getByRole("button", { name: "Next page" }).click();
+      await expect(pagination).toContainText(`31–${count} of ${count}`);
+      const target = cards.filter({ hasText: targetName });
+      const survivor = cards.filter({ hasText: survivorName });
+      await target.evaluate((el) =>
+        window.scrollBy({
+          top: el.getBoundingClientRect().top - 170,
+          behavior: "instant",
+        }),
+      );
+      await expect(
+        target.getByRole("button", { name: "Review game", exact: true }),
+      ).toBeInViewport();
+      const beforeTop = await target.evaluate(
+        (el) => el.getBoundingClientRect().top,
+      );
+      expect(beforeTop).toBeGreaterThan(100);
+      await page.screenshot({
+        path: info.outputPath("pending-before.png"),
+        animations: "disabled",
+      });
+      await target
+        .getByRole("button", { name: "Review game", exact: true })
+        .click();
+      await expect(
+        page.getByText("Analysis complete", { exact: true }),
+      ).toBeVisible({ timeout: 60000 });
+      // The completed record must be durable, not merely a transient UI state.
+      await expect
+        .poll(() =>
+          page.evaluate(
+            (name) =>
+              new Promise<number>((resolve, reject) => {
+                const request = indexedDB.open("chesslens-reviews");
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                  const db = request.result;
+                  const read = db
+                    .transaction("games", "readonly")
+                    .objectStore("games")
+                    .getAll();
+                  read.onerror = () => {
+                    db.close();
+                    reject(read.error);
+                  };
+                  read.onsuccess = () => {
+                    const saved = read.result.find((entry) =>
+                      entry.session?.pgn?.includes(name),
+                    );
+                    resolve(
+                      Object.keys(saved?.session?.evaluations ?? {}).length,
+                    );
+                    db.close();
+                  };
+                };
+              }),
+            targetName,
+          ),
+        )
+        .toBe(3);
+      await openMobileTab(page, "Games");
+      await expect(day).toHaveAttribute("aria-pressed", "true");
+      await expect(
+        page.getByRole("button", { name: "Pending ×", exact: true }),
+      ).toBeVisible();
+      const remaining = count - 1;
+      await expect(day).toHaveAccessibleName(
+        new RegExp(`: ${remaining} games$`),
+      );
+      await page.screenshot({
+        path: info.outputPath("pending-return.png"),
+        animations: "disabled",
+      });
+      if (remaining > 30) {
+        await expect(pagination).toContainText(
+          `31–${remaining} of ${remaining}`,
+        );
+        await expect(cards).toHaveCount(remaining - 30);
+        await expect
+          .poll(async () =>
+            Math.abs(
+              (await survivor.evaluate(
+                (el) => el.getBoundingClientRect().top,
+              )) - beforeTop,
+            ),
+          )
+          .toBeLessThanOrEqual(6);
+      } else {
+        await expect(pagination).toHaveCount(0);
+        await expect(cards).toHaveCount(remaining);
+        // The original page no longer exists; the neighbouring row on the
+        // surviving page must be visible, rather than restoring a dead anchor.
+        await expect(
+          survivor.getByRole("button", { name: "Review game", exact: true }),
+        ).toBeInViewport();
+      }
+      await expect(target).toHaveCount(0);
+      await expect(survivor).toBeVisible();
+      await expect(page.getByLabel("Search games")).toHaveValue(
+        "Pending Match",
+      );
+      for (const name of ["blitz ×", "win ×", "Pending ×"]) {
+        await expect(
+          page.getByRole("button", { name, exact: true }),
+        ).toBeVisible();
+      }
+      if (mobile()) {
+        const size = page.viewportSize()!;
+        for (const [width, height] of [
+          [360, 640],
+          [390, 844],
+          [407, 904],
+          [844, 390],
+        ]) {
+          await page.setViewportSize({ width, height });
+          expect(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth + 1,
+            ),
+          ).toBe(true);
+          await expect(day).toHaveAttribute("aria-pressed", "true");
+          await expect(cards).toHaveCount(
+            remaining > 30 ? remaining - 30 : remaining,
+          );
+          await expect(target).toHaveCount(0);
+          await expect(survivor).toBeVisible();
+        }
+        await page.setViewportSize(size);
+      }
+      expect(calls).toEqual(["index", "10"]);
+      // Clearing the status filter exposes the completed game, without stale
+      // fallback restoration or another archive fetch.
+      await page
+        .getByRole("button", { name: "Pending ×", exact: true })
+        .click();
+      await expect(pagination).toContainText(`1–30 of ${count}`);
+      await pagination.getByRole("button", { name: "Next page" }).click();
+      await expect(target).toContainText("Analysed");
+      await expect(target).toHaveAttribute("aria-current", "true");
+      expect(calls).toEqual(["index", "10"]);
+    });
+  }
+});
