@@ -1061,6 +1061,14 @@ test("timed rehearsal links one game's phases, hides answers, resumes offline, a
   await page
     .getByRole("button", { name: "Back to championship study" })
     .click();
+  // Returning from the long rehearsal can enqueue a scroll-driven dock hide
+  // after the click resolves. Scroll back to the top as a user would, and
+  // wait for the dock itself to be on screen before navigating.
+  if (info.project.name === "mobile") {
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(page.getByRole("navigation", { name: "App navigation" }))
+      .toBeInViewport({ ratio: 1 });
+  }
   await openMobileTab(page, "Settings");
   const panel = page.getByRole("region", { name: "Backup and restore" });
   const pending = page.waitForEvent("download");
