@@ -338,6 +338,46 @@ describe("Advanced tactics & Brilliant moves packs", () => {
     }
   });
 
+  it("covers every opponent reply to the Réti and windmill practice branches", () => {
+    for (const [id, lengths] of [
+      ["reti-double-check-brilliancy", [5, 5]],
+      ["windmill-queen-harvest", [7, 7, 5]],
+    ] as const) {
+      const tactic = advancedTactics.find((t) => t.id === id)!;
+      const seen = new Map<string, Set<string>>();
+      const required = new Map<string, string[]>();
+      expect(tactic.defences!.length).toBe(lengths.length - 1);
+      for (const [branch, length] of lengths.entries()) {
+        const line = advancedTacticLine(tactic, tactic.answer, branch)!;
+        expect(line.moves).toHaveLength(length);
+        const board = new Chess(tactic.fen);
+        for (const [ply, move] of line.moves.entries()) {
+          if (ply % 2 === 1) {
+            const fen = board.fen();
+            const replies = seen.get(fen) ?? new Set<string>();
+            replies.add(move);
+            seen.set(fen, replies);
+            required.set(
+              fen,
+              board
+                .moves({ verbose: true })
+                .map((m) => m.lan)
+                .sort(),
+            );
+          }
+          board.move(move);
+          expect(board.isCheckmate(), id + ":" + branch + ":" + ply).toBe(
+            ply === length - 1,
+          );
+        }
+        expect(board.turn()).toBe("b");
+      }
+      for (const [fen, replies] of seen) {
+        expect([...replies].sort(), fen).toEqual(required.get(fen));
+      }
+    }
+  });
+
   it("validates saved completion progress", () => {
     expect(isAdvancedTacticsProgress(["opera-queen-brilliancy"])).toBe(true);
     expect(isAdvancedTacticsProgress(["nonexistent"])).toBe(false);

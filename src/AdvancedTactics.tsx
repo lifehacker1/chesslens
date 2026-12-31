@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { usePortraitPhone } from "./usePortraitPhone";
 import { LearnHeading } from "./LearnHeading";
@@ -59,6 +59,8 @@ export function AdvancedTactics({
   );
   const completed = [...new Set([...legacyCompleted, ...promotionCompleted])];
   const [step, setStep] = useState(0);
+  const [defence, setDefence] = useState(0);
+  const restartRef = useRef<HTMLButtonElement>(null);
   const [rootMove, setRootMove] = useState<string>();
   const [refuted, setRefuted] = useState(false);
   const [fen, setFen] = useState("");
@@ -72,8 +74,9 @@ export function AdvancedTactics({
       : advancedTactics.filter((t) => t.category === category);
 
   const tactic = advancedTactics.find((t) => t.id === selected)!;
-  function openChallenge(next: AdvancedTactic) {
+  function openChallenge(next: AdvancedTactic, nextDefence = 0) {
     setStep(0);
+    setDefence(nextDefence);
     setRootMove(undefined);
     setRefuted(false);
     setFen(next.fen);
@@ -114,9 +117,19 @@ export function AdvancedTactics({
     );
 
   const activeFen = fen || tactic.fen;
-  const line = advancedTacticLine(tactic, rootMove)!;
+  const line = advancedTacticLine(tactic, rootMove, defence)!;
   const finished = revealed || step >= line.moves.length;
   const turn = new Chess(tactic.fen).turn();
+  const position = new Chess(activeFen);
+  const turnLabel = position.isCheckmate()
+    ? "Checkmate"
+    : position.isStalemate()
+      ? "Stalemate"
+      : position.isInsufficientMaterial()
+        ? "Draw · insufficient material"
+        : position.turn() === "w"
+          ? "White to move"
+          : "Black to move";
   const currentIdx = filtered.findIndex((t) => t.id === selected);
   const nextChallenge =
     [...filtered.slice(currentIdx + 1), ...filtered.slice(0, currentIdx)].find(
@@ -133,7 +146,7 @@ export function AdvancedTactics({
       <section className="learning-card learn-board-panel classroom-board">
         {!portrait && <p>{tactic.prompt}</p>}
         <p className="learn-turn">
-          {turn === "w" ? "White" : "Black"} to move · {tactic.tier}
+          {turnLabel} · {tactic.tier}
           {completed.includes(tactic.id) ? " · Solved ✓" : ""}
         </p>
         <TimedStudyBoard
@@ -153,7 +166,9 @@ export function AdvancedTactics({
               ? undefined
               : (move) => {
                   const chosen =
-                    step === 0 ? advancedTacticLine(tactic, move) : line;
+                    step === 0
+                      ? advancedTacticLine(tactic, move, defence)
+                      : line;
                   const board = new Chess(activeFen);
                   try {
                     board.move(move);
@@ -194,6 +209,7 @@ export function AdvancedTactics({
                   setFen(board.fen());
                   const nextStep = Math.min(step + 2, chosen.moves.length);
                   setStep(nextStep);
+                  if (tactic.defences?.length) setHintLevel(0);
                   if (nextStep === chosen.moves.length) {
                     setMessage(
                       `${tactic.completionLabel ?? "Brilliant"}! ${chosen.explanation}`,
@@ -242,11 +258,19 @@ export function AdvancedTactics({
         )}
         {hintLevel > 0 && !finished && !refuted && (
           <p>
-            {rootMove && rootMove !== tactic.answer
-              ? hintLevel < 3
-                ? "Find the mating move after Black’s reply."
-                : new Chess(activeFen).move(line.moves[step]).san
-              : tactic.hints[Math.min(hintLevel, 3) - 1]}
+            {tactic.defences?.length && (defence > 0 || step > 0)
+              ? hintLevel === 3
+                ? new Chess(activeFen).move(line.moves[step]).san
+                : step === 0
+                  ? tactic.hints[hintLevel - 1]
+                  : hintLevel === 1
+                    ? "Recalculate after the actual reply. Look for forcing checks."
+                    : "Coordinate the rook and bishop; do not let the king escape."
+              : rootMove && rootMove !== tactic.answer
+                ? hintLevel < 3
+                  ? "Find the mating move after Black’s reply."
+                  : new Chess(activeFen).move(line.moves[step]).san
+                : tactic.hints[Math.min(hintLevel, 3) - 1]}
           </p>
         )}
         {finished && (
@@ -266,7 +290,7 @@ export function AdvancedTactics({
             disabled={finished}
             onClick={() => {
               const board = new Chess(tactic.fen);
-              const model = advancedTacticLine(tactic)!;
+              const model = advancedTacticLine(tactic, undefined, defence)!;
               for (const uci of model.moves) {
                 board.move({
                   from: uci.slice(0, 2),
@@ -283,6 +307,7 @@ export function AdvancedTactics({
             Reveal brilliant move
           </ActionButton>
           <ActionButton
+            ref={restartRef}
             onClick={() => {
               setStep(0);
               setRootMove(undefined);
@@ -295,6 +320,19 @@ export function AdvancedTactics({
           >
             {refuted ? "Try again" : "Restart"}
           </ActionButton>
+          {finished && !!tactic.defences?.length && (
+            <ActionButton
+              onClick={() => {
+                openChallenge(
+                  tactic,
+                  (defence + 1) % (tactic.defences!.length + 1),
+                );
+                restartRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              Practise another defence
+            </ActionButton>
+          )}
           {onPlay && (
             <ActionButton
               disabled={refuted || new Chess(activeFen).isGameOver()}
