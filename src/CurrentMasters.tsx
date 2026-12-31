@@ -3,7 +3,7 @@ import { MasterProfileAchievements } from "./MasterProfileAchievements";
 import { MasterProfileInsights } from "./MasterProfileInsightsPanel";
 import { supportsProfileInsights } from "./masterProfileInsights";
 import { GamePlayers } from "./GameWinner";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { parseGame } from "./game";
 import { GameIcon } from "./GameIcon";
 import { MasterGameReplay } from "./MasterGameReplay";
@@ -93,21 +93,97 @@ function PaginationBar({
   onPage: (next: number) => void;
 }) {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const formId = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
   if (pages <= 1) return null;
+  const status = `Page ${page + 1} of ${pages} (${total} total)`;
+  function close() {
+    setEditing(false);
+    toggle.current?.focus();
+  }
+  function changePage(next: number) {
+    setEditing(false);
+    onPage(next);
+  }
   return (
-    <ActionGroup className="board-controls" aria-label="Catalogue pagination">
-      <ActionButton disabled={page <= 0} onClick={() => onPage(page - 1)}>
-        Previous
-      </ActionButton>
-      <small className="muted">
-        Page {page + 1} of {pages} ({total} total)
-      </small>
+    <ActionGroup
+      className="catalogue-pagination"
+      aria-label="Catalogue pagination"
+    >
       <ActionButton
-        disabled={page + 1 >= pages}
-        onClick={() => onPage(page + 1)}
+        aria-label="Previous"
+        title="Previous page"
+        disabled={page <= 0}
+        onClick={() => changePage(page - 1)}
       >
-        Next
+        <GameIcon name="previous" />
       </ActionButton>
+      <ActionButton
+        ref={toggle}
+        aria-label={`Jump to page: ${status}`}
+        aria-expanded={editing}
+        aria-controls={editing ? formId : undefined}
+        onClick={() => {
+          if (editing) close();
+          else {
+            setDraft(String(page + 1));
+            setEditing(true);
+          }
+        }}
+      >
+        <span>{status}</span>
+        <small>Jump to page</small>
+      </ActionButton>
+      <ActionButton
+        aria-label="Next"
+        title="Next page"
+        disabled={page + 1 >= pages}
+        onClick={() => changePage(page + 1)}
+      >
+        <GameIcon name="next" />
+      </ActionButton>
+      {editing && (
+        <form
+          id={formId}
+          className="catalogue-page-jump"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const target = Number(draft);
+            if (!Number.isSafeInteger(target) || target < 1 || target > pages)
+              return;
+            close();
+            if (target !== page + 1) onPage(target - 1);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              close();
+            }
+          }}
+        >
+          <label>
+            <span>Page number</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              required
+              min={1}
+              max={pages}
+              step={1}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              autoFocus
+              onFocus={(event) => event.currentTarget.select()}
+            />
+          </label>
+          <ActionButton type="submit" variant="primary">
+            Go
+          </ActionButton>
+        </form>
+      )}
     </ActionGroup>
   );
 }
@@ -329,13 +405,15 @@ export function CurrentMasters({
     (playerDateFilter === ALL_MASTER_DATES ? undefined : playerDateFilter);
   const groupKey =
     partition && player ? partition.manifest.version + ":" + player.id : "";
-  const pageKey = partition
+  const pageScopeKey = partition
     ? [
         partition.manifest.version,
         player?.id ?? "all",
         player ? profileScope : globalScope,
-        player ? playerPage : page,
       ].join(":")
+    : "";
+  const pageKey = partition
+    ? pageScopeKey + ":" + (player ? playerPage : page)
     : "";
   const needsSearch = !!normalizedQuery || resultFilter !== "all";
   const searchKey = JSON.stringify([
@@ -348,6 +426,13 @@ export function CurrentMasters({
     partitionSearch?.key === searchKey ? partitionSearch : undefined;
   const selectedPartitionPage =
     partitionPage?.key === pageKey ? partitionPage : undefined;
+  // Keep the verified count (and focused pagination controls) while fetching a
+  // different page of the exact same edition/player/date scope. Never retain
+  // old rows or a count from a different scope.
+  const scopedPartitionTotal =
+    partition && partitionPage?.key.startsWith(pageScopeKey + ":")
+      ? partitionPage.total
+      : undefined;
   const selectedPartitionGroup =
     partitionGroup?.key === groupKey ? partitionGroup : undefined;
 
@@ -819,8 +904,9 @@ export function CurrentMasters({
           )}
         </div>
         <PaginationBar
+          key={player.id + ":" + (profileScope ?? "all")}
           page={playerPage}
-          total={playerTotal}
+          total={partition ? (scopedPartitionTotal ?? 0) : playerTotal}
           onPage={setPlayerPage}
         />
       </section>
@@ -975,6 +1061,7 @@ export function CurrentMasters({
             )}
           </div>
           <PaginationBar
+            key={"players:" + normalizedQuery}
             page={page}
             total={filteredPlayers.length}
             onPage={setPage}
@@ -1002,7 +1089,16 @@ export function CurrentMasters({
               </p>
             )}
           </div>
-          <PaginationBar page={page} total={gamesTotal} onPage={setPage} />
+          <PaginationBar
+            key={"games:" + searchKey}
+            page={page}
+            total={
+              partition && !needsSearch
+                ? (scopedPartitionTotal ?? 0)
+                : gamesTotal
+            }
+            onPage={setPage}
+          />
         </>
       )}
     </>

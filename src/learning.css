@@ -1341,3 +1341,51 @@
 .conversion-results p {
   margin-block: 0 8px;
 }
+
+/* List pagination uses the same compact chevrons and touch targets as Games.
+   The current page indicator doubles as the numeric jump disclosure. */
+.master-games-card .catalogue-pagination {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+  margin-block: 12px;
+}
+.catalogue-pagination > .ui-action {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  padding-inline: 8px;
+  overflow-wrap: anywhere;
+}
+.catalogue-pagination > .ui-action > small {
+  color: var(--ui-muted);
+  font-size: 0.75em;
+}
+.catalogue-page-jump {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.catalogue-page-jump label {
+  flex: 1 1 8rem;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.catalogue-page-jump input {
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  font: inherit;
+  color: var(--ui-text);
+  background: var(--ui-surface-raised);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-control-radius);
+  padding: 8px 12px;
+}
+.catalogue-page-jump > .ui-action {
+  min-width: 44px;
+}
