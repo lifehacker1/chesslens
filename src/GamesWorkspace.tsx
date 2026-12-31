@@ -80,9 +80,16 @@ const Dialog = DialogShell;
 // Keep the portrait bookmark view through Review, then start fresh on reload.
 let portraitSavedView = false;
 // A calendar Review handoff is a same-page navigation, not a new search.
-// Restore the selected row's viewport position only for that exact view/game.
+// If completed analysis removes the row from Pending, remember its immediate
+// neighbours in the same filtered order. Never persist them as game identity.
+type CalendarRowIdentity = { id: string; url: string };
 let calendarReviewReturn:
-  { scope: string; id: string; url: string; top: number } | undefined;
+  | (CalendarRowIdentity & {
+      scope: string;
+      top: number;
+      neighbours: CalendarRowIdentity[];
+    })
+  | undefined;
 const pageSize = 30;
 const stageCancelled = Symbol("cancelled staged read");
 const positionCounts = new Map<string, number>();
@@ -935,22 +942,35 @@ export function GamesWorkspace({
       calendarReviewReturn.id === currentId
         ? calendarReviewReturn
         : undefined;
-    const anchoredIndex = anchor
-      ? visibleOnline.findIndex(
-          (g) => g.url === anchor.url && onlineIds.get(g.url) === currentId,
-        )
-      : -1;
+    const findCalendarRow = (identity: CalendarRowIdentity) =>
+      visibleOnline.findIndex(
+        (g) => g.url === identity.url && onlineIds.get(g.url) === identity.id,
+      );
+    const anchoredIndex = anchor ? findCalendarRow(anchor) : -1;
+    const reviewed = anchor ? savedById.get(anchor.id) : undefined;
+    // A verified completed review is deliberately excluded from Pending.
+    // Prefer the next surviving row (the same result slot), then the previous
+    // one if the reviewed row was last. Scope and exact identity still gate
+    // the fallback, so another account/filter/current game cannot reuse it.
+    const survivorIndex =
+      anchor &&
+      anchoredIndex < 0 &&
+      onlineReview === "pending" &&
+      reviewed &&
+      gameStatus(reviewed.session) === "Analysed"
+        ? (anchor.neighbours.map(findCalendarRow).find((i) => i >= 0) ?? -1)
+        : -1;
+    const restoringIndex = anchoredIndex >= 0 ? anchoredIndex : survivorIndex;
     const index =
-      anchoredIndex >= 0
-        ? anchoredIndex
+      restoringIndex >= 0
+        ? restoringIndex
         : recentView
           ? visibleOnline.findIndex((g) => onlineIds.get(g.url) === currentId)
           : stageWanted
             ? (stageView?.currentIndex ?? -1)
             : rows.findIndex((r) => r.saved?.id === currentId);
-    // If the game no longer matches the filters or the view changed, retain
-    // the normal current-game locating behavior rather than restoring a stale anchor.
-    if (anchoredIndex < 0) calendarReviewReturn = undefined;
+    // Other scope/filter changes retain the normal current-game locator.
+    if (restoringIndex < 0) calendarReviewReturn = undefined;
     if (index < 0) return;
     const currentPage = Math.floor(index / pageSize);
     if (currentPage !== activePage) {
@@ -959,13 +979,13 @@ export function GamesWorkspace({
     }
     const frame = requestAnimationFrame(() => {
       const card =
-        anchor && anchoredIndex >= 0
+        anchor && restoringIndex >= 0
           ? listRef.current?.querySelectorAll<HTMLElement>(".cc-game-card")[
               index - pageStart
             ]
           : document.querySelector<HTMLElement>(".game-row.is-current");
       if (card) {
-        if (anchor && anchoredIndex >= 0) {
+        if (anchor && restoringIndex >= 0) {
           window.scrollBy({
             top: card.getBoundingClientRect().top - anchor.top,
             behavior: "instant",
@@ -985,6 +1005,9 @@ export function GamesWorkspace({
     stageView,
     stageWanted,
     visibleOnline,
+    onlineIds,
+    savedById,
+    onlineReview,
     currentId,
     recentView,
     activePage,
@@ -2291,6 +2314,23 @@ export function GamesWorkspace({
                                     id,
                                     url: g.url,
                                     top: row.getBoundingClientRect().top,
+                                    neighbours: [
+                                      visibleOnline[pageStart + i + 1],
+                                      visibleOnline[pageStart + i - 1],
+                                    ].flatMap((neighbour) => {
+                                      if (!neighbour) return [];
+                                      const neighbourId = onlineIds.get(
+                                        neighbour.url,
+                                      );
+                                      return neighbourId
+                                        ? [
+                                            {
+                                              id: neighbourId,
+                                              url: neighbour.url,
+                                            },
+                                          ]
+                                        : [];
+                                    }),
                                   }
                                 : undefined;
                             if (calendarReviewReturn) {
