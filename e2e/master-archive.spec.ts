@@ -3086,3 +3086,177 @@ test("Expanded master ordinals keep a stable result-wide column across pages and
   expect(filterCount).toBeLessThan(10729);
   await assertNumbers(1, 30, Math.max(2, String(filterCount).length));
 });
+
+test("Master catalogue jumps directly across five-digit ordinals without loading intervening scores", async ({
+  page,
+}, info) => {
+  const reads: string[] = [];
+  page.on("request", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (
+      /\/data\/master-packs\/versions\/[^/]+\/(metadata|events|members)\//.test(
+        path,
+      )
+    )
+      reads.push(path);
+  });
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Current players", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Expanded", exact: true }).click();
+  await page
+    .getByRole("button", { name: "All games (10729)", exact: true })
+    .click();
+  const rows = page.locator(".master-games-list .master-game-row");
+  const numbers = rows.locator(".list-number");
+  const pagination = page.getByRole("group", { name: "Catalogue pagination" });
+  const jump = pagination.getByRole("button", { name: /^Jump to page/ });
+  const input = pagination.getByRole("spinbutton", { name: "Page number" });
+  const go = pagination.getByRole("button", { name: "Go", exact: true });
+  const checkOrdinals = async (start: number, count: number) => {
+    await expect(numbers).toHaveText(
+      Array.from({ length: count }, (_, i) =>
+        String(start + i).padStart(2, "0"),
+      ),
+    );
+  };
+  const enterPage = async (n: number) => {
+    await jump.click();
+    await expect(input).toBeFocused();
+    await input.fill(String(n));
+    await go.click();
+  };
+  await checkOrdinals(1, 30);
+  await pagination.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: info.outputPath("initial-pager.png"),
+    animations: "disabled",
+  });
+  await expect(jump).toBeVisible({ timeout: 5000 });
+  const readStart = reads.length;
+  await jump.click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute("max", "358");
+  for (const value of ["0", "359", "334.5", ""]) {
+    await input.fill(value);
+    expect(
+      await input.evaluate((el: HTMLInputElement) => el.checkValidity()),
+    ).toBe(false);
+    await go.click();
+    await expect(pagination).toContainText("Page 1 of 358 (10729 total)");
+    await checkOrdinals(1, 30);
+  }
+  await input.press("Escape");
+  await expect(input).toHaveCount(0);
+  await expect(jump).toBeFocused();
+  await enterPage(334);
+  await checkOrdinals(9991, 30);
+  await expect(numbers.nth(8)).toHaveText("9999");
+  await expect(numbers.nth(9)).toHaveText("10000");
+  await expect(pagination).toContainText("Page 334 of 358 (10729 total)");
+  await expect(jump).toBeFocused();
+  expect(
+    reads
+      .slice(readStart)
+      .map((path) => path.split("/").at(-1))
+      .sort(),
+  ).toEqual(["2026-06-p001.json", "2026-07-p001.json", "2026-07-p002.json"]);
+  const identity = await rows.nth(9).getAttribute("aria-label");
+  await rows.nth(9).click();
+  await expect(
+    page.getByRole("group", { name: "Tournament game board", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to games" }).click();
+  await checkOrdinals(9991, 30);
+  await expect(rows.nth(9)).toHaveAttribute("aria-label", identity!);
+  if (info.project.name === "mobile") {
+    await jump.click();
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [407, 904],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      for (const control of [jump, input, go]) {
+        await control.scrollIntoViewIfNeeded();
+        const bounds = (await control.boundingBox())!;
+        expect(bounds.width).toBeGreaterThanOrEqual(44);
+        expect(bounds.height).toBeGreaterThanOrEqual(44);
+        expect(bounds.x).toBeGreaterThanOrEqual(0);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
+        expect(
+          await control.evaluate((el) => {
+            const rect = el.getBoundingClientRect();
+            return el.contains(
+              document.elementFromPoint(
+                rect.left + rect.width / 2,
+                rect.top + rect.height / 2,
+              ),
+            );
+          }),
+        ).toBe(true);
+      }
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await pagination.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: info.outputPath("expanded-pager.png"),
+      animations: "disabled",
+    });
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+    await expect(input).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    ).toBe(true);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "";
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await input.press("Escape");
+  }
+  await enterPage(358);
+  await checkOrdinals(10711, 19);
+  await expect(
+    pagination.getByRole("button", { name: "Next", exact: true }),
+  ).toBeDisabled();
+  await selectMasterDate(page, "2026-11");
+  await expect(pagination).toContainText("Page 1");
+  await jump.click();
+  const monthPages = Number(await input.getAttribute("max"));
+  expect(monthPages).toBeGreaterThan(1);
+  expect(monthPages).toBeLessThan(358);
+  await input.fill(String(monthPages));
+  await go.click();
+  await expect(pagination).toContainText(
+    "Page " + monthPages + " of " + monthPages,
+  );
+  await expect(
+    pagination.getByRole("button", { name: "Next", exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Players (399)", exact: true })
+    .click();
+  await enterPage(14);
+  await checkOrdinals(391, 9);
+  await page
+    .getByRole("searchbox", { name: "Search current players" })
+    .fill("Viswanathan Anand");
+  await checkOrdinals(1, 1);
+  await rows.first().click();
+  await enterPage(3);
+  await checkOrdinals(61, 30);
+  await expect(
+    pagination.getByRole("button", { name: "Next", exact: true }),
+  ).toBeDisabled();
+});
