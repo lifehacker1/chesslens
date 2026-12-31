@@ -2957,3 +2957,132 @@ test("Anand Najdorf opening connects four recorded decisions and accepts screene
     "4/11 without hints · 0 assisted · 0 revealed",
   );
 });
+
+test("Expanded master ordinals keep a stable result-wide column across pages and filters", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await openMobileTab(page, "Learn");
+  await page
+    .getByRole("button", { name: "Grand Masters", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Current players", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Expanded", exact: true }).click();
+  const players = page.getByRole("button", {
+    name: "Players (399)",
+    exact: true,
+  });
+  await expect(players).toBeVisible();
+  const rows = page.locator(".master-games-list .master-game-row");
+  const numbers = rows.locator(".list-number");
+  const pagination = page.getByRole("group", { name: "Catalogue pagination" });
+  const assertNumbers = async (
+    first: number,
+    count: number,
+    digits: number,
+  ) => {
+    await expect(numbers).toHaveCount(count);
+    await expect(numbers).toHaveText(
+      Array.from({ length: count }, (_, i) =>
+        String(first + i).padStart(2, "0"),
+      ),
+    );
+    expect(
+      await numbers.evaluateAll((els) =>
+        els.map((el) => (el as HTMLElement).style.minWidth),
+      ),
+    ).toEqual(Array(count).fill(digits + "ch"));
+    expect(
+      await numbers.evaluateAll((els) =>
+        els.every((el) => el.getAttribute("aria-hidden") === "true"),
+      ),
+    ).toBe(true);
+  };
+  await assertNumbers(1, 30, 3);
+  await pagination.getByRole("button", { name: "Next", exact: true }).click();
+  await assertNumbers(31, 30, 3);
+  await page
+    .getByRole("searchbox", { name: "Search current players" })
+    .fill("Viswanathan Anand");
+  await assertNumbers(1, 1, 2);
+  await rows.first().click();
+  await assertNumbers(1, 30, 2);
+  await pagination.getByRole("button", { name: "Next", exact: true }).click();
+  await assertNumbers(31, 30, 2);
+  await page.getByRole("button", { name: "Back to current players" }).click();
+  await assertNumbers(1, 1, 2);
+  await page
+    .getByRole("searchbox", { name: "Search current players" })
+    .fill("");
+  await page
+    .getByRole("button", { name: "All games (10729)", exact: true })
+    .click();
+  await assertNumbers(1, 30, 5);
+  const firstLabel = await rows.first().getAttribute("aria-label");
+  if (info.project.name === "mobile") {
+    for (const width of [360, 390, 407]) {
+      await page.setViewportSize({
+        width,
+        height: width === 360 ? 640 : width === 390 ? 844 : 904,
+      });
+      const fit = async () => {
+        expect(
+          await rows.evaluateAll((elements) => {
+            const widths = new Set<number>();
+            let valid = true;
+            for (const element of elements) {
+              const row = element.getBoundingClientRect();
+              const number = element
+                .querySelector(".list-number")!
+                .getBoundingClientRect();
+              const copy = element
+                .querySelector(".master-game-row-text")!
+                .getBoundingClientRect();
+              const arrow = element.lastElementChild!.getBoundingClientRect();
+              widths.add(number.width);
+              valid &&=
+                row.width > 0 &&
+                row.height >= 44 &&
+                row.left >= 0 &&
+                row.right <= innerWidth + 1 &&
+                number.width > 0 &&
+                number.right <= copy.left + 1 &&
+                copy.right <= arrow.left + 1 &&
+                arrow.right <= row.right;
+            }
+            return { columnUniform: widths.size === 1, valid };
+          }),
+        ).toEqual({ columnUniform: true, valid: true });
+      };
+      await fit();
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+      });
+      await fit();
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "";
+      });
+    }
+  }
+  await pagination.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(rows.first()).not.toHaveAttribute("aria-label", firstLabel!);
+  await assertNumbers(31, 30, 5);
+  const selected = await rows.first().getAttribute("aria-label");
+  await rows.first().click();
+  await expect(
+    page.getByRole("group", { name: "Tournament game board", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to games" }).click();
+  await assertNumbers(31, 30, 5);
+  await expect(rows.first()).toHaveAttribute("aria-label", selected!);
+  await selectMasterDate(page, "2026-11");
+  await expect(pagination).toContainText("Page 1");
+  const filterCount = Number(
+    (await pagination.innerText()).match(/\((\d+) total\)/)?.[1],
+  );
+  expect(filterCount).toBeGreaterThan(30);
+  expect(filterCount).toBeLessThan(10729);
+  await assertNumbers(1, 30, Math.max(2, String(filterCount).length));
+});

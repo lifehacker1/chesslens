@@ -577,7 +577,7 @@ export function CurrentMasters({
                   setPlayer(entry.player);
                 }}
               >
-                <ListNumber position={i + 1} />
+                <ListNumber position={i + 1} total={saved.players.length} />
                 <span className="master-game-row-text">
                   <strong>{displayName(entry.player.name)}</strong>
                   <small>
@@ -649,7 +649,7 @@ export function CurrentMasters({
     );
   }
 
-  function renderGameRow(entry: RecordedGame, position: number) {
+  function renderGameRow(entry: RecordedGame, position: number, total: number) {
     const round = broadcastRound(entry.source);
     return (
       <button
@@ -664,7 +664,7 @@ export function CurrentMasters({
           setGame(entry);
         }}
       >
-        <ListNumber position={position} />
+        <ListNumber position={position} total={total} />
         <span className="master-game-row-text">
           <strong>
             <GamePlayers
@@ -692,14 +692,18 @@ export function CurrentMasters({
     );
   }
 
-  function renderDateGroups(games: readonly RecordedGame[], pageIndex: number) {
+  function renderDateGroups(
+    games: readonly RecordedGame[],
+    pageIndex: number,
+    total: number,
+  ) {
     let offset = pageIndex * PAGE_SIZE;
     return groupMasterDatePage(games).map((group) => (
       <Fragment key={group.key}>
         <h3 className="master-date-heading" data-master-date-group={group.key}>
           {group.label}
         </h3>
-        {group.games.map((game) => renderGameRow(game, ++offset))}
+        {group.games.map((game) => renderGameRow(game, ++offset, total))}
       </Fragment>
     ));
   }
@@ -809,7 +813,7 @@ export function CurrentMasters({
             <p role="status">Loading games…</p>
           ) : (
             <>
-              {renderDateGroups(pagedPlayerGames, playerPage)}
+              {renderDateGroups(pagedPlayerGames, playerPage, playerTotal)}
               {!playerTotal && <p role="status">No games match this date.</p>}
             </>
           )}
@@ -953,7 +957,10 @@ export function CurrentMasters({
                   setPlayer(entry);
                 }}
               >
-                <ListNumber position={page * PAGE_SIZE + i + 1} />
+                <ListNumber
+                  position={page * PAGE_SIZE + i + 1}
+                  total={filteredPlayers.length}
+                />
                 <span className="master-game-row-text">
                   <strong>{displayName(entry.name)}</strong>
                   <small>
@@ -978,7 +985,7 @@ export function CurrentMasters({
           <div className="master-games-list">
             {gamesLoaded ? (
               <>
-                {renderDateGroups(pagedGames, page)}
+                {renderDateGroups(pagedGames, page, gamesTotal)}
                 {!gamesTotal && (
                   <p role="status">No tournament games match your search.</p>
                 )}
