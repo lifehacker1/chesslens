@@ -1460,10 +1460,8 @@ test("timeout draw reader restores both colours and preserves legacy wins and PG
     "White clock draw fixture",
     "ng06-white",
   );
-  const draws = [
-    { ...black, result: "1/2-1/2" },
-    { ...white, result: "1/2-1/2" },
-  ];
+  const draws = [black, white];
+  expect(draws.map((game) => game.result)).toEqual(["1/2-1/2", "1/2-1/2"]);
   const legacy = {
     ...black,
     id: "ng06-legacy",
@@ -1552,4 +1550,226 @@ test("timeout draw reader restores both colours and preserves legacy wins and PG
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await openMobileTab(page, "Settings");
   expect((await backup()).playSessions).toEqual(stored);
+});
+
+test.describe("live bare-king clock adjudication", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("resumed player and engine flag falls persist draws with exact Review positions", async ({
+    page,
+  }, info) => {
+    const { newPlaySession, advancePlay, pausePlayClocks, playPgn } =
+      await import("../src/playStorage");
+    const { readFile } = await import("node:fs/promises");
+    const now = Date.UTC(2027, 0, 1, 12);
+    await page.clock.install({ time: now });
+    await page.goto("/");
+    await openMobileTab(page, "Settings");
+    const panel = page.getByRole("region", { name: "Backup and restore" });
+    const backup = async () => {
+      const download = page.waitForEvent("download");
+      await panel
+        .getByRole("button", { name: "Download full backup", exact: true })
+        .click();
+      return JSON.parse(
+        await readFile((await (await download).path())!, "utf8"),
+      );
+    };
+    const before = await backup();
+    const make = (fen: string, flag: "w" | "b", move: string, id: string) => {
+      const start = newPlaySession(fen, "w", undefined, 180_000, 2_000);
+      const moved = advancePlay(start, move, start.clock!.startedAt! + 1000);
+      const stopped = pausePlayClocks(moved, moved.clock!.startedAt!);
+      return {
+        ...stopped,
+        id,
+        title: id,
+        createdAt: now - 200_000,
+        updatedAt: now - 1,
+        clock: {
+          ...stopped.clock!,
+          remaining: { ...stopped.clock!.remaining, [flag]: 30_000 },
+        },
+      };
+    };
+    const fixtures = [
+      {
+        game: make(
+          "4k3/8/8/8/8/8/8/R3K3 b - - 0 1",
+          "w",
+          "e8e7",
+          "ng07-player",
+        ),
+        flag: "White",
+        san: "Ke7",
+        square: "e7",
+        label: "e7 Black k",
+      },
+      {
+        game: make(
+          "r3k3/8/8/8/8/8/8/4K3 w - - 0 1",
+          "b",
+          "e1e2",
+          "ng07-engine",
+        ),
+        flag: "Black",
+        san: "Ke2",
+        square: "e2",
+        label: "e2 White k",
+      },
+    ] as const;
+    await panel.getByLabel("Choose backup JSON").setInputFiles({
+      name: "synthetic-live-clocks.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({
+          ...before,
+          playSessions: fixtures.map(({ game }) => game),
+        }),
+      ),
+    });
+    await expect(panel.getByLabel("Restore preview")).toContainText(
+      "2 played sessions",
+    );
+    await backup();
+    await panel
+      .getByRole("button", {
+        name: "Merge backup into this device",
+        exact: true,
+      })
+      .click();
+    await expect(panel).toContainText("Restore complete");
+
+    const games = async () => {
+      await openMobileTab(page, "Games");
+      await page
+        .getByRole("button", { name: "ChessLens", exact: true })
+        .click();
+    };
+    const play = page.getByRole("region", { name: "Play chess" });
+    for (const [i, fixture] of fixtures.entries()) {
+      if (info.project.name === "mobile")
+        await page.setViewportSize(
+          i === 0 ? { width: 360, height: 640 } : { width: 407, height: 904 },
+        );
+      await games();
+      let releaseEngine!: () => void;
+      let requested!: () => void;
+      const held = new Promise<void>((resolve) => {
+        releaseEngine = resolve;
+      });
+      const seen = new Promise<void>((resolve) => {
+        requested = resolve;
+      });
+      if (fixture.flag === "Black") {
+        await page.route(
+          "**/engine/stockfish-19-lite-single.js",
+          async (route) => {
+            requested();
+            await held;
+            await route.continue().catch(() => {});
+          },
+        );
+      }
+      try {
+        await page
+          .locator(`[data-game-id="play:${fixture.game.id}"]`)
+          .getByRole("button", { name: "Resume game", exact: true })
+          .click();
+        await expect(play.getByRole("status")).toContainText(
+          fixture.flag === "White" ? "Your turn" : "Engine thinking…",
+        );
+        const clock = play.getByRole("timer", {
+          name: fixture.flag + " clock",
+        });
+        await expect(clock).toHaveAttribute("data-running", "true");
+        await expect(play.getByLabel("Played moves")).toHaveText(fixture.san);
+        if (fixture.flag === "Black") await seen;
+        await page.clock.fastForward(31_000);
+        await expect(play.getByRole("status")).toHaveText(
+          "Game over · Time expired · 1/2-1/2",
+        );
+        await expect(clock).toHaveText("0:00");
+        await expect(clock).not.toHaveAttribute("data-running", "true");
+        await expect(play.getByLabel("Played moves")).toHaveText(fixture.san);
+      } finally {
+        releaseEngine();
+      }
+      // Let the cancelled engine request unwind; it must not append a reply.
+      if (fixture.flag === "Black") {
+        await page.unroute("**/engine/stockfish-19-lite-single.js");
+        await page.clock.fastForward(1000);
+        await expect(play.getByRole("status")).toHaveText(
+          "Game over · Time expired · 1/2-1/2",
+        );
+        await expect(play.getByLabel("Played moves")).toHaveText(fixture.san);
+      }
+    }
+
+    await openMobileTab(page, "Settings");
+    const completed = (await backup()).playSessions;
+    for (const { game, flag } of fixtures) {
+      const stored = completed.find((p: { id: string }) => p.id === game.id);
+      expect(stored).toMatchObject({
+        id: game.id,
+        moves: game.moves,
+        status: "completed",
+        result: "1/2-1/2",
+        endedBy: "timeout",
+        clock: {
+          startedAt: null,
+          remaining: { [flag === "White" ? "w" : "b"]: 0 },
+        },
+      });
+    }
+    await page.reload();
+    for (const [i, fixture] of fixtures.entries()) {
+      if (info.project.name === "mobile")
+        await page.setViewportSize(
+          i === 0 ? { width: 390, height: 844 } : { width: 844, height: 390 },
+        );
+      await games();
+      const row = page.locator(`[data-game-id="play:${fixture.game.id}"]`);
+      await row.getByRole("button", { name: "Details", exact: true }).click();
+      const details = page.getByRole("dialog", { name: "Game details" });
+      await expect(details.getByText("1/2-1/2", { exact: true })).toBeVisible();
+      await expect(
+        details.getByText("Time expired", { exact: true }),
+      ).toBeVisible();
+      const download = page.waitForEvent("download");
+      await details
+        .getByRole("button", { name: "Export PGN", exact: true })
+        .click();
+      const pgn = await readFile((await (await download).path())!, "utf8");
+      expect(pgn).toBe(
+        playPgn(
+          completed.find((p: { id: string }) => p.id === fixture.game.id),
+        ),
+      );
+      expect(pgn).toContain('[Termination "time forfeit"]');
+      await details
+        .getByRole("button", { name: "Close Game details", exact: true })
+        .click();
+      await row
+        .getByRole("button", { name: "Open review", exact: true })
+        .click();
+      const app = page.locator(".app");
+      await expect(app).toHaveAttribute("data-mobile-view", "review");
+      await expect(app).toHaveAttribute("data-current-ply", "0");
+      await page
+        .getByRole("button", { name: "Next move", exact: true })
+        .click();
+      await expect(app).toHaveAttribute("data-current-ply", "1");
+      await expect(
+        app.locator(`[data-square="${fixture.square}"]:visible`),
+      ).toHaveAttribute("aria-label", fixture.label);
+      await expect(
+        page.getByRole("button", { name: "Next move", exact: true }),
+      ).toBeDisabled();
+    }
+    if (info.project.name === "mobile")
+      await page.setViewportSize({ width: 390, height: 844 });
+    await openMobileTab(page, "Settings");
+    expect((await backup()).playSessions).toEqual(completed);
+  });
 });

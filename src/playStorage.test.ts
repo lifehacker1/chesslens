@@ -65,7 +65,7 @@ describe("played games", () => {
     expect(validatePlay(JSON.parse(JSON.stringify(expired)))).toEqual(expired);
     expect(playPgn(expired)).toContain('[Termination "time forfeit"]');
   });
-  it("reads exact bare-king timeout draws and preserves legacy timeout wins", () => {
+  it("writes and reads exact bare-king timeout draws and preserves legacy timeout wins", () => {
     for (const [fen, flag, legacy, move] of [
       ["r3k3/8/8/8/8/8/8/4K3 b - - 0 1", "b", "1-0", "a8a7"],
       ["4k3/8/8/8/8/8/8/R3K3 w - - 0 1", "w", "0-1", "a1a2"],
@@ -80,18 +80,23 @@ describe("played games", () => {
         },
       };
       expect(settlePlayTimeout(s, 1499)).toBe(s);
-      const expired = advancePlay(s, move, 1500);
+      const expired = settlePlayTimeout(s, 1500);
+      expect(expired).toMatchObject({
+        status: "completed",
+        endedBy: "timeout",
+        result: "1/2-1/2",
+      });
+      expect(advancePlay(s, move, 1500)).toEqual(expired);
       expect(expired.moves).toEqual([]);
       expect(expired.clock).toMatchObject({
         remaining: { [flag]: 0 },
         startedAt: null,
       });
       expect(expired.updatedAt).toBe(1500);
-      // Reader-first compatibility: legacy decisive records remain readable
-      // even after a future writer starts emitting the correct draw.
+      // Reader-first compatibility: legacy decisive records remain readable.
       const old = { ...expired, result: legacy };
       expect(readSavedPlay(JSON.parse(JSON.stringify(old)))).toEqual(old);
-      const drawn = { ...expired, result: "1/2-1/2" };
+      const drawn = expired;
       expect(readSavedPlay(JSON.parse(JSON.stringify(drawn)))).toEqual(drawn);
       const pgn = playPgn(drawn);
       expect(pgn).toContain('[Result "1/2-1/2"]');
@@ -121,6 +126,31 @@ describe("played games", () => {
     expect(() => validatePlay({ ...expired, result: "1/2-1/2" })).toThrow(
       "Invalid timeout result",
     );
+  });
+  it("uses the replayed board after the final nonking piece is captured", () => {
+    const start = newPlaySession(
+      "4k3/r7/8/8/8/8/8/R3K3 w - - 0 1",
+      "w",
+      undefined,
+      180_000,
+      2_000,
+    );
+    const t = start.clock!.startedAt!;
+    const capture = advancePlay(start, "a1a7", t + 1000);
+    const reply = advancePlay(capture, "e8f8", t + 2000);
+    expect(reply.status).toBe("in-progress");
+    const deadline = t + 2000 + reply.clock!.remaining.w;
+    expect(settlePlayTimeout(reply, deadline - 1)).toBe(reply);
+    const draw = advancePlay(reply, "a7a8", deadline);
+    expect(draw).toMatchObject({
+      moves: ["a1a7", "e8f8"],
+      status: "completed",
+      endedBy: "timeout",
+      result: "1/2-1/2",
+      updatedAt: deadline,
+    });
+    expect(validatePlay(JSON.parse(JSON.stringify(draw)))).toEqual(draw);
+    expect(playPgn(draw)).toContain('[Result "1/2-1/2"]');
   });
   it("pauses both countdown and elapsed clocks without charging time away", () => {
     const start = newPlaySession(undefined, "w", undefined, 180_000, 2_000);

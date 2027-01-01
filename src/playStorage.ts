@@ -480,13 +480,18 @@ export function settlePlayTimeout(
   now = Date.now(),
 ): PlaySession {
   if (!s.clock || s.status !== "in-progress") return s;
-  const turn = playBoard(s).turn();
+  const board = playBoard(s);
+  const turn = board.turn();
   if (clockRemaining(s.clock, turn, now)[turn] > 0) return s;
   return {
     ...s,
     clock: updatePlayClock(s.clock, turn, now, false),
     status: "completed",
-    result: turn === "w" ? "0-1" : "1-0",
+    result: nonFlaggingSideHasOnlyKing(board)
+      ? "1/2-1/2"
+      : turn === "w"
+        ? "0-1"
+        : "1-0",
     endedBy: "timeout",
     updatedAt: (s.clock.startedAt ?? now) + s.clock.remaining[turn],
   };
