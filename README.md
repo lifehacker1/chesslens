@@ -74,7 +74,7 @@ To deploy via GitHub Actions:
 3. Under **Build and deployment** > **Source**, choose **GitHub Actions**.
 4. GitHub Actions will automatically test, build, and deploy the site upon every push to `main`.
 
-The worker caches the built shell and assets at installation, then caches the local engine files when first used. Offline analysis works after one successful online analysis. An offline reload opens the demo; imported games and analysis are held in memory and are not saved between reloads. Update the service-worker cache version when changing the caching strategy. Keep older hashed assets available during deployments to support existing offline clients.
+The service worker caches the production app shell and assets. For reliable offline analysis, select an engine in Settings, choose **Download engine**, and wait for **Saved on this device** before disconnecting. Imported games, completed evaluations and the current Review position are stored separately in the browser's local review database; a reload can restore them without an engine run. You can analyse a different PGN offline with the downloaded engine and reopen the original saved review with its stored scores. Clearing browser/site storage or storage eviction can remove both the app/engine caches and saved data, so keep a backup of important games. Removing an engine download alone does not delete saved reviews. Update the service-worker cache version when changing the caching strategy. Keep older hashed assets available during deployments to support existing offline clients.
 
 ## Structure and licensing
 

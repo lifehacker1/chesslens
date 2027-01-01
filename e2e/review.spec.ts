@@ -112,25 +112,132 @@ test("imports a file with a black-to-move FEN start", async ({ page }) => {
   );
 });
 
-test("loads and analyses offline after caching the app and engine", async ({
+test("loads and analyses offline after caching the app and engine without losing the original review", async ({
   page,
   context,
 }) => {
+  // Use distinct synthetic games and a fresh browser profile; read the real
+  // persisted records rather than seeding or altering the database.
+  type Session = import("../src/reviewStorage").ReviewSession;
+  type Game = import("../src/reviewStorage").SavedGame;
+  const firstPgn =
+    '[White "Offline First White"]\n[Black "Offline First Black"]\n\n1. e4 e5 2. Nf3 Nc6 *';
+  const secondPgn =
+    '[White "Offline Second White"]\n[Black "Offline Second Black"]\n\n1. d4 d5 *';
+  const read = () =>
+    page.evaluate(
+      () =>
+        new Promise<{ active: Session; games: Game[] }>((resolve, reject) => {
+          const request = indexedDB.open("chesslens-reviews", 1);
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            const db = request.result;
+            const tx = db.transaction(["sessions", "games"], "readonly");
+            const active = tx.objectStore("sessions").get("active");
+            const games = tx.objectStore("games").getAll();
+            tx.oncomplete = () => {
+              db.close();
+              resolve({ active: active.result, games: games.result });
+            };
+            tx.onabort = tx.onerror = () => {
+              db.close();
+              reject(tx.error);
+            };
+          };
+        }),
+    );
+  const importPgn = async (pgn: string) => {
+    await openMobileTab(page, "Games");
+    await page.getByRole("button", { name: "Import PGN", exact: true }).click();
+    await page.getByLabel("Game PGN", { exact: true }).fill(pgn);
+    await page
+      .getByRole("button", { name: "Import game", exact: true })
+      .click();
+    await expect(
+      page.getByText("Analysis complete", { exact: true }),
+    ).toBeVisible({
+      timeout: 90000,
+    });
+  };
+  const app = page.locator(".app");
+  const evaluation = page.getByLabel(/^White evaluation /);
+  const assertFirstBoard = async () => {
+    await expect(
+      page.getByText("Offline First White", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Offline First Black", { exact: true }),
+    ).toBeVisible();
+    await expect(app).toHaveAttribute("data-current-ply", "2");
+    await expect(page.getByLabel("e4 White p", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("e5 Black p", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Analysis complete", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Stop analysis", exact: true }),
+    ).toHaveCount(0);
+  };
+  const exactReview = (session: Session) => ({
+    pgn: session.pgn,
+    ply: session.ply,
+    // v1 restores an absent CPU preference as the existing single-worker
+    // default. Compare its effective value, not an omitted default field.
+    options: {
+      ...session.options,
+      cpuMode: session.options.cpuMode ?? "single",
+    },
+    evaluations: session.evaluations,
+    running: session.running,
+  });
+
   await page.goto("/");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await expect
     .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
     .toBe(true);
-  await openMobileTab(page, "Games");
-  await page.getByRole("button", { name: "Import PGN", exact: true }).click();
-  await page.getByLabel("Game PGN", { exact: true }).fill("1. e4 e5 *");
-  await page.getByRole("button", { name: "Import game", exact: true }).click();
-  await expect(page.getByText("Analysis complete")).toBeVisible({
-    timeout: 90000,
-  });
+  await openMobileTab(page, "Settings");
+  const engine = page.getByLabel("Analysis engine", { exact: true });
+  await engine.selectOption("stockfish-19-lite");
+  await page
+    .getByLabel("Review speed", { exact: true })
+    .selectOption("battery");
+  await importPgn(firstPgn);
+  await page.getByRole("button", { name: "Next move", exact: true }).click();
+  await page.getByRole("button", { name: "Next move", exact: true }).click();
+  await assertFirstBoard();
+  const firstScore = await evaluation.getAttribute("aria-label");
+  expect(firstScore).toMatch(/^White evaluation (?!—$).+/);
+  await expect
+    .poll(async () => {
+      const { active, games } = await read();
+      return {
+        activePly: active?.ply,
+        activeComplete:
+          !active?.running && Object.keys(active?.evaluations || {}).length,
+        games: games.map((g) => [
+          g.name,
+          g.session.ply,
+          Object.keys(g.session.evaluations).length,
+        ]),
+      };
+    })
+    .toEqual({
+      activePly: 2,
+      activeComplete: 5,
+      games: [["Offline First White vs Offline First Black", 2, 5]],
+    });
+  const first = await read();
+  const original = exactReview(first.active);
+  const savedOriginal = exactReview(first.games[0].session);
+  expect(savedOriginal).toEqual(original);
+  expect(first.active.pgn).toContain("Offline First White");
+  expect(first.active.options.engine.id).toBe("stockfish-19-lite");
+
   // A worker started before service-worker control can use only HTTP cache.
   // Explicitly download the engine and observe durable readiness before going offline.
   await openMobileTab(page, "Settings");
+  await expect(engine).toHaveValue("stockfish-19-lite");
   const download = page.getByRole("region", {
     name: "Engine download",
     exact: true,
@@ -145,19 +252,70 @@ test("loads and analyses offline after caching the app and engine", async ({
     .getByRole("button", { name: "Download engine", exact: true })
     .click();
   await expect(remove).toBeVisible({ timeout: 30000 });
+  await expect(download).toContainText("Saved on this device");
   await openMobileTab(page, "Review");
+  await expect.poll(async () => (await read()).active?.view).toBe("review");
   await context.setOffline(true);
   await page.reload();
+  await assertFirstBoard();
+  await expect(evaluation).toHaveAttribute("aria-label", firstScore!);
+  await expect
+    .poll(async () => exactReview((await read()).active))
+    .toEqual(original);
+
+  // A new game still needs its own completed analysis while offline.
+  await importPgn(secondPgn);
+  await page.getByRole("button", { name: "Next move", exact: true }).click();
   await expect(
-    page.getByRole("region", { name: "Game board", exact: true }),
+    page.getByText("Offline Second White", { exact: true }),
   ).toBeVisible();
+  await expect(page.getByLabel("d4 White p", { exact: true })).toBeVisible();
+  await expect(app).toHaveAttribute("data-current-ply", "1");
+  await expect
+    .poll(async () => {
+      const { active, games } = await read();
+      return {
+        second: active?.pgn.includes("Offline Second White"),
+        ply: active?.ply,
+        completed:
+          !active?.running && Object.keys(active?.evaluations || {}).length,
+        games: games.length,
+        secondSaved: games.find(
+          (g) => g.name === "Offline Second White vs Offline Second Black",
+        )?.session.ply,
+      };
+    })
+    .toEqual({ second: true, ply: 1, completed: 3, games: 2, secondSaved: 1 });
+  const second = await read();
+  expect(second.active.pgn).not.toBe(first.active.pgn);
+  const stillSaved = second.games.find((g) => g.id === first.games[0].id);
+  expect(exactReview(stillSaved!.session)).toEqual(savedOriginal);
+
+  // Reopen the first exact saved row, not the latest review or a matching score.
   await openMobileTab(page, "Games");
-  await page.getByRole("button", { name: "Import PGN", exact: true }).click();
-  await page.getByLabel("Game PGN", { exact: true }).fill("1. d4 d5 *");
-  await page.getByRole("button", { name: "Import game", exact: true }).click();
-  await expect(page.getByText("Analysis complete")).toBeVisible({
-    timeout: 90000,
+  await expect(page.locator(".saved-game-card")).toHaveCount(2);
+  const firstCard = page.locator(".saved-game-card").filter({
+    hasText: "Offline First White",
   });
+  await firstCard
+    .getByRole("button", { name: "Open review", exact: true })
+    .click();
+  await assertFirstBoard();
+  await expect(evaluation).toHaveAttribute("aria-label", firstScore!);
+  await expect
+    .poll(async () => exactReview((await read()).active))
+    .toEqual(original);
+  const final = await read();
+  expect(
+    exactReview(final.games.find((g) => g.id === first.games[0].id)!.session),
+  ).toEqual(savedOriginal);
+  expect(
+    exactReview(
+      final.games.find(
+        (g) => g.name === "Offline Second White vs Offline Second Black",
+      )!.session,
+    ),
+  ).toEqual(exactReview(second.active));
 });
 
 test("fetches and reviews a game directly from Chess.com", async ({ page }) => {
