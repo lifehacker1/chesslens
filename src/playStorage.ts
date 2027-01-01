@@ -464,6 +464,17 @@ export function readSavedPlay(value: unknown): PlaySession {
   return s;
 }
 
+// Narrow proven case of FIDE 6.9: a legal bare king cannot give mate.
+// Do not generalize material heuristics to other helpmate possibilities.
+function nonFlaggingSideHasOnlyKing(board: Chess) {
+  const flag = board.turn();
+  return !board
+    .board()
+    .some((rank) =>
+      rank.some((piece) => piece && piece.color !== flag && piece.type !== "k"),
+    );
+}
+
 export function settlePlayTimeout(
   s: PlaySession,
   now = Date.now(),
@@ -920,7 +931,10 @@ export function validatePlay(value: unknown): PlaySession {
     if (
       s.endedBy === "timeout" &&
       (s.clock?.remaining[board.turn()] !== 0 ||
-        s.result !== (board.turn() === "w" ? "0-1" : "1-0"))
+        // Reader-first compatibility: retain previously recorded decisive
+        // results even in bare-king positions. New draws must be provable.
+        (s.result !== (board.turn() === "w" ? "0-1" : "1-0") &&
+          !(s.result === "1/2-1/2" && nonFlaggingSideHasOnlyKing(board))))
     )
       throw Error("Invalid timeout result.");
     if (s.endedBy === "resign" && s.result !== (s.side === "w" ? "0-1" : "1-0"))

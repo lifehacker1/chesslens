@@ -60,3 +60,23 @@ Live play uses Review's captured-piece badges and material advantage, computed
 for the board position currently on screen. The display follows replay, resume
 and undo. If play starts from a custom position, earlier captures are not
 invented. No board-palette or theme settings change.
+
+
+### NG06: bare-king flag fall (reader-first)
+
+[FIDE Article 6.9](https://handbook.fide.com/chapter/e012023) treats flag fall
+as a draw when no legal sequence can lead to mate by the opponent. A bare king
+is a provable subset; the application does not attempt all helpmate or dead
+position adjudication. [Issue #149](https://github.com/lifehacker1/chesslens/issues/149)
+records the incorrect legacy outcome and test fixtures.
+
+Phase A allows a completed timeout draw only when the expired clock is zero
+and the nonflagging side has only its king on the final replayed board.
+Previously stored decisive timeout results remain unchanged. A clock draw
+remains a timeout (PGN termination time forfeit), not a draw agreement or
+successful board conversion/defence. This phase does not change the writer,
+clock timing, board, difficulty or database version. After reader release,
+phase B can change new adjudications independently. Older offline clients
+predating this compatibility release reject the new combination and must
+update; their list/restore validation fails closed rather than deleting data.
+Rollback of the later writer must retain the reader.

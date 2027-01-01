@@ -44,6 +44,7 @@ P0 covers outages and data loss, P1 usability and reliability, P2 migration and 
 | NG03 | Completed | P1 · M | NG01 | **Game actions and replay** — Return to live, keep Hint and Undo reachable, Play later and Resign return to setup. | [PlayGame.tsx](../src/PlayGame.tsx) · [browser](../e2e/new-game-audit.spec.ts) · [notes](ui-design/new-game-controls.md) |
 | NG04 | Pending | P1 · M | NG02 | **Investigate first-open clock report** — Record new and resumed starts, first move, background and reload on Android before changing policy. | [PlayGame.tsx](../src/PlayGame.tsx) · [browser](../e2e/play.spec.ts) · [notes](ui-design/next-todo.md) |
 | NG05 | Proposed | P2 · S | NG02 | **Show clock state by the board** — Paused, awaiting resume and live have distinct accessible labels with no extra toolbar. | [PlayGame.tsx](../src/PlayGame.tsx) · [browser](../e2e/play.spec.ts) · [notes](new-game-workspace.md) |
+| NG06 | Partial | P1 · M | NG02 | **Bare-king clock draws** — Reader-first compatibility; then correct new timeout adjudication, preserving historical results and excluding clock draws from board success. | [playStorage.ts](../src/playStorage.ts) · [unit](../src/playStorage.test.ts) · [issue](https://github.com/lifehacker1/chesslens/issues/149) |
 
 ## Learn
 

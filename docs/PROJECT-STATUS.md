@@ -14,16 +14,16 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Review | 6 | 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Games | 11 | 6 | 3 | 0 | 0 | 0 | 1 | 0 | 1 |
-| New Game | 5 | 3 | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
+| New Game | 6 | 3 | 1 | 0 | 1 | 0 | 1 | 0 | 0 |
 | Learn | 36 | 26 | 6 | 0 | 4 | 0 | 0 | 0 | 0 |
 | My Patterns | 4 | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | Settings | 5 | 3 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
 | Engine and bots | 8 | 3 | 0 | 0 | 2 | 2 | 0 | 1 | 0 |
 | Grandmasters | 11 | 4 | 4 | 0 | 2 | 0 | 1 | 0 | 0 |
 | Infrastructure | 15 | 6 | 3 | 0 | 3 | 0 | 2 | 1 | 0 |
-| All | 101 | 57 | 18 | 0 | 12 | 3 | 8 | 2 | 1 |
+| All | 102 | 57 | 19 | 0 | 12 | 3 | 8 | 2 | 1 |
 
-These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **30 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
+These are counts of scoped outcomes, not a product completion percentage. The total includes ideas, deferred work and one superseded navigation task. **31 items have remaining planned implementation or validation work** across Partial and Pending, plus three blocked gates. In progress requires evidence of a specific active task. A parallel contributor and a running release do not establish ownership of a particular next feature.
 
 ## Workspace review
 

@@ -1408,3 +1408,148 @@ test("New Game directly starts and persists the classical preset", async ({
     '[TimeControl "3600+30"]',
   );
 });
+
+test("timeout draw reader restores both colours and preserves legacy wins and PGNs", async ({
+  page,
+}, info) => {
+  const { newPlaySession, advancePlay, settlePlayTimeout, playPgn } =
+    await import("../src/playStorage");
+  const { readFile } = await import("node:fs/promises");
+  const now = Date.UTC(2027, 0, 1, 12);
+  await page.clock.setFixedTime(now);
+  await page.goto("/");
+  await openMobileTab(page, "Settings");
+  const panel = page.getByRole("region", { name: "Backup and restore" });
+  const backup = async () => {
+    const download = page.waitForEvent("download");
+    await panel
+      .getByRole("button", { name: "Download full backup", exact: true })
+      .click();
+    return JSON.parse(await readFile((await (await download).path())!, "utf8"));
+  };
+  const before = await backup();
+  const make = (
+    fen: string,
+    side: "w" | "b",
+    move: string,
+    title: string,
+    id: string,
+  ) => {
+    const start = newPlaySession(fen, side, undefined, 180_000, 2_000);
+    const moved = advancePlay(start, move, start.clock!.startedAt! + 1000);
+    const expired = settlePlayTimeout(moved, moved.clock!.startedAt! + 180_000);
+    return {
+      ...expired,
+      title,
+      id,
+      createdAt: now - 200_000,
+      updatedAt: now - 1,
+    };
+  };
+  const black = make(
+    "r3k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    "w",
+    "e1e2",
+    "Black clock draw fixture",
+    "ng06-black",
+  );
+  const white = make(
+    "4k3/8/8/8/8/8/8/R3K3 b - - 0 1",
+    "b",
+    "e8e7",
+    "White clock draw fixture",
+    "ng06-white",
+  );
+  const draws = [
+    { ...black, result: "1/2-1/2" },
+    { ...white, result: "1/2-1/2" },
+  ];
+  const legacy = {
+    ...black,
+    id: "ng06-legacy",
+    title: "Legacy clock win fixture",
+    result: "1-0",
+  };
+  const control = make(
+    "r3k3/8/8/8/8/8/8/4K3 b - - 0 1",
+    "b",
+    "a8a7",
+    "Bare king flagged fixture",
+    "ng06-control",
+  );
+  const upload = (playSessions: unknown[]) =>
+    panel.getByLabel("Choose backup JSON").setInputFiles({
+      name: "synthetic-clock-draw.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ ...before, playSessions })),
+    });
+  await upload([...draws, legacy, { ...control, result: "1/2-1/2" }]);
+  await expect(panel.getByRole("alert")).toContainText(
+    "Invalid timeout result",
+  );
+  await expect(
+    panel.getByRole("button", {
+      name: "Merge backup into this device",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  expect((await backup()).playSessions).toEqual(before.playSessions);
+
+  const fixtures = [...draws, legacy, control];
+  await upload(fixtures);
+  await expect(panel.getByLabel("Restore preview")).toContainText(
+    "4 played sessions",
+  );
+  await backup();
+  await panel
+    .getByRole("button", { name: "Merge backup into this device", exact: true })
+    .click();
+  await expect(panel).toContainText("Restore complete");
+  const stored = (await backup()).playSessions;
+  for (const fixture of fixtures) {
+    expect(stored.find((p: { id: string }) => p.id === fixture.id)).toEqual({
+      ...fixture,
+      revision: fixture.revision + 1,
+    });
+  }
+  await page.reload();
+  await openMobileTab(page, "Games");
+  await page.getByRole("button", { name: "ChessLens", exact: true }).click();
+  const phoneLayouts = [
+    { width: 360, height: 640 },
+    { width: 390, height: 844 },
+    { width: 407, height: 904 },
+    { width: 844, height: 390 },
+  ];
+  for (const [i, fixture] of fixtures.entries()) {
+    if (info.project.name === "mobile") await page.setViewportSize(phoneLayouts[i]);
+    const row = page.locator(`[data-game-id="play:${fixture.id}"]`);
+    await expect(row).toBeVisible();
+    await row.getByRole("button", { name: "Details", exact: true }).click();
+    const details = page.getByRole("dialog", { name: "Game details" });
+    await expect(
+      details.getByText(fixture.result, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      details.getByText("Time expired", { exact: true }),
+    ).toBeVisible();
+    await expect(details.getByText("Draw agreed", { exact: true })).toHaveCount(
+      0,
+    );
+    const download = page.waitForEvent("download");
+    await details
+      .getByRole("button", { name: "Export PGN", exact: true })
+      .click();
+    const pgn = await readFile((await (await download).path())!, "utf8");
+    expect(pgn).toBe(playPgn(fixture));
+    expect(pgn).toContain('[Termination "time forfeit"]');
+    await details
+      .getByRole("button", { name: "Close Game details", exact: true })
+      .click();
+  }
+  if (info.project.name === "mobile")
+    await page.setViewportSize(phoneLayouts[1]);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await openMobileTab(page, "Settings");
+  expect((await backup()).playSessions).toEqual(stored);
+});

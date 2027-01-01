@@ -6,7 +6,7 @@ import {
   newDefence,
   timedAssessmentTrack,
 } from "./conversionAssessment";
-import { validatePlay } from "./playStorage";
+import { advancePlay, settlePlayTimeout, validatePlay } from "./playStorage";
 import { assessmentOverview } from "./assessmentOverviewModel";
 describe("timed rook defence", () => {
   it("uses distinct legal five-piece draw roots with the same fixed opponent", () => {
@@ -35,6 +35,18 @@ describe("timed rook defence", () => {
         practiceSource: s.practiceSource,
       });
     }
+  });
+  it("does not count a saved clock draw as held board defence", () => {
+    const form = defenceForms[0];
+    let s = newDefence(form);
+    let now = s.createdAt;
+    for (const move of ["b6h6", "h1h6", "d8d7"])
+      s = advancePlay(s, move, ++now);
+    const draw = validatePlay({
+      ...settlePlayTimeout(s, now + s.clock!.remaining.w),
+      result: "1/2-1/2",
+    });
+    expect(defenceOutcome(form, draw)).toBe("Clock draw · not held");
   });
   it("requires a genuine board result and never counts flags or agreed draws", () => {
     const form = defenceForms[0],
