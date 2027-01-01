@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Chess } from "chess.js";
+import { advancePlay, settlePlayTimeout, validatePlay } from "./playStorage";
 import {
   conversionForms,
   conversionOutcome,
@@ -53,6 +54,17 @@ describe("versioned conversion assessment", () => {
     expect(conversionOutcome(conversionForms[0], b)).toBe(
       "Invalid assessment record",
     );
+  });
+  it("does not credit a saved clock draw after the defender loses its last rook", () => {
+    const form = conversionForms[0];
+    let s = newConversion(form);
+    let now = s.createdAt;
+    for (const move of ["g1g2", "f7f8", "g2a2", "f8f7"])
+      s = advancePlay(s, move, ++now);
+    const expired = settlePlayTimeout(s, now + s.clock!.remaining.w);
+    const draw = validatePlay({ ...expired, result: "1/2-1/2" });
+    expect(conversionOutcome(form, draw)).toBe("Clock draw · not converted");
+    expect(new Chess(form.fen).isGameOver()).toBe(false);
   });
   it("distinguishes winning on time from conversion", () => {
     const form = conversionForms[0],

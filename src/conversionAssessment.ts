@@ -137,11 +137,15 @@ export function timedOutcome(
   if (session.status === "in-progress") return "In progress";
   if (session.status === "abandoned") return "Abandoned";
   if (session.endedBy === "timeout")
-    return session.result === (defence ? "0-1" : "1-0")
+    return session.result === "1/2-1/2"
       ? defence
-        ? "Opponent flagged · not held"
-        : "Opponent flagged · not converted"
-      : "Time expired";
+        ? "Clock draw · not held"
+        : "Clock draw · not converted"
+      : session.result === (defence ? "0-1" : "1-0")
+        ? defence
+          ? "Opponent flagged · not held"
+          : "Opponent flagged · not converted"
+        : "Time expired";
   if (session.endedBy === "resign") return "Resigned";
   if (defence && session.endedBy === "draw") return "Draw agreed · not held";
   try {

@@ -65,6 +65,63 @@ describe("played games", () => {
     expect(validatePlay(JSON.parse(JSON.stringify(expired)))).toEqual(expired);
     expect(playPgn(expired)).toContain('[Termination "time forfeit"]');
   });
+  it("reads exact bare-king timeout draws and preserves legacy timeout wins", () => {
+    for (const [fen, flag, legacy, move] of [
+      ["r3k3/8/8/8/8/8/8/4K3 b - - 0 1", "b", "1-0", "a8a7"],
+      ["4k3/8/8/8/8/8/8/R3K3 w - - 0 1", "w", "0-1", "a1a2"],
+    ] as const) {
+      const start = newPlaySession(fen, flag, undefined, 180_000, 2_000);
+      const s = {
+        ...start,
+        clock: {
+          ...start.clock!,
+          remaining: { ...start.clock!.remaining, [flag]: 500 },
+          startedAt: 1000,
+        },
+      };
+      expect(settlePlayTimeout(s, 1499)).toBe(s);
+      const expired = advancePlay(s, move, 1500);
+      expect(expired.moves).toEqual([]);
+      expect(expired.clock).toMatchObject({
+        remaining: { [flag]: 0 },
+        startedAt: null,
+      });
+      expect(expired.updatedAt).toBe(1500);
+      // Reader-first compatibility: legacy decisive records remain readable
+      // even after a future writer starts emitting the correct draw.
+      const old = { ...expired, result: legacy };
+      expect(readSavedPlay(JSON.parse(JSON.stringify(old)))).toEqual(old);
+      const drawn = { ...expired, result: "1/2-1/2" };
+      expect(readSavedPlay(JSON.parse(JSON.stringify(drawn)))).toEqual(drawn);
+      const pgn = playPgn(drawn);
+      expect(pgn).toContain('[Result "1/2-1/2"]');
+      expect(pgn).toContain('[Termination "time forfeit"]');
+      expect(pgn).not.toContain("agreement");
+      expect(new Chess(drawn.startingFen).isGameOver()).toBe(false);
+      expect(() =>
+        validatePlay({
+          ...drawn,
+          clock: {
+            ...drawn.clock!,
+            remaining: { ...drawn.clock!.remaining, [flag]: 1 },
+          },
+        }),
+      ).toThrow("Invalid timeout result");
+    }
+    // The bare king is the side that flags; the rook side can mate.
+    const start = newPlaySession(
+      "r3k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "w",
+      undefined,
+      180_000,
+      2_000,
+    );
+    const expired = settlePlayTimeout(start, start.clock!.startedAt! + 180_000);
+    expect(expired.result).toBe("0-1");
+    expect(() => validatePlay({ ...expired, result: "1/2-1/2" })).toThrow(
+      "Invalid timeout result",
+    );
+  });
   it("pauses both countdown and elapsed clocks without charging time away", () => {
     const start = newPlaySession(undefined, "w", undefined, 180_000, 2_000);
     const t = start.clock!.startedAt!;
