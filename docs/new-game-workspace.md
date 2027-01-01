@@ -80,3 +80,31 @@ phase B can change new adjudications independently. Older offline clients
 predating this compatibility release reject the new combination and must
 update; their list/restore validation fails closed rather than deleting data.
 Rollback of the later writer must retain the reader.
+
+NG06 reader-only release was verified on main `4b7d3ec` in
+[Pages 53157828789](https://github.com/lifehacker1/chesslens/actions/runs/53157828789):
+467 unit, 315 mobile and 312 desktop checks passed (three existing skips);
+all 8,743 artifact files matched the tested candidate fingerprint and 22
+public paths matched the artifact.
+
+### NG07: actual clock result (writer)
+
+[Issue #151](https://github.com/lifehacker1/chesslens/issues/151) follows NG06.
+The new adjudication reuses the same bare-king predicate on the final replayed
+board. The expired side's clock, expiry timestamp, increment, late-move
+rejection, previously recorded results, termination and data format are
+unchanged. This is deliberately not a general implementation of every
+FIDE 6.9 mating-possibility case. Existing pre-NG06 offline installations
+must refresh before reading newly written timeout draws. Roll back the writer
+only, retaining NG06 compatibility.
+
+Red tests on the verified reader-only base reproduced the erroneous result
+at the 500 ms boundary and after the last opposing nonking piece was captured.
+The corrected unit tests cover both flag colours, before/at expiry,
+late moves, legacy records, illegal drawn-result rejection and the decisive
+control where the bare king flags against a rook. Clock draws remain
+unsuccessful in conversion/defence evidence. Browser coverage uses real
+resumed 3+2 games restored from synthetic paused sessions, with the engine
+request held until the flag falls; it verifies saved result, zero clock,
+unchanged moves, exact exported PGN, Review replay and reload/backup parity.
+Physical Android behaviour remains unverified (IF03/NG04).
