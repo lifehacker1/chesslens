@@ -108,3 +108,18 @@ resumed 3+2 games restored from synthetic paused sessions, with the engine
 request held until the flag falls; it verifies saved result, zero clock,
 unchanged moves, exact exported PGN, Review replay and reload/backup parity.
 Physical Android behaviour remains unverified (IF03/NG04).
+
+
+### NG08: release test reload navigation
+
+[Pages 53174021543](https://github.com/lifehacker1/chesslens/actions/runs/53174021543)
+failed one mobile test after both actual clock draws and backup assertions
+had passed. Diagnostic artifact 18415733115 showed Settings still at the
+backup section: the test reloaded from the scrolled position, resized to
+390px and sampled the initial dock state before restored scroll hid it.
+The Games click then stayed outside the viewport. This is a navigation
+fixture race, not evidence of incorrect clock adjudication. [Issue #153](https://github.com/lifehacker1/chesslens/issues/153)
+returns to the top at the final portrait size before reload and checks the
+actual Games button in the viewport before proceeding. All clock, PGN,
+Review, restore and backup assertions remain, as does the short landscape
+case. No runtime, dock, retries, timeout, test skip or workflow change.

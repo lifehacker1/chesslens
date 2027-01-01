@@ -1722,12 +1722,30 @@ test.describe("live bare-king clock adjudication", () => {
         },
       });
     }
+    // Downloading the backup scrolls Settings down. A reload at that
+    // offset can restore scroll after revealAppDock has sampled its initial
+    // state, hiding the dock just before the click (Pages 53174021543).
+    // Return to the top as a user would, then reload at the final portrait
+    // size. Do not disable auto-hide or force the navigation click.
+    const gamesTab = page
+      .getByRole("navigation", { name: "App navigation" })
+      .getByRole("button", { name: "Games", exact: true });
+    if (info.project.name === "mobile") {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() =>
+        window.scrollTo({ top: 0, behavior: "instant" }),
+      );
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(gamesTab).toBeInViewport({ ratio: 1 });
+    }
     await page.reload();
+    if (info.project.name === "mobile") {
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(gamesTab).toBeInViewport({ ratio: 1 });
+    }
     for (const [i, fixture] of fixtures.entries()) {
-      if (info.project.name === "mobile")
-        await page.setViewportSize(
-          i === 0 ? { width: 390, height: 844 } : { width: 844, height: 390 },
-        );
+      if (i === 1 && info.project.name === "mobile")
+        await page.setViewportSize({ width: 844, height: 390 });
       await games();
       const row = page.locator(`[data-game-id="play:${fixture.game.id}"]`);
       await row.getByRole("button", { name: "Details", exact: true }).click();
